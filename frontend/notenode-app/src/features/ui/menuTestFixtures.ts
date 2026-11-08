@@ -355,6 +355,23 @@ export const LANGUAGE_ZH_ENTRY = {
   tooltip: 'Show the interface in Chinese',
 };
 
+/* THE TWELFTH ENTRY THAT IS NOT A CALLER THUNK (2026-11-08, P8 row `R8.3`, RUSSIAN -- the owner's word "Ok zh-CN done, now
+   start the next item", on his ruling "yes, one at a time in the given order" and on the order he named on 2026-11-08: zh-CN,
+   then ru, then ja, then ko): the same shape as the six above it -- `View`, its own label, the `translate` glyph, its own
+   tooltip, NO `handler` member, and a command written in `./menuGroupsScreenAndSession.ts` calling `src/i18n/locale.ts`'s
+   `setAppLocale('ru')`. The label is the language's own name -- 'Русский' in every language the screen answers, the same
+   decision the six rows above record -- and the tooltip is the English answer of the new row `menu.view.langRussian.tip`; its
+   French, German, Spanish, Portuguese and Chinese answers are pinned in `src/i18n/messages.test.ts`. THE LABEL IS 'Русский'
+   WHILE THE LOCALE CODE IS ALSO 'ru', which is the mirror image of the `pt-BR` row above it: there the label carries a region
+   the code carries too, here the label is the language's own word and the code Quasar answers is the bare `ru` while Vditor
+   loads `ru_RU.js`. */
+export const LANGUAGE_RU_ENTRY = {
+  group: 'View',
+  label: 'Русский',
+  icon: 'translate',
+  tooltip: 'Show the interface in Russian',
+};
+
 /** The entries whose command is NOT a caller thunk, for the record: a later entry that is neither a caller thunk nor
  *  one of these has to be named here before it can be positioned in the order test below. */
 /* RE-POINTED 2026-11-06 (P8 row `R8.2`, frontend half): it is THREE today, and the list is what keeps every positional
@@ -381,7 +398,9 @@ export const LANGUAGE_ZH_ENTRY = {
  *  this family names keeps its meaning. */
 /* RE-POINTED 2026-11-08 (`R8.3`, CHINESE -- the owner's word "Yes for languages the limit does not make sense. Ok start
  *  the job"): it is TEN today, and the same sentence holds for `LANGUAGE_ZH_ENTRY` -- one level under the same parent, in
- *  the same place, so every index this family names keeps its meaning. */
+ *  the same place, so every index this family names keeps its meaning.
+ *  RE-POINTED THE SAME DAY (`R8.3`, RUSSIAN -- the owner's word "Ok zh-CN done, now start the next item"): it is ELEVEN
+ *  today, and the same sentence holds for `LANGUAGE_RU_ENTRY`. */
 export const MENU_OWNED_ENTRIES = [
   EXPORT_FOLDER_ENTRY,
   EXPORT_ENTRY,
@@ -393,6 +412,7 @@ export const MENU_OWNED_ENTRIES = [
   LANGUAGE_ES_ENTRY,
   LANGUAGE_PT_ENTRY,
   LANGUAGE_ZH_ENTRY,
+  LANGUAGE_RU_ENTRY,
 ];
 
 const MENU_OWNED_LABELS = new Set(MENU_OWNED_ENTRIES.map((entry) => `${entry.group}/${entry.label}`));

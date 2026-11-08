@@ -203,8 +203,12 @@ const fakeStorage = (initial: string | null = null) => {
  *  file that moves the locale puts it back, so no row depends on the order its file happens to run in.
  *  RE-POINTED 2026-11-08 (`R8.3`, CHINESE -- the owner's word "Yes for languages the limit does not make sense. Ok start the
  *  job"): the harness's own locale list gains `zh-CN`, because a sixth language cannot be asked of the dictionary through a
- *  helper that refuses to name it. The list is `AppLocale`'s, spelled as `./locale.ts` spells it. */
-const inLocale = (locale: 'en' | 'fr' | 'de' | 'es' | 'pt-BR' | 'zh-CN', ask: () => string): string => {
+ *  helper that refuses to name it. The list is `AppLocale`'s, spelled as `./locale.ts` spells it.
+ *  RE-POINTED THE SAME DAY (`R8.3`, RUSSIAN -- the owner's word "Ok zh-CN done, now start the next item"): and it gains plain
+ *  `ru` for the seventh. The SAME wall stopped the Chinese act's first gate run (`frontend:typecheck=2` on two lines of this
+ *  file), and the same wall stops this one: a language that is in `AppLocale` and not in THIS list cannot be asked of the
+ *  dictionary at all -- `vue-tsc` refuses the call before any test runs. */
+const inLocale = (locale: 'en' | 'fr' | 'de' | 'es' | 'pt-BR' | 'zh-CN' | 'ru', ask: () => string): string => {
   const storage = fakeStorage();
   setAppLocale(locale, storage);
   try {
@@ -306,8 +310,17 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        byte-for-byte, and only LINE BREAKS moved (the file-size row below carries that count). THE CHINESE HERE IS zh-CN, for
        the same disk reason `pt-BR` is spelled that way: `node_modules/quasar/lang/zh-CN.js` answers `isoName: 'zh-CN'`, the
        mirror `public/vditor/dist/js/i18n/` holds `zh_CN.js`, Quasar ships no plain `zh.js`, and `zh-TW` is a locale this
-       application does not open in this act. */
-    expect(MESSAGE_KEYS.length).toBe(287);
+       application does not open in this act.
+       RE-POINTED 2026-11-08 (`R8.3`, RUSSIAN -- the owner's word "Ok zh-CN done, now start the next item", on his ruling
+       "yes, one at a time in the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko):
+       287 became 289, and the TWO new keys are the seventh language's own menu entry -- `menu.view.langRussian.label` and
+       `menu.view.langRussian.tip`. NO row of the 287 already here gained or lost a key, and none of their English, French,
+       German, Spanish, Portuguese or Chinese values moved: measured at this stop by reading all 287 old rows for those six
+       values and comparing them with the file as it stands after the act -- 0 of them moved, words byte-for-byte, and only
+       LINE BREAKS moved (the file-size row below carries that count). THE RUSSIAN HERE IS plain `ru`: Quasar ships
+       `node_modules/quasar/lang/ru.js` (`isoName: 'ru'`) and no `ru-RU.js`, while the mirror's only Russian file is
+       `ru_RU.js` -- the one locale of the seven whose two halves spell the language differently. */
+    expect(MESSAGE_KEYS.length).toBe(289);
     // RE-POINTED 2026-11-07 (`R8.3` GERMAN, the owner's word "Ok now I want you to add the German language"): 252 became
     // 258, and the SIX new keys are the three language entries the owner ruled ("I don't want a cycle, I want to have
     // each language selectable") -- `menu.view.langEnglish` / `.langFrench` / `.langGerman`, each with a `.label` and a
@@ -330,6 +343,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       // RE-POINTED 2026-11-08 (`R8.3`, CHINESE): a SIXTH read and a SIXTH assertion, same claim -- `zh-CN` spelled as
       // `AppLocale` spells it, because that is the key `APP_LOCALE_PACKS` and `APP_LOCALE_NAMES` in `./locale.ts` answer.
       zh: inLocale('zh-CN', () => msg(key)),
+      // RE-POINTED 2026-11-08 (`R8.3`, RUSSIAN -- the owner's word "Ok zh-CN done, now start the next item"): a SEVENTH read
+      // and a SEVENTH assertion, same claim -- plain `ru`, which is what `APP_LOCALE_PACKS` and `APP_LOCALE_NAMES` in
+      // `./locale.ts` answer, and NOT the `ru` a row's own field is spelled as (they are the same string here).
+      ru: inLocale('ru', () => msg(key)),
     }));
     for (const row of bothSides) {
       expect(row.en.length, row.key).toBeGreaterThan(0);
@@ -338,6 +355,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       expect(row.es.length, row.key).toBeGreaterThan(0);
       expect(row.pt.length, row.key).toBeGreaterThan(0);
       expect(row.zh.length, row.key).toBeGreaterThan(0);
+      expect(row.ru.length, row.key).toBeGreaterThan(0);
     }
     /* A HARDER READ THAN THE FIVE `length > 0` ASSERTIONS ABOVE, ADDED 2026-11-08 (`R8.3`, PORTUGUESE), and the reason it
        exists is written in `./messages.ts` rather than glossed over here: with `locale === 'pt-BR'`, `row[locale]` answered
@@ -353,7 +371,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        for the same reason the five labels above it joined: a language names ITSELF. Nothing Portuguese moved: the 285 rows
        that were already here keep the Portuguese value each of them was given. */
     const sameAsEnglish = bothSides.filter((row) => row.pt === row.en).map((row) => row.key);
-    expect(sameAsEnglish.length).toBe(10);
+    // RE-POINTED 2026-11-08 (`R8.3`, RUSSIAN): 10 became 11, and the new name is `menu.view.langRussian.label` -- the SEVENTH
+    // language label, spelled 'Русский' in every locale including English and therefore identical on a Portuguese screen too.
+    // Nothing Portuguese moved: the 287 rows that were already here keep the Portuguese value each of them was given.
+    expect(sameAsEnglish.length).toBe(11);
     expect(sameAsEnglish).toEqual([
       'menu.view.langEnglish.label',
       'menu.view.langFrench.label',
@@ -365,6 +386,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       // RE-POINTED THE SAME DAY (`R8.3`, CHINESE): the SIXTH language label, and it answers a Portuguese screen exactly as
       // it answers an English one -- 中文, spelled in its own language in every locale.
       'menu.view.langChinese.label',
+      // RE-POINTED 2026-11-08 (`R8.3`, RUSSIAN): the SEVENTH language label, 'Русский', spelled in its own language in every
+      // locale exactly as the six above it are -- so a Portuguese screen answers it as an English one does.
+      'menu.view.langRussian.label',
       'common.button.diff.label',
       'dialog.networkError.urlEqual.copy',
       'layout.mode.editor.label',
@@ -380,7 +404,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        rather than assumed: 282 of the 287 rows answer Chinese with a character OUTSIDE plain ASCII, and the FIVE that do not
        are named in the Chinese row below. */
     const chineseSameAsEnglish = bothSides.filter((row) => row.zh === row.en).map((row) => row.key);
-    expect(chineseSameAsEnglish.length).toBe(9);
+    // RE-POINTED 2026-11-08 (`R8.3`, RUSSIAN): 9 became 10 -- `menu.view.langRussian.label` joins the Chinese list too, for
+    // the same reason it joins the Portuguese one: the label of the seventh language is 'Русский' in EVERY locale, the
+    // Chinese ones included, because a language names itself.
+    expect(chineseSameAsEnglish.length).toBe(10);
     expect(chineseSameAsEnglish).toEqual([
       'menu.view.langEnglish.label',
       'menu.view.langFrench.label',
@@ -390,6 +417,8 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       // RE-POINTED 2026-11-08 (`R8.3`, CHINESE): the SIXTH label in the list that names languages, in the order the
       // dictionary holds it. Its value is 中文 in every locale, the same decision the five above it carry.
       'menu.view.langChinese.label',
+      // RE-POINTED 2026-11-08 (`R8.3`, RUSSIAN): the SEVENTH label of the seven, 'Русский' in Chinese as it is in English.
+      'menu.view.langRussian.label',
       'dialog.networkError.urlEqual.copy',
       // RE-POINTED THE SAME DAY (`R8.3`, CHINESE): `layout.mode.assistant.label` joins this list for Chinese and NOT for
       // Portuguese -- Portuguese writes 'IA', Chinese borrows the letters as English writes them, the same borrowing
@@ -398,6 +427,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       'layout.mode.assistant.label',
       'chrome.brand.label',
     ]);
+    /* ADDED 2026-11-08 (`R8.3`, RUSSIAN -- the owner's word "Ok zh-CN done, now start the next item"). THE SAME KIND OF READ
+       AGAIN, taken for the seventh language: 289 rows, 279 of them answered in Russian, and 10 answered with the SAME WORD
+       English uses -- the SEVEN language labels, `URL = `, `AI` and this application's own NAME. The ten names are the ten of
+       the Chinese list above it, unchanged: the seven labels that name themselves, plus the three borrowings. A `??` fallback
+       would hand back English and pass every `length > 0` assertion, so this number is the one that can fail. */
+    const russianSameAsEnglish = bothSides.filter((row) => row.ru === row.en).map((row) => row.key);
+    expect(russianSameAsEnglish.length).toBe(10);
+    expect(russianSameAsEnglish).toEqual(chineseSameAsEnglish);
     // Three keys are the SAME word in both languages, and they are named rather than let pass silently: a French
     // reader writes "Note", "Session" and "Documentation" exactly as this application writes them.
     // RE-POINTED 2026-11-07 (`R8.3`, the help page): FOUR now, because the shortcuts table's column label is
@@ -449,6 +486,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       // in French -- a language names itself, which is the oldest ruling this list carries -- so it joins for the same reason
       // the four labels above it joined, and not because a translation failed to arrive.
       'menu.view.langChinese.label',
+      // RE-POINTED 2026-11-08 (`R8.3`, RUSSIAN): the SIXTEENTH name, `menu.view.langRussian.label` -- 'Русский' in English
+      // AND in French, the same ruling the six labels above it carry. The 15 names already here stand as committed.
+      'menu.view.langRussian.label',
       'menu.help.documentation.label',
       'dialog.networkError.urlEqual.copy',
       'help.table.action.label',
@@ -575,7 +615,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        counts every character outside ASCII. TWO new rows move this number by ONE. The 161 rows already here did not move --
        measured at this stop, all 285 old rows read for their French value, 0 of them moved -- and the Chinese row under this
        one counts the Chinese side as itself. */
-    expect(accented.length).toBe(162);
+    expect(accented.length).toBe(163);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -654,7 +694,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        carrying `ä`). TWO new keys, two new non-ASCII German values, and the 105 already here unchanged: the Chinese act added
        no German word to any row that was already in this dictionary -- measured at this stop by reading all 285 old rows for
        their `en`, `fr`, `de`, `es` and `pt` values, and 0 of them moved. */
-    expect(germanAccented.length).toBe(107);
+    expect(germanAccented.length).toBe(109);
     // THE TWO ROWS THE TOGGLE ENTRY ASKED STAND EXACTLY AS COMMITTED -- the entry is gone, the rows are not, per the house
     // rule that nothing is purged and committed text is not rewritten. They gained a German value and nothing else. And
     // the honest half of that sentence is pinned as a COUNT: after this act, NEITHER menu file asks either key.
@@ -746,7 +786,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        is 中文 in Spanish too (a language label is spelled in its own language in EVERY locale), which this pattern counts,
        while 'Mostrar la interfaz en chino' carries no accented letter. The 124 already here did not move: the rows of the 285
        that were already in this dictionary gained a Chinese value and nothing else. */
-    expect(spanishAccented.length).toBe(125);
+    expect(spanishAccented.length).toBe(126);
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Spanish value to a row that already
     // existed by writing a new row -- 281 rows gained a fourth value in place and NO key joined or left them. The two rows
     // this dictionary's own naming rule pins (a key ends `.label`, `.tip` or `.copy`) are pinned by the shape row above,
@@ -755,8 +795,8 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // `.tip` (the fifth language's own entry) and NO new `.copy`, the same shape the Spanish act had.
     // RE-POINTED 2026-11-08 (`R8.3`, CHINESE): 126 / 41 / 118 became 127 / 42 / 118 -- one new `.label` and one new
     // `.tip` (the sixth language's own entry) and NO new `.copy`, the same shape the Spanish and Portuguese acts had.
-    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.label')).length).toBe(127);
-    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.tip')).length).toBe(42);
+    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.label')).length).toBe(128);
+    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.tip')).length).toBe(43);
     expect(MESSAGE_KEYS.filter((key) => key.endsWith('.copy')).length).toBe(118);
   });
 
@@ -831,7 +871,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        same in all six locales, and outside plain ASCII) and 'Mostrar a interface em chinês' (carrying `ê`). The 134 already
        here did not move: the 285 rows that were already in this dictionary gained a Chinese value in place and nothing else,
        and the measurement says 0 of their Portuguese values moved. */
-    expect(portugueseAccented.length).toBe(136);
+    expect(portugueseAccented.length).toBe(137);
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Portuguese value to a row that already
     // existed by writing a new row -- 283 rows gained a fifth value in place, and NO key joined or left them except this
     // language's own two. The three suffix families are pinned in the Spanish row above (126 / 41 / 118) and re-taken again
@@ -919,7 +959,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // ('NoteNode'). They are decisions, the same kind the shared-word list above names -- not translations that failed to
     // arrive.
     const chineseNonAscii = MESSAGE_KEYS.filter((key) => /[^\x00-\x7F]/.test(zh(key)));
-    expect(chineseNonAscii.length).toBe(282);
+    // RE-POINTED 2026-11-08 (`R8.3`, RUSSIAN -- the owner's word "Ok zh-CN done, now start the next item"): 282 became 284.
+    // BOTH of the two new rows move it: `menu.view.langChinese.label` gained a seventh-language sibling whose value in Chinese
+    // is 'Русский' (Cyrillic, so outside ASCII), and `menu.view.langChinese.tip`'s neighbour `menu.view.langRussian.tip` answers
+    // '以俄语显示界面'. The 282 rows already here did not move.
+    expect(chineseNonAscii.length).toBe(284);
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Chinese value to a row that already existed
     // by writing a new row -- 285 rows gained a sixth value in place, and NO key joined or left them except this language's own
     // two. The three suffix families are pinned in the Spanish row above (127 / 42 / 118) and re-taken again in the GROUP C
@@ -927,6 +971,90 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // and adding a sentence.
     expect(zh('menu.note.delete.label')).toBe('删除');
     expect(zh('menu.note.delete.tip')).toBe('删除一个笔记 (Alt+D/Cmd+D)');
+  });
+
+  it('THE RUSSIAN SIDE of `R8.3` (2026-11-08, the owner\'s word "Ok zh-CN done, now start the next item", on his ruling "yes, one at a time in the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko): Russian pinned AS TEXT across the same surfaces the Chinese row above pins, its count pinned AS A NUMBER, and every value the earlier acts pinned standing exactly as it was committed', () => {
+    const ru = (key: Parameters<typeof msg>[0]) => inLocale('ru', () => msg(key));
+    // WHY THIS ROW EXISTS AS A ROW OF ITS OWN, AND WHY THE LOCALE IS SPELLED plain `ru`: the owner named a seventh language and
+    // ruled the sequence one at a time. It is a SEVENTH ROW of the same table in `./locale.ts` and nothing else. NOTHING WAS
+    // FETCHED: `node_modules/quasar/lang/` holds 74 `.js` packs, `ru.js` among them (`isoName: 'ru'`, `nativeName: 'русский'`)
+    // and NO `ru-RU.js`, while the git-ignored mirror `public/vditor/dist/js/i18n/` holds 12 language files, `ru_RU.js` among
+    // them and no Russian file of any other name. So `AppLocale` takes Quasar's plain spelling and the name Vditor loads is its
+    // own -- the one locale of the seven where the two halves differ in the OPPOSITE way `pt-BR` does.
+    // THE TWO SURFACES THIS ACT'S OWN NAME REPEATS: a group heading and the word a page answers with. Taken from the table, not
+    // from this file's own words.
+    expect(ru('menu.group.node.label')).toBe('Узел');
+    expect(ru('menu.group.help.label')).toBe('Справка');
+    // THE SEVENTH LANGUAGE'S OWN ENTRY -- the two rows this act added. Its label is 'Русский' in EVERY locale this dictionary
+    // answers, pinned below as seven identical reads, because a language names itself: the oldest ruling the shared-word list
+    // above carries, and this row is its sixteenth name. Its tooltip follows the SCREEN it is read on.
+    expect(ru('menu.view.langRussian.label')).toBe('Русский');
+    expect(inLocale('en', () => msg('menu.view.langRussian.label'))).toBe('Русский');
+    expect(inLocale('fr', () => msg('menu.view.langRussian.label'))).toBe('Русский');
+    expect(inLocale('de', () => msg('menu.view.langRussian.label'))).toBe('Русский');
+    expect(inLocale('es', () => msg('menu.view.langRussian.label'))).toBe('Русский');
+    expect(inLocale('pt-BR', () => msg('menu.view.langRussian.label'))).toBe('Русский');
+    expect(inLocale('zh-CN', () => msg('menu.view.langRussian.label'))).toBe('Русский');
+    expect(ru('menu.view.langRussian.tip')).toBe('Показать интерфейс на русском');
+    expect(inLocale('en', () => msg('menu.view.langRussian.tip'))).toBe('Show the interface in Russian');
+    expect(inLocale('fr', () => msg('menu.view.langRussian.tip'))).toBe("Afficher l'interface en russe");
+    expect(inLocale('de', () => msg('menu.view.langRussian.tip'))).toBe('Oberfläche auf Russisch anzeigen');
+    expect(inLocale('es', () => msg('menu.view.langRussian.tip'))).toBe('Mostrar la interfaz en ruso');
+    expect(inLocale('pt-BR', () => msg('menu.view.langRussian.tip'))).toBe('Mostrar a interface em russo');
+    expect(inLocale('zh-CN', () => msg('menu.view.langRussian.tip'))).toBe('以俄语显示界面');
+    // THE SIX PICKS THAT WERE ALREADY HERE, read off the RUSSIAN side: each label still names ITSELF ('English', 'Français',
+    // 'Deutsch', 'Español', 'Português', 中文) while each TOOLTIP is written in Russian, because a tooltip says what pressing
+    // the entry does to the screen this reader is looking at.
+    expect(ru('menu.view.langEnglish.label')).toBe('English');
+    expect(ru('menu.view.langEnglish.tip')).toBe('Показать интерфейс на английском');
+    expect(ru('menu.view.langFrench.label')).toBe('Français');
+    expect(ru('menu.view.langFrench.tip')).toBe('Показать интерфейс на французском');
+    expect(ru('menu.view.langGerman.label')).toBe('Deutsch');
+    expect(ru('menu.view.langGerman.tip')).toBe('Показать интерфейс на немецком');
+    expect(ru('menu.view.langSpanish.label')).toBe('Español');
+    expect(ru('menu.view.langSpanish.tip')).toBe('Показать интерфейс на испанском');
+    expect(ru('menu.view.langPortuguese.label')).toBe('Português');
+    expect(ru('menu.view.langPortuguese.tip')).toBe('Показать интерфейс на португальском');
+    expect(ru('menu.view.langChinese.label')).toBe('中文');
+    expect(ru('menu.view.langChinese.tip')).toBe('Показать интерфейс на китайском');
+    /* THE SUBMENU PARENT and the two rows the STAGE C toggle left behind, all seven locales now. ONE CHOICE IS NAMED HERE
+       RATHER THAN SLIPPED THROUGH: the parent's Russian label reads 'Язык: русский', naming the language the screen IS
+       answering in its own script the way `fr` ('Langue : français') and `zh` ('语言：中文') do. The `de` / `es` / `pt` rows of the
+       same key name English instead -- 'Sprache: Englisch' / 'Idioma: inglés' / 'Idioma: inglês' -- and they STAND EXACTLY AS
+       COMMITTED: this act added a value to them and rewrote none of them, because committed text is corrected below and not
+       over. The tooltip keeps pointing at French, which is where the five rows before it point. */
+    expect(ru('menu.view.language.label')).toBe('Язык: русский');
+    expect(ru('menu.view.language.tip')).toBe('Переключить интерфейс на французский');
+    expect(ru('menu.view.languageSubmenu.tip')).toBe('Выбрать язык интерфейса');
+    // THE REST OF THE SAMPLE, on the surfaces a user meets first and the ones the string job moved last. Where the framework
+    // owns a word this hand took the FRAMEWORK'S: 'Отмена' and 'Закрыть' are `label.cancel` and `label.close` read out of
+    // `node_modules/quasar/lang/ru.js`, the same borrowing the Chinese row above records for 取消 and 关闭.
+    expect(ru('dialog.note.deleteAsk.copy')).toBe('Вы действительно хотите удалить эту заметку?');
+    expect(ru('common.button.cancel.label')).toBe('Отмена');
+    expect(ru('common.button.confirm.label')).toBe('Подтвердить');
+    expect(ru('attachment.table.type.label')).toBe('Тип');
+    expect(ru('tree.panel.title.label')).toBe('Узлы дерева');
+    expect(ru('common.state.deleted.label')).toBe('Удалено');
+    expect(ru('search.bar.placeholder.copy')).toBe('Поиск заметок...');
+    expect(ru('history.preview.loading.copy')).toBe('# Загрузка');
+    expect(ru('layout.mode.assistant.label')).toBe('AI');
+    expect(ru('page.notFound.image.label')).toBe('Не найдено');
+    expect(ru('history.preview.noValue.copy')).toBe('Нет значения');
+    // THE COUNT, read off the key list rather than derived: 284 of the 289 rows answer Russian with at least one character
+    // OUTSIDE plain ASCII -- the SAME pattern the French, German, Spanish, Portuguese and Chinese rows use, so what it counts
+    // is named honestly: for Russian it counts the Cyrillic letters themselves, and it ALSO counts the six language labels that
+    // carry an accented letter ('Français', 'Español', 'Português') and the em dashes and ellipsis some rows carry in every
+    // language. THE FIVE ROWS THAT ANSWER RUSSIAN IN PLAIN ASCII ARE NAMED, not let pass, and they are the SAME FIVE the Chinese
+    // row above names: `menu.view.langEnglish.label` ('English'), `menu.view.langGerman.label` ('Deutsch'),
+    // `dialog.networkError.urlEqual.copy` ('URL = '), `layout.mode.assistant.label` ('AI') and `chrome.brand.label` ('NoteNode').
+    const russianNonAscii = MESSAGE_KEYS.filter((key) => /[^\x00-\x7F]/.test(ru(key)));
+    expect(russianNonAscii.length).toBe(284);
+    // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Russian value to an existing row by writing a
+    // new row -- 287 rows gained a seventh value in place, and NO key joined or left them except this language's own two. The
+    // three suffix families are pinned in the Spanish row above and re-taken in the GROUP C row below (128 / 43 / 118): this act
+    // moved one `.label` and one `.tip` and NO `.copy`, which is the difference between adding a LANGUAGE and adding a sentence.
+    expect(ru('menu.note.delete.label')).toBe('Удалить');
+    expect(ru('menu.note.delete.tip')).toBe('Удалить заметку (Alt+D/Cmd+D)');
   });
 
   it('msg reads the locale at CALL time, so the same call answers a different language after a press', () => {
@@ -986,8 +1114,8 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // are 20 / 18: the sixth language did not join it either, counted again there in `useMenu.test.ts`.
     expect(count(menuGroupsFileSource, "label: msg('menu.")).toBe(20);
     expect(count(menuGroupsFileSource, "tooltip: msg('menu.")).toBe(18);
-    expect(count(screenAndSessionFileSource, "label: msg('menu.")).toBe(22);
-    expect(count(screenAndSessionFileSource, "tooltip: msg('menu.")).toBe(18);
+    expect(count(screenAndSessionFileSource, "label: msg('menu.")).toBe(23);
+    expect(count(screenAndSessionFileSource, "tooltip: msg('menu.")).toBe(19);
   });
 
   it('the dictionary stays a file this project can read, pinned as data (the 250-line AIM, now named and not held) (MEASURED 2026-11-07 as written)', () => {
@@ -1103,7 +1231,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        its own NEW header paragraph. 2,361 lines over the 250-line aim now; `scripts/gate.sh` NAMES it and naming is not
        failing, per his word "Dictionary can be big as needed" -- the ruling this act's own name repeats for the line-count
        question one file further along. */
-    expect(lines(messagesFileSource)).toBe(2611);
+    expect(lines(messagesFileSource)).toBe(3102);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -1167,8 +1295,8 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        new `.label` (`menu.view.langChinese.label`) and ONE new `.tip` (`menu.view.langChinese.tip`), and NO new `.copy`.
        Adding a LANGUAGE moves two rows of the hover and label families; adding a SENTENCE moves the `.copy` family. The 31
        rows of group C this test is named for stand exactly as pinned below them, and none of them gained or lost a suffix. */
-    expect(suffix('.label')).toBe(127);
-    expect(suffix('.tip')).toBe(42);
+    expect(suffix('.label')).toBe(128);
+    expect(suffix('.tip')).toBe(43);
     expect(suffix('.copy')).toBe(118);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');

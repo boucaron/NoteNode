@@ -230,6 +230,36 @@
  * BREAKS moved. WHAT IS STILL NOT TRANSLATED, unchanged from the paragraph above it: the `'URL was = ' ... ' error = '`
  * sentence SIX call sites in FIVE files build, every sentence the BACKEND writes, and Vditor's own chrome, which fixes its
  * language when an instance is BUILT.
+ *
+ * ADDED 2026-11-08, RUSSIAN (`R8.3`, the owner's word "Ok zh-CN done, now start the next item", on his ruling "yes, one at a
+ * time in the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko). Every one of the 287 rows
+ * this file already answered gains a SEVENTH value, and the `satisfies` line at the bottom of the table is rewritten AGAIN -- it
+ * now reads across eight lines as `{ en: string; fr: string; de: string; es: string; pt: string; zh: string; ru: string }`, and it
+ * remains the one committed line an act of this kind cannot leave alone, because it is exactly what makes `vue-tsc` refuse a
+ * half-written row. 2 NEW rows land for the seventh language's own menu entry: `menu.view.langRussian.label` ('Русский', spelled in
+ * its own language in all seven locales, the same decision `langEnglish` / `langFrench` / `langGerman` / `langSpanish` /
+ * `langPortuguese` / `langChinese` carry) and `menu.view.langRussian.tip`. THE RUSSIAN HERE IS plain `ru`, and the reason is a disk
+ * reading and not a preference: Quasar's own pack is `node_modules/quasar/lang/ru.js` (`isoName: 'ru'`, `nativeName: 'русский'`) and
+ * Quasar ships NO `ru-RU.js` among the 74 `.js` packs in that folder, while the git-ignored mirror `public/vditor/dist/js/i18n/`
+ * holds 12 files of which the only Russian one is `ru_RU.js` -- so the app-side spelling is the Quasar one and the name Vditor
+ * loads is its own, and `ru` is the only locale of the seven whose two halves spell the language differently in OPPOSITE directions
+ * from `pt-BR`, where both halves carry a region. THE 287 RUSSIAN VALUES AND THE 2 NEW ROWS ARE THIS HAND'S WORDS, written the way
+ * this hand wrote the French, the German, the Spanish, the Portuguese and the Chinese, and every one of them is the owner's to
+ * change: no Russian was fetched, no translator was called, nothing was installed. Where this hand had to choose a word it took the
+ * FRAMEWORK'S OWN where the framework owns one -- 'Отмена', 'Закрыть' and 'Нет значения' are read off `quasar/lang/ru.js`
+ * (`label.cancel`, `label.close`, `label.noValue`) rather than remembered, the same way '取消' and '关闭' were read off the Chinese
+ * pack -- and it padded the eight monospaced labels of the folder-history block to that block's own longest Russian label:
+ * 'Родитель:' is 9 characters, so every one of those eight carries its padding to 11 columns, which is what the English block of
+ * that group already was. One choice is named rather than slipped through: `menu.view.language.label` in Russian reads 'Язык:
+ * русский', naming the language the screen IS answering the way `fr` ('Langue : français') and `zh` ('语言：中文') do, while the
+ * `de` / `es` / `pt` rows of that key name English -- those three rows stand exactly as committed and this act did not touch them.
+ * WHAT MOVED VISIBLY, said plainly as the two paragraphs above it said it: prettier re-wrapped rows of this table, because a seventh
+ * value pushes them past its 120-column printWidth. MEASURED at this stop, row by row, before and after: every one of the 287 old
+ * rows was read for its `en`, `fr`, `de`, `es`, `pt` and `zh` value and compared with the file as it stands after the act -- 0 of
+ * them moved, byte for byte -- and only the LINE BREAKS moved. WHAT IS STILL NOT TRANSLATED, unchanged from the paragraph above it:
+ * the `'URL was = ' ... ' error = '` sentence SIX call sites in FIVE files build, every sentence the BACKEND writes, and Vditor's own
+ * chrome, which fixes its language when an instance is BUILT -- the half a live browser reading measured for Chinese on
+ * 2026-11-08 and has NOT measured for Russian.
  */
 
 import { APP_LOCALE_DEFAULT, currentAppLocale } from './locale';
@@ -241,14 +271,38 @@ import type { AppLocale } from './locale';
  *  ADDED 2026-11-07 (GERMAN, `R8.3`): "the two languages" above is the fact as the stop that wrote it named it, and it
  *  stands. The table now answers THREE, and every one of its rows carries all three. */
 const MESSAGES = {
-  'menu.group.node.label': { en: 'Node', fr: 'Noeud', de: 'Knoten', es: 'Nodo', pt: 'Nodo', zh: '节点' },
-  'menu.group.note.label': { en: 'Note', fr: 'Note', de: 'Notiz', es: 'Nota', pt: 'Nota', zh: '笔记' },
-  'menu.group.edit.label': { en: 'Edit', fr: 'Édition', de: 'Bearbeiten', es: 'Editar', pt: 'Editar', zh: '编辑' },
-  'menu.group.view.label': { en: 'View', fr: 'Affichage', de: 'Ansicht', es: 'Vista', pt: 'Exibir', zh: '视图' },
-  'menu.group.help.label': { en: 'Help', fr: 'Aide', de: 'Hilfe', es: 'Ayuda', pt: 'Ajuda', zh: '帮助' },
-  'menu.group.session.label': { en: 'Session', fr: 'Session', de: 'Sitzung', es: 'Sesión', pt: 'Sessão', zh: '会话' },
+  'menu.group.node.label': { en: 'Node', fr: 'Noeud', de: 'Knoten', es: 'Nodo', pt: 'Nodo', zh: '节点', ru: 'Узел' },
+  'menu.group.note.label': { en: 'Note', fr: 'Note', de: 'Notiz', es: 'Nota', pt: 'Nota', zh: '笔记', ru: 'Заметка' },
+  'menu.group.edit.label': {
+    en: 'Edit',
+    fr: 'Édition',
+    de: 'Bearbeiten',
+    es: 'Editar',
+    pt: 'Editar',
+    zh: '编辑',
+    ru: 'Правка',
+  },
+  'menu.group.view.label': {
+    en: 'View',
+    fr: 'Affichage',
+    de: 'Ansicht',
+    es: 'Vista',
+    pt: 'Exibir',
+    zh: '视图',
+    ru: 'Вид',
+  },
+  'menu.group.help.label': { en: 'Help', fr: 'Aide', de: 'Hilfe', es: 'Ayuda', pt: 'Ajuda', zh: '帮助', ru: 'Справка' },
+  'menu.group.session.label': {
+    en: 'Session',
+    fr: 'Session',
+    de: 'Sitzung',
+    es: 'Sesión',
+    pt: 'Sessão',
+    zh: '会话',
+    ru: 'Сессия',
+  },
 
-  'menu.node.new.label': { en: 'New', fr: 'Nouveau', de: 'Neu', es: 'Nuevo', pt: 'Novo', zh: '新建' },
+  'menu.node.new.label': { en: 'New', fr: 'Nouveau', de: 'Neu', es: 'Nuevo', pt: 'Novo', zh: '新建', ru: 'Создать' },
   'menu.node.new.tip': {
     en: 'Create a new node',
     fr: 'Créer un nouveau nœud',
@@ -256,6 +310,7 @@ const MESSAGES = {
     es: 'Crear un nuevo nodo',
     pt: 'Criar um novo nó',
     zh: '创建新节点',
+    ru: 'Создать новый узел',
   },
   'menu.node.rename.label': {
     en: 'Rename',
@@ -264,6 +319,7 @@ const MESSAGES = {
     es: 'Renombrar',
     pt: 'Renomear',
     zh: '重命名',
+    ru: 'Переименовать',
   },
   'menu.node.rename.tip': {
     en: 'Rename a node',
@@ -272,8 +328,17 @@ const MESSAGES = {
     es: 'Renombrar un nodo',
     pt: 'Renomear um nó',
     zh: '重命名一个节点',
+    ru: 'Переименовать узел',
   },
-  'menu.node.delete.label': { en: 'Delete', fr: 'Supprimer', de: 'Löschen', es: 'Eliminar', pt: 'Excluir', zh: '删除' },
+  'menu.node.delete.label': {
+    en: 'Delete',
+    fr: 'Supprimer',
+    de: 'Löschen',
+    es: 'Eliminar',
+    pt: 'Excluir',
+    zh: '删除',
+    ru: 'Удалить',
+  },
   'menu.node.delete.tip': {
     en: 'Delete a node',
     fr: 'Supprimer un nœud',
@@ -281,6 +346,7 @@ const MESSAGES = {
     es: 'Eliminar un nodo',
     pt: 'Excluir um nó',
     zh: '删除一个节点',
+    ru: 'Удалить узел',
   },
   'menu.node.refresh.label': {
     en: 'Refresh',
@@ -289,6 +355,7 @@ const MESSAGES = {
     es: 'Actualizar',
     pt: 'Atualizar',
     zh: '刷新',
+    ru: 'Обновить',
   },
   'menu.node.refresh.tip': {
     en: 'Refresh the Tree Node',
@@ -297,6 +364,7 @@ const MESSAGES = {
     es: 'Actualizar el nodo del árbol',
     pt: 'Atualizar o nó da árvore',
     zh: '刷新树节点',
+    ru: 'Обновить узел дерева',
   },
   'menu.node.history.label': {
     en: 'History',
@@ -305,6 +373,7 @@ const MESSAGES = {
     es: 'Historial',
     pt: 'Histórico',
     zh: '历史',
+    ru: 'История',
   },
   'menu.node.history.tip': {
     en: 'Read the saved versions of a folder',
@@ -313,6 +382,7 @@ const MESSAGES = {
     es: 'Leer las versiones guardadas de una carpeta',
     pt: 'Ler as versões guardadas de uma pasta',
     zh: '读取一个文件夹的已保存版本',
+    ru: 'Просмотреть сохранённые версии папки',
   },
   'menu.node.restore.label': {
     en: 'Restore',
@@ -321,6 +391,7 @@ const MESSAGES = {
     es: 'Restaurar',
     pt: 'Restaurar',
     zh: '还原',
+    ru: 'Восстановить',
   },
   'menu.node.restore.tip': {
     en: 'Bring back the folder you deleted',
@@ -329,6 +400,7 @@ const MESSAGES = {
     es: 'Recuperar la carpeta que eliminó',
     pt: 'Trazer de volta a pasta que foi excluída',
     zh: '取回你删除的文件夹',
+    ru: 'Вернуть удалённую папку',
   },
   'menu.node.properties.label': {
     en: 'Properties',
@@ -337,6 +409,7 @@ const MESSAGES = {
     es: 'Propiedades',
     pt: 'Propriedades',
     zh: '属性',
+    ru: 'Свойства',
   },
   'menu.node.properties.tip': {
     en: 'Read who last wrote a folder and when',
@@ -345,8 +418,17 @@ const MESSAGES = {
     es: 'Leer quién escribió por última vez una carpeta y cuándo',
     pt: 'Ver quem escreveu a pasta pela última vez e quando',
     zh: '查看最后写入一个文件夹的人和时间',
+    ru: 'Узнать, кто последний раз писал папку и когда',
   },
-  'menu.node.move.label': { en: 'Move', fr: 'Déplacer', de: 'Verschieben', es: 'Mover', pt: 'Mover', zh: '移动' },
+  'menu.node.move.label': {
+    en: 'Move',
+    fr: 'Déplacer',
+    de: 'Verschieben',
+    es: 'Mover',
+    pt: 'Mover',
+    zh: '移动',
+    ru: 'Переместить',
+  },
   'menu.node.move.tip': {
     en: 'Move a folder into another folder',
     fr: 'Déplacer un dossier dans un autre dossier',
@@ -354,6 +436,7 @@ const MESSAGES = {
     es: 'Mover una carpeta a otra carpeta',
     pt: 'Mover uma pasta para outra pasta',
     zh: '把一个文件夹移动到另一个文件夹',
+    ru: 'Переместить папку в другую папку',
   },
   'menu.node.exportFolder.label': {
     en: 'Export Folder',
@@ -362,6 +445,7 @@ const MESSAGES = {
     es: 'Exportar carpeta',
     pt: 'Exportar pasta',
     zh: '导出文件夹',
+    ru: 'Экспорт папки',
   },
   'menu.node.exportFolder.tip': {
     en: 'Save this folder and everything under it as one ZIP file',
@@ -370,9 +454,10 @@ const MESSAGES = {
     es: 'Guardar esta carpeta y todo lo que hay debajo en un solo archivo ZIP',
     pt: 'Salvar esta pasta e tudo o que está abaixo dela como um arquivo ZIP',
     zh: '把这个文件夹及其下所有内容保存为一个 ZIP 文件',
+    ru: 'Сохранить эту папку и всё, что под ней, одним ZIP-файлом',
   },
 
-  'menu.note.new.label': { en: 'New', fr: 'Nouvelle', de: 'Neu', es: 'Nuevo', pt: 'Novo', zh: '新建' },
+  'menu.note.new.label': { en: 'New', fr: 'Nouvelle', de: 'Neu', es: 'Nuevo', pt: 'Novo', zh: '新建', ru: 'Создать' },
   'menu.note.new.tip': {
     en: 'Create a new note (Alt+N/Cmd+N)',
     fr: 'Créer une note (Alt+N/Cmd+N)',
@@ -380,6 +465,7 @@ const MESSAGES = {
     es: 'Crear una nueva nota (Alt+N/Cmd+N)',
     pt: 'Criar uma nova nota (Alt+N/Cmd+N)',
     zh: '创建新笔记 (Alt+N/Cmd+N)',
+    ru: 'Создать новую заметку (Alt+N/Cmd+N)',
   },
   'menu.note.rename.label': {
     en: 'Rename',
@@ -388,6 +474,7 @@ const MESSAGES = {
     es: 'Renombrar',
     pt: 'Renomear',
     zh: '重命名',
+    ru: 'Переименовать',
   },
   'menu.note.rename.tip': {
     en: 'Rename a note (Alt+R/Cmd+R, F2)',
@@ -396,8 +483,17 @@ const MESSAGES = {
     es: 'Renombrar una nota (Alt+R/Cmd+R, F2)',
     pt: 'Renomear uma nota (Alt+R/Cmd+R, F2)',
     zh: '重命名一个笔记 (Alt+R/Cmd+R, F2)',
+    ru: 'Переименовать заметку (Alt+R/Cmd+R, F2)',
   },
-  'menu.note.move.label': { en: 'Move', fr: 'Déplacer', de: 'Verschieben', es: 'Mover', pt: 'Mover', zh: '移动' },
+  'menu.note.move.label': {
+    en: 'Move',
+    fr: 'Déplacer',
+    de: 'Verschieben',
+    es: 'Mover',
+    pt: 'Mover',
+    zh: '移动',
+    ru: 'Переместить',
+  },
   'menu.note.move.tip': {
     en: 'Move a note',
     fr: 'Déplacer une note',
@@ -405,8 +501,17 @@ const MESSAGES = {
     es: 'Mover una nota',
     pt: 'Mover uma nota',
     zh: '移动一个笔记',
+    ru: 'Переместить заметку',
   },
-  'menu.note.save.label': { en: 'Save', fr: 'Enregistrer', de: 'Speichern', es: 'Guardar', pt: 'Salvar', zh: '保存' },
+  'menu.note.save.label': {
+    en: 'Save',
+    fr: 'Enregistrer',
+    de: 'Speichern',
+    es: 'Guardar',
+    pt: 'Salvar',
+    zh: '保存',
+    ru: 'Сохранить',
+  },
   'menu.note.save.tip': {
     en: 'Save a note (Alt+W/Cmd+W)',
     fr: 'Enregistrer une note (Alt+W/Cmd+W)',
@@ -414,8 +519,17 @@ const MESSAGES = {
     es: 'Guardar una nota (Alt+W/Cmd+W)',
     pt: 'Salvar uma nota (Alt+W/Cmd+W)',
     zh: '保存一个笔记 (Alt+W/Cmd+W)',
+    ru: 'Сохранить заметку (Alt+W/Cmd+W)',
   },
-  'menu.note.delete.label': { en: 'Delete', fr: 'Supprimer', de: 'Löschen', es: 'Eliminar', pt: 'Excluir', zh: '删除' },
+  'menu.note.delete.label': {
+    en: 'Delete',
+    fr: 'Supprimer',
+    de: 'Löschen',
+    es: 'Eliminar',
+    pt: 'Excluir',
+    zh: '删除',
+    ru: 'Удалить',
+  },
   'menu.note.delete.tip': {
     en: 'Delete a note (Alt+D/Cmd+D)',
     fr: 'Supprimer une note (Alt+D/Cmd+D)',
@@ -423,6 +537,7 @@ const MESSAGES = {
     es: 'Eliminar una nota (Alt+D/Cmd+D)',
     pt: 'Excluir uma nota (Alt+D/Cmd+D)',
     zh: '删除一个笔记 (Alt+D/Cmd+D)',
+    ru: 'Удалить заметку (Alt+D/Cmd+D)',
   },
   'menu.note.history.label': {
     en: 'History',
@@ -431,6 +546,7 @@ const MESSAGES = {
     es: 'Historial',
     pt: 'Histórico',
     zh: '历史',
+    ru: 'История',
   },
   'menu.note.history.tip': {
     en: 'Read the saved versions of a note',
@@ -439,6 +555,7 @@ const MESSAGES = {
     es: 'Leer las versiones guardadas de una nota',
     pt: 'Ler as versões guardadas de uma nota',
     zh: '读取一个笔记的已保存版本',
+    ru: 'Просмотреть сохранённые версии заметки',
   },
   'menu.note.restore.label': {
     en: 'Restore',
@@ -447,6 +564,7 @@ const MESSAGES = {
     es: 'Restaurar',
     pt: 'Restaurar',
     zh: '还原',
+    ru: 'Восстановить',
   },
   'menu.note.restore.tip': {
     en: 'Bring back the note you deleted',
@@ -455,6 +573,7 @@ const MESSAGES = {
     es: 'Recuperar la nota que eliminó',
     pt: 'Trazer de volta a nota que foi excluída',
     zh: '取回你删除的笔记',
+    ru: 'Вернуть удалённую заметку',
   },
   'menu.note.properties.label': {
     en: 'Properties',
@@ -463,6 +582,7 @@ const MESSAGES = {
     es: 'Propiedades',
     pt: 'Propriedades',
     zh: '属性',
+    ru: 'Свойства',
   },
   'menu.note.properties.tip': {
     en: 'Read who last wrote a note and when',
@@ -471,6 +591,7 @@ const MESSAGES = {
     es: 'Leer quién escribió por última vez una nota y cuándo',
     pt: 'Ver quem escreveu a nota pela última vez e quando',
     zh: '查看最后写入一个笔记的人和时间',
+    ru: 'Узнать, кто последний раз писал заметку и когда',
   },
   'menu.note.exportNote.label': {
     en: 'Export Note',
@@ -479,6 +600,7 @@ const MESSAGES = {
     es: 'Exportar nota',
     pt: 'Exportar nota',
     zh: '导出笔记',
+    ru: 'Экспорт заметки',
   },
   'menu.note.exportNote.tip': {
     en: 'Save this note as a Markdown file',
@@ -487,6 +609,7 @@ const MESSAGES = {
     es: 'Guardar esta nota como archivo Markdown',
     pt: 'Salvar esta nota como um arquivo Markdown',
     zh: '把这个笔记保存为 Markdown 文件',
+    ru: 'Сохранить эту заметку как Markdown-файл',
   },
 
   'menu.edit.cutNote.label': {
@@ -496,6 +619,7 @@ const MESSAGES = {
     es: 'Cortar nota',
     pt: 'Recortar nota',
     zh: '剪切笔记',
+    ru: 'Вырезать заметку',
   },
   'menu.edit.cutNote.tip': {
     en: 'Cut a note (Alt+X) - not implemented yet',
@@ -504,6 +628,7 @@ const MESSAGES = {
     es: 'Cortar una nota (Alt+X) - todavía no implementado',
     pt: 'Recortar uma nota (Alt+X) - ainda não implementado',
     zh: '剪切一个笔记 (Alt+X) - 尚未实现',
+    ru: 'Вырезать заметку (Alt+X) - пока не реализовано',
   },
   'menu.edit.copyNote.label': {
     en: 'Copy Note',
@@ -512,6 +637,7 @@ const MESSAGES = {
     es: 'Copiar nota',
     pt: 'Copiar nota',
     zh: '复制笔记',
+    ru: 'Копировать заметку',
   },
   'menu.edit.copyNote.tip': {
     en: 'Copy a note (Alt+C) - not implemented yet',
@@ -520,6 +646,7 @@ const MESSAGES = {
     es: 'Copiar una nota (Alt+C) - todavía no implementado',
     pt: 'Copiar uma nota (Alt+C) - ainda não implementado',
     zh: '复制一个笔记 (Alt+C) - 尚未实现',
+    ru: 'Копировать заметку (Alt+C) - пока не реализовано',
   },
   'menu.edit.pasteNote.label': {
     en: 'Paste Note',
@@ -528,6 +655,7 @@ const MESSAGES = {
     es: 'Pegar nota',
     pt: 'Colar nota',
     zh: '粘贴笔记',
+    ru: 'Вставить заметку',
   },
   'menu.edit.pasteNote.tip': {
     en: 'Paste a note (Alt+V) - not implemented yet',
@@ -536,6 +664,7 @@ const MESSAGES = {
     es: 'Pegar una nota (Alt+V) - todavía no implementado',
     pt: 'Colar uma nota (Alt+V) - ainda não implementado',
     zh: '粘贴一个笔记 (Alt+V) - 尚未实现',
+    ru: 'Вставить заметку (Alt+V) - пока не реализовано',
   },
 
   'menu.view.fontIncrease.label': {
@@ -545,6 +674,7 @@ const MESSAGES = {
     es: 'Aumentar fuente',
     pt: 'Aumentar fonte',
     zh: '放大字号',
+    ru: 'Увеличить шрифт',
   },
   'menu.view.fontIncrease.tip': {
     en: 'Increase the font size',
@@ -553,6 +683,7 @@ const MESSAGES = {
     es: 'Aumentar el tamaño de la fuente',
     pt: 'Aumentar o tamanho da fonte',
     zh: '增大字号',
+    ru: 'Увеличить размер шрифта',
   },
   'menu.view.fontDecrease.label': {
     en: 'Font Decrease',
@@ -561,6 +692,7 @@ const MESSAGES = {
     es: 'Reducir fuente',
     pt: 'Diminuir fonte',
     zh: '缩小字号',
+    ru: 'Уменьшить шрифт',
   },
   'menu.view.fontDecrease.tip': {
     en: 'Decrease the font size',
@@ -569,6 +701,7 @@ const MESSAGES = {
     es: 'Reducir el tamaño de la fuente',
     pt: 'Diminuir o tamanho da fonte',
     zh: '减小字号',
+    ru: 'Уменьшить размер шрифта',
   },
   'menu.view.fontDefaults.label': {
     en: 'Font Defaults',
@@ -577,6 +710,7 @@ const MESSAGES = {
     es: 'Fuente predeterminada',
     pt: 'Fonte padrão',
     zh: '默认字号',
+    ru: 'Шрифт по умолчанию',
   },
   'menu.view.fontDefaults.tip': {
     en: 'Reset the font size',
@@ -585,6 +719,7 @@ const MESSAGES = {
     es: 'Restablecer el tamaño de la fuente',
     pt: 'Redefinir o tamanho da fonte',
     zh: '重置字号',
+    ru: 'Вернуть размер шрифта',
   },
   'menu.view.dayMode.label': {
     en: 'Day Mode',
@@ -593,6 +728,7 @@ const MESSAGES = {
     es: 'Modo día',
     pt: 'Modo diurno',
     zh: '日间模式',
+    ru: 'Дневной режим',
   },
   'menu.view.dayMode.tip': {
     en: 'Day Mode Display',
@@ -601,6 +737,7 @@ const MESSAGES = {
     es: 'Pantalla en modo día',
     pt: 'Exibição em modo diurno',
     zh: '日间模式显示',
+    ru: 'Дневной режим отображения',
   },
   'menu.view.nightMode.label': {
     en: 'Night Mode',
@@ -609,6 +746,7 @@ const MESSAGES = {
     es: 'Modo noche',
     pt: 'Modo noturno',
     zh: '夜间模式',
+    ru: 'Ночной режим',
   },
   'menu.view.nightMode.tip': {
     en: 'Night Mode Display',
@@ -617,6 +755,7 @@ const MESSAGES = {
     es: 'Pantalla en modo noche',
     pt: 'Exibição em modo noturno',
     zh: '夜间模式显示',
+    ru: 'Ночной режим отображения',
   },
   // THE SWITCH'S OWN WORDS (stage C). The label NAMES THE LANGUAGE THE SCREEN IS IN, and the tooltip names the one
   // a press takes you to -- so the entry that changes the language is itself legible in the language you are in.
@@ -627,6 +766,7 @@ const MESSAGES = {
     es: 'Idioma: inglés',
     pt: 'Idioma: inglês',
     zh: '语言：中文',
+    ru: 'Язык: русский',
   },
   'menu.view.language.tip': {
     en: 'Switch the interface to French',
@@ -635,6 +775,7 @@ const MESSAGES = {
     es: 'Cambiar la interfaz al francés',
     pt: 'Mudar a interface para o francês',
     zh: '将界面切换为法语',
+    ru: 'Переключить интерфейс на французский',
   },
   // THE SUBMENU PARENT'S OWN WORD (2026-11-07, `R8.3`, the owner's word "Ok I want a submenu for the languages and you
   // move all inside"). ONE NEW ROW, and it is a `.tip` and nothing else: the parent's LABEL is the row above it,
@@ -652,6 +793,7 @@ const MESSAGES = {
     es: 'Elegir el idioma de la interfaz',
     pt: 'Escolher o idioma da interface',
     zh: '选择界面语言',
+    ru: 'Выбрать язык интерфейса',
   },
   // THE THREE LANGUAGE ENTRIES (2026-11-07, `R8.3`, the owner's answer to this act's control question -- "I don't
   // want a cycle, I want to have each language selectable"). ONE ROW PER ENTRY, and every label is spelled the
@@ -667,6 +809,7 @@ const MESSAGES = {
     es: 'English',
     pt: 'English',
     zh: 'English',
+    ru: 'English',
   },
   'menu.view.langEnglish.tip': {
     en: 'Show the interface in English',
@@ -675,6 +818,7 @@ const MESSAGES = {
     es: 'Mostrar la interfaz en inglés',
     pt: 'Mostrar a interface em inglês',
     zh: '以英语显示界面',
+    ru: 'Показать интерфейс на английском',
   },
   'menu.view.langFrench.label': {
     en: 'Français',
@@ -683,6 +827,7 @@ const MESSAGES = {
     es: 'Français',
     pt: 'Français',
     zh: 'Français',
+    ru: 'Français',
   },
   'menu.view.langFrench.tip': {
     en: 'Show the interface in French',
@@ -691,6 +836,7 @@ const MESSAGES = {
     es: 'Mostrar la interfaz en francés',
     pt: 'Mostrar a interface em francês',
     zh: '以法语显示界面',
+    ru: 'Показать интерфейс на французском',
   },
   'menu.view.langGerman.label': {
     en: 'Deutsch',
@@ -699,6 +845,7 @@ const MESSAGES = {
     es: 'Deutsch',
     pt: 'Deutsch',
     zh: 'Deutsch',
+    ru: 'Deutsch',
   },
   'menu.view.langGerman.tip': {
     en: 'Show the interface in German',
@@ -707,6 +854,7 @@ const MESSAGES = {
     es: 'Mostrar la interfaz en alemán',
     pt: 'Mostrar a interface em alemão',
     zh: '以德语显示界面',
+    ru: 'Показать интерфейс на немецком',
   },
   'menu.view.langSpanish.label': {
     en: 'Español',
@@ -715,6 +863,7 @@ const MESSAGES = {
     es: 'Español',
     pt: 'Español',
     zh: 'Español',
+    ru: 'Español',
   },
   'menu.view.langSpanish.tip': {
     en: 'Show the interface in Spanish',
@@ -723,6 +872,7 @@ const MESSAGES = {
     es: 'Mostrar la interfaz en español',
     pt: 'Mostrar a interface em espanhol',
     zh: '以西班牙语显示界面',
+    ru: 'Показать интерфейс на испанском',
   },
   'menu.view.langPortuguese.label': {
     en: 'Português',
@@ -731,6 +881,7 @@ const MESSAGES = {
     es: 'Português',
     pt: 'Português',
     zh: 'Português',
+    ru: 'Português',
   },
   'menu.view.langPortuguese.tip': {
     en: 'Show the interface in Portuguese',
@@ -739,6 +890,7 @@ const MESSAGES = {
     es: 'Mostrar la interfaz en portugués',
     pt: 'Mostrar a interface em português',
     zh: '以葡萄牙语显示界面',
+    ru: 'Показать интерфейс на португальском',
   },
   // NEW 2026-11-08 (`R8.3`, CHINESE -- the owner's word "Yes for languages the limit does not make sense. Ok start
   // the job", on his ruling of 2026-11-07 "yes, one at a time in the given order", which named portuguese, spanish
@@ -756,6 +908,7 @@ const MESSAGES = {
     es: '中文',
     pt: '中文',
     zh: '中文',
+    ru: '中文',
   },
   'menu.view.langChinese.tip': {
     en: 'Show the interface in Chinese',
@@ -764,6 +917,34 @@ const MESSAGES = {
     es: 'Mostrar la interfaz en chino',
     pt: 'Mostrar a interface em chinês',
     zh: '以中文显示界面',
+    ru: 'Показать интерфейс на китайском',
+  },
+  /* NEW 2026-11-08 (`R8.3`, RUSSIAN -- the owner's word "Ok zh-CN done, now start the next item", on his ruling
+   "yes, one at a time in the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko).
+   THE SEVENTH LANGUAGE'S OWN MENU ENTRY, two rows, the same shape `langEnglish` / `langFrench` / `langGerman` /
+   `langSpanish` / `langPortuguese` / `langChinese` carry: THE LABEL IS 'Русский' IN EVERY LOCALE, including the English
+   one, because a reader who does not speak the language on the screen picks the row they recognise, and because a
+   language names itself -- the decision those six carry. Only the tooltip follows the language of the screen, because a
+   tooltip describes what THIS entry does. Nothing was fetched for this language either: `node_modules/quasar/lang/ru.js`
+   (its `isoName:` answers 'ru', its `nativeName:` answers 'русский', `label.cancel` Отмена and `label.close` Закрыть are
+   read below out of that pack) and the mirror's `ru_RU.js` were already on disk. */
+  'menu.view.langRussian.label': {
+    en: 'Русский',
+    fr: 'Русский',
+    de: 'Русский',
+    es: 'Русский',
+    pt: 'Русский',
+    zh: 'Русский',
+    ru: 'Русский',
+  },
+  'menu.view.langRussian.tip': {
+    en: 'Show the interface in Russian',
+    fr: "Afficher l'interface en russe",
+    de: 'Oberfläche auf Russisch anzeigen',
+    es: 'Mostrar la interfaz en ruso',
+    pt: 'Mostrar a interface em russo',
+    zh: '以俄语显示界面',
+    ru: 'Показать интерфейс на русском',
   },
   'menu.help.documentation.label': {
     en: 'Documentation',
@@ -772,6 +953,7 @@ const MESSAGES = {
     es: 'Documentación',
     pt: 'Documentação',
     zh: '文档',
+    ru: 'Документация',
   },
   'menu.help.documentation.tip': {
     en: 'Open Documentation',
@@ -780,8 +962,17 @@ const MESSAGES = {
     es: 'Abrir la documentación',
     pt: 'Abrir a documentação',
     zh: '打开文档',
+    ru: 'Открыть документацию',
   },
-  'menu.help.about.label': { en: 'About', fr: 'À propos', de: 'Über', es: 'Acerca de', pt: 'Sobre', zh: '关于' },
+  'menu.help.about.label': {
+    en: 'About',
+    fr: 'À propos',
+    de: 'Über',
+    es: 'Acerca de',
+    pt: 'Sobre',
+    zh: '关于',
+    ru: 'О программе',
+  },
   'menu.help.about.tip': {
     en: 'About the application',
     fr: "À propos de l'application",
@@ -789,6 +980,7 @@ const MESSAGES = {
     es: 'Acerca de la aplicación',
     pt: 'Sobre a aplicação',
     zh: '关于本应用',
+    ru: 'О приложении',
   },
 
   'menu.session.logout.label': {
@@ -798,6 +990,7 @@ const MESSAGES = {
     es: 'Cerrar sesión',
     pt: 'Sair',
     zh: '退出登录',
+    ru: 'Выйти',
   },
   'menu.session.logout.tip': {
     en: 'Sign out of this session',
@@ -806,6 +999,7 @@ const MESSAGES = {
     es: 'Cerrar esta sesión',
     pt: 'Sair desta sessão',
     zh: '结束此会话',
+    ru: 'Выйти из этой сессии',
   },
   /* GROUP C OF `R8.3`'s STRING TRANCHES (2026-11-07, `docs/P8-PLAN.md` section 21's group list, run on the owner's
      word of this stop): THE EIGHT DIALOGS AND THE SENTENCES THEIR OPENERS SPEAK. 31 rows in five families -- the
@@ -829,6 +1023,7 @@ const MESSAGES = {
     es: 'Nuevo nodo',
     pt: 'Novo nó',
     zh: '新建节点',
+    ru: 'Новый узел',
   },
   'dialog.node.rename.label': {
     en: 'Rename Node',
@@ -837,6 +1032,7 @@ const MESSAGES = {
     es: 'Renombrar nodo',
     pt: 'Renomear nó',
     zh: '重命名节点',
+    ru: 'Переименовать узел',
   },
   'dialog.node.delete.label': {
     en: 'Delete Node',
@@ -845,6 +1041,7 @@ const MESSAGES = {
     es: 'Eliminar nodo',
     pt: 'Excluir nó',
     zh: '删除节点',
+    ru: 'Удалить узел',
   },
   'dialog.folder.move.label': {
     en: 'Move Folder',
@@ -853,6 +1050,7 @@ const MESSAGES = {
     es: 'Mover carpeta',
     pt: 'Mover pasta',
     zh: '移动文件夹',
+    ru: 'Переместить папку',
   },
   'dialog.note.new.label': {
     en: 'New Note',
@@ -861,6 +1059,7 @@ const MESSAGES = {
     es: 'Nueva nota',
     pt: 'Nova nota',
     zh: '新建笔记',
+    ru: 'Новая заметка',
   },
   'dialog.note.rename.label': {
     en: 'Rename Note',
@@ -869,6 +1068,7 @@ const MESSAGES = {
     es: 'Renombrar nota',
     pt: 'Renomear nota',
     zh: '重命名笔记',
+    ru: 'Переименовать заметку',
   },
   'dialog.note.delete.label': {
     en: 'Delete Note',
@@ -877,6 +1077,7 @@ const MESSAGES = {
     es: 'Eliminar nota',
     pt: 'Excluir nota',
     zh: '删除笔记',
+    ru: 'Удалить заметку',
   },
   'dialog.note.move.label': {
     en: 'Move Note',
@@ -885,8 +1086,17 @@ const MESSAGES = {
     es: 'Mover nota',
     pt: 'Mover nota',
     zh: '移动笔记',
+    ru: 'Переместить заметку',
   },
-  'common.title.label': { en: 'Title', fr: 'Titre', de: 'Titel', es: 'Título', pt: 'Título', zh: '标题' },
+  'common.title.label': {
+    en: 'Title',
+    fr: 'Titre',
+    de: 'Titel',
+    es: 'Título',
+    pt: 'Título',
+    zh: '标题',
+    ru: 'Заголовок',
+  },
   'dialog.input.newName.label': {
     en: 'New Name',
     fr: 'Nouveau nom',
@@ -894,6 +1104,7 @@ const MESSAGES = {
     es: 'Nuevo nombre',
     pt: 'Novo nome',
     zh: '新名称',
+    ru: 'Новое имя',
   },
   'dialog.input.newTitle.label': {
     en: 'New Title',
@@ -902,6 +1113,7 @@ const MESSAGES = {
     es: 'Nuevo título',
     pt: 'Novo título',
     zh: '新标题',
+    ru: 'Новый заголовок',
   },
 
   // What a dialog ASKS on the screen, before any button is pressed.
@@ -912,6 +1124,7 @@ const MESSAGES = {
     es: 'Elija la carpeta donde debe vivir esta carpeta nueva - o ninguna, lo que la convierte en raíz.',
     pt: 'Escolha a pasta onde esta nova pasta deve ficar - ou nenhuma, o que a torna uma raiz.',
     zh: '选择这个新文件夹所在的文件夹 - 或者不选，使它成为根节点。',
+    ru: 'Выберите папку, в которой будет жить эта новая папка, - или ничего, тогда она станет корнем.',
   },
   'dialog.note.newParent.copy': {
     en: 'Pick the folder this note should live in.',
@@ -920,6 +1133,7 @@ const MESSAGES = {
     es: 'Elija la carpeta donde debe vivir esta nota.',
     pt: 'Escolha a pasta onde esta nota deve ficar.',
     zh: '选择这个笔记所在的文件夹。',
+    ru: 'Выберите папку, в которой будет жить эта заметка.',
   },
   'dialog.folder.moveTarget.copy': {
     en: 'Please select the folder to move this folder into.',
@@ -928,6 +1142,7 @@ const MESSAGES = {
     es: 'Seleccione la carpeta a la que quiere mover esta carpeta.',
     pt: 'Selecione a pasta para onde mover esta pasta.',
     zh: '请选择要把这个文件夹移入的文件夹。',
+    ru: 'Выберите папку, в которую нужно переместить эту папку.',
   },
   'dialog.note.moveTarget.copy': {
     en: 'Please select the Node where you want to move this note.',
@@ -936,6 +1151,7 @@ const MESSAGES = {
     es: 'Seleccione el nodo donde quiere mover esta nota.',
     pt: 'Selecione o nó onde deseja mover esta nota.',
     zh: '请选择你要把此笔记移入的节点。',
+    ru: 'Выберите узел, куда вы хотите переместить эту заметку.',
   },
   'dialog.node.deleteAsk.copy': {
     en: 'Are you sure you want to delete this node?',
@@ -944,6 +1160,7 @@ const MESSAGES = {
     es: '¿Seguro que quiere eliminar este nodo?',
     pt: 'Tem certeza de que quer excluir este nó?',
     zh: '确定要删除此节点吗？',
+    ru: 'Вы действительно хотите удалить этот узел?',
   },
   'dialog.note.deleteAsk.copy': {
     en: 'Are you sure you want to delete this note?',
@@ -952,6 +1169,7 @@ const MESSAGES = {
     es: '¿Seguro que quiere eliminar esta nota?',
     pt: 'Tem certeza de que quer excluir esta nota?',
     zh: '确定要删除此笔记吗？',
+    ru: 'Вы действительно хотите удалить эту заметку?',
   },
   'dialog.delete.undoLater.copy': {
     en: 'You can undo this later.',
@@ -960,6 +1178,7 @@ const MESSAGES = {
     es: 'Puede deshacer esto más tarde.',
     pt: 'Pode desfazer isto mais tarde.',
     zh: '你稍后可以撤销此操作。',
+    ru: 'Это можно отменить позже.',
   },
 
   // The pair EVERY one of the eight dialogs offers, and the pair the unsaved-changes guard offers too.
@@ -970,6 +1189,7 @@ const MESSAGES = {
     es: 'Cancelar',
     pt: 'Cancelar',
     zh: '取消',
+    ru: 'Отмена',
   },
   'common.button.confirm.label': {
     en: 'Confirm',
@@ -978,6 +1198,7 @@ const MESSAGES = {
     es: 'Confirmar',
     pt: 'Confirmar',
     zh: '确认',
+    ru: 'Подтвердить',
   },
 
   // The refusals and empty-field sentences the dialog OPENERS raise through `alert(...)`. Shared rows are named here
@@ -990,6 +1211,7 @@ const MESSAGES = {
     es: '¡El título no puede estar vacío!',
     pt: 'O título não pode ficar vazio!',
     zh: '标题不能为空！',
+    ru: 'Заголовок не может быть пустым!',
   },
   'alert.nameEmpty.copy': {
     en: 'The name cannot be empty!',
@@ -998,6 +1220,7 @@ const MESSAGES = {
     es: '¡El nombre no puede estar vacío!',
     pt: 'O nome não pode ficar vazio!',
     zh: '名称不能为空！',
+    ru: 'Имя не может быть пустым!',
   },
   'alert.noteParentMissing.copy': {
     en: 'Please select the folder this note should live in !',
@@ -1006,6 +1229,7 @@ const MESSAGES = {
     es: '¡Seleccione la carpeta donde debe vivir esta nota!',
     pt: 'Selecione a pasta onde esta nota deve ficar !',
     zh: '请选择这个笔记所在的文件夹！',
+    ru: 'Выберите папку, в которой должна жить эта заметка !',
   },
   'alert.noteParentDeleted.copy': {
     en: 'This folder is deleted and cannot hold a new note: restore it, or choose another one.',
@@ -1014,6 +1238,7 @@ const MESSAGES = {
     es: 'Esta carpeta está eliminada y no puede contener una nota nueva: restaurarla, o elegir otra.',
     pt: 'Esta pasta foi excluída e não pode guardar uma nova nota: restaure-a ou escolha outra.',
     zh: '此文件夹已删除，不能保存新笔记：请还原它，或者选择另一个。',
+    ru: 'Эта папка удалена и не может хранить новую заметку: восстановите её или выберите другую.',
   },
   'alert.folderParentDeleted.copy': {
     en: 'This folder is deleted and cannot hold a new folder: restore it, or choose another one.',
@@ -1022,6 +1247,7 @@ const MESSAGES = {
     es: 'Esta carpeta está eliminada y no puede contener una carpeta nueva: restaurarla, o elegir otra.',
     pt: 'Esta pasta foi excluída e não pode guardar uma nova pasta: restaure-a ou escolha outra.',
     zh: '此文件夹已删除，不能保存新文件夹：请还原它，或者选择另一个。',
+    ru: 'Эта папка удалена и не может хранить новую папку: восстановите её или выберите другую.',
   },
   'alert.rootNodeUndeletable.copy': {
     en: 'The root node cannot be deleted: the tree needs a root.',
@@ -1030,6 +1256,7 @@ const MESSAGES = {
     es: 'El nodo raíz no puede eliminarse: el árbol necesita una raíz.',
     pt: 'O nó raiz não pode ser excluído: a árvore precisa de uma raiz.',
     zh: '根节点不能删除：树需要一个根。',
+    ru: 'Корневой узел нельзя удалить: дереву нужен корень.',
   },
   'alert.moveNoteTargetMissing.copy': {
     en: 'Please select a node on which to move !',
@@ -1038,6 +1265,7 @@ const MESSAGES = {
     es: '¡Seleccione un nodo sobre el que mover!',
     pt: 'Selecione um nó sobre o qual mover !',
     zh: '请选择要移入的节点！',
+    ru: 'Выберите узел, на который переместить !',
   },
   'alert.moveFolderTargetMissing.copy': {
     en: 'Please select a folder to move into !',
@@ -1046,6 +1274,7 @@ const MESSAGES = {
     es: '¡Seleccione una carpeta a la que mover!',
     pt: 'Selecione uma pasta para onde mover !',
     zh: '请选择要移入的文件夹！',
+    ru: 'Выберите папку, в которую переместить !',
   },
 
   // The unsaved-changes guard: one dialog, three strings, asked by every route that can throw away work in progress.
@@ -1056,6 +1285,7 @@ const MESSAGES = {
     es: 'Cambios sin guardar',
     pt: 'Alterações não salvas',
     zh: '未保存的更改',
+    ru: 'Несохранённые изменения',
   },
   'dialog.unsaved.ask.copy': {
     en: 'You have unsaved changes. Do you want to discard them?',
@@ -1064,6 +1294,7 @@ const MESSAGES = {
     es: 'Tiene cambios sin guardar. ¿Quiere descartarlos?',
     pt: 'Você tem alterações não salvas. Quer descartá-las?',
     zh: '你有未保存的更改。要放弃它们吗？',
+    ru: 'У вас есть несохранённые изменения. Отменить их?',
   },
   'dialog.unsaved.discard.label': {
     en: 'Discard',
@@ -1072,6 +1303,7 @@ const MESSAGES = {
     es: 'Descartar',
     pt: 'Descartar',
     zh: '放弃',
+    ru: 'Отказаться',
   },
 
   /* THE REST OF THE DIALOGS (2026-11-07, the owner's word "The dialogs are not done, do it"): the eight dialog
@@ -1088,7 +1320,15 @@ const MESSAGES = {
      gone -- the name still heads the dialog in `dialog.about.title.label`. */
 
   // Shared by more than one dialog, so the word is asked once from here.
-  'common.button.close.label': { en: 'Close', fr: 'Fermer', de: 'Schließen', es: 'Cerrar', pt: 'Fechar', zh: '关闭' },
+  'common.button.close.label': {
+    en: 'Close',
+    fr: 'Fermer',
+    de: 'Schließen',
+    es: 'Cerrar',
+    pt: 'Fechar',
+    zh: '关闭',
+    ru: 'Закрыть',
+  },
   'common.button.restore.label': {
     en: 'Restore',
     fr: 'Restaurer',
@@ -1096,6 +1336,7 @@ const MESSAGES = {
     es: 'Restaurar',
     pt: 'Restaurar',
     zh: '还原',
+    ru: 'Восстановить',
   },
   'common.button.diff.label': {
     en: 'Diff',
@@ -1104,6 +1345,7 @@ const MESSAGES = {
     es: 'Diferencia',
     pt: 'Diff',
     zh: '差异',
+    ru: 'Различие',
   },
   'common.button.insert.label': {
     en: 'Insert',
@@ -1112,6 +1354,7 @@ const MESSAGES = {
     es: 'Insertar',
     pt: 'Inserir',
     zh: '插入',
+    ru: 'Вставить',
   },
   'common.button.logout.label': {
     en: 'Log out',
@@ -1120,6 +1363,7 @@ const MESSAGES = {
     es: 'Cerrar sesión',
     pt: 'Terminar sessão',
     zh: '退出登录',
+    ru: 'Выйти',
   },
   'common.history.label': {
     en: 'History',
@@ -1128,10 +1372,11 @@ const MESSAGES = {
     es: 'Historial',
     pt: 'Histórico',
     zh: '历史',
+    ru: 'История',
   },
-  'common.name.label': { en: 'Name', fr: 'Nom', de: 'Name', es: 'Nombre', pt: 'Nome', zh: '名称' },
-  'common.yes.label': { en: 'Yes', fr: 'Oui', de: 'Ja', es: 'Sí', pt: 'Sim', zh: '是' },
-  'common.no.label': { en: 'No', fr: 'Non', de: 'Nein', es: 'No', pt: 'Não', zh: '否' },
+  'common.name.label': { en: 'Name', fr: 'Nom', de: 'Name', es: 'Nombre', pt: 'Nome', zh: '名称', ru: 'Имя' },
+  'common.yes.label': { en: 'Yes', fr: 'Oui', de: 'Ja', es: 'Sí', pt: 'Sim', zh: '是', ru: 'Да' },
+  'common.no.label': { en: 'No', fr: 'Non', de: 'Nein', es: 'No', pt: 'Não', zh: '否', ru: 'Нет' },
   'common.refusal.notAuthorized.copy': {
     en: 'Not authorized',
     fr: 'Non autorisé',
@@ -1139,6 +1384,7 @@ const MESSAGES = {
     es: 'No autorizado',
     pt: 'Não autorizado',
     zh: '未授权',
+    ru: 'Не авторизовано',
   },
 
   // The `Properties` dialog: its heading names the kind of row it was asked about, and its six lines are labelled.
@@ -1149,6 +1395,7 @@ const MESSAGES = {
     es: 'Propiedades de la nota',
     pt: 'Propriedades da nota',
     zh: '笔记属性',
+    ru: 'Свойства заметки',
   },
   'dialog.properties.folderTitle.label': {
     en: 'Folder properties',
@@ -1157,6 +1404,7 @@ const MESSAGES = {
     es: 'Propiedades de la carpeta',
     pt: 'Propriedades da pasta',
     zh: '文件夹属性',
+    ru: 'Свойства папки',
   },
   'dialog.properties.identifier.label': {
     en: 'Identifier',
@@ -1165,8 +1413,17 @@ const MESSAGES = {
     es: 'Identificador',
     pt: 'Identificador',
     zh: '标识符',
+    ru: 'Идентификатор',
   },
-  'dialog.properties.state.label': { en: 'State', fr: 'État', de: 'Zustand', es: 'Estado', pt: 'Estado', zh: '状态' },
+  'dialog.properties.state.label': {
+    en: 'State',
+    fr: 'État',
+    de: 'Zustand',
+    es: 'Estado',
+    pt: 'Estado',
+    zh: '状态',
+    ru: 'Состояние',
+  },
   'dialog.properties.created.label': {
     en: 'Created',
     fr: 'Créé',
@@ -1174,6 +1431,7 @@ const MESSAGES = {
     es: 'Creado',
     pt: 'Criado',
     zh: '创建于',
+    ru: 'Создано',
   },
   'dialog.properties.revision.label': {
     en: 'Write counter',
@@ -1182,6 +1440,7 @@ const MESSAGES = {
     es: 'Contador de escrituras',
     pt: 'Contador de escritas',
     zh: '写入计数',
+    ru: 'Счётчик записей',
   },
   'dialog.properties.lastChanged.label': {
     en: 'Last changed',
@@ -1190,6 +1449,7 @@ const MESSAGES = {
     es: 'Última modificación',
     pt: 'Última alteração',
     zh: '最后更改',
+    ru: 'Последнее изменение',
   },
 
   // The two frames `NetworkErrorDialog` draws: one for a request that got no answer, one for a refusal it did get.
@@ -1200,6 +1460,7 @@ const MESSAGES = {
     es: 'Error de red',
     pt: 'Erro de rede',
     zh: '网络错误',
+    ru: 'Сетевая ошибка',
   },
   'dialog.networkError.refused.label': {
     en: 'Refused',
@@ -1208,6 +1469,7 @@ const MESSAGES = {
     es: 'Rechazado',
     pt: 'Recusado',
     zh: '被拒绝',
+    ru: 'Отказано',
   },
   'dialog.networkError.body.copy': {
     en: 'A network error occurred',
@@ -1216,6 +1478,7 @@ const MESSAGES = {
     es: 'Se produjo un error de red',
     pt: 'Ocorreu um erro de rede',
     zh: '发生网络错误',
+    ru: 'Произошла сетевая ошибка',
   },
   'dialog.networkError.messageLabel.label': {
     en: 'Error Message:',
@@ -1224,6 +1487,7 @@ const MESSAGES = {
     es: 'Mensaje de error:',
     pt: 'Mensagem de erro:',
     zh: '错误消息：',
+    ru: 'Сообщение ошибки:',
   },
 
   /* GROUP D's LEFTOVER SENTENCE, KEYED 2026-11-07 (the owner's word "Yes all of it", answering the ask this hand put).
@@ -1244,6 +1508,7 @@ const MESSAGES = {
     es: 'La URL era = ',
     pt: 'URL era = ',
     zh: 'URL 为 = ',
+    ru: 'URL был = ',
   },
   'dialog.networkError.errorWord.copy': {
     en: ' error = ',
@@ -1252,6 +1517,7 @@ const MESSAGES = {
     es: ' error = ',
     pt: ' erro = ',
     zh: ' 错误 = ',
+    ru: ' ошибка = ',
   },
 
   /* THE TWELVE SENTENCES CENSUS #3 COULD NOT READ (2026-11-07, the owner's word "Finish all the sentences remaining").
@@ -1274,6 +1540,7 @@ const MESSAGES = {
     es: 'Error al cargar el árbol',
     pt: 'Erro ao carregar a árvore',
     zh: '加载树时出错',
+    ru: 'Ошибка загрузки дерева',
   },
   'browse.tree.notesLoadFailedPrefix.copy': {
     en: 'Failed to load notes for node ',
@@ -1282,6 +1549,7 @@ const MESSAGES = {
     es: 'No se pudieron cargar las notas del nodo ',
     pt: 'Falha ao carregar as notas do nó ',
     zh: '无法加载该节点的笔记 ',
+    ru: 'Не удалось загрузить заметки узла ',
   },
   'dialog.networkError.urlEqual.copy': {
     en: 'URL = ',
@@ -1290,6 +1558,7 @@ const MESSAGES = {
     es: 'URL = ',
     pt: 'URL = ',
     zh: 'URL = ',
+    ru: 'URL = ',
   },
   'dialog.networkError.errorComma.copy': {
     en: ', error = ',
@@ -1298,6 +1567,7 @@ const MESSAGES = {
     es: ', error = ',
     pt: ', erro = ',
     zh: '，错误 = ',
+    ru: ', ошибка = ',
   },
   'dialog.networkError.createNodeFailed.copy': {
     en: 'Failed to create node',
@@ -1306,6 +1576,7 @@ const MESSAGES = {
     es: 'No se pudo crear el nodo',
     pt: 'Falha ao criar o nó',
     zh: '创建节点失败',
+    ru: 'Не удалось создать узел',
   },
   'dialog.networkError.renameNodeFailedPrefix.copy': {
     en: 'Failed to rename node (id=',
@@ -1314,6 +1585,7 @@ const MESSAGES = {
     es: 'No se pudo renombrar el nodo (id=',
     pt: 'Falha ao renomear o nó (id=',
     zh: '重命名节点失败 (id=',
+    ru: 'Не удалось переименовать узел (id=',
   },
   'dialog.networkError.deleteNodeWord.copy': {
     en: 'Error deleting node: ',
@@ -1322,6 +1594,7 @@ const MESSAGES = {
     es: 'Error al eliminar el nodo: ',
     pt: 'Erro ao excluir o nó: ',
     zh: '删除节点出错： ',
+    ru: 'Ошибка удаления узла: ',
   },
   'dialog.networkError.deleteNoteFailedPrefix.copy': {
     en: 'Error deleting note (id=',
@@ -1330,6 +1603,7 @@ const MESSAGES = {
     es: 'Error al eliminar la nota (id=',
     pt: 'Erro ao excluir a nota (id=',
     zh: '删除笔记失败 (id=',
+    ru: 'Ошибка удаления заметки (id=',
   },
   'dialog.networkError.moveFolderFailedPrefix.copy': {
     en: 'Failed to move folder (id=',
@@ -1338,6 +1612,7 @@ const MESSAGES = {
     es: 'No se pudo mover la carpeta (id=',
     pt: 'Falha ao mover a pasta (id=',
     zh: '移动文件夹失败 (id=',
+    ru: 'Не удалось переместить папку (id=',
   },
   'dialog.networkError.versionRestoreFailedPrefix.copy': {
     en: 'Failed to restore a saved version (id=',
@@ -1346,6 +1621,7 @@ const MESSAGES = {
     es: 'No se pudo restaurar una versión guardada (id=',
     pt: 'Falha ao restaurar uma versão guardada (id=',
     zh: '还原已保存版本失败 (id=',
+    ru: 'Не удалось восстановить сохранённую версию (id=',
   },
   'dialog.networkError.restoreRecordReadFailedPrefix.copy': {
     en: 'Could not read who brought a saved version back (note id=',
@@ -1354,6 +1630,7 @@ const MESSAGES = {
     es: 'No se pudo leer quién devolvió una versión guardada (id de nota=',
     pt: 'Não foi possível ler quem trouxe de volta uma versão guardada (id da nota=',
     zh: '无法读取是谁还原了已保存版本 (note id=',
+    ru: 'Не удалось прочитать, кто вернул сохранённую версию (id заметки=',
   },
   'dialog.networkError.restoreFolderFailedPrefix.copy': {
     en: 'Failed to restore folder (id=',
@@ -1362,6 +1639,7 @@ const MESSAGES = {
     es: 'No se pudo restaurar la carpeta (id=',
     pt: 'Falha ao restaurar a pasta (id=',
     zh: '还原文件夹失败 (id=',
+    ru: 'Не удалось восстановить папку (id=',
   },
   'dialog.networkError.restoreNoteFailedPrefix.copy': {
     en: 'Failed to restore note (id=',
@@ -1370,6 +1648,7 @@ const MESSAGES = {
     es: 'No se pudo restaurar la nota (id=',
     pt: 'Falha ao restaurar a nota (id=',
     zh: '还原笔记失败 (id=',
+    ru: 'Не удалось восстановить заметку (id=',
   },
 
   // The permission refusal: a heading, the paragraph that explains the two ways out, and the two buttons.
@@ -1380,6 +1659,7 @@ const MESSAGES = {
     es: 'Ha iniciado sesión, pero esta aplicación rechaza todas las direcciones de un solicitante conectado cuyo inicio de sesión no lleva el rol que se comprueba. No se hizo nada de lo que pidió. Los dos botones de abajo son las salidas de esta pantalla: terminar la sesión, o volver a entrar.',
     pt: 'Você está com a sessão iniciada, mas esta aplicação recusa todo endereço para um chamador com sessão iniciada cujo acesso não traz o papel que esse acesso exige. Nada do que você pediu foi feito. Os dois botões abaixo são as saídas desta tela: terminar a sessão, ou iniciar a sessão outra vez.',
     zh: '你已登录，但本应用会拒绝已登录调用方的每一个地址 —— 其登录不携带该地址所要求的角色。你请求的事情没有任何一件被执行。下面的两个按钮是离开此屏幕的两条路：结束会话，或者重新登录。',
+    ru: 'Вы вошли, но это приложение отворачивает каждый адрес для вошедшего вызывающего, чей вход не несёт роль, которую тот ограничивает. Ничего из запрошенного не выполнено. Две кнопки ниже - выходы из этого экрана: закончить сессию или войти заново.',
   },
   'dialog.permission.loginAgain.label': {
     en: 'Log in again',
@@ -1388,6 +1668,7 @@ const MESSAGES = {
     es: 'Volver a entrar',
     pt: 'Iniciar sessão novamente',
     zh: '重新登录',
+    ru: 'Войти заново',
   },
 
   'dialog.restore.refusal.copy': {
@@ -1399,6 +1680,7 @@ const MESSAGES = {
     es: 'Restauración rechazada',
     pt: 'Restauro recusado',
     zh: '还原被拒绝',
+    ru: 'Восстановление отклонено',
   },
 
   // The attachments dialog: its heading, the two words its chip answers, and the button that changes WHAT is listed.
@@ -1409,6 +1691,7 @@ const MESSAGES = {
     es: 'Adjuntos y envíos',
     pt: 'Anexos e envios',
     zh: '附件与上传',
+    ru: 'Вложения и загрузки',
   },
   'dialog.attachments.scopeAll.label': {
     en: 'All attachments',
@@ -1417,6 +1700,7 @@ const MESSAGES = {
     es: 'Todos los adjuntos',
     pt: 'Todos os anexos',
     zh: '全部附件',
+    ru: 'Все вложения',
   },
   'dialog.attachments.scopeNote.label': {
     en: 'This note',
@@ -1425,6 +1709,7 @@ const MESSAGES = {
     es: 'Esta nota',
     pt: 'Esta nota',
     zh: '此笔记',
+    ru: 'Эта заметка',
   },
 
   // The `About` dialog. Four of these are data the application states about itself, and they are rows too: a French
@@ -1436,6 +1721,7 @@ const MESSAGES = {
     es: 'Acerca de NoteNode',
     pt: 'Sobre o NoteNode',
     zh: '关于 NoteNode',
+    ru: 'О NoteNode',
   },
   'dialog.about.user.label': {
     en: 'User:',
@@ -1444,6 +1730,7 @@ const MESSAGES = {
     es: 'Usuario:',
     pt: 'Utilizador:',
     zh: '用户：',
+    ru: 'Пользователь:',
   },
   'dialog.about.body.copy': {
     en: 'NoteNode is an advanced note-taking application.',
@@ -1452,6 +1739,7 @@ const MESSAGES = {
     es: 'NoteNode es una aplicación avanzada de toma de notas.',
     pt: 'O NoteNode é uma aplicação avançada de notas.',
     zh: 'NoteNode 是一款高级笔记应用。',
+    ru: 'NoteNode - это приложение для заметок с расширенными возможностями.',
   },
   'dialog.about.version.label': {
     en: 'Version: 0.0.0',
@@ -1460,6 +1748,7 @@ const MESSAGES = {
     es: 'Versión: 0.0.0',
     pt: 'Versão: 0.0.0',
     zh: '版本：0.0.0',
+    ru: 'Версия: 0.0.0',
   },
   'dialog.about.author.label': {
     en: 'Created by: Julien BOUCARON',
@@ -1468,6 +1757,7 @@ const MESSAGES = {
     es: 'Creada por: Julien BOUCARON',
     pt: 'Criado por: Julien BOUCARON',
     zh: '创建者：Julien BOUCARON',
+    ru: 'Создан: Julien BOUCARON',
   },
 
   // The diff pane inside the History dialog: its close button, and the fixed words around the two moments it names.
@@ -1478,6 +1768,7 @@ const MESSAGES = {
     es: 'Cerrar la comparación',
     pt: 'Fechar o diff',
     zh: '关闭差异',
+    ru: 'Закрыть различие',
   },
   'dialog.diff.header.copy': {
     en: 'History diff, older saved version first: saved',
@@ -1486,6 +1777,7 @@ const MESSAGES = {
     es: 'Comparación de versiones, la versión guardada más antigua primero: guardada',
     pt: 'Diff do histórico, a versão guardada mais antiga primeiro: guardada',
     zh: '历史差异，较早的已保存版本在前：已保存',
+    ru: 'Различия истории, сначала старая сохранённая версия: сохранено',
   },
   'dialog.diff.savedWord.label': {
     en: 'saved',
@@ -1494,6 +1786,7 @@ const MESSAGES = {
     es: 'guardada',
     pt: 'guardada',
     zh: '已保存',
+    ru: 'сохранено',
   },
   /* THE HELP PAGE (2026-11-07, the owner's word "Add the translation for the Help/Documentation"): `views/HelpPage.vue`
      moves in, and with it the census group section 21 named F "RULED OUT (documentation, the owner's ruling)". His word
@@ -1513,7 +1806,7 @@ const MESSAGES = {
      product claims are corrected is a ruling for the owner, named here as a finding. */
 
   // One word used twice on this page, in the two caption sentences under the shortcuts table.
-  'common.word.and.copy': { en: 'and', fr: 'et', de: 'und', es: 'y', pt: 'e', zh: '和' },
+  'common.word.and.copy': { en: 'and', fr: 'et', de: 'und', es: 'y', pt: 'e', zh: '和', ru: 'и' },
 
   // The page's own heading and the first card: its title, the login paragraph broken around the three route tokens it
   // shows as code, and its three buttons.
@@ -1524,6 +1817,7 @@ const MESSAGES = {
     es: 'NoteNode - ayuda',
     pt: 'NoteNode — ajuda',
     zh: 'NoteNode — 帮助',
+    ru: 'NoteNode - справка',
   },
   'help.signin.title.label': {
     en: 'Signing in',
@@ -1532,6 +1826,7 @@ const MESSAGES = {
     es: 'Inicio de sesión',
     pt: 'Início de sessão',
     zh: '登录',
+    ru: 'Вход',
   },
   'help.signin.body.copy': {
     en: 'NoteNode has no login page and no login form. The SPA asks the backend whether the browser session is valid, and the backend hands the browser to Keycloak when it is not. Clicking',
@@ -1540,6 +1835,7 @@ const MESSAGES = {
     es: 'NoteNode no tiene página de inicio de sesión ni formulario de inicio de sesión. La SPA pregunta al backend si la sesión del navegador es válida, y el backend entrega el navegador a Keycloak cuando no lo es. Al hacer clic en',
     pt: 'O NoteNode não tem página de início de sessão nem formulário de início de sessão. A SPA pergunta ao backend se a sessão do navegador é válida, e o backend entrega o navegador ao Keycloak quando não é. Ao clicar em',
     zh: 'NoteNode 没有登录页面，也没有登录表单。SPA 询问后端浏览器会话是否有效，无效时后端把浏览器交给 Keycloak。点击',
+    ru: 'У NoteNode нет страницы входа и нет формы входа. SPA спрашивает у backend, действительна ли сессия браузера, и backend передаёт браузер Keycloak, если нет. Нажатие',
   },
   'help.button.login.label': {
     en: 'Login',
@@ -1548,6 +1844,7 @@ const MESSAGES = {
     es: 'Iniciar sesión',
     pt: 'Iniciar sessão',
     zh: '登录',
+    ru: 'Войти',
   },
   'help.signin.goesTo.copy': {
     en: 'goes to',
@@ -1556,6 +1853,7 @@ const MESSAGES = {
     es: 'lleva a',
     pt: 'vai para',
     zh: '会前往',
+    ru: 'переходит на',
   },
   'help.signin.answersWord.copy': {
     en: 'that answers',
@@ -1564,6 +1862,7 @@ const MESSAGES = {
     es: 'que responde',
     pt: 'que responde',
     zh: '的应答',
+    ru: 'отвечает',
   },
   'help.signin.land.copy': {
     en: 'Keycloak authenticates you, and you land back in',
@@ -1572,6 +1871,7 @@ const MESSAGES = {
     es: 'Keycloak le autentica, y vuelve a',
     pt: 'O Keycloak autentica você, e você volta para',
     zh: 'Keycloak 验证你，然后你回到',
+    ru: 'Keycloak проверяет вас, и вы возвращаетесь в',
   },
   'help.signin.cookie.copy': {
     en: 'with a session cookie. The session cookie is the only credential the app reads; nothing is stored in localStorage.',
@@ -1580,6 +1880,7 @@ const MESSAGES = {
     es: 'con una cookie de sesión. La cookie de sesión es la única credencial que lee la aplicación; nada se guarda en localStorage.',
     pt: 'com um cookie de sessão. O cookie de sessão é a única credencial que a aplicação lê; nada é guardado em localStorage.',
     zh: ' 并带着一个会话 cookie。会话 cookie 是本应用读取的唯一凭据；localStorage 中不存放任何内容。',
+    ru: 'с cookie сессии. Cookie сессии - единственные полномочия, которые читает приложение; в localStorage ничего не хранится.',
   },
   'help.button.browse.label': {
     en: 'Browse',
@@ -1588,8 +1889,17 @@ const MESSAGES = {
     es: 'Explorar',
     pt: 'Explorar',
     zh: '浏览',
+    ru: 'Просмотр',
   },
-  'help.button.back.label': { en: 'Back', fr: 'Retour', de: 'Zurück', es: 'Atrás', pt: 'Voltar', zh: '返回' },
+  'help.button.back.label': {
+    en: 'Back',
+    fr: 'Retour',
+    de: 'Zurück',
+    es: 'Atrás',
+    pt: 'Voltar',
+    zh: '返回',
+    ru: 'Назад',
+  },
 
   // The shortcuts card: its title, its two column labels, the four actions its rows name, and the two caption
   // sentences under it -- each broken around the key names the page prints as code.
@@ -1600,9 +1910,26 @@ const MESSAGES = {
     es: 'Atajos de teclado (dentro de Explorar)',
     pt: 'Atalhos de teclado (dentro do Explorar)',
     zh: '键盘快捷键（在浏览内）',
+    ru: 'Клавиатурные сокращения (внутри Просмотра)',
   },
-  'help.table.keys.label': { en: 'Keys', fr: 'Touches', de: 'Tasten', es: 'Teclas', pt: 'Teclas', zh: '按键' },
-  'help.table.action.label': { en: 'Action', fr: 'Action', de: 'Aktion', es: 'Acción', pt: 'Ação', zh: '操作' },
+  'help.table.keys.label': {
+    en: 'Keys',
+    fr: 'Touches',
+    de: 'Tasten',
+    es: 'Teclas',
+    pt: 'Teclas',
+    zh: '按键',
+    ru: 'Клавиши',
+  },
+  'help.table.action.label': {
+    en: 'Action',
+    fr: 'Action',
+    de: 'Aktion',
+    es: 'Acción',
+    pt: 'Ação',
+    zh: '操作',
+    ru: 'Действие',
+  },
   'help.shortcuts.newNote.label': {
     en: 'New note',
     fr: 'Nouvelle note',
@@ -1610,6 +1937,7 @@ const MESSAGES = {
     es: 'Nueva nota',
     pt: 'Nova nota',
     zh: '新建笔记',
+    ru: 'Новая заметка',
   },
   'help.shortcuts.renameNote.label': {
     en: 'Rename the selected note',
@@ -1618,6 +1946,7 @@ const MESSAGES = {
     es: 'Renombrar la nota seleccionada',
     pt: 'Renomear a nota selecionada',
     zh: '重命名所选笔记',
+    ru: 'Переименовать выбранную заметку',
   },
   'help.shortcuts.saveNote.label': {
     en: 'Save the note being edited',
@@ -1626,6 +1955,7 @@ const MESSAGES = {
     es: 'Guardar la nota que se está editando',
     pt: 'Salvar a nota que está a ser editada',
     zh: '保存正在编辑的笔记',
+    ru: 'Сохранить редактируемую заметку',
   },
   'help.shortcuts.deleteNote.label': {
     en: 'Delete the selected note',
@@ -1634,6 +1964,7 @@ const MESSAGES = {
     es: 'Eliminar la nota seleccionada',
     pt: 'Excluir a nota selecionada',
     zh: '删除所选笔记',
+    ru: 'Удалить выбранную заметку',
   },
   'help.shortcuts.altStart.copy': {
     en: 'The actions above respond to',
@@ -1642,6 +1973,7 @@ const MESSAGES = {
     es: 'Las acciones de arriba responden a',
     pt: 'As ações acima respondem a',
     zh: '上面的操作响应',
+    ru: 'Действия выше отвечают на',
   },
   'help.shortcuts.altMac.copy': {
     en: 'and on macOS to',
@@ -1650,6 +1982,7 @@ const MESSAGES = {
     es: 'y en macOS a',
     pt: 'e no macOS a',
     zh: '在 macOS 上则响应',
+    ru: 'а на macOS на',
   },
   'help.shortcuts.altAlso.copy': {
     en: 'as well — which also means',
@@ -1658,6 +1991,7 @@ const MESSAGES = {
     es: 'también - lo que además significa que',
     pt: 'também — o que também significa que',
     zh: '同样有效 —— 这也意味着',
+    ru: ' - что также означает',
   },
   'help.shortcuts.altShadow.copy': {
     en: "shadow the browser's own close-tab / new-window keys (a known rough edge, untouched in P3).",
@@ -1666,6 +2000,7 @@ const MESSAGES = {
     es: 'las teclas propias del navegador para cerrar una pestaña o abrir una ventana (un defecto conocido, sin tratar en P3).',
     pt: 'se sobrepõem às teclas de fechar aba / nova janela do próprio navegador (um canto áspero conhecido, não tocado em P3).',
     zh: '它们遮蔽浏览器自身的关闭标签页 / 新建窗口按键（一个已知的粗糙之处，P3 未触及）。',
+    ru: 'перекрывать собственные клавиши браузера для закрытия вкладки / нового окна (известная шероховатость, не тронутая в P3).',
   },
   'help.shortcuts.cutBoundStart.copy': {
     en: 'The Edit menu\'s "Cut Note / Copy Note / Paste Note" entries are bound to',
@@ -1674,6 +2009,7 @@ const MESSAGES = {
     es: 'Las entradas del menú Editar "Cortar nota / Copiar nota / Pegar nota" están ligadas a',
     pt: 'As entradas do menu Editar "Recortar nota / Copiar nota / Colar nota" estão ligadas a',
     zh: '编辑菜单\\',
+    ru: 'Пункты меню правки "Вырезать заметку / Копировать заметку / Вставить заметку" привязаны к',
   },
   'help.shortcuts.cutConsole.copy': {
     en: 'and they only write to the browser console: app-level note cut / copy / paste is not implemented.',
@@ -1682,6 +2018,7 @@ const MESSAGES = {
     es: 'y solo escriben en la consola del navegador: cortar / copiar / pegar una nota a nivel de aplicación no está implementado.',
     pt: 'e elas só escrevem no console do navegador: recortar / copiar / colar notas ao nível da aplicação não está implementado.',
     zh: '它们只写入浏览器控制台：应用级的笔记剪切 / 复制 / 粘贴尚未实现。',
+    ru: 'и они лишь пишут в консоль браузера: вырезание / копирование / вставка заметки на уровне приложения не реализованы.',
   },
   'help.shortcuts.cutCtrlTail.copy': {
     en: 'the same letters are deliberately not intercepted by the app, so they cut, copy and paste text inside the editor as you would expect.',
@@ -1690,6 +2027,7 @@ const MESSAGES = {
     es: 'las mismas letras no son interceptadas deliberadamente por la aplicación, así que cortan, copian y pegan texto dentro del editor como se espera.',
     pt: 'as mesmas letras não são interceptadas deliberadamente pela aplicação, por isso cortam, copiam e colam texto dentro do editor como se espera.',
     zh: '本应用有意不拦截同样的字母，所以它们会在编辑器内按你的预期剪切、复制和粘贴文本。',
+    ru: 'эти же буквы намеренно не перехватываются приложением, поэтому они вырезают, копируют и вставляют текст в редакторе, как вы ожидаете.',
   },
 
   // The Markdown card: its title, its two column labels, the sentence that names the editor, the four cells describing
@@ -1701,6 +2039,7 @@ const MESSAGES = {
     es: 'Bloques Markdown que el editor renderiza',
     pt: 'Blocos de Markdown que o editor renderiza',
     zh: '编辑器渲染的 Markdown 块',
+    ru: 'Блоки Markdown, которые редактор отображает',
   },
   'help.markdown.introStart.copy': {
     en: 'The editor is',
@@ -1709,6 +2048,7 @@ const MESSAGES = {
     es: 'El editor es',
     pt: 'O editor é',
     zh: '编辑器是',
+    ru: 'Редактор - это',
   },
   'help.markdown.introEnd.copy': {
     en: 'Everything below is a fenced code block whose opening fence names the renderer, i.e. three backticks, the language word, the body, then three backticks.',
@@ -1717,8 +2057,9 @@ const MESSAGES = {
     es: 'Todo lo que sigue es un bloque de código delimitado cuya línea de apertura nombra el renderizador, es decir tres comillas invertidas, la palabra del lenguaje, el cuerpo, y luego tres comillas invertidas.',
     pt: 'Tudo abaixo é um bloco de código cercado cuja abertura nomeia o renderizador, isto é, três backticks, a palavra do idioma, o corpo e depois três backticks.',
     zh: '下面的每一个都是一个围栏代码块，其起始围栏命名渲染器，即三个反引号、语言词、正文，然后三个反引号。',
+    ru: 'Всё ниже - это блок кода с ограничителями, начало которого называет отображатель, то есть три обратных кавычки, слово языка, тело, затем три обратных кавычки.',
   },
-  'help.table.block.label': { en: 'Block', fr: 'Bloc', de: 'Block', es: 'Bloque', pt: 'Bloco', zh: '块' },
+  'help.table.block.label': { en: 'Block', fr: 'Bloc', de: 'Block', es: 'Bloque', pt: 'Bloco', zh: '块', ru: 'Блок' },
   'help.table.renders.label': {
     en: 'Renders',
     fr: 'Rendu',
@@ -1726,6 +2067,7 @@ const MESSAGES = {
     es: 'Renderiza',
     pt: 'Renderiza',
     zh: '渲染方式',
+    ru: 'Отображает',
   },
   'help.markdown.katexStart.copy': {
     en: 'KaTeX math, e.g.',
@@ -1734,6 +2076,7 @@ const MESSAGES = {
     es: 'Matemáticas KaTeX, p. ej.',
     pt: 'Matemática KaTeX, por exemplo',
     zh: 'KaTeX 数学，例如',
+    ru: 'Формулы KaTeX, например',
   },
   'help.markdown.katexEnd.copy': {
     en: 'arrays, \\def macros',
@@ -1742,6 +2085,7 @@ const MESSAGES = {
     es: 'matrices, macros \\def',
     pt: 'matrizes, macros \\def',
     zh: '数组、\\def 宏',
+    ru: 'массивы, \\def макросы',
   },
   'help.markdown.mermaid.copy': {
     en: 'Mermaid diagrams: flowchart, sequence, erDiagram, mindmap, timeline, …',
@@ -1750,6 +2094,7 @@ const MESSAGES = {
     es: 'Diagramas Mermaid: flowchart, sequence, erDiagram, mindmap, timeline, …',
     pt: 'Diagramas Mermaid: fluxograma, sequência, erDiagram, mapa mental, linha do tempo, …',
     zh: 'Mermaid 图表：flowchart, sequence, erDiagram, mindmap, timeline, …',
+    ru: 'Диаграммы Mermaid: flowchart, sequence, erDiagram, mindmap, timeline, …',
   },
   'help.markdown.graphvizStart.copy': {
     en: 'Graphviz DOT graphs (Vditor 3.11.3 ships',
@@ -1758,6 +2103,7 @@ const MESSAGES = {
     es: 'Grafos DOT de Graphviz (Vditor 3.11.3 incluye',
     pt: 'Grafos Graphviz DOT (Vditor 3.11.3 traz Graphviz 12.2.1',
     zh: 'Graphviz DOT 图（Vditor 3.11.3 提供',
+    ru: 'Графы Graphviz DOT (Vditor 3.11.3 поставляет',
   },
   'help.markdown.emoticonCell.copy': {
     en: 'then a word',
@@ -1766,6 +2112,7 @@ const MESSAGES = {
     es: 'después una palabra',
     pt: 'depois uma palavra',
     zh: '然后是一个词',
+    ru: 'затем слово',
   },
   'help.markdown.emoticonStart.copy': {
     en: 'Emoticon completion — type',
@@ -1774,6 +2121,7 @@ const MESSAGES = {
     es: 'Completar emoticones - escriba',
     pt: 'Conclusão de emoticons — digite',
     zh: '表情补全 —— 输入',
+    ru: 'Дополнение эмодзи - наберите',
   },
   'help.markdown.emoticonEnd.copy': {
     en: 'keep typing, press Enter',
@@ -1782,6 +2130,7 @@ const MESSAGES = {
     es: 'siga escribiendo, pulse Enter',
     pt: 'continue digitando, pressione Enter',
     zh: '继续输入，按 Enter',
+    ru: 'продолжайте набирать, нажмите Enter',
   },
   'help.markdown.cdn.copy': {
     en: 'Those renderers are loaded by Vditor from its default CDN, so they need internet access today. Vendoring them (offline / intranet use) is phase P7.1 of',
@@ -1790,6 +2139,7 @@ const MESSAGES = {
     es: 'Esos renderizadores los carga Vditor desde su CDN predeterminado, así que hoy necesitan acceso a internet. Integrarlos localmente (uso sin red / intranet) es la fase P7.1 de',
     pt: 'Esses renderizadores são carregados pelo Vditor a partir do seu CDN padrão, por isso hoje precisam de acesso à internet. Tra-los para dentro do repositório (uso sem rede / intranet) é a fase P7.1 de',
     zh: '这些渲染器由 Vditor 从其默认 CDN 加载，因此目前需要网络访问。把它们内置（离线 / 内网使用）是阶段 P7.1 的',
+    ru: 'Эти отображатели Vditor загружает со своего CDN по умолчанию, поэтому сегодня нужен доступ к интернету. Их локальная копия (офлайн / внутренняя сеть) - фаза P7.1 из',
   },
 
   // The "not built yet" card. Its three sentences are translated AS WRITTEN -- two of them name work this application
@@ -1801,6 +2151,7 @@ const MESSAGES = {
     es: 'Todavía no construido',
     pt: 'Ainda não construído',
     zh: '尚未构建',
+    ru: 'Ещё не построено',
   },
   'help.notBuilt.assistant.copy': {
     en: 'The assistant panel (the lightbulb button) shows a placeholder — there is no AI behind it.',
@@ -1809,6 +2160,7 @@ const MESSAGES = {
     es: 'El panel asistente (el botón de la bombilla) muestra un espacio reservado - no hay ninguna IA detrás.',
     pt: 'O painel do assistente (o botão da lâmpada) mostra um espaço reservado — não há nenhuma IA atrás dele.',
     zh: '助手面板（灯泡按钮）显示一个占位符 —— 背后没有 AI。',
+    ru: 'Панель помощника (кнопка с лампочкой) показывает заглушку - за ней нет AI.',
   },
   'help.notBuilt.cutStart.copy': {
     en: 'Cut / copy / paste of a note as an app feature (the menu entries and the',
@@ -1817,6 +2169,7 @@ const MESSAGES = {
     es: 'Cortar / copiar / pegar una nota como función de la aplicación (las entradas del menú y los',
     pt: 'Recortar / copiar / colar uma nota como função da aplicação (as entradas do menu e os',
     zh: '笔记的剪切 / 复制 / 粘贴作为应用功能（菜单条目和',
+    ru: 'Вырезание / копирование / вставка заметки как возможность приложения (пункты меню и',
   },
   'help.notBuilt.cutEnd.copy': {
     en: 'shortcuts exist but only log; a real implementation needs clipboard + move semantics and belongs to P5 / P8).',
@@ -1825,6 +2178,7 @@ const MESSAGES = {
     es: 'atajos existen pero solo escriben en el registro; una implementación real necesita portapapeles y semántica de movimiento, y pertenece a P5 / P8).',
     pt: 'atalhos existem mas só escrevem no registro; uma implementação real precisa da área de transferência e de semântica de movimento, e pertence a P5 / P8).',
     zh: '快捷键存在但只写日志；真正的实现需要剪贴板加移动语义，属于 P5 / P8）。',
+    ru: 'сокращения существуют, но лишь пишут в журнал; настоящая реализация требует буфера обмена и семантики перемещения и относится к P5 / P8).',
   },
   'help.notBuilt.parked.copy': {
     en: 'Export / import, tags, autosave, history diff view — parked in P8.',
@@ -1833,6 +2187,7 @@ const MESSAGES = {
     es: 'Exportar / importar, etiquetas, guardado automático, vista de diferencia del historial - aparcado en P8.',
     pt: 'Exportar / importar, etiquetas, salvamento automático, vista de diff do histórico — parado em P8.',
     zh: '导出 / 导入、标签、自动保存、历史差异视图 —— 停在 P8。',
+    ru: 'Экспорт / импорт, метки, автосохранение, просмотр различий истории - отложены в P8.',
   },
 
   // The last card: where the long documentation lives.
@@ -1843,6 +2198,7 @@ const MESSAGES = {
     es: 'Más documentación',
     pt: 'Mais documentação',
     zh: '更多文档',
+    ru: 'Другая документация',
   },
   'help.docs.readme.copy': {
     en: 'The repository README carries the long Markdown tour (KaTeX, Mermaid, Graphviz examples) and',
@@ -1851,6 +2207,7 @@ const MESSAGES = {
     es: 'El README del repositorio lleva la visita Markdown larga (ejemplos de KaTeX, Mermaid y Graphviz) y',
     pt: 'O README do repositório traz o passeio Markdown longo (exemplos de KaTeX, Mermaid e Graphviz) e',
     zh: '仓库 README 承载长篇 Markdown 导览（KaTeX、Mermaid、Graphviz 示例），而',
+    ru: 'README репозитория несёт длинный Markdown-обзор (примеры KaTeX, Mermaid, Graphviz) и',
   },
   'help.docs.holds.copy': {
     en: 'holds the setup notes, the baseline smoke checklists and the phased plan:',
@@ -1859,6 +2216,7 @@ const MESSAGES = {
     es: 'contiene las notas de configuración, las listas de comprobación de humo de referencia y el plan por fases:',
     pt: 'traz as notas de configuração, as listas de verificação de teste de fumaça da linha de base e o plano por fases:',
     zh: '承载安装说明、基线冒烟清单和分阶段计划：',
+    ru: 'несёт заметки по установке, базовые списки smoke-проверок и поэтапный план:',
   },
 
   // ---------------------------------------------------------------------------------------------
@@ -1882,8 +2240,17 @@ const MESSAGES = {
     es: 'Creado el',
     pt: 'Criado em',
     zh: '创建于',
+    ru: 'Создано',
   },
-  'history.table.active.label': { en: 'Active', fr: 'Actif', de: 'Aktiv', es: 'Activo', pt: 'Ativo', zh: '活动' },
+  'history.table.active.label': {
+    en: 'Active',
+    fr: 'Actif',
+    de: 'Aktiv',
+    es: 'Activo',
+    pt: 'Ativo',
+    zh: '活动',
+    ru: 'Активно',
+  },
   'history.table.operation.label': {
     en: 'Operation',
     fr: 'Opération',
@@ -1891,6 +2258,7 @@ const MESSAGES = {
     es: 'Operación',
     pt: 'Operação',
     zh: '操作',
+    ru: 'Операция',
   },
   'history.table.parent.label': {
     en: 'Parent',
@@ -1899,12 +2267,21 @@ const MESSAGES = {
     es: 'Carpeta principal',
     pt: 'Pasta principal',
     zh: '父级',
+    ru: 'Родитель',
   },
 
   // The two words a saved row's `active` flag prints, and the line that says which moment either word speaks about.
   // `Live` and `Deleted` are the tree's and the notes table's words too (`../features/trash/trashLabels.ts`), so they
   // carry the `common.` prefix: one row for one word, wherever a table prints it.
-  'common.state.live.label': { en: 'Live', fr: 'En ligne', de: 'Live', es: 'En línea', pt: 'Em linha', zh: '在用' },
+  'common.state.live.label': {
+    en: 'Live',
+    fr: 'En ligne',
+    de: 'Live',
+    es: 'En línea',
+    pt: 'Em linha',
+    zh: '在用',
+    ru: 'Живое',
+  },
   'common.state.deleted.label': {
     en: 'Deleted',
     fr: 'Supprimé',
@@ -1912,6 +2289,7 @@ const MESSAGES = {
     es: 'Eliminado',
     pt: 'Excluído',
     zh: '已删除',
+    ru: 'Удалено',
   },
   'history.folder.liveLine.copy': {
     en: 'yes - the folder was live when this row was saved',
@@ -1920,6 +2298,7 @@ const MESSAGES = {
     es: 'sí - la carpeta estaba activa cuando se guardó esta fila',
     pt: 'sim - a pasta estava em linha quando esta linha foi guardada',
     zh: '是的 - 这一行保存时该文件夹在用',
+    ru: 'да - папка была жива, когда эта строка сохранялась',
   },
   'history.folder.deletedLine.copy': {
     en: 'no - the folder was deleted when this row was saved',
@@ -1928,6 +2307,7 @@ const MESSAGES = {
     es: 'no - la carpeta estaba eliminada cuando se guardó esta fila',
     pt: 'não - a pasta estava excluída quando esta linha foi guardada',
     zh: '否 - 这一行保存时该文件夹已删除',
+    ru: 'нет - папка была удалена, когда эта строка сохранялась',
   },
   'history.note.liveLine.copy': {
     en: 'yes - the note was live when this row was saved',
@@ -1936,6 +2316,7 @@ const MESSAGES = {
     es: 'sí - la nota estaba activa cuando se guardó esta fila',
     pt: 'sim - a nota estava em linha quando esta linha foi guardada',
     zh: '是的 - 这一行保存时该笔记在用',
+    ru: 'да - заметка была жива, когда эта строка сохранялась',
   },
   'history.note.deletedLine.copy': {
     en: 'no - the note was deleted when this row was saved',
@@ -1944,6 +2325,7 @@ const MESSAGES = {
     es: 'no - la nota estaba eliminada cuando se guardó esta fila',
     pt: 'não - a nota estava excluída quando esta linha foi guardada',
     zh: '否 - 这一行保存时该笔记已删除',
+    ru: 'нет - заметка была удалена, когда эта строка сохранялась',
   },
 
   // The folder pane's plain-text block (a `<pre>`, one value per line). THE PADDING TRAVELS INSIDE EACH ROW, in both
@@ -1957,6 +2339,7 @@ const MESSAGES = {
     es: 'Nombre:     ',
     pt: 'Nome:       ',
     zh: '名称： ',
+    ru: 'Имя:       ',
   },
   'history.folder.rowFolder.copy': {
     en: 'Folder:    ',
@@ -1965,6 +2348,7 @@ const MESSAGES = {
     es: 'Carpeta:    ',
     pt: 'Pasta:      ',
     zh: '文件夹：',
+    ru: 'Папка:     ',
   },
   'history.folder.rowParent.copy': {
     en: 'Parent:    ',
@@ -1973,6 +2357,7 @@ const MESSAGES = {
     es: 'Principal:  ',
     pt: 'Principal:  ',
     zh: '父级： ',
+    ru: 'Родитель:  ',
   },
   'history.folder.rowActive.copy': {
     en: 'Active:    ',
@@ -1981,6 +2366,7 @@ const MESSAGES = {
     es: 'Activo:     ',
     pt: 'Ativo:      ',
     zh: '活动： ',
+    ru: 'Активно:   ',
   },
   'history.folder.rowOperation.copy': {
     en: 'Operation: ',
@@ -1989,6 +2375,7 @@ const MESSAGES = {
     es: 'Operación:  ',
     pt: 'Operação:   ',
     zh: '操作： ',
+    ru: 'Операция:  ',
   },
   'history.folder.rowCreated.copy': {
     en: 'Created:   ',
@@ -1997,6 +2384,7 @@ const MESSAGES = {
     es: 'Creado:     ',
     pt: 'Criado:     ',
     zh: '创建： ',
+    ru: 'Создано:   ',
   },
   'history.folder.rowId.copy': {
     en: 'Row:       ',
@@ -2005,6 +2393,7 @@ const MESSAGES = {
     es: 'Fila:       ',
     pt: 'Linha:      ',
     zh: '行：  ',
+    ru: 'Строка:    ',
   },
   'history.folder.rowReplaced.copy': {
     en: 'Replaced:  ',
@@ -2013,6 +2402,7 @@ const MESSAGES = {
     es: 'Sustituido: ',
     pt: 'Substituído:',
     zh: '替换： ',
+    ru: 'Заменено:  ',
   },
 
   // What the two panels answer when there is nothing to read, and the two sentences a root folder's rows carry.
@@ -2025,6 +2415,7 @@ const MESSAGES = {
     es: 'Esta carpeta no tiene ningún estado guardado que leer.',
     pt: 'Esta pasta não tem estado guardado para ler.',
     zh: '此文件夹没有可读取的已保存状态。',
+    ru: 'У этой папки нет сохранённого состояния для чтения.',
   },
   'history.note.none.copy': {
     en: 'nothing on show - this note has no saved version to read',
@@ -2033,6 +2424,7 @@ const MESSAGES = {
     es: 'nada mostrado - esta nota no tiene ninguna versión guardada que leer',
     pt: 'nada mostrado - esta nota não tem versão guardada para ler',
     zh: '无可显示内容 - 此笔记没有已保存版本可读取',
+    ru: 'ничего не показано - у этой заметки нет сохранённой версии для чтения',
   },
   'history.folder.parentTop.copy': {
     en: 'top of the tree',
@@ -2041,6 +2433,7 @@ const MESSAGES = {
     es: 'raíz del árbol',
     pt: 'raiz da árvore',
     zh: '树的顶端',
+    ru: 'верх дерева',
   },
   'history.folder.noneIsRootStart.copy': {
     en: 'none: this folder is the ',
@@ -2049,6 +2442,7 @@ const MESSAGES = {
     es: 'ninguna: esta carpeta es la ',
     pt: 'nenhuma: esta pasta é a ',
     zh: '无：此文件夹是 ',
+    ru: 'нет: эта папка и есть ',
   },
   'history.folder.newestState.copy': {
     en: 'nothing yet (this is the newest saved state)',
@@ -2057,6 +2451,7 @@ const MESSAGES = {
     es: 'nada todavía (este es el estado guardado más reciente)',
     pt: 'nada ainda (este é o estado guardado mais recente)',
     zh: '暂无（这是最新的已保存状态）',
+    ru: 'пока ничего (это последнее сохранённое состояние)',
   },
 
   // The diff pane's lines, keyed as the FRAGMENTS around the two numbers it names -- the same shape the help page
@@ -2068,6 +2463,7 @@ const MESSAGES = {
     es: 'No difiere nada: estas dos versiones guardadas contienen el mismo texto.',
     pt: 'Nada difere: estas duas versões guardadas contêm o mesmo texto.',
     zh: '没有差异：这两个已保存版本持有相同的文本。',
+    ru: 'Различий нет: эти две сохранённые версии содержат один и тот же текст.',
   },
   'history.diff.tooManyStart.copy': {
     en: 'Too many changed lines to compare one by one: ',
@@ -2076,6 +2472,7 @@ const MESSAGES = {
     es: 'Demasiadas líneas cambiadas para compararlas una por una: ',
     pt: 'Linhas alteradas demais para compará-las uma a uma: ',
     zh: '更改行数太多，无法逐行比较： ',
+    ru: 'Слишком много изменённых строк для пошагового сравнения: ',
   },
   'history.diff.tooManyOlder.copy': {
     en: ' line(s) only in the older version and ',
@@ -2084,6 +2481,7 @@ const MESSAGES = {
     es: ' línea(s) solo en la versión más antigua y ',
     pt: ' linha(s) só na versão mais antiga e ',
     zh: ' 行仅存在于较早版本，',
+    ru: ' строк только в старой версии и ',
   },
   'history.diff.tooManyNewer.copy': {
     en: ' line(s) only in the newer, listed whole.',
@@ -2092,6 +2490,7 @@ const MESSAGES = {
     es: ' línea(s) solo en la más reciente, listadas enteras.',
     pt: ' linha(s) só na mais recente, listadas inteiras.',
     zh: ' 行仅存在于较新版本，整体列出。',
+    ru: ' строк только в новой, приведены целиком.',
   },
   'history.diff.countNewer.copy': {
     en: ' line(s) only in the newer version, ',
@@ -2100,6 +2499,7 @@ const MESSAGES = {
     es: ' línea(s) solo en la versión más reciente, ',
     pt: ' linha(s) só na versão mais recente, ',
     zh: ' 行仅存在于较新版本，',
+    ru: ' строк только в новой версии, ',
   },
   'history.diff.countOlder.copy': {
     en: ' line(s) only in the older.',
@@ -2108,6 +2508,7 @@ const MESSAGES = {
     es: ' línea(s) solo en la más antigua.',
     pt: ' linha(s) só na mais antiga.',
     zh: ' 行仅存在于较早版本。',
+    ru: ' строк только в старой.',
   },
 
   // The dialog's OWN markup: the two lines it prints beside its heading, and the word beside its event count. Each is
@@ -2119,6 +2520,7 @@ const MESSAGES = {
     es: 'Devuelta de una versión guardada antigua: ',
     pt: 'Trazida de volta de uma versão guardada antiga: ',
     zh: '从较早的已保存版本还原： ',
+    ru: 'Возвращено из старой сохранённой версии: ',
   },
   'history.restore.count.copy': {
     en: 'recorded',
@@ -2127,6 +2529,7 @@ const MESSAGES = {
     es: 'registrada(s)',
     pt: 'registrada',
     zh: '条记录',
+    ru: 'записано',
   },
   'history.rowOnShow.copy': {
     en: 'The row on show, as it was when it was saved: ',
@@ -2135,6 +2538,7 @@ const MESSAGES = {
     es: 'La fila mostrada, como estaba cuando se guardó: ',
     pt: 'A linha mostrada, como estava quando foi guardada: ',
     zh: '正在显示的行，按其保存时的样子： ',
+    ru: 'Строка на экране, такой, какой она была при сохранении: ',
   },
 
   // The read-only preview's own placeholder text -- Markdown headings, drawn AS headings while the row arrives.
@@ -2145,8 +2549,17 @@ const MESSAGES = {
     es: '# Cargando',
     pt: '# Carregando',
     zh: '# 载入中',
+    ru: '# Загрузка',
   },
-  'history.preview.empty.copy': { en: '# Empty', fr: '# Vide', de: '# Leer', es: '# Vacío', pt: '# Vazio', zh: '# 空' },
+  'history.preview.empty.copy': {
+    en: '# Empty',
+    fr: '# Vide',
+    de: '# Leer',
+    es: '# Vacío',
+    pt: '# Vazio',
+    zh: '# 空',
+    ru: '# Пусто',
+  },
   'history.preview.noValue.copy': {
     en: 'No value',
     fr: 'Aucune valeur',
@@ -2154,6 +2567,7 @@ const MESSAGES = {
     es: 'Sin valor',
     pt: 'Sem valor',
     zh: '无值',
+    ru: 'Нет значения',
   },
 
   // The two words `../features/changeAttribution/changeLabels.ts` spells for a row nobody has ever written. That file
@@ -2166,8 +2580,17 @@ const MESSAGES = {
     es: 'nadie',
     pt: 'ninguém',
     zh: '无人',
+    ru: 'никто',
   },
-  'common.change.noMoment.label': { en: 'never', fr: 'jamais', de: 'nie', es: 'nunca', pt: 'nunca', zh: '从未' },
+  'common.change.noMoment.label': {
+    en: 'never',
+    fr: 'jamais',
+    de: 'nie',
+    es: 'nunca',
+    pt: 'nunca',
+    zh: '从未',
+    ru: 'никогда',
+  },
 
   // ---------------------------------------------------------------------------------------------
   // GROUP D: THE ATTACHMENT SURFACE, THE UPLOAD NOTICES AND THE EDITOR'S OWN WORDS (2026-11-07, the owner's word
@@ -2186,8 +2609,9 @@ const MESSAGES = {
     es: 'Nombre del archivo',
     pt: 'Nome do arquivo',
     zh: '文件名',
+    ru: 'Имя файла',
   },
-  'attachment.table.type.label': { en: 'Type', fr: 'Type', de: 'Typ', es: 'Tipo', pt: 'Tipo', zh: '类型' },
+  'attachment.table.type.label': { en: 'Type', fr: 'Type', de: 'Typ', es: 'Tipo', pt: 'Tipo', zh: '类型', ru: 'Тип' },
   'attachment.load.failed.copy': {
     en: 'Failed to load attachments',
     fr: 'Échec de lecture des pièces jointes',
@@ -2195,6 +2619,7 @@ const MESSAGES = {
     es: 'No se pudieron leer los adjuntos',
     pt: 'Falha ao ler os anexos',
     zh: '加载附件失败',
+    ru: 'Не удалось загрузить вложения',
   },
 
   // The two words this application writes on its own toolbar buttons. A `tip` is Vditor's hover word, and Vditor fixes
@@ -2207,6 +2632,7 @@ const MESSAGES = {
     es: 'Guardar',
     pt: 'Salvar',
     zh: '保存',
+    ru: 'Сохранить',
   },
   'editor.toolbar.attachments.tip': {
     en: 'List Attachments',
@@ -2215,6 +2641,7 @@ const MESSAGES = {
     es: 'Listar adjuntos',
     pt: 'Listar anexos',
     zh: '列出附件',
+    ru: 'Список вложений',
   },
 
   // What an upload answers with, in a Quasar `Notify`.
@@ -2225,6 +2652,7 @@ const MESSAGES = {
     es: 'El archivo ya existe, se usa la entrada existente',
     pt: 'O arquivo já existe, usando a entrada existente',
     zh: '文件已存在，使用已有条目',
+    ru: 'Файл уже существует, используется существующая запись',
   },
   'editor.upload.saved.copy': {
     en: 'Upload saved successfully!',
@@ -2233,6 +2661,7 @@ const MESSAGES = {
     es: '¡Envío guardado correctamente!',
     pt: 'Envio salvo com sucesso!',
     zh: '上传已成功保存！',
+    ru: 'Загрузка успешно сохранена!',
   },
 
   // The editor's own four sentences: the two a save answers with, and the two refusals -- a row with no identifier, and
@@ -2246,6 +2675,7 @@ const MESSAGES = {
     es: '¡Nota guardada correctamente!',
     pt: 'Nota salva com sucesso!',
     zh: '笔记已成功保存！',
+    ru: 'Заметка успешно сохранена!',
   },
   'editor.save.failed.copy': {
     en: 'An error occurred while saving.',
@@ -2254,6 +2684,7 @@ const MESSAGES = {
     es: 'Se produjo un error al guardar.',
     pt: 'Ocorreu um erro ao salvar.',
     zh: '保存时发生错误。',
+    ru: 'При сохранении произошла ошибка.',
   },
   'editor.noIdentifier.copy': {
     en: 'This note has no identifier - there is no note to edit, and nothing was saved.',
@@ -2262,6 +2693,7 @@ const MESSAGES = {
     es: 'Esta nota no tiene identificador - no hay nota que editar, y no se guardó nada.',
     pt: 'Esta nota não tem identificador - não há nota para editar, e nada foi salvo.',
     zh: '此笔记没有标识符 - 没有可编辑的笔记，也没有保存任何内容。',
+    ru: 'У этой заметки нет идентификатора - заметки для правки нет, и ничего не сохранено.',
   },
   'editor.markedNote.save.copy': {
     en: 'This note is deleted - it opens read-only, and nothing typed here can be saved.',
@@ -2270,6 +2702,7 @@ const MESSAGES = {
     es: 'Esta nota está eliminada - se abre solo en lectura, y nada de lo que se escriba aquí puede guardarse.',
     pt: 'Esta nota está excluída - ela abre somente para leitura, e nada do que for escrito aqui pode ser salvo.',
     zh: '此笔记已删除 - 它以只读方式打开，此处输入的任何内容都无法保存。',
+    ru: 'Эта заметка удалена - она открывается только для чтения, и ничего набранного здесь сохранить нельзя.',
   },
   'editor.markedNote.insert.copy': {
     en: 'This note is deleted - it opens read-only, and nothing can be inserted into it.',
@@ -2278,6 +2711,7 @@ const MESSAGES = {
     es: 'Esta nota está eliminada - se abre solo en lectura, y no se puede insertar nada en ella.',
     pt: 'Esta nota está excluída - ela abre somente para leitura, e nada pode ser inserido nela.',
     zh: '此笔记已删除 - 它以只读方式打开，任何内容都无法插入其中。',
+    ru: 'Эта заметка удалена - она открывается только для чтения, и в неё ничего нельзя вставить.',
   },
 
   // ---------------------------------------------------------------------------------------------
@@ -2298,6 +2732,7 @@ const MESSAGES = {
     es: 'Nodos del árbol',
     pt: 'Nós da árvore',
     zh: '树节点',
+    ru: 'Узлы дерева',
   },
   'tree.panel.showDeleted.tip': {
     en: 'Show the folders you deleted',
@@ -2306,6 +2741,7 @@ const MESSAGES = {
     es: 'Mostrar las carpetas que eliminó',
     pt: 'Mostrar as pastas que você excluiu',
     zh: '显示你删除的文件夹',
+    ru: 'Показать удалённые папки',
   },
   'notes.panel.title.label': {
     en: 'Notes',
@@ -2314,6 +2750,7 @@ const MESSAGES = {
     es: 'Notas',
     pt: 'Notas',
     zh: '笔记',
+    ru: 'Заметки',
   }, // the SIXTH same-word key: French writes 'Notes' as English does
   'notes.panel.showDeleted.tip': {
     en: 'Show the notes you deleted',
@@ -2322,6 +2759,7 @@ const MESSAGES = {
     es: 'Mostrar las notas que eliminó',
     pt: 'Mostrar as notas que você excluiu',
     zh: '显示你删除的笔记',
+    ru: 'Показать удалённые заметки',
   },
   'notes.panel.history.tip': {
     en: 'History of the note',
@@ -2330,6 +2768,7 @@ const MESSAGES = {
     es: 'Historial de la nota',
     pt: 'Histórico da nota',
     zh: '笔记的历史',
+    ru: 'История заметки',
   },
   // ONE row, asked by BOTH panels -- the census counted 'Show deleted' as a word two files share long before this commit.
   'common.tick.showDeleted.label': {
@@ -2339,6 +2778,7 @@ const MESSAGES = {
     es: 'Mostrar eliminados',
     pt: 'Mostrar excluídos',
     zh: '显示已删除',
+    ru: 'Показать удалённые',
   },
   // The four sentences these two panels print in their caption line when a pick stopped existing. They are ONE family:
   // which row left, which table it left, and whether it left or was simply never on show.
@@ -2349,6 +2789,7 @@ const MESSAGES = {
     es: 'Selección borrada: la nota que eligió fue eliminada y salió de esta tabla.',
     pt: 'Seleção limpa: a nota que você escolheu foi excluída e saiu desta tabela.',
     zh: '选择已清除：你选择的笔记已删除并离开了此表。',
+    ru: 'Выбор сброшен: выбранная заметка была удалена и покинула эту таблицу.',
   },
   'trash.cleared.noteOffShow.copy': {
     en: 'Selection cleared: the note you picked is deleted and is not on show in this table.',
@@ -2357,6 +2798,7 @@ const MESSAGES = {
     es: 'Selección borrada: la nota que eligió está eliminada y no se muestra en esta tabla.',
     pt: 'Seleção limpa: a nota que você escolheu está excluída e não aparece nesta tabela.',
     zh: '选择已清除：你选择的笔记已删除且不在此表中显示。',
+    ru: 'Выбор сброшен: выбранная заметка удалена и не показана в этой таблице.',
   },
   'trash.cleared.folderGone.copy': {
     en: 'Selection cleared: the folder you picked was deleted and left this tree.',
@@ -2365,6 +2807,7 @@ const MESSAGES = {
     es: 'Selección borrada: la carpeta que eligió fue eliminada y salió de este árbol.',
     pt: 'Seleção limpa: a pasta que você escolheu foi excluída e saiu desta árvore.',
     zh: '选择已清除：你选择的文件夹已删除并离开了此树。',
+    ru: 'Выбор сброшен: выбранная папка была удалена и покинула это дерево.',
   },
   'trash.cleared.folderOffShow.copy': {
     en: 'Selection cleared: the folder you picked is deleted and is not on show in this tree.',
@@ -2373,6 +2816,7 @@ const MESSAGES = {
     es: 'Selección borrada: la carpeta que eligió está eliminada y no se muestra en este árbol.',
     pt: 'Seleção limpa: a pasta que você escolheu está excluída e não aparece nesta árvore.',
     zh: '选择已清除：你选择的文件夹已删除且不在此树中显示。',
+    ru: 'Выбор сброшен: выбранная папка удалена и не показана в этом дереве.',
   },
   // The mobile mode chip: the wide screen says which LAYOUT it is in, a narrow screen says which PANEL is open. Four
   // words, four rows -- `AI` is the honest placeholder the ruling of 2026-11-01 kept, and its French is 'IA'.
@@ -2383,10 +2827,27 @@ const MESSAGES = {
     es: 'Escritorio',
     pt: 'Área de trabalho',
     zh: '桌面',
+    ru: 'Рабочий стол',
   },
-  'layout.mode.tree.label': { en: 'Tree', fr: 'Arborescence', de: 'Baum', es: 'Árbol', pt: 'Árvore', zh: '树' },
-  'layout.mode.editor.label': { en: 'Editor', fr: 'Éditeur', de: 'Editor', es: 'Editor', pt: 'Editor', zh: '编辑器' },
-  'layout.mode.assistant.label': { en: 'AI', fr: 'IA', de: 'KI', es: 'IA', pt: 'IA', zh: 'AI' },
+  'layout.mode.tree.label': {
+    en: 'Tree',
+    fr: 'Arborescence',
+    de: 'Baum',
+    es: 'Árbol',
+    pt: 'Árvore',
+    zh: '树',
+    ru: 'Дерево',
+  },
+  'layout.mode.editor.label': {
+    en: 'Editor',
+    fr: 'Éditeur',
+    de: 'Editor',
+    es: 'Editor',
+    pt: 'Editor',
+    zh: '编辑器',
+    ru: 'Редактор',
+  },
+  'layout.mode.assistant.label': { en: 'AI', fr: 'IA', de: 'KI', es: 'IA', pt: 'IA', zh: 'AI', ru: 'AI' },
 
   // ---------------------------------------------------------------------------------------------
   // GROUP A: THE CHROME A USER SEES FIRST (2026-11-07, the owner's report "There is still a 'Search notes...' place
@@ -2403,6 +2864,7 @@ const MESSAGES = {
     es: 'Bienvenido a NoteNode',
     pt: 'Bem-vindo ao NoteNode',
     zh: '欢迎使用 NoteNode',
+    ru: 'Добро пожаловать в NoteNode',
   },
   'home.body.copy': {
     en: 'This is a simple app where you can edit, preview, and export markdown content.',
@@ -2411,6 +2873,7 @@ const MESSAGES = {
     es: 'Esta es una aplicación sencilla donde puede editar, previsualizar y exportar contenido markdown.',
     pt: 'Esta é uma aplicação simples onde você pode editar, pré-visualizar e exportar conteúdo markdown.',
     zh: '这是一个简单的应用，你可以在其中编辑、预览和导出 markdown 内容。',
+    ru: 'Это простое приложение, где можно редактировать, просматривать и экспортировать содержимое markdown.',
   },
   // The catch-all page: what its card says, the line under the picture, and the alternative text that picture carries.
   'page.notFound.title.label': {
@@ -2420,6 +2883,7 @@ const MESSAGES = {
     es: 'Nada que ver aquí',
     pt: 'Nada para ver aqui',
     zh: '这里没有可看的内容',
+    ru: 'Здесь ничего нет',
   },
   'page.notFound.body.copy': {
     en: 'NoteNode: Sorry, unknown page.',
@@ -2428,6 +2892,7 @@ const MESSAGES = {
     es: 'NoteNode: Lo siento, página desconocida.',
     pt: 'NoteNode: Desculpe, página desconhecida.',
     zh: 'NoteNode: 抱歉，未知页面。',
+    ru: 'NoteNode: Извините, неизвестная страница.',
   },
   // THE CENSUS MISS, named and not smoothed over: the scratch census's attribute rule has no `alt`, so it never counted
   // these words -- and an `alt` is the copy a screen reader reads. It is a `.label` row because that is what it is.
@@ -2438,6 +2903,7 @@ const MESSAGES = {
     es: 'No encontrada',
     pt: 'Não encontrada',
     zh: '未找到',
+    ru: 'Не найдено',
   },
   // The top bar: this application's own name (the SEVENTH same-word key -- a brand, French spells it as English writes it)
   // and the two words its two toggle buttons answer to a pointer and to a screen reader.
@@ -2448,6 +2914,7 @@ const MESSAGES = {
     es: 'NoteNode',
     pt: 'NoteNode',
     zh: 'NoteNode',
+    ru: 'NoteNode',
   },
   'chrome.toggleSidebar.label': {
     en: 'Toggle sidebar',
@@ -2456,6 +2923,7 @@ const MESSAGES = {
     es: 'Alternar barra lateral',
     pt: 'Alternar barra lateral',
     zh: '切换侧边栏',
+    ru: 'Показать или скрыть боковую панель',
   },
   'chrome.toggleAssistant.label': {
     en: 'Toggle AI',
@@ -2464,6 +2932,7 @@ const MESSAGES = {
     es: 'Alternar IA',
     pt: 'Alternar IA',
     zh: '切换 AI',
+    ru: 'Показать или скрыть AI',
   },
   // The search box's own hint -- `R2`'s `.copy` suffix, the suffix this whole row of work exists to allow.
   'search.bar.placeholder.copy': {
@@ -2473,6 +2942,7 @@ const MESSAGES = {
     es: 'Buscar notas...',
     pt: 'Buscar notas...',
     zh: '搜索笔记...',
+    ru: 'Поиск заметок...',
   },
   // The assistant panel, asked TWICE by the two layouts: its heading (the EIGHTH same-word key -- French writes
   // 'Assistant' as English writes it) and the honest sentence that says there is no model behind the panel.
@@ -2483,6 +2953,7 @@ const MESSAGES = {
     es: 'Asistente',
     pt: 'Assistente',
     zh: '助手',
+    ru: 'Помощник',
   },
   'layout.assistant.placeholder.copy': {
     en: 'Not implemented yet. This panel is an empty placeholder - nothing here talks to a model, and no note content is sent anywhere.',
@@ -2491,6 +2962,7 @@ const MESSAGES = {
     es: 'Todavía no implementado. Este panel es un espacio reservado vacío - nada de aquí habla con un modelo, y ningún contenido de nota se envía a ninguna parte.',
     pt: 'Ainda não implementado. Este painel é um espaço reservado vazio - nada aqui fala com um modelo, e nenhum conteúdo de nota é enviado para lugar nenhum.',
     zh: '尚未实现。此面板是一个空占位符 - 这里没有任何东西与模型对话，笔记内容不会被发送到任何地方。',
+    ru: 'Пока не реализовано. Эта панель - пустая заглушка: ничего здесь не обращается к модели, и содержимое заметок никуда не отправляется.',
   },
 
   // ---------------------------------------------------------------------------------------------
@@ -2510,6 +2982,7 @@ const MESSAGES = {
     es: 'No hay ninguna nota en pantalla - no se exportó nada.',
     pt: 'Não há nenhuma nota na tela - nada foi exportado.',
     zh: '屏幕上没有笔记 - 没有导出任何内容。',
+    ru: 'На экране нет заметки - ничего не экспортировано.',
   },
   'export.folder.none.copy': {
     en: 'No folder is picked in the tree - nothing was exported.',
@@ -2518,6 +2991,7 @@ const MESSAGES = {
     es: 'No se eligió ninguna carpeta en el árbol - no se exportó nada.',
     pt: 'Nenhuma pasta foi escolhida na árvore - nada foi exportado.',
     zh: '树中没有选择文件夹 - 没有导出任何内容。',
+    ru: 'В дереве не выбрана папка - ничего не экспортировано.',
   },
   'export.folder.marked.copy': {
     en: 'The picked folder is one the delete marked - the export cannot reach it, and nothing was downloaded.',
@@ -2526,6 +3000,7 @@ const MESSAGES = {
     es: 'La carpeta elegida está marcada como eliminada - la exportación no puede alcanzarla, y no se descargó nada.',
     pt: 'A pasta escolhida está marcada como excluída - a exportação não pode alcançá-la, e nada foi baixado.',
     zh: '所选的文件夹正是被标记删除的那个 - 导出无法到达它，也没有下载任何内容。',
+    ru: 'Выбранная папка помечена удалением - экспорт до неё не доходит, и ничего не скачано.',
   },
   // The four sentences the trash answers when the WRITE worked and the re-read did not: which row was marked, which row
   // was brought back, and which table this application could not bring itself up to date on.
@@ -2536,6 +3011,7 @@ const MESSAGES = {
     es: 'No se pudo releer después de eliminar una carpeta',
     pt: 'Falha ao reler depois de excluir uma pasta',
     zh: '删除文件夹后重新读取失败',
+    ru: 'Не удалось перечитать после удаления папки',
   },
   'trash.reread.noteDelete.copy': {
     en: 'Failed to re-read after deleting a note',
@@ -2544,6 +3020,7 @@ const MESSAGES = {
     es: 'No se pudo releer después de eliminar una nota',
     pt: 'Falha ao reler depois de excluir uma nota',
     zh: '删除笔记后重新读取失败',
+    ru: 'Не удалось перечитать после удаления заметки',
   },
   'trash.reread.folderRestore.copy': {
     en: 'Failed to re-read after restoring a folder',
@@ -2552,6 +3029,7 @@ const MESSAGES = {
     es: 'No se pudo releer después de restaurar una carpeta',
     pt: 'Falha ao reler depois de restaurar uma pasta',
     zh: '还原文件夹后重新读取失败',
+    ru: 'Не удалось перечитать после восстановления папки',
   },
   'trash.reread.noteRestore.copy': {
     en: 'Failed to re-read after restoring a note',
@@ -2560,8 +3038,20 @@ const MESSAGES = {
     es: 'No se pudo releer después de restaurar una nota',
     pt: 'Falha ao reler depois de restaurar uma nota',
     zh: '还原笔记后重新读取失败',
+    ru: 'Не удалось перечитать после восстановления заметки',
   },
-} satisfies Record<string, { en: string; fr: string; de: string; es: string; pt: string; zh: string }>;
+} satisfies Record<
+  string,
+  {
+    en: string;
+    fr: string;
+    de: string;
+    es: string;
+    pt: string;
+    zh: string;
+    ru: string;
+  }
+>;
 
 /** Every string this dictionary answers, as a type. A caller cannot ask for a key that is not here (vue-tsc
  *  refuses it), and a row cannot be written in one language only (the `satisfies` above refuses it). */
@@ -2579,13 +3069,14 @@ export const MESSAGE_KEYS = Object.keys(MESSAGES) as MessageKey[];
  *  guess in every caller (D-26). Four of the five entries answer themselves; `pt-BR` is the one name that has to be said.
  *  The keys of this table are `AppLocale`'s own, so adding a locale to `./locale.ts` without saying which field it reads is a
  *  type error here and not a runtime surprise on a screen. */
-const MESSAGE_LOCALE_FIELDS: Record<AppLocale, 'en' | 'fr' | 'de' | 'es' | 'pt' | 'zh'> = {
+const MESSAGE_LOCALE_FIELDS: Record<AppLocale, 'en' | 'fr' | 'de' | 'es' | 'pt' | 'zh' | 'ru'> = {
   en: 'en',
   fr: 'fr',
   de: 'de',
   es: 'es',
   'pt-BR': 'pt',
   'zh-CN': 'zh',
+  ru: 'ru',
 };
 
 /** The string the application shows for this key, in the language the application is in. Read at CALL time for

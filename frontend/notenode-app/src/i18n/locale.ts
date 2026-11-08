@@ -60,6 +60,7 @@ import deLangPack from 'quasar/lang/de';
 import esLangPack from 'quasar/lang/es';
 import ptBrLangPack from 'quasar/lang/pt-BR';
 import zhCnLangPack from 'quasar/lang/zh-CN';
+import ruLangPack from 'quasar/lang/ru';
 
 /** The locales this application can answer. Adding one means adding its row to `APP_LOCALE_PACKS` below and
  *  nothing else: the read, the fallback and the two framework mappings all key off this union.
@@ -82,10 +83,16 @@ import zhCnLangPack from 'quasar/lang/zh-CN';
  *  `node_modules/quasar/lang/zh-CN.js` answers `isoName: 'zh-CN'` (and `nativeName: 中文（简体）`), and the mirror's Simplified
  *  Chinese file is `zh_CN.js`. A bare 'zh' answers nothing: Quasar ships `zh-CN.js` and `zh-TW.js` and NO `zh.js`, and the
  *  mirror's two Chinese files are `zh_CN.js` and `zh_TW.js`. Nothing was fetched for this row either, the named default still
- *  stays 'en', and the owner's word on THIS act is about the line-count ceiling, not about the split question -- which stays his. */
-export type AppLocale = 'en' | 'fr' | 'de' | 'es' | 'pt-BR' | 'zh-CN';
+ *  stays 'en', and the owner's word on THIS act is about the line-count ceiling, not about the split question -- which stays his.
+ *  ADDED 2026-11-08 (`R8.3`, RUSSIAN -- the owner's word "Ok zh-CN done, now start the next item", on the same ruling that named
+ *  the order and on the order he named in it: zh-CN, then ru, then ja, then ko): the union answers SEVEN now, spelled plain `ru`
+ *  because BOTH halves answer that spelling and NEITHER answers a region for this language -- `node_modules/quasar/lang/ru.js`
+ *  answers `isoName: 'ru'` (and `nativeName: 'русский'`) and Quasar ships NO `ru-RU.js` among the 74 `.js` packs in that folder,
+ *  while the mirror's only Russian file is `ru_RU.js` of its 12. Nothing was fetched for this row either, the named default still
+ *  stays 'en', and the 400-line ceiling the Chinese act moved on the owner's word is NOT moved again here. */
+export type AppLocale = 'en' | 'fr' | 'de' | 'es' | 'pt-BR' | 'zh-CN' | 'ru';
 
-export const APP_LOCALES: readonly AppLocale[] = ['en', 'fr', 'de', 'es', 'pt-BR', 'zh-CN'];
+export const APP_LOCALES: readonly AppLocale[] = ['en', 'fr', 'de', 'es', 'pt-BR', 'zh-CN', 'ru'];
 
 /* ADDED 2026-11-08 (`R8.3`, PORTUGUESE): the spellings this mechanism accepts, and the ONE canonical locale each answers.
    Every name is read lower-cased, so the four single-word locales answer themselves and `pt-BR` is the one name that comes
@@ -101,6 +108,7 @@ const APP_LOCALE_NAMES: Record<string, AppLocale> = {
   es: 'es',
   'pt-br': 'pt-BR',
   'zh-cn': 'zh-CN',
+  ru: 'ru',
 };
 
 /** The env key, named once so "which key switches the language" has one answer. It is NOT a feature flag:
@@ -117,7 +125,7 @@ type LocalePacks = {
   /** Quasar's own pack object, imported from `quasar/lang/<iso>` -- the 75 packs the framework ships. */
   quasar: typeof enUsLangPack;
   /** Vditor's own language name, which is also the file name under `dist/js/i18n/` of the local mirror. */
-  vditor: 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR' | 'zh_CN';
+  vditor: 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR' | 'zh_CN' | 'ru_RU';
 };
 
 /** One row per locale, so "what does each library answer for this locale" has one owner (D-26). The Quasar
@@ -142,6 +150,12 @@ const APP_LOCALE_PACKS: Record<AppLocale, LocalePacks> = {
   // BOTH halves of this row resolve locally, and they resolve to the SIMPLIFIED spelling of Chinese on both sides. `zh-TW` is
   // NOT opened here: it is a locale this application does not answer today, and naming it is the owner's act, not this one.
   'zh-CN': { quasar: zhCnLangPack, vditor: 'zh_CN' },
+  // The Russian row, added 2026-11-08 (`R8.3`). Measured at this stop rather than assumed: Quasar ships
+  // `node_modules/quasar/lang/ru.js` -- one of the 74 `.js` packs in that folder, `isoName: 'ru'`, and no `ru-RU.js` is among
+  // them -- and the mirror `public/vditor/dist/js/i18n/` holds 12 language files, `ru_RU.js` among them and no Russian file of
+  // any other name. BOTH halves resolve locally, and the two sides spell the language their own way: `AppLocale` takes Quasar's
+  // plain `ru`, and the name Vditor loads from `/vditor` is `ru_RU`.
+  ru: { quasar: ruLangPack, vditor: 'ru_RU' },
 };
 
 /** The locale this run answers. Read at call time and not at module load for the same reason `src/flags.ts`
@@ -193,10 +207,13 @@ export function quasarLangPack(forLocale: AppLocale = currentAppLocale()): typeo
  *  finding above it stands and gets sharper rather than softer: the mirror holds FIVE languages this app can answer out of
  *  the twelve it holds, and Italian is still not one of them.
  *  RE-TAKEN THE SAME DAY (`R8.3`, CHINESE): 12 files still, and the type now names all SIX -- the mirror holds SIX of the
- *  twelve as languages this application answers, and Italian is still not one of them. */
+ *  twelve as languages this application answers, and Italian is still not one of them.
+ *  RE-TAKEN THE SAME DAY A SECOND TIME (`R8.3`, RUSSIAN): 12 files still and `ru_RU.js` was already among them, and the type
+ *  now names SEVEN -- the mirror holds SEVEN of the twelve as languages this application answers, and Italian is STILL not one
+ *  of them. */
 export function vditorLang(
   forLocale: AppLocale = currentAppLocale(),
-): 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR' | 'zh_CN' {
+): 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR' | 'zh_CN' | 'ru_RU' {
   return APP_LOCALE_PACKS[forLocale].vditor;
 }
 

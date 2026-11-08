@@ -221,6 +221,10 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
       'View/Português',
       // RE-POINTED THE SAME DAY (`R8.3`, CHINESE): the SIXTH pick, in the order the model holds it, after `Português`.
       'View/中文',
+      // RE-POINTED 2026-11-08 (`R8.3`, RUSSIAN -- the owner's word "Ok zh-CN done, now start the next item"): the SEVENTH pick
+      // joins this list beside the six above it, one level under the same opening and greyed out in the same way -- no pick of
+      // this menu is ever greyed out, whatever language the screen is answering in.
+      'View/Русский',
       'Help/Documentation',
       'Help/About',
       'Session/Log out',
