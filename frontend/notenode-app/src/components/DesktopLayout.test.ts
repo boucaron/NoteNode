@@ -1,0 +1,98 @@
+import { describe, it, expect } from 'vitest';
+
+// THE DESKTOP LAYOUT SHAPE, pinned 2026-11-09 on the owner's word, verbatim: "Fix it" (docs/P8-PLAN.md section 51).
+// This component CANNOT be mounted: `vitest.config.ts` runs `environment: 'node'` and the project installs no mount
+// harness (no `@vue/test-utils`) - the same honest line `BrowseChrome.test.ts` and `TagPickerBar.test.ts` write about
+// themselves. So every claim below is a SOURCE-SHAPE claim (G50), and it is the shape that makes the fix a fix and not
+// a number: no viewport arithmetic left in the desktop markup, the height handed to the layout row by flex, and the view
+// column that refuses a sideways wrap. A hand that puts `100vh` back here, or drops `no-wrap` there, is refused by these
+// rows instead of being remembered by one.
+//
+// WHY A MARKUP VIEW AND NOT THE WHOLE FILE (the `TagPickerBar.test.ts` lesson, applied here because THIS file's own
+// header spells the number it removed): the fix's comment quotes `calc(100vh - 128px)` to explain what it replaced, so a
+// count over the whole file would answer 1 for a line that is a RECORD and not MARKUP. `templateBlock` is the
+// `<template>` slice, comments INCLUDED; `markupOf` cuts the HTML comments out of it. Both measurements are pinned in
+// one row below, because "a count taken through a file's own prose" and "a count of what it renders" are different
+// measurements (G50).
+import desktopLayoutSource from './DesktopLayout.vue?raw';
+import mobileLayoutSource from './MobileLayout.vue?raw';
+import browseSource from '../views/BrowseView.vue?raw';
+
+const count = (source: string, needle: string): number => source.split(needle).length - 1;
+
+const templateBlock = (source: string): string => {
+  const start = source.indexOf('<template>');
+  const end = source.indexOf('</template>');
+  return source.slice(start, end);
+};
+const markupOf = (source: string): string => templateBlock(source).replace(/<!--[\s\S]*?-->/g, '');
+
+const layoutTemplate = templateBlock(desktopLayoutSource);
+const layoutMarkup = markupOf(desktopLayoutSource);
+const mobileMarkup = markupOf(mobileLayoutSource);
+
+describe('THE DESKTOP LAYOUT AFTER THE 2026-11-09 FIX (the owner: "Fix it")', () => {
+  it('THE MARKUP SPELLS NO VIEWPORT HEIGHT AT ALL: 0 `100vh`, 0 `calc(`, 0 `128px`, 0 `height:` but the flex row one', () => {
+    // The three needles the old markup spelled, counted on what the file RENDERS.
+    expect(count(layoutMarkup, '100vh'), '100vh in the markup').toBe(0);
+    expect(count(layoutMarkup, 'calc('), 'calc( in the markup').toBe(0);
+    expect(count(layoutMarkup, '128px'), '128px in the markup').toBe(0);
+    // The one `height:` the markup still spells is the flex floor `min-height: 0` - named, so a reader is not left
+    // guessing which of the two it is.
+    expect(count(layoutMarkup, 'height:'), 'height: in the markup').toBe(1);
+    expect(count(layoutMarkup, 'min-height: 0'), 'and it is the flex floor').toBe(1);
+  });
+
+  it('AND THE REASON IS WRITTEN BESIDE IT, NOT HIDDEN: the old number survives ONCE, inside the comment that names it', () => {
+    // A record and not a rendering: the fix quotes what it replaced. Pinned, because "the number is gone" and "the
+    // number is gone and its reason is in the file" are different claims.
+    expect(count(desktopLayoutSource, 'calc(100vh - 128px)'), 'the old spelling, in the header comment').toBe(1);
+    expect(count(layoutTemplate, 'calc('), 'and it is inside the template comment, not the markup').toBe(1);
+  });
+
+  it('THE HEIGHT IS NOW THE SPACE THAT IS LEFT: the row is handed it by flex, and both panels are sized by the row', () => {
+    expect(
+      count(layoutMarkup, 'style="flex: 1 1 auto; min-height: 0"'),
+      'the row takes the leftover column space',
+    ).toBe(1);
+    expect(count(layoutMarkup, 'style="overflow-y: auto"'), 'both panels scroll inside the height they are given').toBe(
+      2,
+    );
+  });
+
+  it('THE VIEW COLUMN REFUSES A SIDEWAYS WRAP (`no-wrap`), WHICH IS THE DEFECT ITSELF', () => {
+    // `BrowseView.vue` is the parent: `column` + Quasar's own `flex-wrap: wrap` (quasar.css:9763-9765 / :9775) is what
+    // moved the tree, the notes table and the editor BESIDE the menu row when their heights stopped fitting.
+    expect(
+      count(browseSource, 'class="column full-height no-wrap"'),
+      'the column is a column and never a second column',
+    ).toBe(1);
+    expect(count(browseSource, '"column full-height"'), 'the pre-fix spelling is gone').toBe(0);
+    expect(count(browseSource, '<DesktopLayout'), 'the view still renders the desktop layout exactly once').toBe(1);
+  });
+
+  it('NOTHING ELSE ABOUT THIS LAYOUT MOVED: the three surfaces, their column classes and their mount tags stand as they were', () => {
+    expect(count(layoutMarkup, '<TreePanel')).toBe(1);
+    expect(count(layoutMarkup, '<NotesPanel')).toBe(1);
+    expect(count(layoutMarkup, '<div id="vditor">'), 'the editor surface').toBe(1);
+    expect(count(layoutMarkup, 'col-3 q-pa-sm scroll'), 'the sidebar keeps its own class list').toBe(1);
+    expect(count(layoutMarkup, 'gt-sm'), 'the desktop / mobile split is decided nowhere else').toBe(1);
+    // The assistant-driven column arithmetic is untouched: it is a separate decision and this act did not make it.
+    expect(count(layoutMarkup, "'col-5'")).toBe(2);
+    expect(count(layoutMarkup, "'col-9'")).toBe(1);
+    expect(count(layoutMarkup, "'col-7'")).toBe(1);
+    expect(count(layoutMarkup, "'col-12'")).toBe(1);
+    expect(count(layoutMarkup, "'col-3'"), 'the assistant panel half').toBe(1);
+    expect(count(layoutMarkup, 'assistant-panel')).toBe(1);
+    expect(count(layoutMarkup, 'class="relative"')).toBe(1);
+  });
+
+  it('THE MOBILE HALF IS UNTOUCHED, SAID AS A DECISION AND NOT LEFT TO BE DISCOVERED', () => {
+    // `MobileLayout.vue` carries the same two hardcoded heights at its own two lines. It is hidden at a desktop width
+    // (root class `lt-md`), its ruling is the owner's, and this act named it instead of changing it. Pinned so "untouched"
+    // is a measurement a later hand can re-take and not a claim.
+    expect(count(mobileMarkup, '100vh'), 'the mobile half still spells its own two heights').toBe(2);
+    expect(count(mobileMarkup, '128px')).toBe(2);
+    expect(count(mobileMarkup, 'lt-md'), 'and it is still the mobile half of the split').toBe(1);
+  });
+});

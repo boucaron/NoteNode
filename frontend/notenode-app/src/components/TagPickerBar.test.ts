@@ -212,4 +212,24 @@ describe('src/components/TagPickerBar.vue (P8 line 899 STAGE 2, 2026-11-09) - so
     // before tags existed - the number `src/i18n/messages.test.ts` pins for this file and did not move.
     expect(count(notesPanelSource, "msg('")).toBe(5);
   });
+
+  it("THE ROW'S GUTTER IS THE COLUMN-ONLY CLASS -- the vertical gap the owner ordered reduced, pinned as a class shape", () => {
+    /* RE-POINTED 2026-11-09 (P8 TAGS, THE LAYOUT ACTS) on the owner's word, verbatim: "Reduce the gap between the search
+       bar and the tag part vertically". MEASURED FIRST, in his Firefox (BiDi door, this hand's own tab, geometry only,
+       innerWidth 1280): the search control's box ends at y 93 and this row's two controls began at y 109 -- A 16 px VERTICAL
+       GAP, of which 8 px is this row's own top margin and 8 px was the top padding the both-axes gutter class added to
+       every child (`quasar.css:9934-9943` pairs `q-col-gutter-sm` with `q-col-gutter-y-sm` for `padding-top: 8px`). The row
+       measured 48 tall while both of its controls measured 40. THE CLASS IS NOW THE COLUMN-ONLY ONE, so the row measures 40
+       like the toolbar row and the search row above it and the gap is 8 px -- the rhythm those two rows already keep. WHAT
+       THIS FILE CAN PROVE IS THE CLASS; the numbers above were proved in the browser and stand in docs/P8-PLAN.md section
+       51, because this file has no harness that mounts a component. */
+    expect(count(pickerMarkup, 'class="row items-center q-col-gutter-x-sm q-mt-sm"')).toBe(1);
+    // The both-axes class renders NOTHING here -- that padding is exactly what this act removed.
+    expect(count(pickerMarkup, 'q-col-gutter-sm'), 'the both-axes gutter, in the markup').toBe(0);
+    // It survives ONCE, in the comment that records the change and names the sentence it corrects: a record and not a
+    // rendering, pinned so a later hand reads the reason instead of rediscovering it.
+    expect(count(tagPickerSource, 'q-col-gutter-sm'), 'the old class, in the header comment only').toBe(1);
+    // The row keeps its own top margin: that is the 8 px that remains, and it is the spacing every other row of this chrome uses.
+    expect(count(pickerMarkup, 'q-mt-sm')).toBe(1);
+  });
 });

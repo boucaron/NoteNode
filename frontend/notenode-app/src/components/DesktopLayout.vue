@@ -1,8 +1,24 @@
 <template>
   <!-- DESKTOP: Main Layout -->
-  <div class="row q-pa-none q-ma-none gt-sm">
+  <!-- THE LAYOUT FIX, 2026-11-09, on the owner's word "Fix it" (docs/P8-PLAN.md section 51). MEASURED in the owner's
+       Firefox (BiDi door, this hand's own tab, geometry only) at innerWidth 1280: `BrowseView.vue`'s root is
+       `column full-height`, and Quasar gives EVERY `.column` `flex-wrap: wrap` -- `quasar.css:9763-9765` spells
+       `.row, .column, .flex { display: flex; flex-wrap: wrap }` and `:9775` spells `.column { flex-direction: column }`
+       -- so a column whose children do not fit its own height wraps SIDEWAYS, into a new column BESIDE the first. The
+       chrome stands 152 tall and this row stood 1147: 152 + 1147 = 1299 against a container measured at 1275, so the
+       tree, the notes table AND the editor jumped to the right of the menu row (chrome squeezed to 751 wide, the notes
+       table to 232, the page 1806 wide against a 1270 viewport). THE SURPLUS WAS THIS FILE's MAGIC NUMBER: the two
+       panels below spelled `height: calc(100vh - 128px)` while the chrome they sit under measures 152 -- 152 - 128 = 24,
+       which is exactly the overflow that triggered the sideways jump. WHAT CHANGED: both hardcoded heights are GONE, the
+       two panels are sized by the row that holds them (a flex row stretches its children) and this row is handed the
+       space that is left by `flex: 1 1 auto; min-height: 0`, while `BrowseView.vue`'s root carries `no-wrap` so a surplus
+       can never again land the tree and the editor beside the menu. NO number in this file is tied to the chrome's height
+       any more -- that is the point: the tag picker row joined this chrome on 2026-11-09 and outgrew 128 exactly the way
+       the next row added here will. The mobile half (`MobileLayout.vue`) keeps its own two hardcoded heights untouched
+       at this stop, named as a decision and not missed: it is hidden at this width and its ruling is the owner's. -->
+  <div class="row q-pa-none q-ma-none gt-sm" style="flex: 1 1 auto; min-height: 0">
     <!-- Sidebar -->
-    <div v-show="showSidebar" class="col-3 q-pa-sm scroll" style="height: calc(-128px + 100vh); overflow-y: auto">
+    <div v-show="showSidebar" class="col-3 q-pa-sm scroll" style="overflow-y: auto">
       <!-- THE TREE PANEL (`TreePanel.vue`, 2026-10-26): this panel and the mobile one were two copies that differed in
            one attribute, so they are one file now - that file's header carries the move, the class each surface passes
            it and why. A tree selection still emits TWO events onward here: `update:selectedKey` and `node-select`. -->
@@ -49,7 +65,7 @@
               : 'col-12',
       ]"
       class="relative"
-      style="height: calc(100vh - 128px); overflow-y: auto"
+      style="overflow-y: auto"
     >
       <div class="q-pa-sm">
         <q-expansion-item dense dense-toggle default-opened icon="edit" :label="currentNote?.title">

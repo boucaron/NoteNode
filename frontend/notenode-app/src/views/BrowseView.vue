@@ -1,5 +1,5 @@
 <template>
-  <div class="column full-height">
+  <div class="column full-height no-wrap">
     <!-- Top bar. `P4.collapse-2c` (docs/P4-PLAN.md sec E.1, decisions D25 shape B + D26 option 1): this block -
          chrome `2-57` on the 822-line tree, 51 non-empty lines - left the template VERBATIM into
          src/components/BrowseChrome.vue (same markup, same attributes, same order, the three explicitly registered

@@ -53,7 +53,23 @@
        one, and a pick-less attach still prints them through `useTagPanel`'s notice; (4) the 54 px wide `offer` glyph becomes
        `sell`. The row's flag render, the two controls, the filter's clear button, the attach's add-unique typing, its disabled
        state and the four dictionary asks are UNCHANGED, and `TagPickerBar.test.ts` counts them. -->
-  <div v-if="tagsScreenEnabled" class="row items-center q-col-gutter-sm q-mt-sm">
+  <!-- SECOND LAYOUT ACT ON THIS SAME ROW, 2026-11-09, on the owner's word, verbatim: "Reduce the gap between the
+       search bar and the tag part vertically". THE MEASUREMENT FIRST (his Firefox, BiDi door, this hand's own tab,
+       geometry only, innerWidth 1280): the search row stands y 53 h 40, so its box ends at 93; this row stood y 101 and
+       its two controls began at y 109 -- A VERTICAL GAP OF 16 px between the search control and this row's controls, of
+       which 8 px is this row's own top margin (the same 8 px the search row uses) and 8 px was ADDED BY THE GUTTER CLASS
+       THE ACT ABOVE PUT ON THIS ROW. `q-col-gutter-sm` is Quasar's BOTH-AXES form: `node_modules/quasar/dist/quasar.css`
+       lines 9934-9943 pair it with `q-col-gutter-x-sm` for a left padding AND with `q-col-gutter-y-sm` for
+       `padding-top: 8px` on every child, which is why this row measured 48 tall while both of its controls measured 40.
+       THE SENTENCE IN THE COMMENT ABOVE -- "nothing between the two controls is vertical" -- IS WHERE THIS HAND WAS WRONG,
+       and the correction is written HERE, in new text, rather than by editing that committed sentence. WHAT CHANGED: the
+       gutter class is now the column-only one, so the gutter is horizontal only; the row measures 40 like the toolbar row
+       and the search row above it; and the vertical gap between the search control and this row's two controls is 8 px --
+       the same rhythm those two rows already keep, and the 8 px that remains is this row's own top margin, which is
+       unchanged and is what every other row of this chrome uses. UNCHANGED, and still counted by
+       `TagPickerBar.test.ts`: the flag render, the two controls, the clear button, the add-unique typing, the disabled
+       state, the four dictionary asks and the `sell` glyph. -->
+  <div v-if="tagsScreenEnabled" class="row items-center q-col-gutter-x-sm q-mt-sm">
     <q-select
       v-model="pickedFilter"
       dense
