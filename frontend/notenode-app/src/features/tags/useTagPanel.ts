@@ -39,6 +39,15 @@ import type { Tag, TagNoteLink } from '../../models/Tag';
  * real panels, and a colour control with no pair list would be a raw-colour input, which the same ruling refuses ("chosen
  * as a pair from eight offered pairs and never as a raw colour"). Until the pairs are chosen, offering the write would
  * break the ruling it serves. Renaming and marking a tag have no such blocker and are the next ask, not this one.
+ *
+ * SUPERSEDED 2026-11-09 BY THIS FILE'S OWN NEXT ACT, in a NEW paragraph beside the one above rather than by editing it
+ * (house rule 8): the owner ruled the eight pairs on this hand's proposal, his word verbatim "ok implement it", and the
+ * list is spelled in `src/features/tags/tagColourPairs.ts`. The blocker that paragraph named is therefore gone, and this
+ * file now holds all three writes - `renameTag`, `recolourTag`, `markTagInactive` - behind one surface,
+ * `src/components/TagManageDialog.vue`, opened from the picker row. The owner's own report of this stop is what asked for
+ * it, verbatim: "There is nothing to edit a tag, or set the colors of tag." WHAT THE OLDER PARAGRAPH STILL GETS RIGHT is
+ * its second half: the pairs had to be ruled BEFORE a colour control could exist, and a raw-colour input is still not
+ * offered anywhere - the dialog offers the eight and the absence of a pair, and nothing else.
  */
 
 /** A tag refusal's sentence, read out of a caught answer without naming the request library - the shape
@@ -183,16 +192,116 @@ export function useTagPanel(deps: TagPanelDeps) {
     }
   };
 
+  /** THE TAG MANAGER'S OPEN FLAG, read. 2026-11-09 (the owner's word "ok implement it"). The FACT lives in the store, as a
+   *  field of `useTagsStore` and not as a value of this file; this file is the only writer of it and the only route to it, the
+   *  same way the filter name is held by the store and written here. */
+  const tagManagerOpen = computed<boolean>(() => tagsStore.manageOpen);
+
+  /** OPEN THE MANAGER. Guarded by the same flag that keeps the picker row off the screen, so a surface the flag has
+   *  switched off cannot be opened from a control that is not rendered. */
+  const openTagManager = () => {
+    if (!tagsScreenEnabled) {
+      return;
+    }
+
+    tagsStore.setManageOpen(true);
+  };
+
+  /** CLOSE IT. Not flag-guarded on purpose: a close is always legal, including for a flag state that changed while the
+   *  dialog was up, and refusing it would leave a boolean the screen has already left. */
+  const closeTagManager = () => {
+    tagsStore.setManageOpen(false);
+  };
+
+  /** THE TAG'S OWN NAME, on the tag's own row: `PATCH /tags/{tagId}/name`, built and gated at `9674fac` and waiting for
+   *  a control since. The answer is the row as it now is (name normalised by the backend, both colour faces and the
+   *  identifier unchanged) and `applyTagWrite` replaces it in place, so the picker's options, the manager's rows and every
+   *  chip already drawn on a note move on one store write.
+   *
+   *  THE FILTER FOLLOWS THE ROW IT NAMES, which is the half a rename can break quietly: `filterTag` holds a NAME, and if
+   *  the tag being renamed IS the tag the notes table is filtered by, a filter left on the old word is a page of nothing.
+   *  So the name moves with the row it named. The cost is named rather than hidden: `useBrowseTreeWiring.ts` watches
+   *  `filterTag` and re-asks page 0, so a rename of the tag being filtered costs one notes page re-read. */
+  const renameTag = async (tagId: string, name: string): Promise<Tag | null> => {
+    const previous = tagsStore.tags.find((held) => held.id === tagId)?.name ?? null;
+
+    try {
+      const tag = await TagService.renameTag(tagId, name);
+      tagsStore.applyTagWrite(tag);
+
+      if (previous !== null && tagsStore.filterTag !== null && tagsStore.filterTag === previous) {
+        tagsStore.setFilterTag(tag.name);
+      }
+
+      return tag;
+    } catch (error) {
+      showRefusal(error);
+      return null;
+    }
+  };
+
+  /** THE PAIR, asked as the pair: `PATCH /tags/{tagId}/colour`, one body carrying both faces or neither, which is the
+   *  shape `p8_30`'s `ck_tag_colour_pair_is_whole` and `TagService`'s own `requireColourPair` both insist on. A CLEAR is
+   *  the same call with two nulls - "no colour chosen" is section 40's ruled state and the plain outlined chip is what the
+   *  chip rules then paint. A half pair never leaves this file: the dialog hands two nulls or one of its eight pairs, and
+   *  a 400 from anywhere else still arrives intact through `showRefusal`. */
+  const recolourTag = async (
+    tagId: string,
+    colorDay: string | null,
+    colorNight: string | null,
+  ): Promise<Tag | null> => {
+    try {
+      const tag = await TagService.recolourTag(tagId, colorDay, colorNight);
+      tagsStore.applyTagWrite(tag);
+      return tag;
+    } catch (error) {
+      showRefusal(error);
+      return null;
+    }
+  };
+
+  /** MARK THE TAG INACTIVE, which is this application's soft delete of a tag row and the only tag removal a screen can
+   *  ask: `DELETE /tags/{id}` answers the MARKED row and `dropTag` is the screen forgetting it - from the picker's list,
+   *  from this manager's rows, and from every chip on a note row, which is the same ruling `TagRepository`
+   *  `#findActiveTagsOfCallerWithIds` answers server-side. Nothing here deletes a row and nothing here can: `p8_30` /
+   *  `p8_31` keep the rows, and the bring-back is typing the same word into the attach again.
+   *
+   *  THE FILTER IS CLEARED WHEN IT IS THE FILTERED TAG, because a filter on a marked tag is a page of nothing: an inactive
+   *  tag answers no notes. Same cost as the rename's follow - the wiring re-asks page 0. */
+  const markTagInactive = async (tagId: string): Promise<Tag | null> => {
+    const previous = tagsStore.tags.find((held) => held.id === tagId)?.name ?? null;
+
+    try {
+      const tag = await TagService.markTagInactive(tagId);
+      tagsStore.dropTag(tag.id);
+
+      if (previous !== null && tagsStore.filterTag === previous) {
+        tagsStore.setFilterTag(null);
+      }
+
+      return tag;
+    } catch (error) {
+      showRefusal(error);
+      return null;
+    }
+  };
+
   return {
     tagsScreenEnabled,
     tagOptions,
     filterTag,
     selectedNoteId,
+    tagManagerOpen,
     loadTags,
     loadChipsFor,
     setFilter,
     createTag,
     attachToSelectedNote,
     detachFromNote,
+    openTagManager,
+    closeTagManager,
+    renameTag,
+    recolourTag,
+    markTagInactive,
   };
 }

@@ -83,7 +83,14 @@ describe('src/components/TagPickerBar.vue (P8 line 899 STAGE 2, 2026-11-09) - so
     expect(count(pickerMarkup, '<q-select')).toBe(2);
     // The filter: single-select over the caller's own tags, clearable, and NOT `use-input` - filtering by a name the account
     // does not hold would be a page of nothing.
-    expect(count(pickerMarkup, 'v-model="pickedFilter"')).toBe(1);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, THE TAG MANAGER ACT, the owner's report "There is nothing to edit a tag, or set the
+       colors of tag" then his word "ok implement it"): THE FILTER MODEL STOPPED BEING A COPY. It was a ref initialised from
+       the store's own name ONCE, at build time, and nothing moved it when the store moved - so a rename that follows the
+       filtered row, or a mark-inactive that clears it, left the control holding a word the store had already left. The
+       store's value is drawn directly now: the old model answers 0 here and the one-way binding Quasar is handed answers 1,
+       and the write handler below (`@update:model-value` on this control) is the only route back into the store. */
+    expect(count(pickerMarkup, 'v-model="pickedFilter"'), 'the model this file no longer holds').toBe(0);
+    expect(count(pickerMarkup, ':model-value="filterTag"')).toBe(1);
     expect(count(pickerMarkup, 'clearable')).toBe(1);
     expect(count(pickerMarkup, 'use-input')).toBe(1);
     // The attach: a typed word becomes a value, and it is the ONLY control on this row that accepts typing - the FILTER half
@@ -130,7 +137,13 @@ describe('src/components/TagPickerBar.vue (P8 line 899 STAGE 2, 2026-11-09) - so
      this file at all, and that 0 is named so a later hand re-measures instead of inheriting a number that would pass for the
      wrong reason. */
   it('it holds two control models and nothing else: no reactive, no computed, no store of its own', () => {
-    expect(count(tagPickerSource, 'ref<')).toBe(2);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, THE TAG MANAGER ACT): 2 became 1, for the reason the row above re-points - one of the
+       two typed refs this file held was a COPY of a store name, and the copy is gone. THE TITLE OF THIS ROW STILL SAYS TWO
+       and it is left as written (`docs/P8-PLAN.md` section 53's own precedent for a superseded title): what the row now
+       measures is ONE typed model, the attach's, because the filter's value has an owner and is drawn from it. The derived
+       value count still answers 0 -- no local derived value was added to replace the ref; the store's own is handed through
+       the panel. */
+    expect(count(tagPickerSource, 'ref<')).toBe(1);
     expect(count(tagPickerSource, 'ref(')).toBe(0);
     expect(count(tagPickerSource, 'reactive(')).toBe(0);
     expect(count(tagPickerSource, 'computed(')).toBe(0);
@@ -177,7 +190,11 @@ describe('src/components/TagPickerBar.vue (P8 line 899 STAGE 2, 2026-11-09) - so
     // The two control labels, and only the four rows this component asks.
     expect(count(pickerMarkup, "msg('tags.picker.placeholder.copy')")).toBe(1);
     expect(count(pickerMarkup, "msg('tags.attach.placeholder.copy')")).toBe(1);
-    expect(count(tagPickerSource, "msg('")).toBe(4);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, THE TAG MANAGER ACT): 4 became 6. The manager's button asks ONE dictionary row TWICE --
+       once as its accessible name and once as its tooltip -- because an icon alone says nothing in any of the nine locales.
+       No other ask joined this file, and the row the dialog's Close button asks is asked by the dialog and not here:
+       `./TagManageDialog.test.ts` pins that one. */
+    expect(count(tagPickerSource, "msg('")).toBe(6);
   });
 
   /* THE CHIP SIDE OF THE SAME RULING, read from the file that draws the chips: a chip joins the cell that already exists, the
@@ -231,5 +248,37 @@ describe('src/components/TagPickerBar.vue (P8 line 899 STAGE 2, 2026-11-09) - so
     expect(count(tagPickerSource, 'q-col-gutter-sm'), 'the old class, in the header comment only').toBe(1);
     // The row keeps its own top margin: that is the 8 px that remains, and it is the spacing every other row of this chrome uses.
     expect(count(pickerMarkup, 'q-mt-sm')).toBe(1);
+  });
+
+  /* THE THIRD CONTROL AND THE DIALOG IT OPENS, 2026-11-09 (`P8` working session 35, the owner's report "There is nothing to
+     edit a tag, or set the colors of tag" and his word on this hand's proposal, verbatim "ok implement it"). The claim this
+     block exists to keep is a SHAPE claim, which is the only claim this project can answer (no mount harness): the door is
+     ONE button, it opens exactly ONE dialog, that dialog is mounted INSIDE the flag and OUTSIDE the flex row, and it is
+     mounted with nothing on its tag -- so the boolean that opens it has one owner, in `../stores/tagsStore.ts`, and this row
+     is not a second one. The glyph is pinned because a glyph the font cannot draw is a blank square: `tune` is spelled by
+     the installed icon set itself (`node_modules/quasar/icon-set/material-icons.js:22`, `tune: 'tune'`), the same measurement
+     rule `../features/ui/menuGroups.ts` follows for the menu glyphs. */
+  it("THE MANAGER'S DOOR: one `col-auto` button in the row, one dialog mounted outside the row, and nothing on its tag", () => {
+    expect(count(pickerMarkup, '<q-btn')).toBe(1);
+    expect(count(pickerMarkup, 'icon="tune"')).toBe(1);
+    expect(count(pickerMarkup, '@click="openTagManager"')).toBe(1);
+    expect(count(pickerMarkup, 'col-auto')).toBe(1);
+    expect(count(pickerMarkup, "msg('tags.manage.open.copy')")).toBe(2);
+
+    // The mount: exactly one, inside the flag's block, and it hands the dialog no prop and no handler -- the dialog reads the
+    // one open boolean through `useTagPanel`, exactly as this row does.
+    expect(count(pickerMarkup, '<TagManageDialog />')).toBe(1);
+    expect(count(pickerMarkup, '<TagManageDialog :'), 'a dialog handed a prop').toBe(0);
+
+    // Imported and registered once here, and mounted nowhere else under `src`: one mount per dialog, which is the measured
+    // reason `RestoreRefusalDialog.vue` and `PropertiesDialog.vue` give for living outside the two layout halves.
+    expect(count(tagPickerSource, "import TagManageDialog from './TagManageDialog.vue'")).toBe(1);
+    expect(count(tagPickerSource, 'components: { TagManageDialog }')).toBe(1);
+
+    // This row opens the dialog and never writes its boolean: the only writer of that flag is `useTagPanel.ts`, and the only
+    // holder is `tagsStore.ts`. Pinned as absences in the two files that could have taken a copy.
+    expect(count(tagPickerSource, 'setManageOpen')).toBe(0);
+    expect(count(tagPickerSource, 'manageOpen')).toBe(0);
+    expect(count(tagPickerSource, 'featureEnabled')).toBe(0);
   });
 });

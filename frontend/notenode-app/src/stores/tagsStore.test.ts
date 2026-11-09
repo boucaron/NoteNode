@@ -223,4 +223,25 @@ describe('src/stores/tagsStore.ts (P8 line 899 STAGE 2, 2026-11-09)', () => {
     store.setFilterTag(null);
     expect(store.filterTag).toBe(null);
   });
+
+  /* THE TAG MANAGER'S OPEN FLAG, 2026-11-09 (`P8` working session 35, the owner's word "ok implement it"). State only, and
+     pinned as the state it is: this store HOLDS the boolean and never learns anything about dialogs, because the writer of
+     it is `../features/tags/useTagPanel.ts` (pinned there) and the reader is `../components/TagManageDialog.vue` (pinned
+     there). What is pinned here is the third fact: a new store starts closed, and the flag is a boolean and not a name. */
+  it('the tag manager flag starts closed and is written by one action', () => {
+    const store = useTagsStore();
+
+    expect(store.manageOpen).toBe(false);
+
+    store.setManageOpen(true);
+    expect(store.manageOpen).toBe(true);
+
+    store.setManageOpen(false);
+    expect(store.manageOpen).toBe(false);
+
+    // None of the tag state moved with it: opening a dialog is not a write, and this store holds no second name for it.
+    expect(store.tags).toEqual([]);
+    expect(store.tagTotal).toBe(0);
+    expect(store.filterTag).toBe(null);
+  });
 });

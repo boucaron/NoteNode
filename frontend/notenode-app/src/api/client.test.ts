@@ -992,7 +992,18 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        negative like every other test file. `'../features/tags/'` joins the folder-presence list below, because a NEW folder
        is exactly what that list exists to make impossible to hide. Re-taken out-of-band the same way every re-point above
        did it, `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-11-09: 118. */
-    expect(paths).toHaveLength(118);
+    /* RE-POINTED THE SAME DAY BY THE TAG MANAGER ACT (`P8` working session 35, the owner's word "ok implement it"): 118 ->
+       120, TWO files, and NEITHER issues a request. `src/components/TagManageDialog.vue` (the surface that renames a tag,
+       chooses its colour pair from the eight and marks it inactive, and reaches the writes only through
+       `src/features/tags/useTagPanel.ts`) and `src/features/tags/tagColourPairs.ts` (the eight day/night pairs the owner
+       ruled on this stop, spelled once). Neither imports axios or the shared client, neither carries an `/api` literal or a
+       URL string, so the axios gate and the client gate below answer what they answered and the six
+       `dialogTextLiteralFiles` with their 7 occurrences are UNCHANGED. `'../features/tags/'` was already in the
+       folder-presence list, which is why the second of the two files hides from nothing: a new file in a folder the list
+       already names is still swept, and that is what this sweep is for. Their test siblings (`tagColourPairs.test.ts`,
+       `TagManageDialog.test.ts`) are excluded by the second negative like every other test file. Re-taken out-of-band the
+       same way every re-point above did it, through the same two exclusions: 120. */
+    expect(paths).toHaveLength(120);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

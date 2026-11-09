@@ -41,6 +41,12 @@ export interface TagsState {
   /** The tag name the notes table is filtered by, or null for "show this folder's notes". AS TYPED is not stored: the
    *  writer normalises through the backend's answer, and the wiring asks `GET /tags/notes?tag=` with this value. */
   filterTag: string | null;
+  /** ADDED 2026-11-09 (`P8` working session 35, the owner's word "ok implement it"): whether the tag manager is open.
+   *  A boolean lives HERE and not in `src/components/TagManageDialog.vue` for the reason `PropertiesDialog.vue` writes
+   *  about its own visibility: a store-held flag beside a component-held flag is two names for one fact, and the open
+   *  button lives in a different component (`src/components/TagPickerBar.vue`) from the dialog it opens. `useTagPanel.ts`
+   *  is the only writer; `TagManageDialog.vue` reads it and asks the panel to clear it. */
+  manageOpen: boolean;
 }
 
 export const useTagsStore = defineStore('tags', {
@@ -49,6 +55,7 @@ export const useTagsStore = defineStore('tags', {
     tagTotal: 0,
     chipsByNoteId: {},
     filterTag: null,
+    manageOpen: false,
   }),
 
   getters: {
@@ -164,6 +171,14 @@ export const useTagsStore = defineStore('tags', {
      *  "the folder's own notes", and the wiring treats the two as the same ask. */
     setFilterTag(name: string | null) {
       this.filterTag = name === null || name === '' ? null : name;
+    },
+
+    /** THE TAG MANAGER'S OPEN FLAG, 2026-11-09 (the owner's word "ok implement it"). State only, as every action here is:
+     *  no request, no async, no URL. The dialog this flag draws issues the writes; this flag only says the dialog is up,
+     *  and `TagManageDialog.test.ts` pins that the panel is the file that calls it and this store is the file that holds
+     *  it. */
+    setManageOpen(open: boolean) {
+      this.manageOpen = open;
     },
   },
 });

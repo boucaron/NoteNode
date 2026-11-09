@@ -69,71 +69,107 @@
        unchanged and is what every other row of this chrome uses. UNCHANGED, and still counted by
        `TagPickerBar.test.ts`: the flag render, the two controls, the clear button, the add-unique typing, the disabled
        state, the four dictionary asks and the `sell` glyph. -->
-  <div v-if="tagsScreenEnabled" class="row items-center q-col-gutter-x-sm q-mt-sm">
-    <q-select
-      v-model="pickedFilter"
-      dense
-      dense-options
-      filled
-      size="sm"
-      map-options
-      emit-value
-      option-label="label"
-      option-value="value"
-      clearable
-      hide-bottom-space
-      :options="tagOptions"
-      :placeholder="msg('tags.picker.placeholder.copy')"
-      class="col"
-      @update:model-value="onFilterPick"
-    >
-      <template v-slot:prepend>
-        <q-icon size="xs" name="local_offer" />
-      </template>
-
-      <template v-slot:no-option>
-        <q-item>
-          <q-item-section class="text-grey">
-            {{ msg('tags.picker.noOptions.copy') }}
-          </q-item-section>
-        </q-item>
-      </template>
-    </q-select>
-
-    <div class="col">
+  <template v-if="tagsScreenEnabled">
+    <div class="row items-center q-col-gutter-x-sm q-mt-sm">
       <q-select
-        v-model="attachName"
+        :model-value="filterTag"
         dense
         dense-options
         filled
         size="sm"
-        use-input
-        hide-selected
-        fill-input
-        input-debounce="0"
-        new-value-mode="add-unique"
         map-options
         emit-value
         option-label="label"
         option-value="value"
+        clearable
         hide-bottom-space
         :options="tagOptions"
-        :placeholder="msg('tags.attach.placeholder.copy')"
-        :disable="selectedNoteId === null"
-        class="full-width"
-        @new-value="onNewAttachName"
+        :placeholder="msg('tags.picker.placeholder.copy')"
+        class="col"
+        @update:model-value="onFilterPick"
       >
         <template v-slot:prepend>
-          <q-icon size="xs" name="sell" />
+          <q-icon size="xs" name="local_offer" />
+        </template>
+
+        <template v-slot:no-option>
+          <q-item>
+            <q-item-section class="text-grey">
+              {{ msg('tags.picker.noOptions.copy') }}
+            </q-item-section>
+          </q-item>
         </template>
       </q-select>
 
-      <!-- THE REASON A DISABLED ATTACH IS DISABLED, in the SAME words a pick-less attach prints (the row
+      <div class="col">
+        <q-select
+          v-model="attachName"
+          dense
+          dense-options
+          filled
+          size="sm"
+          use-input
+          hide-selected
+          fill-input
+          input-debounce="0"
+          new-value-mode="add-unique"
+          map-options
+          emit-value
+          option-label="label"
+          option-value="value"
+          hide-bottom-space
+          :options="tagOptions"
+          :placeholder="msg('tags.attach.placeholder.copy')"
+          :disable="selectedNoteId === null"
+          class="full-width"
+          @new-value="onNewAttachName"
+        >
+          <template v-slot:prepend>
+            <q-icon size="xs" name="sell" />
+          </template>
+        </q-select>
+
+        <!-- THE REASON A DISABLED ATTACH IS DISABLED, in the SAME words a pick-less attach prints (the row
          `../tags/useTagPanel.ts` asks too) -- carried on a tooltip and not in the field's bottom strip, because that strip is
          what made this row 68 px tall against the search row's 40. -->
-      <q-tooltip v-if="selectedNoteId === null">{{ msg('tags.attach.noSelection.copy') }}</q-tooltip>
+        <q-tooltip v-if="selectedNoteId === null">{{ msg('tags.attach.noSelection.copy') }}</q-tooltip>
+      </div>
+
+      <!-- THE MANAGER'S DOOR, 2026-11-09, on the owner's word "ok implement it": one button, opening
+         `TagManageDialog.vue`, which is where a tag's own name is renamed, its day/night pair is chosen from the eight
+         `../features/tags/tagColourPairs.ts` offers, and the tag is marked inactive. It sits IN this row and not in the
+         notes table because a tag is not a note fact: the same tag sits on many rows, and the row's chip is the link,
+         not the tag. The glyph name is read out of the installed icon set and not recalled --
+         `node_modules/quasar/icon-set/material-icons.js:22` spells `tune` for Quasar's own colour-picker control, so it
+         is a name the font this application imports can draw. The word the button carries is one dictionary row, asked
+         twice (its accessible name and its tooltip), and the tooltip is here because the icon alone would be a glyph
+         with no meaning in any locale. It is a `col-auto` child of the row, which is the class Quasar sizes by CONTENT:
+         `quasar.css:10019-10022` hands a `.row > .col-auto` `width: auto; min-width: 0; max-width: 100%` and `:10032-10034`
+         gives `.col-auto` `flex: 0 0 auto` - so this button takes its own width and the two `col` controls share what is
+         left, which is the same mechanism section 53 measured for a child that carried NO column class at all. -->
+      <div class="col-auto">
+        <q-btn
+          dense
+          flat
+          no-caps
+          size="sm"
+          icon="tune"
+          :aria-label="msg('tags.manage.open.copy')"
+          @click="openTagManager"
+        >
+          <q-tooltip>{{ msg('tags.manage.open.copy') }}</q-tooltip>
+        </q-btn>
+      </div>
     </div>
-  </div>
+
+    <!-- OUTSIDE THE ROW AND INSIDE THE FLAG, 2026-11-09: a Quasar dialog is teleported beside `body` and is not laid out
+         inside its parent, but it is still a child of it for rendering -- so this mount sits outside the flex row (a hidden
+         portal anchor would otherwise be a fourth child of a row whose gutter pads every child) and inside the flag's
+         `v-if` (OFF answers the shipped screen: the dialog cannot be opened because nothing that opens it is rendered).
+         It carries NO prop and NO handler: it reads the one open boolean from the store through `useTagPanel`, exactly as
+         this row does, and `TagManageDialog.test.ts` pins that the mount carries nothing. -->
+    <TagManageDialog />
+  </template>
 </template>
 
 <script lang="ts">
@@ -151,6 +187,7 @@
  * is and this row owns only tags. */
 import { defineComponent, ref } from 'vue';
 
+import TagManageDialog from './TagManageDialog.vue';
 import { msg } from '../i18n/messages';
 import { useTagPanel } from '../features/tags/useTagPanel';
 import { useNotesStore } from '../stores/notesStore';
@@ -159,14 +196,12 @@ import { useTagsStore } from '../stores/tagsStore';
 export default defineComponent({
   name: 'TagPickerBar',
 
+  components: { TagManageDialog },
+
   setup() {
     const tagsStore = useTagsStore();
     const notesStore = useNotesStore();
     const tagPanel = useTagPanel({ tagsStore, notesStore });
-
-    /** The filter control's model. It is a CONTROL value, not a second copy of the filter: the name the notes table
-     *  filters by lives in `useTagsStore().filterTag`, and this ref is what Quasar draws. `null` is "no filter". */
-    const pickedFilter = ref<string | null>(tagPanel.filterTag.value);
 
     /** Always empty: the attach control's value is an ACTION, not a state. Quasar hands the typed word to `@new-value`,
      *  this file asks the write, and the model is cleared again so the box is ready for the next word. */
@@ -206,15 +241,36 @@ export default defineComponent({
      * is what makes those counts safe to take with a plain needle (gotcha G50, and this file's own header quotes no line a test
      * looks for). */
 
+    /* THE THIRD CONTROL OF THIS ROW, AND THE ONE MODEL THAT WAS A COPY, both 2026-11-09 (`P8` working session 35, the
+     * owner's words "There is nothing to edit a tag, or set the colors of tag" then "ok implement it").
+     *
+     * THE BUTTON IS THE THIRD CONTROL and it opens one thing: `TagManageDialog.vue`, mounted below this row and carrying
+     * nothing. Rename, colour and mark-inactive had addresses, tests and a gate since `9674fac` and no control on any
+     * screen, and the blocker - the eight day/night pairs were never ruled - is ruled now, in
+     * `../features/tags/tagColourPairs.ts`, on his word.
+     *
+     * THE FILTER MODEL IS NO LONGER A REF, and this is a CORRECTION written in new text rather than an edit of the
+     * paragraph above, which still says this file holds no state of its own beyond what a control must hold to draw
+     * itself. That paragraph was true of the REF and false of the FACT it copied: `pickedFilter` was initialised from
+     * `tagPanel.filterTag` ONCE, at build time, and nothing moved it when the store's own name moved. Now the store's
+     * `filterTag` is drawn directly, so a rename that moves the filtered name (see `renameTag` in
+     * `../features/tags/useTagPanel.ts`) and a mark-inactive that clears it both move the control, and no control on this
+     * screen can hold a word the store has left behind. THE COST IS A TEST PIN, said because it is a price and not a
+     * free win: `TagPickerBar.test.ts` used to count two typed refs and no derived value in this file, and it now counts
+     * one typed ref and no derived value - the attach keeps its ref, because an attach's value is an action that must be
+     * cleared, not a fact with an owner. The needles behind those two numbers are deliberately not spelled here, so that
+     * this comment is not counted by the test that reads the file (G50). */
+
     return {
       msg,
       tagsScreenEnabled: tagPanel.tagsScreenEnabled,
       tagOptions: tagPanel.tagOptions,
       selectedNoteId: tagPanel.selectedNoteId,
-      pickedFilter,
+      filterTag: tagPanel.filterTag,
       attachName,
       onFilterPick,
       onNewAttachName,
+      openTagManager: tagPanel.openTagManager,
     };
   },
 });

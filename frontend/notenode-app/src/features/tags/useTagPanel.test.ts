@@ -389,4 +389,198 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     // from a pick is the stored spelling and nothing else.
     expect(panel.tagOptions.value.map((option) => option.value)).toEqual(['URGENT', 'AUFWÄRTS']);
   });
+  /* --------------------------------------------------------------------------------------------- THE TAG MANAGER, 2026-11-09
+     (`P8` working session 35, the owner's report "There is nothing to edit a tag, or set the colors of tag" and his word on
+     this hand's proposal, verbatim "ok implement it"). THE THREE WRITES `9674fac` built, tested and gated with NO CONTROL on
+     any screen now have a surface - `../components/TagManageDialog.vue` - and the eight day/night pairs that blocked a colour
+     control are ruled, in `./tagColourPairs.ts`. What is pinned below is the half only this file can answer: which address
+     each control asks, what the store looks like after the answer lands, and what a refusal leaves untouched. THE FILTER
+     HALFS ARE THE REASON THIS BLOCK EXISTS AT ALL: `filterTag` holds a NAME, so a rename or a mark that changes what a name
+     means changes what the notes table is asking for, and a screen that let the name stand would answer an empty page while
+     telling the user their tag still exists. */
+  it('the manager is one store boolean: OFF cannot open it, ON opens it, closing it issues nothing', () => {
+    const { panel, tagsStore } = build();
+
+    expect(panel.tagManagerOpen.value).toBe(false);
+
+    panel.openTagManager();
+    expect(tagsStore.manageOpen).toBe(true);
+    expect(panel.tagManagerOpen.value).toBe(true);
+
+    panel.closeTagManager();
+    expect(tagsStore.manageOpen).toBe(false);
+
+    // Opening and closing a dialog is not a request: this file already holds the caller's tags from the picker's own read.
+    expect(tagServiceMock.getTagsOfCaller).not.toHaveBeenCalled();
+    expect(notifyCreate).not.toHaveBeenCalled();
+  });
+
+  it('OFF: the manager cannot be opened, so no control of it can reach a write', () => {
+    vi.stubEnv('VITE_FEATURE_TAGS', 'false');
+
+    const { panel, tagsStore } = build();
+
+    panel.openTagManager();
+
+    expect(tagsStore.manageOpen).toBe(false);
+    expect(tagServiceMock.renameTag).not.toHaveBeenCalled();
+    expect(tagServiceMock.recolourTag).not.toHaveBeenCalled();
+    expect(tagServiceMock.markTagInactive).not.toHaveBeenCalled();
+  });
+
+  it('a rename asks PATCH with the id and the typed word and REPLACES the row, pair and identifier kept', async () => {
+    const { panel, tagsStore } = build();
+
+    tagsStore.applyTags([tagRow('tag-1', 'URGENT', { colorDay: '#B02A24', colorNight: '#FF6B61' })], 1);
+    tagServiceMock.renameTag.mockResolvedValue(tagRow('tag-1', 'ASAP', { colorDay: '#B02A24', colorNight: '#FF6B61' }));
+
+    const answer = await panel.renameTag('tag-1', 'ASAP');
+
+    expect(tagServiceMock.renameTag).toHaveBeenCalledWith('tag-1', 'ASAP');
+    expect(answer?.name).toBe('ASAP');
+    // One row, replaced in place: the identifier and both colour faces are the row's own, and keeping them is what lets the
+    // picker's options and every chip already drawn on a note move on the same store write.
+    expect(tagsStore.tags.length).toBe(1);
+    expect(tagsStore.tags[0]?.id).toBe('tag-1');
+    expect(tagsStore.tags[0]?.name).toBe('ASAP');
+    expect(tagsStore.tags[0]?.colorDay).toBe('#B02A24');
+    expect(tagsStore.tagTotal).toBe(1);
+    expect(notifyCreate).not.toHaveBeenCalled();
+  });
+
+  it('renaming the tag the table is FILTERED BY moves the filter to the new word', async () => {
+    const { panel, tagsStore } = build();
+
+    tagsStore.applyTags([tagRow('tag-1', 'URGENT')], 1);
+    tagsStore.setFilterTag('URGENT');
+    tagServiceMock.renameTag.mockResolvedValue(tagRow('tag-1', 'ASAP'));
+
+    await panel.renameTag('tag-1', 'ASAP');
+
+    // The filter follows the row it names, and `../browse/useBrowseTreeWiring.ts`'s watch on `filterTag` is what re-asks page
+    // 0. That re-read is the cost, and it is the price of a filter that keeps working instead of one that answers nothing.
+    expect(tagsStore.filterTag).toBe('ASAP');
+  });
+
+  it('renaming a DIFFERENT tag leaves the filter exactly where it was', async () => {
+    const { panel, tagsStore } = build();
+
+    tagsStore.applyTags([tagRow('tag-1', 'URGENT'), tagRow('tag-2', 'LATER')], 2);
+    tagsStore.setFilterTag('URGENT');
+    tagServiceMock.renameTag.mockResolvedValue(tagRow('tag-2', 'SOON'));
+
+    await panel.renameTag('tag-2', 'SOON');
+
+    expect(tagsStore.filterTag).toBe('URGENT');
+  });
+
+  it('a refused rename changes NOTHING - not the list, not the filter - and prints the backend sentence', async () => {
+    const { panel, tagsStore } = build();
+
+    tagsStore.applyTags([tagRow('tag-1', 'URGENT')], 1);
+    tagsStore.setFilterTag('URGENT');
+    tagServiceMock.renameTag.mockRejectedValue(refusal(409, 'This account already holds that tag name.'));
+
+    const answer = await panel.renameTag('tag-1', 'LATER');
+
+    expect(answer).toBe(null);
+    expect(tagsStore.tags.map((row) => row.name)).toEqual(['URGENT']);
+    expect(tagsStore.tagTotal).toBe(1);
+    // A filter is not cleared by a write that did not happen: the page the user was looking at is still the page they asked for.
+    expect(tagsStore.filterTag).toBe('URGENT');
+    expect(notifyCreate).toHaveBeenCalledTimes(1);
+    expect(notifyCreate.mock.calls[0]?.[0]).toMatchObject({ message: 'This account already holds that tag name.' });
+  });
+
+  it('a recolour asks the PAIR as one body and lands both faces on the row', async () => {
+    const { panel, tagsStore } = build();
+
+    tagsStore.applyTags([tagRow('tag-1', 'URGENT')], 1);
+    tagServiceMock.recolourTag.mockResolvedValue(
+      tagRow('tag-1', 'URGENT', { colorDay: '#B02A24', colorNight: '#FF6B61' }),
+    );
+
+    await panel.recolourTag('tag-1', '#B02A24', '#FF6B61');
+
+    expect(tagServiceMock.recolourTag).toHaveBeenCalledWith('tag-1', '#B02A24', '#FF6B61');
+    expect(tagsStore.tags[0]?.colorDay).toBe('#B02A24');
+    expect(tagsStore.tags[0]?.colorNight).toBe('#FF6B61');
+  });
+
+  it('clearing a colour is the SAME call with two nulls - "no colour" is a ruled state, not an absence of a call', async () => {
+    const { panel, tagsStore } = build();
+
+    tagsStore.applyTags([tagRow('tag-1', 'URGENT', { colorDay: '#B02A24', colorNight: '#FF6B61' })], 1);
+    tagServiceMock.recolourTag.mockResolvedValue(tagRow('tag-1', 'URGENT', { colorDay: null, colorNight: null }));
+
+    await panel.recolourTag('tag-1', null, null);
+
+    expect(tagServiceMock.recolourTag).toHaveBeenCalledWith('tag-1', null, null);
+    expect(tagsStore.tags[0]?.colorDay).toBe(null);
+    expect(tagsStore.tags[0]?.colorNight).toBe(null);
+  });
+
+  it('a half pair the backend refuses lands as the backend sentence and writes no face', async () => {
+    const { panel, tagsStore } = build();
+
+    tagsStore.applyTags([tagRow('tag-1', 'URGENT', { colorDay: null, colorNight: null })], 1);
+    tagServiceMock.recolourTag.mockRejectedValue(
+      refusal(400, 'A tag colour is a pair - the day face and the night face together.'),
+    );
+
+    const answer = await panel.recolourTag('tag-1', '#B02A24', null);
+
+    expect(answer).toBe(null);
+    expect(tagsStore.tags[0]?.colorDay).toBe(null);
+    expect(notifyCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it('mark-inactive drops the tag from the picker AND from every chip carrying it, and asks no link DELETE', async () => {
+    const { panel, tagsStore } = build();
+
+    tagsStore.applyTags([tagRow('tag-1', 'URGENT'), tagRow('tag-2', 'LATER')], 2);
+    tagsStore.applyChips(
+      [
+        { noteId: 'note-1', tagId: 'tag-1', name: 'URGENT', colorDay: null, colorNight: null },
+        { noteId: 'note-2', tagId: 'tag-1', name: 'URGENT', colorDay: null, colorNight: null },
+        { noteId: 'note-2', tagId: 'tag-2', name: 'LATER', colorDay: null, colorNight: null },
+      ],
+      ['note-1', 'note-2'],
+    );
+    tagServiceMock.markTagInactive.mockResolvedValue(tagRow('tag-1', 'URGENT', { active: false }));
+
+    await panel.markTagInactive('tag-1');
+
+    expect(tagServiceMock.markTagInactive).toHaveBeenCalledWith('tag-1');
+    expect(tagsStore.tags.map((row) => row.name)).toEqual(['LATER']);
+    expect(tagsStore.tagTotal).toBe(1);
+    // The chip half: a marked tag draws no chip on any row, which is this screen's side of the ruling
+    // `TagRepository#findActiveTagsOfCallerWithIds` answers at the database. The OTHER chip on that row is untouched.
+    expect(tagsStore.chipsFor('note-1')).toEqual([]);
+    expect(tagsStore.chipsFor('note-2').map((chip) => chip.tagId)).toEqual(['tag-2']);
+    // And no link DELETE was asked: a tag that stops existing for the picker is not a tag removed from a note.
+    expect(tagServiceMock.removeTagFromNote).not.toHaveBeenCalled();
+  });
+
+  it('marking the FILTERED tag inactive clears the filter, because an inactive tag answers no notes', async () => {
+    const { panel, tagsStore } = build();
+
+    tagsStore.applyTags([tagRow('tag-1', 'URGENT')], 1);
+    tagsStore.setFilterTag('URGENT');
+    tagServiceMock.markTagInactive.mockResolvedValue(tagRow('tag-1', 'URGENT', { active: false }));
+
+    await panel.markTagInactive('tag-1');
+
+    expect(tagsStore.filterTag).toBe(null);
+  });
+
+  it('THE SHAPE BESIDE THE BEHAVIOUR: this file is the only route to the three writes and the only writer of the open flag', () => {
+    expect(tagPanelSource.split('TagService.renameTag(').length - 1).toBe(1);
+    expect(tagPanelSource.split('TagService.recolourTag(').length - 1).toBe(1);
+    expect(tagPanelSource.split('TagService.markTagInactive(').length - 1).toBe(1);
+    expect(tagPanelSource.split('tagsStore.setManageOpen(').length - 1).toBe(2);
+    // The open flag is a store read here, not a second copy held by this file, and the FEATURE flag read is still exactly one.
+    expect(tagPanelSource.split('tagsStore.manageOpen').length - 1).toBe(1);
+    expect(tagPanelSource.split("featureEnabled('VITE_FEATURE_TAGS')").length - 1).toBe(1);
+  });
 });
