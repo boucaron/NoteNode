@@ -149,7 +149,14 @@ describe('27b, your answer "Yes both" - the two caption lines are gone, and the 
 
 describe('27a, your answer "one for both" - one mount per refusal name, and it is not in a panel', () => {
   it('the mount is the dialog group BrowseView renders once, twice in it: one tag per refusal name', () => {
-    expect(count(otherDialogsSource, DIALOG_TAG)).toBe(2);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags, docs/P8-PLAN.md section 63, the owner's word "Restore yes,
+       using the revision scheme too, uniform technique"): 2 -> 3. "one tag per refusal name" is still exactly what this row
+       pins, and the name the third tag carries is `src/stores/tagsStore.ts`'s `tagRestoreRefusal` -- the tag twin of the two
+       names this file was written to pin, written by `src/features/tags/useTagPanel.ts` alone. The absence half of this file's
+       claim stands UNMOVED: neither panel mounts the dialog (`NotesPanel.vue` and `TreePanel.vue` answer 0 to `DIALOG_TAG`
+       below), because both are mounted twice and a teleported dialog would answer one refusal with two dialogs.
+       `BrowseDialogs.test.ts` pins the same mount from the other side, and the tag panel's own test pins the write. */
+    expect(count(otherDialogsSource, DIALOG_TAG)).toBe(3);
     expect(count(otherDialogsSource, "import RestoreRefusalDialog from './RestoreRefusalDialog.vue'")).toBe(1);
   });
 

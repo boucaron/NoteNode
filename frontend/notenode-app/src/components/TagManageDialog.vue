@@ -8,6 +8,25 @@
     <q-card style="width: 600px; max-width: 95vw">
       <q-card-section class="text-h6">{{ msg('tags.manage.title.copy') }}</q-card-section>
 
+      <!-- THE TICK, 2026-11-10 (`P8` STAGE C, the owner's ask, verbatim "I want to see only the active tags and have a
+           checkbox to hide/show the 'deleted' ones", and his word on the wording, verbatim "Let's use the same terminology
+           'inactive' is 'deleted' so we don't change it"). It REUSES the one label both other panels already ask
+           (`common.tick.showDeleted.label`, asked by `TreePanel.vue` and `NotesPanel.vue`) and it carries its own hover word
+           (`tags.manage.showDeleted.tip`, the ONE new dictionary row of this act) -- the third of the three tick-and-hover
+           pairs of this application, drawn the same way the other two are drawn. WHY IT SITS ABOVE BOTH LISTS AND NOT INSIDE
+           ONE OF THEM: it decides whether a SECOND list is drawn at all, so it cannot belong to either of them. -->
+      <q-card-section class="q-pb-none">
+        <q-checkbox
+          :model-value="showDeletedTags"
+          dense
+          size="xs"
+          :label="msg('common.tick.showDeleted.label')"
+          @update:model-value="onShowDeleted"
+        >
+          <q-tooltip>{{ msg('tags.manage.showDeleted.tip') }}</q-tooltip>
+        </q-checkbox>
+      </q-card-section>
+
       <q-card-section v-if="tags.length === 0">
         <p>{{ msg('tags.manage.empty.copy') }}</p>
       </q-card-section>
@@ -58,8 +77,7 @@
               unelevated
               round
               size="sm"
-              :style="swatchOf(pair)"
-              :outline="wears(tag, pair)"
+              :style="swatchOf(pair, wears(tag, pair))"
               :aria-label="pair.day + ' / ' + pair.night"
               @click="choose(tag, pair)"
             />
@@ -85,6 +103,33 @@
               :label="msg('tags.manage.markInactive.copy')"
               @click="markInactive(tag)"
             />
+          </div>
+        </div>
+      </q-card-section>
+
+      <!-- THE MARKED LIST, drawn BENEATH the live one, 2026-11-10 (`P8` STAGE C, the same two words as the tick above).
+           It exists because a marked tag was ANSWERED BY NO SCREEN until `GET /tags/inactive` landed at stage B: the live list
+           is `findActiveTagsOfCaller` (`active = TRUE`) and this one is `findInactiveTagsOfCaller` (`active = FALSE`), so the
+           two are two reads and not one list with a predicate on it. WHAT A MARKED ROW CARRIES is the word the other two
+           panels already print for a marked row (`common.state.deleted.label`) and the control the other two panels already
+           give it (`common.button.restore.label`) -- and NOTHING ELSE: no rename input, no rename button, no swatch, no clear
+           and no mark control, because a marked row is not editable on this screen, which is the same ruling the two trash
+           panels follow. WHY THE CONTROL IS HERE AT ALL: a Restore is a GUARDED write, and the only place this screen can read
+           the counter a marked row carries is this list. -->
+      <q-card-section v-if="showDeletedTags && inactiveTags.length > 0">
+        <div v-for="tag in inactiveTags" :key="tag.id" class="q-pb-md">
+          <q-separator class="q-pb-sm" />
+
+          <div class="row items-center q-col-gutter-x-sm">
+            <div class="col-auto">
+              <q-chip dense outline size="md" class="tag-chip" :style="facesOf(tag)">{{ tag.name }}</q-chip>
+            </div>
+
+            <div class="col text-caption text-grey-7">{{ msg('common.state.deleted.label') }}</div>
+
+            <div class="col-auto">
+              <q-btn dense flat no-caps size="sm" :label="msg('common.button.restore.label')" @click="restore(tag)" />
+            </div>
           </div>
         </div>
       </q-card-section>
@@ -154,6 +199,26 @@
  * filtered (an inactive tag answers no notes). The picker's own control model is not a copy either - `TagPickerBar.vue`
  * draws the store's `filterTag` directly - so no control on this screen can keep a word the store has moved.
  *
+ * NEW BESIDE THAT, 2026-11-10 (`P8` STAGE C, docs/P8-PLAN.md section 63; the owner's words, verbatim and in order: "I want
+ * to see only the active tags and have a checkbox to hide/show the 'deleted' ones" -- "Let's use the same terminology
+ * 'inactive' is 'deleted' so we don't change it" -- "1 Yes 2 one new word row 3 Restore yes, using the revision scheme too,
+ * uniform technique"). WHAT THIS DIALOG DRAWS NOW, in the order the card draws it: the tick, the live list, and beneath it
+ * the MARKED list. THE TICK REUSES `common.tick.showDeleted.label`, the row `TreePanel.vue` and `NotesPanel.vue` already
+ * ask, and asks ONE new row of its own (`tags.manage.showDeleted.tip`) - the checkbox of all three panels speaks in three
+ * hover words and one shared label. THE MARKED LIST PRINTS `common.state.deleted.label` on every row and gives every row
+ * `common.button.restore.label`; it carries NO rename input, NO rename button, NO swatch, NO clear and NO mark control,
+ * because a marked row is not editable on this screen -- the same ruling the two trash panels keep. WHY A SECOND LIST AND
+ * NOT A FILTERED FIRST ONE is measured and not stylistic: the live list is `findActiveTagsOfCaller` (`active = TRUE`) and
+ * the marked list is `findInactiveTagsOfCaller` (`active = FALSE`); no page of either can be filtered locally into the
+ * other without pretending a page is the whole account. WHY THE MARKED LIST EXISTS AT ALL: a Restore is a guarded write and
+ * a guarded write names the counter its row carries, and only `GET /tags/inactive` answers that number for a hidden row.
+ * THE WORD THE MARK CONTROL CARRIES IS NOW "Delete" and the KEY IT ASKS IS UNCHANGED (`tags.manage.markInactive.copy`, nine
+ * values moved, nine locales, the word the notes table and the tree already use for the same act) - which is why this
+ * re-word moves no pin of the KEY: `TagManageDialog.test.ts` pins the key and the address behind it, not the word.
+ * WHAT THIS FILE STILL DOES NOT HOLD: no second list copy, no request, no flag read, no second boolean, and no counter of
+ * its own - the counter of every write of this screen is read off the STORED row inside `useTagPanel.ts` and never handed
+ * over from here.
+ *
  * WHAT THIS FILE DOES NOT DO, named rather than left to be discovered. (1) NO BUSY LOCK. Two clicks in a row reach two
  * writes, and `docs/P8-PLAN.md` section 45's named cost stands: a tag row carries no revision counter, so last write
  * wins. Nothing here pretends to prevent that, and no ruling authorises a lock. (2) NO NEW FLAG READ. `VITE_FEATURE_TAGS`
@@ -186,6 +251,18 @@ const { tags } = storeToRefs(tagsStore);
 
 /** The dialog is open exactly while the store's one boolean is true. No second boolean lives here. */
 const open = computed<boolean>(() => tagPanel.tagManagerOpen.value);
+
+/** THE TICK AND THE MARKED LIST, read through the panel and not re-held here (2026-11-10, `P8` STAGE C). WHY THROUGH THE
+ *  PANEL and not read out of the tags store the way the LIVE list is read: the tick is not a name this file may take
+ *  straight from a store while a second file owns the asking - turning it ON asks `GET /tags/inactive` and turning it OFF
+ *  drops the marked list, and that pairing is `useTagPanel.ts`'s act (decision D26 rule 2, the split `useTrashPanel.ts` and
+ *  `useBrowseTreeWiring.ts` follow), not a dialog's. WHAT THIS FILE STILL HOLDS of its own is the drafts and nothing else. */
+const showDeletedTags = computed<boolean>(() => tagPanel.showDeletedTags.value);
+const inactiveTags = computed<Tag[]>(() => tagPanel.inactiveTags.value);
+
+const onShowDeleted = (value: unknown): void => {
+  tagPanel.setShowDeletedTags(value === true);
+};
 
 const close = (): void => {
   tagPanel.closeTagManager();
@@ -228,12 +305,32 @@ const saveName = async (tag: Tag): Promise<void> => {
 
 /** THE PAIR, painted on the swatch itself: two halfs, one per face, so the control shows the pair as the row stores it
  *  instead of asking the reader which surface they are looking at. Inline on purpose - `src/style.css` already carries the
- *  two `body`-keyed rules a real chip needs and this dialog adds no rule to any stylesheet. */
-const swatchOf = (pair: TagColourPair): Record<string, string> => ({
+ *  two `body`-keyed rules a real chip needs and this dialog adds no rule to any stylesheet.
+ *
+ *  THE WEAR MARK, 2026-11-10 (`P8` STAGE C, the owner's word on this hand's finding, verbatim: "Fix it"). THE DEFECT THIS
+ *  HAND FOUND AT the tag-manager live reading (docs/P8-PLAN.md section 58) and rules here: the swatch marking the pair a tag
+ *  ALREADY WEARS was the only swatch drawn WITHOUT its colour. Quasar's own sheet answers `.q-btn--outline { background:
+ *  transparent !important }` (`frontend/notenode-app/node_modules/quasar/dist/quasar.css:433-435`), and a `!important` beats
+ *  this file's inline gradient - so asking `:outline` for the worn pair painted the swatch transparent and put the mark on the
+ *  button's `::before` pseudo-element instead of on the two faces the pair IS. WHAT THE FIX DOES: the worn pair carries its
+ *  mark INLINE on the swatch itself - a two-pixel `outline` in `currentColor`, offset two pixels so it rings the circle instead
+ *  of covering a face - and Quasar's `:outline` comes OFF the eight, which is what lets the gradient survive on the worn swatch
+ *  as it always survived on the seven unworn ones. WHY `currentColor` and not a spelled hex: it is the word the surrounding
+ *  text is already painted in, so the ring follows the panel it sits on instead of adding a ninth colour this application has
+ *  not been given (section 40's ruling names the eight, and a mark colour would be a ninth). WHY A RING AND NOT A THIRD FACE:
+ *  a ring says "this one is the one the row wears" without changing what the swatch shows, and the alternative this hand weighed
+ *  (a `boxShadow` ring of the same size) paints the same ring on the same two surfaces - the outline was chosen because it is
+ *  the property the defect was about, said rather than left to a later reader to guess. WHAT THIS FIX DOES NOT TOUCH: the ninth
+ *  control keeps its `:outline` (it carries a WORD and no gradient, so Quasar's transparent background costs it nothing), the
+ *  eight spellings are the eight of `tagColourPairs.ts`, and whether a ring READS at 26 px on a day panel and on the night one
+ *  is the owner's eye - this project mounts no component and its suite holds no visual test, the limit this file's own header
+ *  already names. */
+const swatchOf = (pair: TagColourPair, worn: boolean): Record<string, string> => ({
   width: '26px',
   height: '26px',
   minWidth: '26px',
   background: `linear-gradient(135deg, ${pair.day} 0%, ${pair.day} 50%, ${pair.night} 50%, ${pair.night} 100%)`,
+  ...(worn ? { outline: '2px solid currentColor', outlineOffset: '2px' } : {}),
 });
 
 const wears = (tag: Tag, pair: TagColourPair): boolean => tag.colorDay === pair.day && tag.colorNight === pair.night;
@@ -252,6 +349,21 @@ const choose = async (tag: Tag, pair: TagColourPair | null): Promise<void> => {
 
 const markInactive = async (tag: Tag): Promise<void> => {
   await tagPanel.markTagInactive(tag.id);
+};
+
+/** BRING ONE MARKED ROW BACK, 2026-11-10 (`P8` STAGE C, the owner's word, verbatim: "Restore yes, using the revision scheme
+ *  too, uniform technique"). WHAT THIS CONTROL IS AND WHAT IT IS NOT: it is the tag twin of the Restore both trash panels
+ *  already give a marked row, drawn with the SAME shared word (`common.button.restore.label`) and asking the tag twin of the
+ *  two restore addresses (`PATCH /tags/{id}/restore`). It is NOT the bring-back the paragraph above declined: that one was a
+ *  SECOND ROUTE BESIDE a typed name, and on 2026-11-10 the owner ruled the typed name KEPT open ("Keep it open for now"),
+ *  so this file's own "no bring-back control" stands as written and is superseded here, not rewritten. WHY THIS FILE SENDS NO
+ *  NUMBER: the counter a marked row carries lives with the row in the store, and `useTagPanel.ts` reads it off that row - a
+ *  dialog that re-typed a counter would be a second place the same number could drift. WHY A REFUSAL APPEARS SOMEWHERE ELSE:
+ *  a refused tag restore is a DIALOG and not a caption line, which is the owner's word of 2026-10-28 (docs/P5-PLAN.md section
+ *  0 item 27, "I want a dialog with the message") and is followed by `useTagPanel.ts` writing the sentence into
+ *  `tagsStore.tagRestoreRefusal` for the third `RestoreRefusalDialog` of `BrowseOtherDialogs.vue` to open. */
+const restore = async (tag: Tag): Promise<void> => {
+  await tagPanel.restoreTag(tag.id);
 };
 
 /** The preview chip wears the SAME two custom properties the notes table's chips wear, which is what lets one pair of

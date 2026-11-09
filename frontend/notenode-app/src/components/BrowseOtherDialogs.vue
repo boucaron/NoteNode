@@ -56,6 +56,20 @@
   file raises it, only the owners' `catch` blocks do, and since 2026-10-26 that includes the trash panel's restore and
   re-read failures, which land on this pair exactly as `../node/useNodeDialogs.ts` and `../note/useNoteDialogs.ts`
   land on it. A restore REFUSAL is not one of those: a 409 answered, and ask 27 gave it its own dialog.
+
+  **2026-11-10, `P8` STAGE C (docs/P8-PLAN.md section 63, the owner's word, verbatim: "Restore yes, using the revision
+  scheme too, uniform technique"): this file renders EIGHT dialogs, not seven, and the third of them is a
+  `RestoreRefusalDialog` fed by the third refusal name of this application, `src/stores/tagsStore.ts`'s
+  `tagRestoreRefusal`. THE REASON IS THE SAME MEASURED REASON as the two of 2026-10-28, unchanged by four months: the tag
+  Restore button lives in `TagManageDialog.vue`, which is mounted by `TagPickerBar.vue`, which `BrowseChrome.vue` mounts --
+  and a Quasar dialog is teleported beside `body` where a hidden ancestor cannot hide it, so a refusal dialog written inside
+  a panel would answer one refusal with the two layout halves. THIS file is rendered exactly once, counted by
+  `BrowseDialogs.test.ts`. WHAT JOINED is one tag, one store read (`useTagsStore`, the second store this file reads and the
+  third this file reaches) and no new name on the one `model` prop: the 20 `model.` reads stand at 20, because a refusal
+  sentence is read out of the store that owns it and is not a name the view hands out -- the same ruling ask 27 made for the
+  two trash sentences. WHAT WRITES IT stays one file: `src/features/tags/useTagPanel.ts` and nothing else, exactly as
+  `useTrashPanel.ts` is the only writer of the two trash sentences. It rules nothing about the typed-name bring-back: the
+  owner's word of 2026-11-10, verbatim "Keep it open for now", keeps that route open beside this one.**
 -->
 <template>
   <!-- ABOUT -->
@@ -85,6 +99,15 @@
        here either - this file opens nothing, exactly as it never opened the network-error pair. -->
   <RestoreRefusalDialog :detail="noteRestoreRefusal" />
   <RestoreRefusalDialog :detail="folderRestoreRefusal" />
+
+  <!-- THE THIRD REFUSAL DIALOG, 2026-11-10 (`P8` STAGE C, `P8` line 899, the tags). ONE tag, carrying ONE of the three names
+       of its shape this application has, and the tag half follows ask 27's ruling rather than inventing a third voice for the
+       same fact: a refused restore is a DIALOG with the backend's sentence in it. `:detail` is `src/stores/tagsStore.ts`'s
+       `tagRestoreRefusal`, read out of that store in the setup below and written there by `src/features/tags/useTagPanel.ts`
+       alone. No `v-model` and no read of the one prop this file is handed, no opener: this file opens nothing, and the dialog
+       opens on the ARRIVAL of a
+       sentence a refused `PATCH /tags/{id}/restore` wrote. -->
+  <RestoreRefusalDialog :detail="tagRestoreRefusal" />
 
   <!-- THE `Properties` DIALOG OF BOTH MENU GROUPS (2026-10-30, docs/P5-PLAN.md section 2 item 28, your word "1 both":
        the folder list carries the who-and-when in its hover text AND in a `Properties` menu entry, and the `Note` group
@@ -122,6 +145,7 @@ import { defineComponent, type PropType } from 'vue';
 import { storeToRefs } from 'pinia';
 
 import type { ReactiveBrowseOtherDialogModel } from '../features/browse/browseDialogModels';
+import { useTagsStore } from '../stores/tagsStore';
 import { useTrashStore } from '../stores/trashStore';
 import AttachmentDialog from '../features/attachments/AttachmentDialog.vue';
 import HistoryDialog from '../features/history/HistoryDialog.vue';
@@ -152,11 +176,20 @@ export default defineComponent({
      to the store which owns them, for the two refusal dialogs above, the same reach `NotesPanel.vue` and
      `TreePanel.vue` use on that store. Everything else stays as `2f` left it: the About pair and the network-error
      pair are `useBrowseModel.ts`'s, the History half is `useHistory.ts` + `notesStore` + `uiStore`'s and the
-     Attachments half is `useAttachments.ts`'s, all of them arriving through the one `model` prop. */
+     Attachments half is `useAttachments.ts`'s, all of them arriving through the one `model` prop.
+
+     RE-WORKED IN ITS BODY AND NOT IN ITS COUNT OF BODIES, 2026-11-10 (`P8` STAGE C): this is still ONE setup body and it
+     still creates NOTHING - no ref, no computed, no reactive wrapper, no watcher, no request, no opener. What joined is a
+     SECOND `storeToRefs`, on `src/stores/tagsStore.ts`, handing over the third refusal name of this shape for the third
+     refusal dialog above. WHY A SECOND STORE AND NOT A NAME ON THE `model` PROP, which is ask 27's answer re-given for a
+     third time: `BrowseOtherDialogModel` is the chrome view, sized one member per binding this file's markup writes off
+     the prop, and a facade cannot hand out a name its owner already owns (D26 rule 2). WHAT THIS FILE DOES WITH THE NAME
+     IT READS is one thing and one thing only: it renders it. */
   setup() {
     const { noteRestoreRefusal, folderRestoreRefusal } = storeToRefs(useTrashStore());
+    const { tagRestoreRefusal } = storeToRefs(useTagsStore());
 
-    return { noteRestoreRefusal, folderRestoreRefusal };
+    return { noteRestoreRefusal, folderRestoreRefusal, tagRestoreRefusal };
   },
 });
 </script>

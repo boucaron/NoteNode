@@ -28,7 +28,29 @@ import com.notenode.backend.model.Tag;
  *
  * WHY {@code fromLink} TAKES BOTH HALVES: the link row carries only the two ids, and the tag row is what carries the
  * word and the colours. Assembling them in one static method is the shape {@link TagDTO#fromTag} uses - a mapping, no
- * derivation, nothing invented - and it is the only place these two models meet in a body.
+ * derivation, nothing invented - and it is the only place these two models meet in a body. THAT SENTENCE STANDS AS IT WAS
+ * WRITTEN for the two ids it counted; {@code setup/sql/p8_33_revisionOnNoteTag.SQL} gave the link a third column on the
+ * owner's hand, and {@code fromLink} now reads it off the link row (below).
+ *
+ * THE SIXTH FIELD, THE LINK'S OWN COUNTER (2026-11-10, `P8` STAGE D, docs/P8-PLAN.md section 63; the owner's words,
+ * verbatim: "Follow recommendation" on the shape section 62 named - "carry the number on the chip read, and guard the
+ * detach only"). WHY THE NUMBER HAS TO TRAVEL ON THIS BODY AND NOT SOMEWHERE ELSE: {@code GET /tags/ofNotes} is the only
+ * answer a note row's chips are drawn from, and a guarded detach asks the caller to name the number the link carried when
+ * the screen read it. A counter that lives only in a table and in a statement is a counter no caller can name, so the
+ * guard would refuse every honest write and answer nothing but its own 409s - which is the sentence section 61 wrote as
+ * "a counter that no read answers is a counter no screen can name back", and this field is the answer to it.
+ *
+ * WHICH COUNTER IT IS, because the two are not interchangeable and a screen could be handed the wrong one. This is the
+ * counter of THE LINK - {@code public.note_tag.revision} - and not the counter of the tag row ({@code TagDTO}'s own
+ * {@code revision}, added by {@code p8_32}). A note wearing the tag URGENT detaches ONE link; the tag row it shares with
+ * every other note of that account is not written by a detach at all, and its counter does not move. Handing a chip the
+ * tag's number would let a stale chip of one note carry a number the write of another note moved.
+ *
+ * WHY {@code Long} AND NOT {@code long}, the way every other counter of this API is spelled: a link built in Java and
+ * never read from a row has no stored counter, and this application does not answer "0" for a number it never read.
+ * The one shipped call that does hand a Java-built link is the attach's already-carries answer ({@code
+ * service/TagService#addTagToNote}), whose row carries the mapping's own {@code 0L} - and nothing reads a counter out of
+ * that answer, because {@code POST /tags/notes/{noteId}} answers a {@code TagDTO} and not a link.
  */
 public class TagNoteLinkDTO {
 
@@ -38,6 +60,9 @@ public class TagNoteLinkDTO {
     private String colorDay;
     private String colorNight;
 
+    /** THE LINK'S COUNTER, read off the link row and not off the tag row - see the header paragraph "THE SIXTH FIELD". */
+    private Long revision;
+
     public static TagNoteLinkDTO fromLink(NoteTag link, Tag tag) {
         TagNoteLinkDTO ret = new TagNoteLinkDTO();
 
@@ -46,6 +71,7 @@ public class TagNoteLinkDTO {
         ret.setName(tag.getName());
         ret.setColorDay(tag.getColorDay());
         ret.setColorNight(tag.getColorNight());
+        ret.setRevision(link.getRevision());
 
         return ret;
     }
@@ -88,5 +114,13 @@ public class TagNoteLinkDTO {
 
     public void setColorNight(String colorNight) {
         this.colorNight = colorNight;
+    }
+
+    public Long getRevision() {
+        return revision;
+    }
+
+    public void setRevision(Long revision) {
+        this.revision = revision;
     }
 }

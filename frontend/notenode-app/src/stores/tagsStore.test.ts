@@ -38,6 +38,11 @@ const tag = (id: string, name: string, over: Partial<Tag> = {}): Tag => ({
   colorNight: null,
   active: true,
   createDate: '2026-11-09T08:00:00.000Z',
+  /* ADDED 2026-11-10 (`P8` STAGE C, docs/P8-PLAN.md section 63): `revision` is a REQUIRED field of `models/Tag.ts` now, the
+     way it is required in `models/Note.ts`. A store fixture that left it out would not compile, and a store that HELD a row
+     without a counter would be a store `useTagPanel.ts` could not write through - `counterOf` answers null for a row it cannot
+     name, and a guarded write that names nothing is a 400 at the backend before it looks at the row. */
+  revision: 0,
   ...over,
 });
 
@@ -47,6 +52,9 @@ const link = (noteId: string, tagId: string, name: string): TagNoteLink => ({
   name,
   colorDay: '#1F6FEB',
   colorNight: '#79AFFF',
+  // THE LINK'S counter, 2026-11-10 (`P8` STAGE C): the chip's own number, out of `GET /tags/ofNotes`. `applyChips` REPLACE it
+  // with the rest of the chip, which is the point the stale-chip rows above make - a chip cannot outlive its own read.
+  revision: 0,
 });
 
 describe('src/stores/tagsStore.ts (P8 line 899 STAGE 2, 2026-11-09)', () => {
@@ -243,5 +251,122 @@ describe('src/stores/tagsStore.ts (P8 line 899 STAGE 2, 2026-11-09)', () => {
     expect(store.tags).toEqual([]);
     expect(store.tagTotal).toBe(0);
     expect(store.filterTag).toBe(null);
+  });
+
+  /* --------------------------------------------------------------------------------------------- THE MARKED LIST, 2026-11-10
+     (`P8` STAGE C, `P8` line 899 the tags; the owner's ask, verbatim: "I want to see only the active tags and have a checkbox
+     to hide/show the 'deleted' ones", and his word on the wording, verbatim: "Let's use the same terminology 'inactive' is
+     'deleted' so we don't change it"). WHAT THIS BLOCK PINS IS THE STATE AND NOTHING ELSE, because this store issues no request
+     and asks nothing: the tick is a boolean, the marked list is a list its own read filled, and the refusal is a sentence some
+     other file wrote. The asking - `GET /tags/inactive` on a tick turned ON and NOTHING on a tick turned OFF - is pinned in
+     `../features/tags/useTagPanel.test.ts`, and the drawing of the second list is pinned in `../components/TagManageDialog.test.ts`. */
+  it('THE TICK starts off, is written by one action, and turning it off drops the marked list it stopped drawing', () => {
+    const store = useTagsStore();
+
+    expect(store.showDeletedTags).toBe(false);
+    expect(store.inactiveTags).toEqual([]);
+
+    store.applyInactiveTags([tag('tag-9', 'GONE')]);
+    store.setShowDeletedTags(true);
+    expect(store.showDeletedTags).toBe(true);
+    expect(store.inactiveTags.map((row) => row.name)).toEqual(['GONE']);
+
+    // OFF is not a quieter ask for the same list: it is the END of that list on this screen. A marked row left in the store
+    // after the tick went off would be a row the dialog cannot draw and `counterOf` could still hand to a write.
+    store.setShowDeletedTags(false);
+    expect(store.inactiveTags).toEqual([]);
+
+    // And the live half is untouched by a tick: the picker's list, its count and the filter are three names this action
+    // does not reach, exactly as opening the manager reaches none of them.
+    store.applyTags([tag('tag-1', 'URGENT')], 1);
+    store.setFilterTag('URGENT');
+    store.setShowDeletedTags(true);
+    expect(store.tags.map((row) => row.name)).toEqual(['URGENT']);
+    expect(store.tagTotal).toBe(1);
+    expect(store.filterTag).toBe('URGENT');
+  });
+
+  it('applyInactiveTags REPLACES the marked list - the last answer wins, the same rule `applyTags` keeps', () => {
+    const store = useTagsStore();
+
+    store.applyInactiveTags([tag('tag-9', 'OLD-A'), tag('tag-8', 'OLD-B')]);
+    expect(store.inactiveTags.map((row) => row.name)).toEqual(['OLD-A', 'OLD-B']);
+
+    store.applyInactiveTags([tag('tag-7', 'NEWEST')]);
+    expect(store.inactiveTags.map((row) => row.name)).toEqual(['NEWEST']);
+
+    // An EMPTY answer is an answer and not a silence: this account has deleted no tag name, and a marked list that kept the
+    // older page would be a manager offering a Restore for a row it cannot prove.
+    store.applyInactiveTags([]);
+    expect(store.inactiveTags).toEqual([]);
+
+    // WHY NO TOTAL TRAVELS WITH THE MARKED LIST: the 50-name cap counts ACTIVE rows (`countActiveTagsOfCaller`), so the marked
+    // page's total answers "how many deleted names" and nothing this screen rules on. `tagTotal` is moved by `applyTagWrite`.
+    expect(store.tagTotal).toBe(0);
+    expect('inactiveTotal' in store.$state).toBe(false);
+  });
+
+  it('addInactiveTag puts a row the tick is showing where the manager can now show it - and does nothing when it is not', () => {
+    const store = useTagsStore();
+
+    // THE TICK ON: a tag this screen just marked would otherwise vanish from `tags` (`dropTag`) and land in no list at all -
+    // a row the screen KNOWS is deleted and cannot draw or Restore.
+    store.setShowDeletedTags(true);
+    store.applyTags([tag('tag-1', 'URGENT'), tag('tag-2', 'LATER')], 2);
+    store.dropTag('tag-1');
+    store.addInactiveTag(tag('tag-1', 'URGENT', { active: false, revision: 1 }));
+
+    expect(store.tags.map((row) => row.name)).toEqual(['LATER']);
+    expect(store.inactiveTags.map((row) => row.name)).toEqual(['URGENT']);
+    expect(store.inactiveTags[0]?.revision).toBe(1);
+
+    // The same tag, twice: a marked list with one row twice is a manager drawing one tag as two Restore buttons.
+    store.addInactiveTag(tag('tag-1', 'URGENT', { active: false, revision: 1 }));
+    expect(store.inactiveTags).toHaveLength(1);
+
+    // THE TICK OFF: nothing joins a list the screen is not drawing.
+    store.setShowDeletedTags(false);
+    store.addInactiveTag(tag('tag-3', 'HIDDEN'));
+    expect(store.inactiveTags).toEqual([]);
+  });
+
+  it('dropInactiveTag takes the restored row out of the marked list, and takes nothing out of the picker list', () => {
+    const store = useTagsStore();
+
+    store.setShowDeletedTags(true);
+    store.applyTags([tag('tag-2', 'LATER')], 1);
+    store.applyInactiveTags([tag('tag-1', 'URGENT', { active: false })]);
+
+    store.dropInactiveTag('tag-1');
+
+    expect(store.inactiveTags).toEqual([]);
+    // The picker half is this action's absence, and it is pinned as one: putting the row BACK in the picker is
+    // `applyTagWrite`'s act (it is the only place a tag row enters `tags`), so a marked list cannot be a second owner of the
+    // live list. WHY THE LIVE LIST STAYS AS IT IS HERE: the 204 answer (`the tag was ALREADY active`) carries no row at all.
+    expect(store.tags.map((row) => row.name)).toEqual(['LATER']);
+
+    store.dropInactiveTag('tag-absent');
+    expect(store.inactiveTags).toEqual([]);
+  });
+
+  it('tagRestoreRefusal starts empty, is one sentence held verbatim, and an empty string is the close of the dialog', () => {
+    const store = useTagsStore();
+
+    expect(store.tagRestoreRefusal).toBe('');
+
+    store.setTagRestoreRefusal(
+      'This tag has been changed by someone else since it was last seen: the restore was refused.',
+    );
+    expect(store.tagRestoreRefusal).toBe(
+      'This tag has been changed by someone else since it was last seen: the restore was refused.',
+    );
+
+    store.setTagRestoreRefusal('');
+    expect(store.tagRestoreRefusal).toBe('');
+
+    // The third name of its shape, pinned as the third and not as a fourth: the two of `trashStore.ts` are pinned in
+    // `../components/RestoreRefusalDialog.test.ts`, and this store writes no name of the other two.
+    expect('noteRestoreRefusal' in store.$state).toBe(false);
+    expect('folderRestoreRefusal' in store.$state).toBe(false);
   });
 });

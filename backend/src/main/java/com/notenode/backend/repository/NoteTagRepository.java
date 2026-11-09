@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -45,6 +46,25 @@ import com.notenode.backend.model.NoteTagKey;
  * note's links, which is a set rewrite and is written as one statement). {@code
  * repository/GuardedWriteClearingTest}'s family of ELEVEN bulk statements is therefore untouched by this file, and
  * that is said here rather than left for that count to discover.
+ *
+ * THE PARAGRAPH ABOVE STANDS AS IT WAS WRITTEN, AND IT DESCRIBES THE REMOVAL THIS FILE USED TO MAKE (2026-11-10, `P8`
+ * STAGE D, docs/P8-PLAN.md section 63; the owner's words, verbatim: "Yes a counter is needed on the note_tag to align
+ * with notes/nodes" of section 61, then "Follow recommendation" on the shape section 62 named). That removal is no
+ * longer a {@code deleteById} of a whole row: a detach is now the ONE guarded write this file declares,
+ * {@code detachLinkOfNoteAndTag}, because a detach is the one link write that has a row in front of it and therefore a
+ * counter to name. WHY IT IS A STATEMENT AND NOT A {@code deleteById} this time: {@code deleteById} reaches a row by its
+ * identifier and can carry no condition, so it cannot answer "this link moved between the read and the write" - it
+ * answers "gone", which is the same answer whether the link was there or someone else removed it first. The shipped
+ * {@code deleteById} of {@code JpaRepository} is still inherited and still unused by this application's code, which is
+ * what the count rows in {@code repository/TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest} and
+ * {@code repository/TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest} now read as FIVE tag-side bulk
+ * statements instead of four.
+ *
+ * WHY THE ATTACH STAYS a {@code save} and gains NO statement, which is the half of "uniform technique" this act does
+ * not pretend to finish: an attach CREATES the row, and a row that does not exist has no counter to name. Its answer is
+ * the new row's own 0, read back on the chip read afterwards - the same shape {@code TagService#createOrBringBack} and
+ * {@code POST /tags} already hold on the tag table, and the shape section 62 named and the owner's "Follow
+ * recommendation" accepted.
  */
 @Repository
 public interface NoteTagRepository extends JpaRepository<NoteTag, NoteTagKey> {
@@ -168,4 +188,55 @@ public interface NoteTagRepository extends JpaRepository<NoteTag, NoteTagKey> {
      */
     @Query("SELECT nt FROM NoteTag nt WHERE nt.noteId IN :noteIds ORDER BY nt.noteId, nt.tagId")
     List<NoteTag> findLinksOfNotes(@Param("noteIds") Collection<UUID> noteIds);
+
+    /**
+     * P8 line 899 STAGE D (2026-11-10, docs/P8-PLAN.md section 63): THE COUNTER THIS ONE ROW CARRIES, asked on its own
+     * instead of loading the row, for the reason a detach is a removal. The removal needs exactly one number from the
+     * link - what it must find in its own WHERE - and loading a whole {@code NoteTag} entity to read one field of it
+     * would put a managed row into the persistence unit that the bulk DELETE below then has to be flushed past.
+     *
+     * WHY THE ANSWER IS AN {@code Optional} AND NOT A {@code long}: a link the database does not have must answer
+     * NOTHING and not a 0. A bare {@code long} answers 0 for "no row", and 0 is also a real counter of a real link - the
+     * counter of every link row this database holds today - so a 0 from "no row" would let a caller named the right
+     * number for a row that is not there and would hand {@code RevisionGuard} a comparison it cannot tell the difference
+     * between. {@code TagService#removeTagFromNote} answers "nothing happened" on an empty answer, which is the
+     * fail-closed shape {@code countLinkOfNoteAndTag} answers today.
+     *
+     * NO CALLER PREDICATE HERE, and the reason is the one {@code findLinksOfNotes} above spells: a {@code note_tag} row
+     * carries no {@code owner_id}, so the ownership of a link is judged from the rows it joins - and for a WRITE that
+     * judgement is made before this statement is ever asked, in {@code TagService}'s own order (the note through
+     * {@code OwnershipGuard}, the tag through {@code findTagOfCallerNamed}). The counter alone is not an ownership claim
+     * and this file does not make one.
+     */
+    @Query("SELECT nt.revision FROM NoteTag nt WHERE nt.noteId = :noteId AND nt.tagId = :tagId")
+    java.util.Optional<Long> revisionOfLinkOfNoteAndTag(@Param("noteId") UUID noteId, @Param("tagId") UUID tagId);
+
+    /**
+     * THE GUARDED DETACH (2026-11-10, `P8` STAGE D): take the pair off, ONLY IF it still carries the counter the caller
+     * named. The twin of {@code NoteRepository#markNoteInactive} and of {@code TagRepository#markTagInactive}, with one
+     * deliberate difference: a soft delete SETs a next counter on the row it keeps, and a removal has no row left to
+     * stamp - the counter of a link guards that link's removal and dies with it. That difference is what
+     * {@code model/NoteTag}'s header paragraph "WHAT THIS COUNTER CANNOT DO" names as the honest limit of this statement.
+     *
+     * WHY BOTH HALVES OF THE PAIR ARE IN THE WHERE AND NOT JUST THE COUNTER: the pair IS the primary key, so the
+     * statement names one row by the identity the table owns, and the counter is the condition that decides whether the
+     * row it found is the row the caller saw. Dropping either half changes the write: the counter alone would match
+     * every link of every note at the same number, and the pair alone is the unguarded removal this act replaces.
+     *
+     * WHY THE TWO FLAGS, which are this application's standing ruling on every {@code @Modifying} statement since
+     * 2026-10-31 ({@code repository/GuardedWriteClearingTest} pins them one by one, and
+     * {@code repository/TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest} now pins them on this statement
+     * too): {@code flushAutomatically} so nothing queued in the persistence unit is still pending when this DELETE runs,
+     * and {@code clearAutomatically} so no stale managed copy of a removed link survives the write. The second one is
+     * the reason an attach can hand back a freshly built {@code NoteTag} afterwards without reading an evicted row.
+     *
+     * WHAT A ZERO-ROW ANSWER MEANS and what it does not: the service loaded the row a moment ago (through
+     * {@link #revisionOfLinkOfNoteAndTag}) and {@code RevisionGuard} agreed with the number the caller named, so zero
+     * rows can only mean the link moved between that read and this statement. It is refused as STALE and not as missing
+     * ({@code RevisionGuard#wroteNothing}), the same ruling every guarded write of this application carries.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM NoteTag nt WHERE nt.noteId = :noteId AND nt.tagId = :tagId AND nt.revision = :expected")
+    int detachLinkOfNoteAndTag(@Param("noteId") UUID noteId, @Param("tagId") UUID tagId,
+            @Param("expected") long expected);
 }

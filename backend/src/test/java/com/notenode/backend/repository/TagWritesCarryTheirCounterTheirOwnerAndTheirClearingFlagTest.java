@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,14 @@ import com.notenode.backend.model.NoteTag;
  * zero-row answer produces is {@code service/RevisionGuard#wroteNothing}'s reading and is pinned in
  * {@code service/TagServiceTest}; what the four statements do inside Postgres when two windows write one tag is a live
  * reading on a restarted backend, which is the owner's hand alone.
+ *
+ * WHAT MOVED IN THIS FILE ON THE ACT AFTER IT (`P8` STAGE D, 2026-11-10, docs/P8-PLAN.md section 63; the owner's words,
+ * verbatim: "Follow recommendation" on the shape section 62 named - carry the number on the chip read, guard the detach
+ * only). Two claims of the header above were true of the stage they were written in and are named here rather than
+ * edited in place: "no tag write deletes a row or a link" (the detach of a LINK is now a guarded bulk statement of this
+ * package - and it is still not a purge of a tag row, which is the half of that claim the ruling never touched), and the
+ * count of FOUR tag-side guarded statements, which is now FIVE. The four UPDATE statements this file was written for are
+ * read exactly as they were: this act added one DELETE to the LINK repository and moved none of theirs.
  */
 class TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest {
 
@@ -83,7 +92,9 @@ class TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest {
 
     /** THE FAMILY THIS FILE OWNS, taken rather than inherited. Four statements, one per tag-ROW write, and no fifth
      *  that a later hand can add without moving a number on purpose - the same reason {@code GuardedWriteClearingTest}
-     *  pins its own eleven. */
+     *  pins its own eleven. THE FIFTH GUARDED TAG-SIDE WRITE lives in {@code NoteTagRepository} and is pinned in
+     *  {@code theLinkTableCarriesACounterNow...} below, not here: this list is the tag-ROW writes and stays four, because
+     *  a link is not a tag row and a row of {@code public.note_tag} is guarded by the repository that owns it. */
     @Test
     void tagRepositoryCarriesExactlyFourGuardedWritesAndTheyAreTheFourTagRowWrites() {
         List<String> found = new ArrayList<>();
@@ -289,39 +300,96 @@ class TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest {
                 }
             }
         }
-        assertEquals(11 + 4, bulkWritesInPackages, "eleven note and folder writes, four tag writes, NINE repository"
-                + " interfaces in this package and FIFTEEN guarded bulk statements across them - read off the shipped"
-                + " annotations, so neither family can gain a statement in the other's file unnoticed");
+        assertEquals(11 + 5, bulkWritesInPackages, "eleven note and folder writes, FIVE tag-side writes (four over"
+                + " public.tag, one over public.note_tag), NINE repository interfaces in this package and SIXTEEN guarded"
+                + " bulk statements across them - read off the shipped annotations, so neither family can gain a"
+                + " statement in the other's file unnoticed. RE-POINTED 2026-11-10 (`P8` STAGE D): the tag side moved from"
+                + " four to five when the guarded detach of docs/P8-PLAN.md section 63 landed, and the note and folder"
+                + " side did not move at all");
     }
 
-    /** THE LINK WRITE IS STILL UNGUARDED, pinned as an open question and not as a completion. {@code NoteTagRepository}
-     *  declares no {@code @Modifying} statement, {@code model/NoteTag} maps two columns and nothing else, and
-     *  {@code setup/sql/p8_32_revisionOnTags.SQL} adds its column to {@code public.tag} and to no other table - so the
-     *  two link writes (an attach, a detach) stay last-write-wins, which is the half of "uniform technique" this act
-     *  does NOT rule and docs/P8-PLAN.md section 60 leaves to the owner's word. */
+    /** THE LINK TABLE CARRIES ITS COUNTER NOW, AND ITS DETACH IS GUARDED WHILE ITS ATTACH IS NOT (RE-POINTED 2026-11-10
+     *  BY `P8` STAGE D; the row that stood here read "THE LINK WRITE IS STILL UNGUARDED, pinned as an open question", and
+     *  every sentence of it was true of the stage it was written in - {@code p8_32} really did add its column to
+     *  {@code public.tag} and to no other table, and {@code NoteTagRepository} really did declare no {@code @Modifying}
+     *  statement. The owner's word of 2026-11-10 on the note_tag counter, then "Follow recommendation" on the shape
+     *  docs/P8-PLAN.md section 62 named, closed the half that row named as open. WHAT IS PINNED BELOW is the shipped
+     *  shape read off annotations and out of the applied texts, and WHAT IS NOT is said after it: the attach is still a
+     *  {@code save}, because a row that does not exist has no counter to name, and that asymmetry is the ruling and not an
+     *  omission waiting to be fixed.) */
     @Test
-    void theLinkTableCarriesNoCounterSoItsTwoWritesAreNotGuardedByAnything() throws NoSuchFieldException {
+    void theLinkTableCarriesACounterNowAndItsDetachIsGuardedWhileItsAttachIsNot() throws NoSuchFieldException {
         List<String> linkColumns = new ArrayList<>();
         for (java.lang.reflect.Field field : NoteTag.class.getDeclaredFields()) {
             if (!field.isSynthetic() && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                 linkColumns.add(field.getName());
             }
         }
-        assertEquals(List.of("noteId", "tagId"), linkColumns,
-                "the pair IS the row: no owner, no flag, no counter - which is why GET /tags/ofNotes can answer a flat"
-                        + " pair and why a screen has no number to name back on an attach or a detach");
+        assertEquals(List.of("noteId", "tagId", "revision"), linkColumns,
+                "the pair IS the row and the counter is the field a write names - which is why GET /tags/ofNotes answers"
+                        + " a number a screen can name back and why a detach can be refused for its view of the link");
 
+        List<String> linkBulkWrites = new ArrayList<>();
         for (Method method : NoteTagRepository.class.getMethods()) {
-            assertFalse(method.isAnnotationPresent(Modifying.class),
-                    "the link writes are a save and a delete of a whole row, the shipped shape: " + method.getName());
+            if (method.isAnnotationPresent(Modifying.class)) {
+                linkBulkWrites.add(method.getName());
+            }
         }
+        assertEquals(List.of("detachLinkOfNoteAndTag"), linkBulkWrites,
+                "ONE guarded statement, and it is the detach: the link write that has a row in front of it. The attach"
+                        + " is still a save, and the repository declares no second statement for it");
 
-        String applied = read("setup/sql/p8_32_revisionOnTags.SQL");
-        assertTrue(applied.contains("ALTER TABLE IF EXISTS public.tag")
-                        && applied.contains("ADD COLUMN IF NOT EXISTS revision"),
+        String detach = null;
+        for (Method method : NoteTagRepository.class.getMethods()) {
+            if (method.getName().equals("detachLinkOfNoteAndTag")) {
+                Query query = method.getAnnotation(Query.class);
+                assertTrue(query != null, "the detach must be a declared @Query, the way every guarded write of this"
+                        + " application is");
+                detach = query.value();
+            }
+        }
+        assertNotNull(detach, "the guarded detach is not a declared method of NoteTagRepository");
+        assertTrue(detach.toUpperCase(Locale.ROOT).startsWith("DELETE"),
+                "a DELETE and not an UPDATE - the only guarded write of this application that removes a row, because a"
+                        + " link row is not soft-deleted, it is undone: " + detach);
+        assertTrue(detach.contains("nt.noteId = :noteId") && detach.contains("nt.tagId = :tagId"),
+                "both halves of the pair in its WHERE, because the pair is the primary key the row is reached by: "
+                        + detach);
+        assertTrue(detach.contains("nt.revision = :expected"),
+                "and the counter the caller named, spelled the same way `TagRepository`'s four and `NoteRepository`'s"
+                        + " eleven spell it: " + detach);
+        assertFalse(detach.toUpperCase(Locale.ROOT).contains("SET"),
+                "no SET list, which is the difference from every other guarded write here and the reason a link's"
+                        + " counter cannot outlive its row: " + detach);
+        assertFalse(detach.contains(":caller"),
+                "no owner predicate, and that is the shipped ruling rather than a gap: a `note_tag` row carries no"
+                        + " owner_id, so the ownership of a detach is judged in the service from the note and the tag it"
+                        + " joins, exactly as `findLinksOfNotes` judges a chip read from the tag side");
+
+        Modifying flags = null;
+        for (Method method : NoteTagRepository.class.getMethods()) {
+            if (method.getName().equals("detachLinkOfNoteAndTag")) {
+                flags = method.getAnnotation(Modifying.class);
+            }
+        }
+        assertNotNull(flags, "the detach is a write and must be declared @Modifying");
+        assertTrue(flags.flushAutomatically(), "flushAutomatically, the standing ruling on every @Modifying statement of"
+                + " this application since 2026-10-31, which GuardedWriteClearingTest pins for eleven and this row pins"
+                + " for this one");
+        assertTrue(flags.clearAutomatically(), "clearAutomatically, so no stale managed copy of a removed link survives"
+                + " the write - the reason an attach afterwards can hand back a freshly built NoteTag");
+
+        String tagCounter = read("setup/sql/p8_32_revisionOnTags.SQL");
+        assertTrue(tagCounter.contains("ALTER TABLE IF EXISTS public.tag")
+                        && tagCounter.contains("ADD COLUMN IF NOT EXISTS revision"),
                 "the third applied file gives the counter to the tag table");
-        assertNotNull(valueOf("restoreTag"), "and the restore that counter makes possible is the statement this row is"
-                + " named beside - TAG_ID " + TAG_ID + " is a fixture identifier of this suite and no real row");
+        String linkCounter = read("setup/sql/p8_33_revisionOnNoteTag.SQL");
+        assertTrue(linkCounter.contains("ALTER TABLE IF EXISTS public.note_tag")
+                        && linkCounter.contains("ADD COLUMN IF NOT EXISTS revision"),
+                "and the fourth gives it to the link table, which is the applied fact this row used to name as missing"
+                        + " (docs/P8-PLAN.md section 62, the owner's own verification answering 3 link rows at 0)");
+        assertNotNull(valueOf("restoreTag"), "and the tag restore that counter makes possible is still the statement this"
+                + " file was written for - TAG_ID " + TAG_ID + " is a fixture identifier of this suite and no real row");
     }
 
     /** A shipped file, read as TEXT by walking up from the directory the build runs in - the same reading

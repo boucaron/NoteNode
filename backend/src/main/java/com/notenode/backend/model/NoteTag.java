@@ -52,6 +52,32 @@ import java.util.UUID;
  * {@code JpaRepository} save of a pair and Hibernate's own identity map hold - must answer "this note carries this tag"
  * and nothing more.
  *
+ * THE THIRD COLUMN ARRIVES, AND THE TWO PARAGRAPHS ABOVE STAND EXACTLY AS THEY WERE WRITTEN FOR THE TWO COLUMNS THEY
+ * COUNTED (2026-11-10, `P8` STAGE D, docs/P8-PLAN.md section 63; the owner's words, verbatim: "Yes a counter is needed
+ * on the note_tag to align with notes/nodes" of section 61, then "Follow recommendation" on the shape section 62 named
+ * and he answered). {@code public.note_tag} now answers THREE columns: {@code p8_30}'s pair and
+ * {@code p8_33}'s {@code revision bigint NOT NULL DEFAULT 0}, applied by his own hand. WHAT MOVES from the paragraph
+ * above is the count of columns and nothing else: {@code revision} is deliberately NOT in {@code equals}, NOT in
+ * {@code hashCode} and NOT in {@link NoteTagKey}, and the reason is the difference between this row and {@link Tag}.
+ *
+ * WHY THE COUNTER IS NOT HALF OF WHAT A LINK IS WHEN {@code Tag} PUT ITS OWN COUNTER INTO {@code Tag.equals}. A tag row
+ * has ONE identifier, {@code id}, so {@code Tag.equals} compares the whole row and its counter rides with it. This row
+ * has an {@code @IdClass}: Hibernate's own identity for it IS the pair, and the second spelling of that identity -
+ * {@link NoteTagKey} - must agree with the entity's own comparison or a Set of links and the lookup of a row answer
+ * different questions. The pair IS the row's identity - {@code pk_note_tag (note_id, tag_id)} says so in the applied
+ * file - and the key class mirrors the two {@code @Id} halves and nothing wider. {@code revision} here is a WRITE GUARD:
+ * the number a detach names to prove it is removing the link it saw, and a guard is not a fact about WHICH link a note
+ * carries. The same pair at counter 3 and at counter 0 IS the same link of the same note, which is also what the shipped
+ * detach statement leans on ({@code NoteTagRepository#detachLinkOfNoteAndTag} judges the pair AND the counter in its own
+ * WHERE) and what {@code aLinksCounterIsNotHalfOfWhatTheLinkIs...} in
+ * {@code model/TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest} pins against a later edit.
+ *
+ * WHAT THIS COUNTER CANNOT DO, said before a guarded detach is read as a complete guard: it guards the REMOVAL of one
+ * row and it dies with that row. An attach of the same pair writes a NEW row whose counter is the declaration's own 0,
+ * so a caller holding a stale chip can detach a link that was deleted and re-attached in between and be answered
+ * "written". A tag row survives that case because a restore BUMPS its counter; a link row cannot, because there is no
+ * row left to bump. It is written here and in section 63 instead of being left for a later hand to find.
+ *
  * WHAT THIS MAPPING CANNOT PROVE OFFLINE, and no reading of this file should be allowed to claim it: the persistence
  * unit is never built by the gate (0 {@code @SpringBootTest}, 0 {@code @DataJpaTest}), so {@code @IdClass}, the two
  * foreign keys and the CASCADE are read by the boot and by the database, which are the owner's hands. The offline
@@ -71,6 +97,23 @@ public class NoteTag {
     @Id
     @Column(name = "tag_id", nullable = false, updatable = false)
     private UUID tagId;
+
+    /** THE WRITE COUNTER, the column {@code setup/sql/p8_33_revisionOnNoteTag.SQL} added to this table (the owner's hand,
+     *  docs/P8-PLAN.md section 62) and mapped here as its third column. {@code nullable = false} because the applied
+     *  ALTER wrote {@code NOT NULL}, and the {@code 0L} this declaration carries is the number that same column's own
+     *  {@code DEFAULT 0} handed every link row the database already held: {@code public.note_tag} answered 3 rows, all
+     *  at 0, in his own verification.
+     *
+     *  WHY {@code Long} AND NOT {@code long}, the way {@code Tag.revision} and {@code dto/RevisionRequest.revision} are
+     *  spelled: a counter a read found is a number, and a counter nobody named is NOTHING rather than a zero this
+     *  application invented for it - {@code RevisionGuard#required} is what refuses that nothing. The initialisation to
+     *  {@code 0L} stays because an attach CREATES this row in Java before the INSERT runs, and a {@code NOT NULL}
+     *  column may not be handed a null by the mapping that claims it.
+     *
+     *  NOT {@code updatable = false}, unlike both halves above: this is the one field of the row a write may move, and
+     *  the shipped detach statement never moves it - a DELETE carries no SET list. */
+    @Column(name = "revision", nullable = false)
+    private Long revision = 0L;
 
     public NoteTag() {
         // default constructor required by JPA
@@ -97,6 +140,16 @@ public class NoteTag {
         this.tagId = tagId;
     }
 
+    public Long getRevision() {
+        return revision;
+    }
+
+    public void setRevision(Long revision) {
+        this.revision = revision;
+    }
+
+    /** {@code equals} / {@code hashCode} over the TWO halves, UNCHANGED by the third column and deliberately so: see the
+     *  header paragraph "THE THIRD COLUMN ARRIVES" for why a write guard is not half of what a link IS. */
     @Override
     public boolean equals(Object o) {
         if (this == o) {

@@ -377,8 +377,19 @@ public class TagController {
     }
 
     /**
-     * {@code DELETE /tags/notes/{noteId}} with {@code {"name": "urgent"}} - take that word off that note, 204 and
-     * nothing else. The TAG ROW STAYS (soft delete only, and other notes may carry it); only the link goes.
+     * {@code DELETE /tags/notes/{noteId}} with {@code {"name": "urgent", "revision": 0}} - take that word off that note,
+     * 204 and nothing else. The TAG ROW STAYS (soft delete only, and other notes may carry it); only the link goes.
+     *
+     * THE BODY NOW NAMES A COUNTER, and that is his ruling and not this act's invention (2026-11-10, `P8` STAGE D,
+     * docs/P8-PLAN.md section 63; the owner's word, verbatim: "Follow recommendation" on the shape section 62 named -
+     * carry the number on the chip read, guard the detach only). The number is the LINK'S counter, the one {@code
+     * GET /tags/ofNotes} answered on the chip the control sits in, and {@code dto/TagNameRequest} already carries the
+     * field: this address is the reason it carries it. WHAT THE TWO ANSWERS OF A REFUSAL LOOK LIKE HERE: 400 when the
+     * body names no counter at all (before this handler looks at a note, a tag or a link) and 409 when the counter names
+     * a link that has moved - and the 204 of the paragraph above is the answer of a detach that WROTE, which is unchanged
+     * because a removed link has no row left to describe. {@code RevisionRequest} is not used here because this body
+     * already carries the name the write is about, and a second body shape for one address is how two names for one fact
+     * start.
      */
     @DeleteMapping("/notes/{noteId}")
     public ResponseEntity<Void> removeTagFromNote(@PathVariable String noteId, @RequestBody TagNameRequest body,
@@ -386,7 +397,7 @@ public class TagController {
         LOGGER.debug("removeTagFromNote called");
 
         tagService.removeTagFromNote(uuidOf(noteId, "note"), body == null ? null : body.getName(),
-                CallerLogin.loginOf(authentication));
+                body == null ? null : body.getRevision(), CallerLogin.loginOf(authentication));
         return ResponseEntity.noContent().build();
     }
 

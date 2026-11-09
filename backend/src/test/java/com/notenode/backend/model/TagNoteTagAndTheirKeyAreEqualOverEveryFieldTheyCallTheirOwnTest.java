@@ -51,6 +51,18 @@ import jakarta.persistence.Column;
  * CASCADE` are read by the boot and by the database - and the boot is the owner's restart of backend 8104, which this
  * act neither took nor may take. The offline reading of the applied script against the mapping is
  * `model/TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest`; this file is the half about equality and hashing only.
+ *
+ * WHAT MOVED IN THIS FILE ON 2026-11-10 (`P8` STAGE D, docs/P8-PLAN.md section 63; the owner's words, verbatim: "Yes a
+ * counter is needed on the note_tag to align with notes/nodes", then "Follow recommendation"), said here because the
+ * sentence this file has always run for the link pair - "these two fields ARE the row" - is now true of the row's
+ * IDENTITY and not of its column list. `setup/sql/p8_33_revisionOnNoteTag.SQL` put a third column on `public.note_tag`
+ * and `model/NoteTag` maps it, while `model/NoteTagKey` deliberately stays at two. Two rows carry that: the row
+ * `theEntityAndItsKeyCarryExactlyTheSameTwoFields...` is RE-POINTED to what the two classes now are (three fields on the
+ * entity, the two @Id halves on the key), and a new row
+ * (`aLinksCounterIsNotHalfOfWhatTheLinkIsAndAHalfOfThePairStillIs`) pins the distinction the whole act leans on - a link
+ * at counter 3 and the same link at counter 0 are THE SAME ROW to `equals` and to `hashCode`, which is what
+ * `NoteTagRepository#detachLinkOfNoteAndTag` and the `@IdClass` mapping both depend on. Every mutator and emptier list
+ * below is UNCHANGED for that reason: adding `revision` to a mutator would assert the opposite of the ruling.
  */
 class TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest {
 
@@ -449,6 +461,46 @@ class TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest {
         assertEquals(ID_A, link().getTagId());
     }
 
+    /** THE DISTINCTION THE WHOLE LINK-COUNTER ACT LEANS ON (2026-11-10, `P8` STAGE D, docs/P8-PLAN.md section 63): the
+     *  COUNTER IS NOT HALF OF WHAT A LINK IS. `model/Tag` put its own counter into `Tag.equals` because a tag row has one
+     *  identifier and its `equals` compares the whole row; `model/NoteTag` has an `@IdClass`, Hibernate's identity for it
+     *  IS the pair, and `pk_note_tag (note_id, tag_id)` in the applied file says the same thing. So the mutator and
+     *  emptier lists above carry the two halves and no more, and this row pins the alternative loudly: two rows naming ONE
+     *  PAIR at TWO DIFFERENT COUNTERS are the same row, hash the same, and sit equal against the pair-keyed lookup the
+     *  framework actually performs. A later hand that added `revision` to `NoteTag.equals` would break this row before it
+     *  broke a detach. */
+    @Test
+    void aLinksCounterIsNotHalfOfWhatTheLinkIsAndAHalfOfThePairStillIs() {
+        NoteTag atZero = link();
+        NoteTag atSeven = link();
+        atSeven.setRevision(7L);
+
+        assertEquals(atZero, atSeven, "the same pair at two counters IS the same link - `equals` compares the two halves"
+                + " and does not name the counter, which is the shipped shape");
+        assertEquals(atSeven, atZero, "in the other order too");
+        assertEquals(atZero.hashCode(), atSeven.hashCode(),
+                "and the hash says the same thing, which is what keeps a Set of links from holding one link twice because"
+                        + " it was read before and after a write");
+        assertEquals(0L, link().getRevision(), "a link BUILT IN JAVA carries the mapping's own 0, the number every row of"
+                + " public.note_tag carries today (3 rows, all at 0, in the owner's own verification of `p8_33`) - and it"
+                + " is a 0 the field declaration states, not one an absent read invented");
+        Long nothingNamed = null;
+        atSeven.setRevision(nothingNamed);
+        assertNull(atSeven.getRevision(), "a counter can BE nothing, because the field is a Long and not a long - the one"
+                + " spelling that lets a link whose counter was never read name nothing instead of the fake 0 a primitive"
+                + " would answer (dto/RevisionRequest.revision and Tag.revision are spelled the same way for the same"
+                + " reason)");
+        assertEquals(atZero, atSeven, "and naming nothing in the counter does not make it a different link either: the"
+                + " counter is not half of the row's identity in either direction");
+
+        NoteTag otherHalf = link();
+        otherHalf.setRevision(7L);
+        otherHalf.setTagId(ID_B);
+        assertFalse(atSeven.equals(otherHalf), "a different HALF OF THE PAIR is still a different link at the same"
+                + " counter, which is the case this file's mutators have always measured and which the new field does not"
+                + " soften");
+    }
+
     // ------------------------------------------------------------------------------------------- NoteTagKey
 
     @Test
@@ -488,24 +540,36 @@ class TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest {
                         + " NoteAttachmentLinkKey and NoteAttachmentKey carry too, and the one a rename can quietly drop");
     }
 
-    /** THE TWO CLASSES ARE NOT THE SAME CLASS, and that is worth saying out loud because they carry the same two fields
-     *  and the same two hashes. The entity is the row; the key is the pair you reach the row with. They hash alike for
-     *  the same pair, which is pinned as a DRIFT GUARD and not as a framework requirement: if a later hand adds a third
-     *  field to one and not the other, this row goes red and the two halves of one fact have visibly separated. */
+    /** THE TWO CLASSES ARE NOT THE SAME CLASS, and that is worth saying out loud because they carry the same two
+     *  identifier halves and the same two hashes. The entity is the row; the key is the pair you reach the row with. They
+     *  hash alike for the same pair, which is pinned as a DRIFT GUARD and not as a framework requirement.
+     *
+     *  RE-POINTED 2026-11-10 (`P8` STAGE D): the name of this row used to promise "exactly the same two fields", and the
+     *  assertion under it used to compare two identical two-name lists. `p8_33` and `model/NoteTag` moved the entity to
+     *  THREE fields and the key stayed at TWO - which is the ruling and not an oversight (see `model/NoteTag`'s header
+     *  paragraph "THE THIRD COLUMN ARRIVES" and the row above this one). So the lists are pinned apart instead of equal,
+     *  the shared identity of the two classes is pinned as the two @Id halves, and the hashing drift guard stands
+     *  unchanged: one pair, one hash, in both classes. */
     @Test
-    void theEntityAndItsKeyCarryExactlyTheSameTwoFieldsAndRefuseEachOtherAsObjects() {
+    void theEntityCarriesThreeFieldsItsKeyCarriesThePairAndTheyRefuseEachOtherAsObjects() {
         assertFalse(key().equals(link()), "a key is not an entity row, and equals says so by class - which is the half"
                 + " that would otherwise let a Set mix them");
         assertFalse(link().equals(key()), "in the other order too");
         assertEquals(link().hashCode(), key().hashCode(),
                 "the SAME pair hashes the same way in both classes - pinned as a drift guard, not as a rule Hibernate"
-                        + " asks for: model/NoteTag and model/NoteTagKey are two spellings of one pair, and a third"
-                        + " field appearing on one side only is the drift this assertion catches");
+                        + " asks for: model/NoteTag and model/NoteTagKey are two spellings of one pair, and a field"
+                        + " added to one class's COMPARISON is the drift this assertion catches (a field added to the"
+                        + " entity's column list alone is not, and `aLinksCounterIsNotHalfOfWhatTheLinkIs...` is where"
+                        + " that case is pinned instead)");
 
-        assertEquals(declaredFieldNamesOf(NoteTag.class), declaredFieldNamesOf(NoteTagKey.class),
-                "these two fields ARE the row - model/NoteTag's own header says there is no name, no colour and no owner"
-                        + " here, and this is the count that says it stayed true");
-        assertEquals(List.of("noteId", "tagId"), declaredFieldNamesOf(NoteTag.class));
+        assertEquals(List.of("noteId", "tagId", "revision"), declaredFieldNamesOf(NoteTag.class),
+                "three columns mapped today, of which two are the identifier - `p8_30`'s pair and `p8_33`'s counter, in"
+                        + " the order the applied files put them on the table (the owner's own verification answered"
+                        + " `note_id, tag_id, revision`, the counter arriving last)");
+        assertEquals(List.of("noteId", "tagId"), declaredFieldNamesOf(NoteTagKey.class),
+                "and the key is still the pair alone: a key class mirrors the @Id halves of its entity and nothing"
+                        + " wider, which is the rule `noteTagKeyMirrorsNoteTagsOwnIdFieldsNameForName` below runs and"
+                        + " `model/CompositeKeyClassesMirrorTheEntitysOwnIdFieldsTest` runs for the two committed pairs");
         assertTrue(java.io.Serializable.class.isAssignableFrom(NoteTagKey.class),
                 "the key class is still Serializable - the requirement a JPA primary-key class carries and"
                         + " that a rewrite of this class can drop quietly");

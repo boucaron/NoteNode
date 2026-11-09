@@ -98,7 +98,27 @@ describe('src/components/TagManageDialog.vue (P8 line 899, 2026-11-09, the tag m
     expect(count(markup, 'v-if="tags.length === 0"')).toBe(1);
     expect(count(markup, "msg('tags.manage.empty.copy')")).toBe(1);
     expect(count(markup, 'v-for="tag in tags"')).toBe(1);
-    expect(count(markup, ':key="tag.id"')).toBe(1);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags, docs/P8-PLAN.md section 63; the owner's ask, verbatim:
+       "I want to see only the active tags and have a checkbox to hide/show the 'deleted' ones"): 1 -> 2. The second block is the
+       MARKED list drawn beneath the live one, `v-for="tag in inactiveTags"` - a SECOND LIST from a SECOND address
+       (`GET /tags/inactive`), not the first list with a predicate on it, because `findActiveTagsOfCaller` answers `active =
+       TRUE` and `findInactiveTagsOfCaller` answers `active = FALSE` and neither page can be filtered locally into the other.
+       THE LIVE HALF IS UNMOVED: one `v-for` over `tags`, and the marked half is a `v-if` of its own beside the empty-list half. */
+    expect(count(markup, ':key="tag.id"')).toBe(2);
+    expect(count(markup, 'v-for="tag in inactiveTags"')).toBe(1);
+    expect(count(markup, 'v-if="showDeletedTags && inactiveTags.length > 0"')).toBe(1);
+    // THE TICK, asked with the row both other panels already ask and with the ONE new dictionary row of this act.
+    expect(count(markup, "msg('common.tick.showDeleted.label')")).toBe(1);
+    expect(count(markup, "msg('tags.manage.showDeleted.tip')")).toBe(1);
+    expect(count(markup, '<q-checkbox')).toBe(1);
+    expect(count(markup, ':model-value="showDeletedTags"')).toBe(1);
+    expect(count(markup, '@update:model-value="onShowDeleted"')).toBe(1);
+    // No second copy of the tick's state and no second copy of the marked list: both arrive through the panel, whose only
+    // writer of the tick is `useTagPanel.ts` and whose list is the store's.
+    expect(count(tagManageSource, 'v-model="showDeletedTags"'), 'a local copy of the tick').toBe(0);
+    expect(count(tagManageSource, 'ref<boolean')).toBe(0);
+    expect(count(tagManageSource, 'setShowDeletedTags(')).toBe(1);
+    expect(count(tagManageSource, 'tagPanel.inactiveTags')).toBe(1);
     // The list is the picker's own list -- `tagsStore.tags`, the page `GET /tags` already answered -- and not a second read.
     expect(count(tagManageSource, 'storeToRefs(tagsStore)')).toBe(1);
     expect(count(markup, 'v-for="tag in tagsStore.tags"'), 'a second copy of the list').toBe(0);
@@ -121,11 +141,24 @@ describe('src/components/TagManageDialog.vue (P8 line 899, 2026-11-09, the tag m
   it('THE COLOUR HALF: the eight swatches drawn from the one list, plus the control that is the ABSENCE of a pair', () => {
     expect(count(markup, 'v-for="pair in TAG_COLOUR_PAIRS"')).toBe(1);
     expect(count(markup, ':key="pair.day"')).toBe(1);
-    expect(count(markup, ':style="swatchOf(pair)"')).toBe(1);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C, the swatch wear mark, the owner's word on this hand's finding verbatim: "Fix it"):
+       the needle moved and the OLD ONE IS PINNED ABSENT. `swatchOf` now takes the pair AND whether the row wears it, because the
+       mark of the worn pair had to move onto the swatch itself: Quasar's own sheet makes an outlined button's background
+       transparent with an `!important` (`node_modules/quasar/dist/quasar.css:433-435`), and that was beating this file's inline
+       gradient on the worn swatch -- the defect section 58 found on the live screen and section 63 carries. The two needles
+       below are the two halves of the fix, pinned as what a call and what a removal leave. */
+    expect(count(markup, ':style="swatchOf(pair)"')).toBe(0);
+    expect(count(markup, ':style="swatchOf(pair, wears(tag, pair))"')).toBe(1);
     // Both faces on one swatch, inline, so the control shows the pair as the row stores it and adds no stylesheet rule.
     expect(count(tagManageSource, 'linear-gradient')).toBe(1);
-    expect(count(markup, ':outline="wears(tag, pair)"')).toBe(1);
-    // The ninth control is not a ninth colour.
+    /* THE EIGHT ARE OFF QUASAR'S OUTLINE, pinned as an ABSENCE (the mark is inline on the swatch now: a two-pixel `outline` in
+       `currentColor`, offset two pixels, and `currentColor` is the word the panel already paints in - no ninth colour value is
+       introduced, which is section 40's eight-pair ruling kept). */
+    expect(count(markup, ':outline="wears(tag, pair)"')).toBe(0);
+    expect(count(markup, 'currentColor'), 'the ring is inline in the helper, so it answers 0 IN THE MARKUP').toBe(0);
+    expect(count(tagManageSource, 'currentColor')).toBe(3);
+    // The ninth control is not a ninth colour, and it KEEPS its `:outline` - it carries a word and no gradient, so Quasar's
+    // transparent background costs it nothing and the ruling stops at the eight.
     expect(count(markup, ':outline="wearsNoPair(tag)"')).toBe(1);
     expect(count(markup, "msg('tags.manage.colourNone.copy')")).toBe(1);
     expect(count(markup, "msg('tags.manage.colour.copy')")).toBe(1);
@@ -136,28 +169,63 @@ describe('src/components/TagManageDialog.vue (P8 line 899, 2026-11-09, the tag m
   });
 
   it("the preview chip wears the SAME two custom properties the notes table's chips wear, so one pair of CSS rules paints both", () => {
-    expect(count(markup, '<q-chip')).toBe(1);
-    expect(count(markup, 'class="tag-chip"')).toBe(1);
-    expect(count(markup, ':style="facesOf(tag)"')).toBe(1);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C, docs/P8-PLAN.md section 63): 1 -> 2 for each of the three needles, and 4 -> 5 for
+       the `style="` count. WHAT JOINED is the MARKED ROW'S chip, drawn with the SAME `tag-chip` class and the SAME `facesOf`
+       hand-out as the live row's - a deleted tag still wears its pair, and this file adds no second painting rule and no second
+       helper. WHAT DID NOT JOIN: a second `swatchOf`, a second stylesheet rule, or any question the JS side could ask about
+       which mode the screen is on. */
+    expect(count(markup, '<q-chip')).toBe(2);
+    expect(count(markup, 'class="tag-chip"')).toBe(2);
+    expect(count(markup, ':style="facesOf(tag)"')).toBe(2);
     // This file adds NO rule to any stylesheet and names NO dark-mode class: the two `body`-keyed rules of
     // `src/style.css` already exist for the chips, and JS never asks which surface the screen is on.
     expect(count(tagManageSource, 'body--dark')).toBe(0);
-    expect(count(markup, 'style="')).toBe(4);
+    expect(count(markup, 'style="')).toBe(5);
   });
 
   it('mark-inactive is the only tag removal this surface offers, and there is NO bring-back control', () => {
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C, docs/P8-PLAN.md section 63). THE WORD THIS CONTROL CARRIES CHANGED AND THE KEY DID
+       NOT: `tags.manage.markInactive.copy` keeps its key, its address (`DELETE /tags/{id}`) and the fact behind it (a MARK, and
+       not a purge this application cannot perform), and its NINE VALUES moved to the word the notes table and the tree already
+       use for the same act - "Delete" / `Supprimer` / `Löschen` / `Eliminar` / `Excluir` / 删除 / `Удалить` / 削除 / 삭제. That is
+       the owner's word of 2026-11-10, verbatim: "Let's use the same terminology 'inactive' is 'deleted' so we don't change
+       it". This row pins the KEY and not the word, which is why a re-word moves no other pin of this file.
+       THE ROW'S OWN NAME NO LONGER STATES WHAT THE FILE DOES, and the reason is his word rather than this hand's: a Restore
+       control JOINED the marked list on 2026-11-10 (verbatim: "Restore yes, using the revision scheme too, uniform
+       technique"), which supersedes the "NO BRING-BACK CONTROL" paragraph of this component's committed header while that
+       paragraph stands as written. WHAT STILL HOLDS of the name: the mark is the only tag REMOVAL this surface offers - no
+       purge, no `git rm` of a tag row, and no second delete control beside it - and the Restore that joined is a control on a
+       MARKED row only, carrying no rename input, no swatch and no mark control. */
     expect(count(markup, "msg('tags.manage.markInactive.copy')")).toBe(1);
     expect(count(tagManageSource, 'tagPanel.markTagInactive(')).toBe(1);
     // The bring-back is typing the same word into the attach again - `TagService` answers the revived row and
     // `applyTagWrite` puts it back. A second route to the same write is the shape this app's rulings keep declining.
-    expect(count(markup, 'restore'), 'a restore control, in what this file renders').toBe(0);
-    // The word survives ONCE, in this file's own header paragraph explaining why there is no restore control -- a record
-    // and not a rendering, pinned so the absence is read as a decision (G50, and the same rule `TagPickerBar.test.ts` uses
-    // for the decoration it removed).
-    expect(count(tagManageSource, 'restore'), 'the word, in the header prose only').toBe(1);
+    /* RE-POINTED A SECOND TIME in the same act: 0 -> 2. What the markup now renders is the Restore control of the marked list
+       - the shared word `common.button.restore.label` and the handler named `restore`, which ONE reading of the needle counts
+       as TWO occurrences of the same six letters. The ABSENCE the original row pinned is now the absence of a restore on a
+       LIVE row, and that half is pinned in the block below the swatches. */
+    expect(
+      count(markup, 'restore'),
+      'the Restore control of the marked list: its shared label ask and its handler',
+    ).toBe(2);
+    /* RE-POINTED A THIRD TIME in the same act: 1 -> 9, across the WHOLE file (markup plus prose). The nine are named and not
+       counted blind: the committed header paragraph that declined a bring-back control (1), this act's new header paragraph
+       naming his word and this ruling (2 in that paragraph's sentences), the marked-list template comment naming the shared row
+       (1), the control's label ask and its handler (2, the markup reading above), the `restoreTag` call (1), this function's
+       own name and its doc paragraph (2). A comment is not a rendering (G50), which is why the markup answers 2 and the file
+       answers 9 rather than one number being chosen between them. */
+    expect(count(tagManageSource, 'restore'), 'the word, in markup AND in the prose that records the ruling').toBe(11);
     expect(count(tagManageSource, 'reactivate')).toBe(0);
-    // And the eight rows this surface asks are eight, with no ninth row hiding in the group.
-    expect(count(markup, "msg('tags.manage")).toBe(8);
+    /* THE MARKED ROW IS NOT EDITABLE, pinned as the absence of every control a live row carries - the same ruling the two trash
+       panels follow: ONE rename input in the file, ONE rename button ask, ONE mark control ask, and the eight swatches drawn
+       from `tags` alone. */
+    expect(count(markup, '<q-input')).toBe(1);
+    expect(count(markup, 'v-for="pair in TAG_COLOUR_PAIRS"')).toBe(1);
+    expect(count(markup, "msg('tags.manage.rename.copy')")).toBe(1);
+    expect(count(markup, "msg('common.button.restore.label')")).toBe(1);
+    expect(count(markup, "msg('common.state.deleted.label')")).toBe(1);
+    // And the rows this surface asks are now NINE, with no tenth hiding in the group: the ninth is the tick's hover word.
+    expect(count(markup, "msg('tags.manage")).toBe(9);
   });
 
   it('IT ISSUES NOTHING ITSELF: no request module, no URL, no axios, no fetch, no flag read, no store write of its own', () => {

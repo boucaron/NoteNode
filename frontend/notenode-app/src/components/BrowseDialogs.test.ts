@@ -580,7 +580,23 @@ describe('BrowseOtherDialogs.vue (2f) - seven dialogs (ask 27 added two, item 28
        restore attempt wrote. Which name is which is pinned by the binding, not by the tag order. */
     expect(count(otherTemplate, '<RestoreRefusalDialog :detail="noteRestoreRefusal" />')).toBe(1);
     expect(count(otherTemplate, '<RestoreRefusalDialog :detail="folderRestoreRefusal" />')).toBe(1);
-    expect(count(otherTemplate, '<RestoreRefusalDialog')).toBe(2);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags, docs/P8-PLAN.md section 63; the owner's word, verbatim:
+       "Restore yes, using the revision scheme too, uniform technique"): 2 -> 3. The third tag is
+       `<RestoreRefusalDialog :detail="tagRestoreRefusal" />`, the tag half of the same ruled shape - a refused restore is a
+       DIALOG and not a caption line, which is ask 27's ruling applied to the third table that now has a Restore button. The
+       reason for mounting it HERE and not in `TagManageDialog.vue` is the measured reason already written above and unchanged
+       by this act: both layout halves are in the DOM and a Quasar dialog is teleported beside `body`. The refusal name comes
+       from `src/stores/tagsStore.ts`, is written by `src/features/tags/useTagPanel.ts` alone and is read by this tag alone --
+       pinned in the two rows below and in `../features/tags/useTagPanel.test.ts`. */
+    expect(count(otherTemplate, '<RestoreRefusalDialog')).toBe(3);
+    expect(count(otherTemplate, '<RestoreRefusalDialog :detail="tagRestoreRefusal" />')).toBe(1);
+    /* THE THIRD NAME, counted at BOTH readings because both are measurements and one of them is prose (G50, the same split
+       the two rows above give the other two names): FIVE in the whole file -- the header paragraph that records the act, the
+       template comment that names which store feeds this tag, the tag itself, the destructure and the return of the one setup
+       body -- and TWO inside the template block, which are the tag and that comment. The two trash names still answer FOUR
+       and ONE: their account is unchanged by the arrival of the third. */
+    expect(count(otherDialogsSource, 'tagRestoreRefusal')).toBe(5);
+    expect(count(otherTemplate, 'tagRestoreRefusal')).toBe(2);
     // Once per name, and no third way in: each name appears FOUR times in this file and the four are named - the
     // header paragraph that says which tag is fed by which store name, the tag above, the destructure and the return
     // of the one setup body. Nothing else in this file says either name at all.
@@ -641,7 +657,13 @@ describe('BrowseOtherDialogs.vue (2f) - seven dialogs (ask 27 added two, item 28
     expect(count(otherTemplate, 'model.')).toBe(20);
     expect(count(otherDialogsSource, 'usePropertiesStore(')).toBe(0);
     // Still the ONE setup body ask 27 asked for - the seventh tag did not add a second read.
-    expect(count(otherDialogsSource, 'storeToRefs(')).toBe(1);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C): 1 -> 2, and the claim "ONE setup body" still holds -- the count that moved is the
+       CALL of `storeToRefs`, not the number of setup bodies. The second call reads `src/stores/tagsStore.ts` for the third
+       refusal name of this shape, and it creates nothing, exactly as the first one creates nothing: this file still holds no
+       ref, no computed, no reactive wrapper, no watcher and no opener (every needle of the row below is still 0), and the 20
+       `model.` reads are unchanged by it because a refusal sentence is read out of the store that owns it -- the same answer
+       ask 27 gave for the two trash names and the answer `PropertiesDialog` gave for its store on 2026-10-30. */
+    expect(count(otherDialogsSource, 'storeToRefs(')).toBe(2);
   });
 
   it("the openers stay the VIEW'S: nothing in this renderer can open a dialog or write the error pair", () => {
@@ -685,7 +707,14 @@ describe('BrowseOtherDialogs.vue (2f) - seven dialogs (ask 27 added two, item 28
       expect(count(otherDialogsSource, needle), needle).toBe(0);
     }
     expect(count(otherDialogsSource, 'setup('), 'the ONE setup body ask 27 asked for').toBe(1);
-    expect(count(otherDialogsSource, 'storeToRefs('), 'and all it does is read that store').toBe(1);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C): 1 -> 2 for the reason the row above names -- ONE body, TWO `storeToRefs` calls in
+       it, and the second one reads `src/stores/tagsStore.ts` for `tagRestoreRefusal`. "all it does is read that store" became
+       "all it does is read two stores and render what they hold": no ref, no computed, no watcher, no request, no opener.
+       `useTagsStore(` is pinned at 1 below and `usePropertiesStore(` still answers 0 here. */
+    expect(count(otherDialogsSource, 'storeToRefs('), 'and all it does is read the stores that own those names').toBe(
+      2,
+    );
+    expect(count(otherDialogsSource, 'useTagsStore('), 'the third refusal name has ONE store and ONE mount').toBe(1);
 
     for (const needle of [AXIOS_FROM, QUASAR_FROM, '/api/', 'api/client', 'Notify']) {
       expect(count(otherDialogsSource, needle), needle).toBe(0);

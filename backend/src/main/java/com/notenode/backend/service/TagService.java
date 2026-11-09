@@ -89,6 +89,19 @@ import com.notenode.backend.repository.TagRepository;
  * Restore button is guarded because the screen read the row; the typed name is not, because the screen did not.
  * Ruling either of those away is the owner's word, and this act does not quietly do it in a query.
  *
+ * THE FIRST HALF OF THAT SENTENCE HAS NOW BEEN RULED AWAY, BY HIS WORD AND IN NEW TEXT, and the half above stands as it
+ * was written for the stage it described (2026-11-10, `P8` STAGE D, docs/P8-PLAN.md sections 62 and 63; the owner's
+ * words, verbatim: "Follow recommendation" on this hand's named shape - carry the number on the chip read, guard the
+ * detach only - and, on the second half, "Keep it open for now"). {@code public.note_tag} now carries the counter
+ * ({@code p8_33}, his hand) and {@code removeTagFromNote} below is the guarded write: a claimed number, the stored one
+ * read off the link, the pair-plus-counter statement of {@code NoteTagRepository#detachLinkOfNoteAndTag}, and the same
+ * two {@link RevisionGuard} sentences as every other write of this application. WHAT IS STILL {@code save()} after this
+ * act, and stays so on his word rather than by omission: THE ATTACH, because it CREATES the row and a row that does not
+ * exist has no counter to name - its answer is the new row's own 0, which reaches a screen through the chip read; and
+ * THE BRING-BACK inside {@link #createOrBringBack}, kept open by his ruling of 2026-11-10, which leaves typing a marked
+ * tag's name as the second route back and the one tag write of this application with no staleness guard. Both halves are
+ * named in section 63 rather than merged quietly into the guarded family.
+ *
  * WHY THE OWNERSHIP GUARD IS ASKED OF EVERY LOADED TAG AND OF THE NOTE A LINK IS MADE ONTO. A tag identifier is a
  * uuidv4 a caller can name, so "which row" is not a permission test; {@code service/OwnershipGuard} is, and it is asked
  * after the load and before any write, which is the order row 5 commit 5 chose for every table it guards - a caller who
@@ -595,9 +608,27 @@ public class TagService {
      * identifier nothing matches - and a name another account holds is not visible to this one at all, because the read
      * that found it filters on {@code owner_id}. The note is judged by the ownership guard first, as in {@link
      * #addTagToNote}: a caller who does not own the note is refused before the tag is looked at.
+     *
+     * THE COUNTER IT NOW NAMES (2026-11-10, `P8` STAGE D, docs/P8-PLAN.md section 63; the owner's word, verbatim: "Follow
+     * recommendation"), and the order this write asks its questions in. THE NOTE FIRST, always - the ruling of the
+     * paragraph above is not moved by a new argument, and a stranger is refused before this method spends a lookup on a
+     * tag it must not reveal. THEN THE CLAIMED COUNTER, refused 400 before any tag or link is looked up, because a detach
+     * is a WRITE and every write of this application refuses a body that names no number before it does any work for it
+     * (the same order the four tag-row writes and the note and folder writes keep, and the reason the three committed
+     * rows below that asked "nothing happened" for a name nobody carries now carry a counter in the test as well). THEN
+     * THE TAG under the caller's own name and THEN THE LINK'S OWN stored counter: a link that is not there answers false
+     * and writes nothing, exactly as it did before this act, because "nothing to remove" is an answer and not a refusal.
+     * THEN THE COMPARISON and THEN the guarded statement, whose zero-row answer is read as staleness and not as absence -
+     * the row was loaded a moment ago and the guard agreed with it, which is the only case in which "no rows" can mean
+     * that ({@code RevisionGuard#wroteNothing}, and the reasoning its own header gives).
+     *
+     * WHICH NUMBER THE CALLER NAMES, since two counters now travel through this API and a screen can mix them up: the
+     * number a detach must name is the {@code revision} of THE LINK, which {@code GET /tags/ofNotes} answers on each chip
+     * ({@code dto/TagNoteLinkDTO#revision}). The tag row's own counter - {@code TagDTO#revision}, from {@code p8_32} -
+     * belongs to the tag writes and does not move when one link of many is removed.
      */
     @Transactional
-    public boolean removeTagFromNote(UUID noteId, String rawName, String caller) {
+    public boolean removeTagFromNote(UUID noteId, String rawName, Long claimedRevision, String caller) {
         String name = requireName(rawName, "untag");
         CallerLogin.requireName(caller, "note", "untag");
 
@@ -606,6 +637,8 @@ public class TagService {
                         + " have: the tag was refused."));
         OwnershipGuard.requiredNote(note, caller, "untag");
 
+        long expected = RevisionGuard.required(claimedRevision, "tag", "untag");
+
         Optional<Tag> held = tags.findTagOfCallerNamed(caller, name);
         if (held.isEmpty()) {
             LOGGER.debug("Note {} carries no tag named {} for this account: nothing was written.", noteId, name);
@@ -613,12 +646,20 @@ public class TagService {
         }
 
         Tag tag = held.get();
-        if (tagLinks.countLinkOfNoteAndTag(noteId, tag.getId()) == 0) {
+        Optional<Long> stored = tagLinks.revisionOfLinkOfNoteAndTag(noteId, tag.getId());
+        if (stored.isEmpty()) {
             LOGGER.debug("Tag {} does not sit on note {}: nothing was written.", tag.getId(), noteId);
             return false;
         }
 
-        tagLinks.deleteById(new NoteTagKey(noteId, tag.getId()));
+        RevisionGuard.matches(expected, stored.get(), "tag", "untag");
+
+        int written = tagLinks.detachLinkOfNoteAndTag(noteId, tag.getId(), expected);
+        if (written == 0) {
+            throw RevisionGuard.wroteNothing("tag", "untag");
+        }
+        LOGGER.info("Detached tag {} from note {} for account {}: the tag row keeps its name, its pair and every other"
+                + " link it carries.", tag.getId(), noteId, caller);
         return true;
     }
 

@@ -191,6 +191,13 @@ class TagServiceTest {
         when(tags.recolourTagPair(any(), any(), any(), anyLong(), anyLong(), any())).thenReturn(1);
         when(tags.markTagInactive(any(), anyLong(), anyLong(), any())).thenReturn(1);
         when(tags.restoreTag(any(), anyLong(), anyLong(), any())).thenReturn(1);
+        // THE FIFTH GUARDED STATEMENT (2026-11-10, `P8` STAGE D, docs/P8-PLAN.md section 63): the link write joins the
+        // same trap for the same reason - an unstubbed detach answers 0, and 0 from a guarded write IS the 409. It is
+        // stubbed HERE and not per test so a detach test cannot go green by forgetting it. THE LINK'S STORED COUNTER is
+        // NOT stubbed here on purpose: {@code tagLinks.revisionOfLinkOfNoteAndTag} answers the fact each detach test is
+        // actually measuring (there / not there / at which number), and a helper that answered it for everybody would
+        // hide the one case these rows exist to tell apart.
+        when(tagLinks.detachLinkOfNoteAndTag(any(), any(), anyLong())).thenReturn(1);
     }
 
     // --------------------------------------------------------------------------------------------- THE NAME RULE
@@ -435,7 +442,7 @@ class TagServiceTest {
         assertThrows(UnauthorizedException.class, () -> service.recolourTag(TAG_ID, "#AABBCC", "#112233", 0L, null));
         assertThrows(UnauthorizedException.class, () -> service.markTagInactive(TAG_ID, 0L, null));
         assertThrows(UnauthorizedException.class, () -> service.addTagToNote(NOTE_ID, "URGENT", null));
-        assertThrows(UnauthorizedException.class, () -> service.removeTagFromNote(NOTE_ID, "URGENT", "  "));
+        assertThrows(UnauthorizedException.class, () -> service.removeTagFromNote(NOTE_ID, "URGENT", 0L, "  "));
         verify(tags, never()).findTagOfCallerNamed(any(), any());
         verify(tags, never()).findById(any());
         verify(tags, never()).save(any(Tag.class));
@@ -960,48 +967,69 @@ class TagServiceTest {
     // -------------------------------------------------------------------------------------- TAKE A TAG OFF A NOTE
 
     /** The link goes and the tag stays: tags are shared, so removing one use of a word is not removing the word. Its
-     *  own soft delete is its own act ({@code markTagInactive}). */
+     *  own soft delete is its own act ({@code markTagInactive}).
+     *
+     *  RE-POINTED 2026-11-10 (`P8` STAGE D, docs/P8-PLAN.md section 63; the owner's word, verbatim: "Follow
+     *  recommendation" on the shape section 62 named): the removal is no longer {@code deleteById} of a whole row. The
+     *  pair stays the identity of the row, but the write is now {@code detachLinkOfNoteAndTag}, whose WHERE carries the
+     *  pair AND the counter this window named - so the call site names a counter (0L, the counter every link row of this
+     *  database carries today, read from the owner's own verification of {@code p8_33}: 3 rows, all at 0) and the stub
+     *  that answered "the link exists" is replaced by the stub that answers "the link exists AT THIS NUMBER". The
+     *  {@code never()} on {@code deleteById} stays, because the shape it refuses is the one this act replaced: a whole-row
+     *  delete that can name no condition answers "gone" whether the link was there or somebody else removed it first. */
     @Test
     void takingATagOffANoteDeletesTheLinkAndKeepsTheTagRow() {
         Tag held = tag("URGENT");
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
         when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(held));
-        when(tagLinks.countLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(1L);
+        when(tagLinks.revisionOfLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(Optional.of(0L));
+        when(tagLinks.detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 0L)).thenReturn(1);
 
-        boolean removed = service.removeTagFromNote(NOTE_ID, "  urgent  ", CALLER);
+        boolean removed = service.removeTagFromNote(NOTE_ID, "  urgent  ", 0L, CALLER);
 
         assertTrue(removed);
-        verify(tagLinks, times(1)).deleteById(new NoteTagKey(NOTE_ID, TAG_ID));
+        verify(tagLinks, times(1)).detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 0L);
+        verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
         verify(tags, never()).save(any(Tag.class));
         verify(tagLinks, never()).save(any(NoteTag.class));
         assertEquals(Boolean.TRUE, held.getActive());
     }
 
-    /** The note is judged first here too: a caller who does not own it is refused before the tag is looked at. */
+    /** The note is judged first here too: a caller who does not own it is refused before the tag is looked at. THE NEW
+     *  COUNTER ARGUMENT DOES NOT MOVE THAT ORDER, and this row is where that is pinned: the claim arrives AFTER the
+     *  ownership guard in {@code TagService#removeTagFromNote}, so a stranger with a body carrying no counter is refused
+     *  403 for the note and never reaches the sentence about its counter. */
     @Test
     void takingATagOffANoteThatIsNotTheCallersIsRefusedBeforeTheTagIsLookedAt() {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(OTHER_ACCOUNT)));
 
-        assertThrows(ForeignRowException.class, () -> service.removeTagFromNote(NOTE_ID, "URGENT", CALLER));
+        assertThrows(ForeignRowException.class, () -> service.removeTagFromNote(NOTE_ID, "URGENT", null, CALLER));
         verify(tags, never()).findTagOfCallerNamed(any(), any());
         verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+        verify(tagLinks, never()).revisionOfLinkOfNoteAndTag(any(), any());
+        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), anyLong());
     }
 
     /** A name this account holds no tag under, and a name it holds but this note does not carry, both answer "nothing
-     *  happened" and write nothing - the fail-closed shape every read of this application gives the same case. */
+     *  happened" and write nothing - the fail-closed shape every read of this application gives the same case. RE-POINTED
+     *  in the same act: the second half now measures the ABSENT ANSWER OF THE COUNTER READ rather than a count of zero,
+     *  because that read is what the guarded detach needs - and it is why the counter read returns an {@code Optional}
+     *  and not a {@code long}: a bare {@code long} answers 0 for "no row", and 0 is also the real counter of every real
+     *  link row this database holds. */
     @Test
     void removingANameNobodyHoldsOrANoteDoesNotCarryWritesNothing() {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
         when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.empty());
 
-        assertFalse(service.removeTagFromNote(NOTE_ID, "URGENT", CALLER));
+        assertFalse(service.removeTagFromNote(NOTE_ID, "URGENT", 0L, CALLER));
 
         when(tags.findTagOfCallerNamed(CALLER, "LATER")).thenReturn(
                 Optional.of(tag(OTHER_TAG_ID, "LATER", CALLER, Boolean.TRUE, null, null)));
-        when(tagLinks.countLinkOfNoteAndTag(NOTE_ID, OTHER_TAG_ID)).thenReturn(0L);
-        assertFalse(service.removeTagFromNote(NOTE_ID, "later", CALLER));
+        when(tagLinks.revisionOfLinkOfNoteAndTag(NOTE_ID, OTHER_TAG_ID)).thenReturn(Optional.empty());
+        assertFalse(service.removeTagFromNote(NOTE_ID, "later", 0L, CALLER));
 
         verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), anyLong());
         verify(tags, never()).save(any(Tag.class));
     }
 
@@ -1011,13 +1039,70 @@ class TagServiceTest {
     void removingANameThatIsNotANameIsRefusedRatherThanAnsweredWithNothing() {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
 
-        assertThrows(InvalidTagValueException.class, () -> service.removeTagFromNote(NOTE_ID, "   ", CALLER));
+        assertThrows(InvalidTagValueException.class, () -> service.removeTagFromNote(NOTE_ID, "   ", 0L, CALLER));
         // An absent note keeps the 400 its own site writes, and keeps it BEFORE the name is looked up: the note
         // is judged first, and it is asked with an identifier this suite never stubbed.
         assertThrows(UnknownIdentifierException.class,
                 () -> service.removeTagFromNote(UUID.fromString("a1b2c3d4-0099-4000-8000-000000000099"),
-                        "URGENT", CALLER));
+                        "URGENT", 0L, CALLER));
         verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+    }
+
+    /** THE COUNTER THE DETACH NAMES (2026-11-10, `P8` STAGE D), pinned in the three shapes a caller can actually meet.
+     *  A body naming no counter is refused 400 BEFORE the tag is looked for or the link is read - the note is still
+     *  judged first (the row above pins that) and the counter is asked before any work is spent on the tag side, which
+     *  is the order the four tag-row writes keep for the same reason. A counter that does not match the stored one is
+     *  refused 409 before a write. And a guarded statement that answers ZERO rows - the row was read a moment ago and the
+     *  guard agreed with the number - is refused as STALE and not as missing, which is {@code
+     *  RevisionGuard#wroteNothing}'s standing ruling and the half that keeps "no rows" from being read as "it was never
+     *  there". All three refuse with the sentences every other write of this application uses, and 0 links were written
+     *  by any of them. */
+    @Test
+    void aDetachNamingNoCounterIsRefusedBeforeTheTagOrTheLinkIsLookedAt() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+
+        assertThrows(MissingRevisionException.class,
+                () -> service.removeTagFromNote(NOTE_ID, "URGENT", null, CALLER));
+
+        verify(notes, times(1)).findById(NOTE_ID);
+        verify(tags, never()).findTagOfCallerNamed(any(), any());
+        verify(tagLinks, never()).revisionOfLinkOfNoteAndTag(any(), any());
+        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), anyLong());
+    }
+
+    @Test
+    void aDetachNamingTheWrongCounterIsRefusedWithTheSentenceEveryOtherWriteUses() {
+        Tag held = tag("URGENT");
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(held));
+        // 3 is what a link of this database would answer after three guarded writes of it; the window asking here is
+        // holding the 0 its chip was drawn with, which is the second-writer case a guard exists for.
+        when(tagLinks.revisionOfLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(Optional.of(3L));
+
+        StaleRevisionException refused = assertThrows(StaleRevisionException.class,
+                () -> service.removeTagFromNote(NOTE_ID, "urgent", 0L, CALLER));
+
+        assertEquals("This tag has been changed by someone else since it was last seen: the untag was refused.",
+                refused.getMessage(), "the one voice again ({@code RevisionGuard#stale}), with only the two words this"
+                        + " application was fed changed - 'tag' and 'untag'");
+        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), anyLong());
+        verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+    }
+
+    @Test
+    void aGuardedDetachThatAnswersZeroRowsIsRefusedAsStaleAndNotAsAbsent() {
+        Tag held = tag("URGENT");
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(held));
+        when(tagLinks.revisionOfLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(Optional.of(0L));
+        // The counter matched, and the statement still found nothing: the link moved between the read and the DELETE.
+        when(tagLinks.detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 0L)).thenReturn(0);
+
+        assertThrows(StaleRevisionException.class, () -> service.removeTagFromNote(NOTE_ID, "urgent", 0L, CALLER));
+
+        verify(tagLinks, times(1)).detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 0L);
+        verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+        verify(tags, never()).save(any(Tag.class));
     }
 
     // --------------------------------------------------------------------------------------------- THE TWO READS

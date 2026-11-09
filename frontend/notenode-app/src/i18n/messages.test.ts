@@ -370,7 +370,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        TagManageDialog.vue` honours it by naming a swatch with the pair's two stored spellings, which are data the backend
        wrote; and NO Close row, because the dialog asks `common.button.close.label`, the row six other dialogs of this app
        already ask. The dictionary file grew by 115 lines and the file-size row below carries that number from the run. */
-    expect(MESSAGE_KEYS.length).toBe(306);
+    expect(MESSAGE_KEYS.length).toBe(307);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags, docs/P8-PLAN.md section 63; the owner's words, verbatim:
+       "1 Yes 2 one new word row 3 Restore yes, using the revision scheme too, uniform technique" -- "2 one new word row" IS
+       this act's whole dictionary budget, and it was honoured exactly: ONE new key, `tags.manage.showDeleted.tip`, the hover
+       word of the tag manager's own checkbox. 306 -> 307, and the eight rows `TagManageDialog.vue` already asked keep their
+       keys unchanged - including `tags.manage.markInactive.copy`, whose KEY stands and whose NINE VALUES moved to "Delete" on
+       his word "Let's use the same terminology 'inactive' is 'deleted' so we don't change it". A re-worded value moves no key
+       count, which is the accounting this row exists to make. Re-taken from the run. */
     // RE-POINTED 2026-11-07 (`R8.3` GERMAN, the owner's word "Ok now I want you to add the German language"): 252 became
     // 258, and the SIX new keys are the three language entries the owner ruled ("I don't want a cycle, I want to have
     // each language selectable") -- `menu.view.langEnglish` / `.langFrench` / `.langGerman`, each with a `.label` and a
@@ -763,7 +770,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        "etiquette" in every one of them, plus a-with-grave in "a la note choisie", o-with-acute in "ou elle va", and
        e-with-acute twice in the refusal row. The 166 rows already counted did not move: a chip adds no dictionary ask to
        any row that was already here. Re-taken from the run. */
-    expect(accented.length).toBe(174);
+    expect(accented.length).toBe(175);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C): 174 -> 175, and the ONE new accented French value is the new row's own -
+       `tags.manage.showDeleted.tip`, whose French is the French of this dictionary's own tag word (`etiquettes`) carrying an
+       acute and a circumflex in the verb at the end of the sentence. THE RE-WORD MOVES NOTHING HERE and that is a measurement
+       and not luck: `Marquer comme inactive` was already plain ASCII and `Supprimer` is plain ASCII too, so nine re-worded
+       values moved no French count. The 174 rows already counted did not move. Re-taken from the run. */
     /* RE-POINTED 2026-11-09 (`P8` TAGS, THE TAG MANAGER ACT, the owner's word "ok implement it"): 171 -> 174, and THREE of
        the eight new French values move it, not five -- which is the case this file has seen before and is worth spelling
        because the arithmetic is easy to get wrong from the plan: `Gérer les étiquettes`, `Vos étiquettes` and `Aucune
@@ -864,7 +876,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): 113 -> 116. THREE of the five new
        `de` values carry an `a` with an umlaut; the other two are plain ASCII, which is the case this count has always
        separated from the non-ASCII counts below. The 113 rows already counted did not move. Re-taken from the run. */
-    expect(germanAccented.length).toBe(116);
+    expect(germanAccented.length).toBe(118);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C): 116 -> 118, and this is the ONE per-language count the RE-WORD moved, which is why
+       it is named rather than folded into the new row's arithmetic. TWO moves, both German, both read off the run: (1) the mark
+       control's value went from `Als inaktiv markieren` (plain ASCII) to the word the notes table and the tree already use, the
+       four letters with an `o` umlaut that `dialog.networkError.deleteNodeWord.copy` already carries; and (2) the new row
+       `tags.manage.showDeleted.tip` joins the count on the `oe` of its first word. German is the language this act moved TWICE
+       and it is the only one: French, Spanish and Portuguese each moved ONCE, by the new row alone. */
     // THE TWO ROWS THE TOGGLE ENTRY ASKED STAND EXACTLY AS COMMITTED -- the entry is gone, the rows are not, per the house
     // rule that nothing is purged and committed text is not rewritten. They gained a German value and nothing else. And
     // the honest half of that sentence is pinned as a COUNT: after this act, NEITHER menu file asks either key.
@@ -975,7 +993,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        `Sus etiquetas`, `Nuevo nombre`, `Renombrar`, `Color`, `Sin color`, `Marcar como inactiva`) are plain ASCII, the case
        this count has always separated -- and `Color` here and `Colour` in English differ by one letter, which is what keeps
        this row out of the "same as English" counts below. The 131 rows already counted did not move. */
-    expect(spanishAccented.length).toBe(132);
+    expect(spanishAccented.length).toBe(133);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C): 132 -> 133, and the ONE new accented Spanish value is the new row's -
+       `tags.manage.showDeleted.tip` ('Mostrar las etiquetas que elimino', its final verb carrying an acute, spelled with its
+       accent in the dictionary file). THE RE-WORD MOVES NOTHING HERE either, and it is worth saying because it is the case this file keeps meeting: `Marcar como inactiva` was
+       plain ASCII and `Eliminar` is plain ASCII. The 132 rows already counted did not move. Re-taken from the run. */
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Spanish value to a row that already
     // existed by writing a new row -- 281 rows gained a fourth value in place and NO key joined or left them. The two rows
     // this dictionary's own naming rule pins (a key ends `.label`, `.tip` or `.copy`) are pinned by the shape row above,
@@ -991,7 +1013,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // 130 / 45 / 118 -- ONE new `.label` (`menu.view.langKorean.label`) and ONE new `.tip` (`menu.view.langKorean.tip`) and NO new
     // `.copy`, the same shape the Spanish, Portuguese, Chinese, Russian and Japanese acts had.
     expect(MESSAGE_KEYS.filter((key) => key.endsWith('.label')).length).toBe(130);
-    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.tip')).length).toBe(45);
+    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.tip')).length).toBe(46);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags -- the FIRST of the TWO `.tip` counts this file holds, the
+       second standing in the group C census below and moved beside it): 45 -> 46, by the ONE new row of this act
+       (`tags.manage.showDeleted.tip`), which is `.tip` for the same reason the two hover words of the other two ticks are - it
+       is the word a control says on hover, under a label the dictionary already holds (`common.tick.showDeleted.label`, asked
+       now by THREE panels and not two). `.label` stands UNCHANGED at 130: this act wrote no heading, no menu entry and no
+       button word - the Restore control of the marked list asks `common.button.restore.label`, a row 2026-10-28 wrote, and the
+       marked row prints `common.state.deleted.label`, a row the history tranche wrote. */
     /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): the `.copy` count 118 -> 123, and
        it moves by exactly FIVE because every one of the five new tag rows is a `.copy` row. `.label` at 130 and `.tip`
        at 45 above are UNCHANGED, which is the point of R2's suffix rule for an act that adds words and no label. */
@@ -1092,7 +1121,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        values fall outside plain ASCII -- the a-with-tilde of "nao" in the no-options row and the a-with-grave of "a" in
        'Anexar uma etiqueta a nota escolhida'; the other three are plain ASCII. The 140 rows already counted did not move.
        Re-taken from the run. */
-    expect(portugueseAccented.length).toBe(142);
+    expect(portugueseAccented.length).toBe(143);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C): 142 -> 143, and the ONE new accented Portuguese value is the new row's -
+       `tags.manage.showDeleted.tip` ('Mostrar as etiquetas que voce excluiu', its second person pronoun carrying a circumflex,
+       spelled with it in the dictionary file). THE RE-WORD
+       MOVES NOTHING HERE: `Marcar como inativa` was plain ASCII and `Excluir` is plain ASCII. The 142 rows already counted did
+       not move. Re-taken from the run. */
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Portuguese value to a row that already
     // existed by writing a new row -- 283 rows gained a fifth value in place, and NO key joined or left them except this
     // language's own two. The three suffix families are pinned in the Spanish row above (126 / 41 / 118) and re-taken again
@@ -1198,7 +1232,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED 2026-11-09 (`P8` TAGS, THE TAG MANAGER ACT): 293 -> 301, all EIGHT new `zh` values outside plain ASCII,
        and the FIVE plain-ASCII rows this count names are STILL the same five (`English`, `Deutsch`, 'URL = ', 'AI',
        'NoteNode'). The 293 rows already counted did not move. Re-taken from the run. */
-    expect(chineseNonAscii.length).toBe(301);
+    expect(chineseNonAscii.length).toBe(302);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C): 301 -> 302, and it is the clean case of the four: the ONE new row's `zh` value
+       (显示你删除的标签) is outside plain ASCII, and the re-word of the mark control moved nothing because 标记为停用 and 删除 are BOTH
+       outside plain ASCII - a row that was counted stays counted, whatever the characters are. THE FIVE PLAIN-ASCII ROWS this
+       count names are STILL the same five (`English`, `Deutsch`, 'URL = ', 'AI', 'NoteNode'): 307 keys minus those five answers
+       302, which is the arithmetic this count has answered at every act. */
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Chinese value to a row that already existed
     // by writing a new row -- 285 rows gained a sixth value in place, and NO key joined or left them except this language's own
     // two. The three suffix families are pinned in the Spanish row above (127 / 42 / 118) and re-taken again in the GROUP C
@@ -1297,7 +1336,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        (Cyrillic throughout -- `Управление метками`, `Ваши метки`, `Меток пока нет`, `Новое имя`, `Переименовать`, `Цвет`,
        `Без цвета`, `Отметить как неактивную`). The 293 rows already counted did not move, and the four non-ASCII counts of
        the last four locales stay the SAME number. Re-taken from the run. */
-    expect(russianNonAscii.length).toBe(301);
+    expect(russianNonAscii.length).toBe(302);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C): 301 -> 302, same arithmetic and same reason as the Chinese row above - the new row's
+       `ru` value (`Показать удалённые метки`) is Cyrillic and joins the count, and the re-word (`Отметить как неактивную` to
+       `Удалить`) moved a row from counted to counted. THE FIVE PLAIN-ASCII ROWS are still the same five, so 307 - 5 = 302, and
+       the four non-ASCII counts of the last four locales are the SAME number again, which is what they have been at every act. */
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Russian value to an existing row by writing a
     // new row -- 287 rows gained a seventh value in place, and NO key joined or left them except this language's own two. The
     // three suffix families are pinned in the Spanish row above and re-taken in the GROUP C row below (128 / 43 / 118): this act
@@ -1396,7 +1439,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED 2026-11-09 (`P8` TAGS, THE TAG MANAGER ACT): 293 -> 301, all EIGHT new `ja` values outside plain ASCII
        (the shortest of them two characters -- `色` and its `色なし` pair). The plain-ASCII rows named in the comment above
        are still the same rows. Re-taken from the run. */
-    expect(japaneseNonAscii.length).toBe(301);
+    expect(japaneseNonAscii.length).toBe(302);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C): 301 -> 302 -- the new row's `ja` value (削除したタグを表示) joins the count and the
+       re-word (無効にする to 削除) moved a row from counted to counted. The plain-ASCII rows named in the comment above are still
+       the same rows. Re-taken from the run. */
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Japanese value to an existing row by writing a
     // new row -- 289 rows gained an eighth value in place, and NO key joined or left them except this language's own two. The
     // three suffix families are pinned in the Spanish row above and re-taken in the GROUP C row below (129 / 44 / 118): this act
@@ -1505,7 +1551,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED 2026-11-09 (`P8` TAGS, THE TAG MANAGER ACT): 293 -> 301, all EIGHT new `ko` values outside plain ASCII,
        and `menu.view.langEnglish.label` ('English') is still counted as ASCII here. The four non-ASCII counts of the last
        four locales are the SAME number, 301, as they have been at every act. */
-    expect(koreanNonAscii.length).toBe(301);
+    expect(koreanNonAscii.length).toBe(302);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C): 301 -> 302 -- the new row's `ko` value (삭제한 태그 표시) joins the count and the re-word
+       (비활성으로 표시 to 삭제) moved a row from counted to counted. `menu.view.langEnglish.label` ('English') is still counted as
+       ASCII here, and 307 - 5 named rows = 302, the same number all four of these counts answer. */
     expect(koreanNonAscii).toContain('menu.view.langKorean.label');
     expect(koreanNonAscii).not.toContain('menu.view.langEnglish.label');
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Korean value to an existing row by writing a
@@ -1765,7 +1814,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        eight new rows of eleven lines each (88) and one new header paragraph of 27 lines, written as a NEW group beside the
        five rows `9674fac` landed, so no row this file already held moved (115 / 0 read off `git diff --numstat` at this stop
        and re-taken from the run behind it). */
-    expect(lines(messagesFileSource)).toBe(4096);
+    expect(lines(messagesFileSource)).toBe(4127);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags): 4,096 -> 4,127, and the move is 40 lines added and 9
+       removed -- a NET of 31, and the 9 removals are named rather than left in a diff: they are the NINE old VALUES of one
+       existing key (`tags.manage.markInactive.copy`), re-worded on the owner's word, its key line and its braces untouched. THE
+       40 additions, counted off the same diff: ONE new row of 11 lines (key, nine values, closing brace), 20 lines of comment
+       written as a NEW block beside this group's committed paragraph (15) and above the new row (5), and the 9 new VALUES of the
+       re-worded key. NO other row this file already held moved a character. The file's own line count is a census and not a limit (his word, on record in the row above: "Dictionary can be
+       big as needed"). Read off `git diff --numstat` at this stop and re-taken from the run. */
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -1838,7 +1894,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // 130 / 45 / 118 here, and the shape is the Spanish, Portuguese, Chinese, Russian and Japanese acts' shape exactly -- ONE new
     // `.label` (`menu.view.langKorean.label`) and ONE new `.tip` (`menu.view.langKorean.tip`), and NO new `.copy`.
     expect(suffix('.label')).toBe(130);
-    expect(suffix('.tip')).toBe(45);
+    expect(suffix('.tip')).toBe(46);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags -- the SECOND of the two `.tip` counts this file holds, moved
+       beside its twin under the suffix-group header above and by the same ONE row): 45 -> 46. `.label` stands at 130 unchanged;
+       `.copy` stands at 131 unchanged below, which is the point of this act's dictionary budget in one sentence - it wrote a
+       HOVER WORD and re-used five rows this dictionary already held (`common.tick.showDeleted.label`, `common.state.deleted
+       .label`, `common.button.restore.label`, and the two `common.button.close.label` / `common.button.*` habits of the card),
+       and it wrote NO sentence. */
     /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1, the SECOND of the two `.copy`
        counts this file holds): 118 -> 123 for the same reason the one under the suffix-group header moved -- five new
        `.copy` rows and no new `.label` (130) or `.tip` (45). */

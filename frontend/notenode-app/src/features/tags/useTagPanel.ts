@@ -48,6 +48,25 @@ import type { Tag, TagNoteLink } from '../../models/Tag';
  * it, verbatim: "There is nothing to edit a tag, or set the colors of tag." WHAT THE OLDER PARAGRAPH STILL GETS RIGHT is
  * its second half: the pairs had to be ruled BEFORE a colour control could exist, and a raw-colour input is still not
  * offered anywhere - the dialog offers the eight and the absence of a pair, and nothing else.
+ *
+ * THE COUNTERS, THE TICK AND THE RESTORE (2026-11-10, `P8` STAGE C, docs/P8-PLAN.md section 63; the owner's words,
+ * verbatim and in order: "I want to see only the active tags and have a checkbox to hide/show the 'deleted' ones" --
+ * "Let's use the same terminology 'inactive' is 'deleted' so we don't change it" -- "1 Yes 2 one new word row 3 Restore
+ * yes, using the revision scheme too, uniform technique" -- and, on this hand's named shape, "Follow recommendation").
+ * WHAT THIS FILE DOES NOW, in one list: every tag-ROW write names the counter the store's copy of that row carries
+ * (`Tag.revision`, from `GET /tags`), the chip detach names the counter of THE LINK (`TagNoteLink.revision`, from `GET
+ * /tags/ofNotes`), and the two creates name none because a create has no row to name. WHY THE PANEL AND NOT THE DIALOG
+ * OR THE STORE: asking is this file's job (decision D26 rule 2, the split `useBrowseTreeWiring.ts` and `useTrashPanel.ts`
+ * follow), the state is the store's, and the markup is the dialog's. A write that names nothing is refused 400 by the
+ * backend before it looks at a row, so a panel that forgot the counter would be a screen that can never write - which is
+ * the safe direction to fail in, and the reason the counter is read off the STORED row here and never re-typed from a
+ * literal.
+ *
+ * THE ONE REFUSAL THAT IS NOT A `Notify`: a refused tag RESTORE. The owner's word of 2026-10-28 (docs/P5-PLAN.md section
+ * 0 item 27, "I want a dialog with the message") made a restore refusal a dialog on both other tables, and the tag half
+ * follows it rather than inventing a third voice: the sentence goes to `tagsStore.tagRestoreRefusal`, which
+ * `BrowseOtherDialogs.vue` hands to the third `RestoreRefusalDialog`. Every other tag refusal stays the `Notify` sentence
+ * it was, because no ruling moved those.
  */
 
 /** A tag refusal's sentence, read out of a caught answer without naming the request library - the shape
@@ -164,12 +183,25 @@ export function useTagPanel(deps: TagPanelDeps) {
 
     try {
       const tag = await TagService.addTagToNote(noteId, name);
+      /* THE CHIP THIS SCREEN BUILDS CARRIES A COUNTER NOW, and the number it carries is 0 on purpose and not by omission
+       * (2026-11-10, `P8` STAGE C, docs/P8-PLAN.md section 63). WHY 0 IS THE HONEST ANSWER AND WHERE IT COMES FROM: an attach
+       * CREATES a link, `setup/sql/p8_33_revisionOnNoteTag.SQL` gave every row of `public.note_tag` a `DEFAULT 0`, and
+       * `POST /tags/notes/{noteId}` answers the TAG row - the pair it just wrote is answered by nothing. So 0 is the counter of
+       * a link that has just been made and has never been detached, which is the case an attach is. WHAT 0 IS NOT: it is not a
+       * proof that this screen's chip and the database's row are the same writing, and the finding is in `model/NoteTag` and in
+       * `NoteTagRepository` at the backend for the same reason it is here - a link's counter dies with its row, so a pair that
+       * was detached and attached again starts at 0 again, and a chip holding a number the screen never read can detach a link
+       * it never saw. Closing that gap (an attach that names a number, or a link kept as a marked row the way a tag row is) is
+       * the owner's ruling to give and not this hand's to invent. The alternative this file DECLINED is a re-read after every
+       * attach: one more request per tag typed, for a number a screen could instead read from the row read it already makes.
+       * THE CHIP THAT ARRIVES FROM `GET /tags/ofNotes` carries the real number and is the one `NotesPanel.vue` detaches with. */
       const link: TagNoteLink = {
         noteId,
         tagId: tag.id,
         name: tag.name,
         colorDay: tag.colorDay,
         colorNight: tag.colorNight,
+        revision: 0,
       };
 
       tagsStore.applyTagWrite(tag);
@@ -182,10 +214,16 @@ export function useTagPanel(deps: TagPanelDeps) {
   };
 
   /** TAKE A NAME OFF ONE ROW. The tag row stays (soft delete only, and another note may carry it); the chip leaves. A
-   *  204 answers nothing, so the store is written from what this call already knows rather than from a body. */
-  const detachFromNote = async (noteId: string, tagId: string, name: string) => {
+   *  204 answers nothing, so the store is written from what this call already knows rather than from a body.
+   *
+   *  THE COUNTER IT NOW NAMES (2026-11-10, `P8` STAGE C): the caller hands the number its copy of the CHIP carries -
+   *  `TagNoteLink.revision`, which is the link's own counter and not the tag row's, because a tag row is shared by every
+   *  note of its owner and removing one link moves none of it. A link that moved since the table drew it is refused 409
+   *  with the backend's own sentence and the chip STAYS on screen: the screen does not forget a chip it can no longer
+   *  prove, and the next re-read of the row is what replaces it. */
+  const detachFromNote = async (noteId: string, tagId: string, name: string, revision: number) => {
     try {
-      await TagService.removeTagFromNote(noteId, name);
+      await TagService.removeTagFromNote(noteId, name, revision);
       tagsStore.dropChip(noteId, tagId);
     } catch (error) {
       showRefusal(error);
@@ -222,11 +260,32 @@ export function useTagPanel(deps: TagPanelDeps) {
    *  the tag being renamed IS the tag the notes table is filtered by, a filter left on the old word is a page of nothing.
    *  So the name moves with the row it named. The cost is named rather than hidden: `useBrowseTreeWiring.ts` watches
    *  `filterTag` and re-asks page 0, so a rename of the tag being filtered costs one notes page re-read. */
+  /** THE COUNTER OF A ROW THIS SCREEN HOLDS, asked of BOTH lists (2026-11-10, `P8` STAGE C, docs/P8-PLAN.md section 63):
+   *  a manager with the tick ON can hold a marked row the picker's list has dropped, and a marked row carries its own
+   *  counter out of `GET /tags/inactive`. WHY A NULL IS AN ANSWER AND NOT A 0: every guarded write of this application
+   *  refuses a body that names no counter (400), and a 0 handed to a row this screen cannot see would be this file naming
+   *  a number it never read - the failure mode `src/api/revisionAdoption.ts` was written to keep out of the client, seen
+   *  from the other side. A write whose row is not held therefore asks for NOTHING: no request, no write, no invented
+   *  number. */
+  const counterOf = (tagId: string): number | null => {
+    const live = tagsStore.tags.find((row) => row.id === tagId);
+    if (live) {
+      return live.revision;
+    }
+
+    const marked = tagsStore.inactiveTags.find((row) => row.id === tagId);
+    return marked ? marked.revision : null;
+  };
+
   const renameTag = async (tagId: string, name: string): Promise<Tag | null> => {
-    const previous = tagsStore.tags.find((held) => held.id === tagId)?.name ?? null;
+    const previous = tagsStore.tags.find((row) => row.id === tagId)?.name ?? null;
+    const claimed = counterOf(tagId);
+    if (claimed === null) {
+      return null;
+    }
 
     try {
-      const tag = await TagService.renameTag(tagId, name);
+      const tag = await TagService.renameTag(tagId, name, claimed);
       tagsStore.applyTagWrite(tag);
 
       if (previous !== null && tagsStore.filterTag !== null && tagsStore.filterTag === previous) {
@@ -250,8 +309,13 @@ export function useTagPanel(deps: TagPanelDeps) {
     colorDay: string | null,
     colorNight: string | null,
   ): Promise<Tag | null> => {
+    const claimed = counterOf(tagId);
+    if (claimed === null) {
+      return null;
+    }
+
     try {
-      const tag = await TagService.recolourTag(tagId, colorDay, colorNight);
+      const tag = await TagService.recolourTag(tagId, colorDay, colorNight, claimed);
       tagsStore.applyTagWrite(tag);
       return tag;
     } catch (error) {
@@ -266,14 +330,28 @@ export function useTagPanel(deps: TagPanelDeps) {
    *  `#findActiveTagsOfCallerWithIds` answers server-side. Nothing here deletes a row and nothing here can: `p8_30` /
    *  `p8_31` keep the rows, and the bring-back is typing the same word into the attach again.
    *
+   *  THE WORD THE CONTROL CARRIES IS "Delete" and the write behind it is still a MARK (2026-11-10, `P8` STAGE C, the
+   *  owner's word, verbatim: "Let's use the same terminology 'inactive' is 'deleted' so we don't change it"). The key
+   *  `tags.manage.markInactive.copy` is UNCHANGED and so is the address it asks; only the nine words it holds moved, to
+   *  the word the notes table and the tree already use for the same act. `TagManageDialog.test.ts` pins the KEY and not
+   *  the word, which is why a re-word moves no other pin.
+   *
+   *  THE MARKED ROW GOES INTO THE MARKED LIST WHEN THE TICK IS ON (`tagsStore.addInactiveTag`), for the reason that
+   *  store's own action names: without it a manager with the tick ON watches the row leave one list and land in neither.
+   *
    *  THE FILTER IS CLEARED WHEN IT IS THE FILTERED TAG, because a filter on a marked tag is a page of nothing: an inactive
    *  tag answers no notes. Same cost as the rename's follow - the wiring re-asks page 0. */
   const markTagInactive = async (tagId: string): Promise<Tag | null> => {
-    const previous = tagsStore.tags.find((held) => held.id === tagId)?.name ?? null;
+    const previous = tagsStore.tags.find((row) => row.id === tagId)?.name ?? null;
+    const claimed = counterOf(tagId);
+    if (claimed === null) {
+      return null;
+    }
 
     try {
-      const tag = await TagService.markTagInactive(tagId);
+      const tag = await TagService.markTagInactive(tagId, claimed);
       tagsStore.dropTag(tag.id);
+      tagsStore.addInactiveTag(tag);
 
       if (previous !== null && tagsStore.filterTag === previous) {
         tagsStore.setFilterTag(null);
@@ -286,14 +364,85 @@ export function useTagPanel(deps: TagPanelDeps) {
     }
   };
 
+  /** THE MARKED LIST (2026-11-10, `P8` STAGE C, the owner's ask, verbatim: "I want to see only the active tags and have a
+   *  checkbox to hide/show the 'deleted' ones"). `GET /tags/inactive`, paged and ordered the way the picker's list is, at
+   *  the same 200 the picker asks - because the manager draws one scroll of both lists and a 50-row default would draw a
+   *  scroll of one. An empty answer is an honest answer, the same shape `loadTags` gives: this account has deleted no tag
+   *  name yet. A refusal prints the backend's sentence and leaves the marked list EMPTY rather than half-filled, which is
+   *  what `loadChipsFor` already does for the same reason one screen over. */
+  const loadInactiveTags = async () => {
+    if (!tagsScreenEnabled) {
+      return;
+    }
+
+    try {
+      const page = await TagService.listInactiveTags(0, 200);
+      tagsStore.applyInactiveTags(page.content);
+    } catch (error) {
+      tagsStore.applyInactiveTags([]);
+      showRefusal(error);
+    }
+  };
+
+  /** THE TICK ITSELF. It writes one boolean into the store (the store owns it, as it owns every other name here), and
+   *  turning it ON asks the marked read; turning it OFF drops the marked list in the store and asks NOTHING - no address,
+   *  no page, no guess about which rows are deleted. */
+  const setShowDeletedTags = (show: boolean): void => {
+    tagsStore.setShowDeletedTags(show);
+
+    if (show) {
+      void loadInactiveTags();
+    }
+  };
+
+  /** BRING ONE MARKED TAG BACK: `PATCH /tags/{id}/restore`, the tag twin of the two restores `useTrashPanel.ts` asks, and
+   *  the owner's word of 2026-11-10 on this hand's proposal, verbatim: "Restore yes, using the revision scheme too,
+   *  uniform technique". WHAT "uniform" MEANS IN THE FOUR LINES THIS FUNCTION HOLDS: the same `RevisionGuard` on the other
+   *  side of the wire, the same two refusals, and the same caller behaviour - this file names the counter the marked read
+   *  handed it, and a refusal changes NOTHING here, not the marked list, not the picker's list, not a filter.
+   *
+   *  ITS TWO SUCCESS ANSWERS, told apart because they are two different facts. 200 with the row: the write happened, the
+   *  row is active again, `applyTagWrite` puts it back in the picker's list and every chip of every note that kept its link
+   *  while the tag was hidden comes back with it. 204 with no body: the tag was ALREADY active, nothing was written and no
+   *  counter moved, so nothing is added to the picker's list out of a body that carried no row - what stops is the marked
+   *  list showing a row the backend says is not marked. WHY THE REFUSAL IS NOT A `Notify`: a restore refusal is a DIALOG on
+   *  this application's own ruling of 2026-10-28 (docs/P5-PLAN.md section 0 item 27, "I want a dialog with the message"),
+   *  which is why the sentence goes to `tagsStore.tagRestoreRefusal` and out through the third `RestoreRefusalDialog` in
+   *  `BrowseOtherDialogs.vue`, and why no other tag write of this file is treated the same way. */
+  const restoreTag = async (tagId: string): Promise<Tag | null> => {
+    const claimed = counterOf(tagId);
+    if (claimed === null) {
+      return null;
+    }
+
+    try {
+      const tag = await TagService.restoreTag(tagId, claimed);
+      tagsStore.dropInactiveTag(tagId);
+
+      if (tag === null) {
+        return null;
+      }
+
+      tagsStore.applyTagWrite(tag);
+      return tag;
+    } catch (error) {
+      tagsStore.setTagRestoreRefusal(readTagRefusalDetail(error));
+      return null;
+    }
+  };
+
   return {
     tagsScreenEnabled,
     tagOptions,
     filterTag,
     selectedNoteId,
     tagManagerOpen,
+    showDeletedTags: computed<boolean>(() => tagsStore.showDeletedTags),
+    inactiveTags: computed<Tag[]>(() => tagsStore.inactiveTags),
     loadTags,
     loadChipsFor,
+    loadInactiveTags,
+    setShowDeletedTags,
     setFilter,
     createTag,
     attachToSelectedNote,
@@ -303,5 +452,6 @@ export function useTagPanel(deps: TagPanelDeps) {
     renameTag,
     recolourTag,
     markTagInactive,
+    restoreTag,
   };
 }

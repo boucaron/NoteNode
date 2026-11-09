@@ -211,12 +211,19 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
      * ANY MORE - it answers RED against the shipping code, which is the opposite of what a guard is for - so it is
      * re-pointed here instead of deleted: what still holds, what moved, and which file guards the moved half are named
      * below. */
-    /** THE COUNT THAT OTHER TESTS DEPEND ON, taken rather than inherited. TagRepository declares FOUR guarded bulk
-     *  writes today and NoteTagRepository still declares NONE; the family `repository/GuardedWriteClearingTest` counts
-     *  stands at ELEVEN because its own list names neither tag repository. Two families, two counts, one fact each, each
-     *  said in the file that guards it. */
+    /** THE COUNT THAT OTHER TESTS DEPEND ON, taken rather than inherited. RE-POINTED 2026-11-10 (`P8` STAGE D, the row
+     *  that stood here read "...and the link repository STILL DECLARES NONE" and its message named that a GAP, which was
+     *  the truth of the stage it was written in and was ruled away on 2026-11-10: the owner's "Yes a counter is needed on
+     *  the note_tag to align with notes/nodes", then "Follow recommendation" on the shape docs/P8-PLAN.md section 62
+     *  named - carry the number on the chip read, guard the detach only. {@code p8_33} put the column on the table by the
+     *  owner's hand and {@code NoteTagRepository#detachLinkOfNoteAndTag} is the statement that uses it. Two families, two
+     *  counts, one fact each, each said in the file that guards it: TagRepository FOUR, NoteTagRepository ONE, and
+     *  {@code repository/TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest} pins the WHERE and the flags of
+     *  all five while {@code repository/GuardedWriteClearingTest} still guards its own eleven note and folder writes.
+     *  THE ATTACH IS STILL A SAVE and no statement, and that half of the asymmetry is the ruling rather than a gap: an
+     *  attach creates a row, and a row that does not exist has no counter to name. */
     @Test
-    void theTagRepositoryDeclaresFourGuardedWritesAndTheLinkRepositoryStillDeclaresNone() {
+    void theTagRepositoryDeclaresFourGuardedWritesAndTheLinkRepositoryDeclaresOne() {
         List<String> tagBulkWrites = new ArrayList<>();
         for (Method method : TagRepository.class.getMethods()) {
             if (method.isAnnotationPresent(Modifying.class)) {
@@ -230,20 +237,53 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
             }
         }
         java.util.Collections.sort(tagBulkWrites);
+        java.util.Collections.sort(linkBulkWrites);
 
         assertEquals(List.of("markTagInactive", "recolourTagPair", "renameTagName", "restoreTag"), tagBulkWrites,
                 "FOUR bulk writes, one per tag-ROW write - the rename, the recolour, the mark and the restore. The count"
                         + " is read off the shipped annotations so that 'the tag writes are guarded now' is a measured"
                         + " fact and not a header's claim about itself: " + tagBulkWrites);
-        assertTrue(linkBulkWrites.isEmpty(),
-                "THE GAP, NAMED AND NOT CLOSED: the two link writes (an attach, a detach) are still a save and a delete"
-                        + " of a row whose whole shape is the pair. public.note_tag carries no counter - p8_32 adds one"
-                        + " to public.tag and to nothing else, which is pinned in model/TagAndNoteTagColumnsMatchThe"
-                        + "SqlFileThatWasAppliedTest - and GET /tags/ofNotes answers a flat pair with no number a screen"
-                        + " could name back. Guarding a link write is another ruling, another column and a change to what"
-                        + " that read answers, and it is the owner's word and not this act's: " + linkBulkWrites);
+        assertEquals(List.of("detachLinkOfNoteAndTag"), linkBulkWrites,
+                "ONE bulk write on the link side, and it is the detach - the link write that has a row in front of it and"
+                        + " therefore a counter to name. The attach has no statement here, and `NoteTagRepository`'s own"
+                        + " header says why in the paragraph beside the one that used to say no @Modifying is used at all:"
+                        + " " + linkBulkWrites);
 
         assertNotNull(valueOf(TagRepository.class, "findTagOfCallerNamed"));
+    }
+
+    /** THE COUNTER READ THE GUARDED DETACH DEPENDS ON, pinned as a declared statement and as a shape: it asks one field
+     *  of one row, it is a `@Query` and not an inherited lookup, and its answer is an {@code Optional} - because a link
+     *  the database does not have must answer NOTHING and not the 0 that a bare {@code long} answers for "no row", when 0
+     *  is also the real counter of every link row this database holds today (3 rows, all at 0, in the owner's own
+     *  verification of {@code p8_33}). A {@code long} here would let {@code RevisionGuard} compare a number it cannot tell
+     *  apart from an absence, which is the case docs/P8-PLAN.md section 45 item 7 names as the ambiguity this application
+     *  refuses. Offline reading only: 0 {@code @DataJpaTest}, 0 {@code @SpringBootTest}, no connection (docs/P8-PLAN.md
+     *  section 44), so what this row can read is the text and the return type and nothing about what either answers. */
+    @Test
+    void theLinkCounterReadIsADeclaredQueryOverThePairAndAnswersAnOptionalAndNotAZero() {
+        String read = valueOf(NoteTagRepository.class, "revisionOfLinkOfNoteAndTag");
+
+        assertTrue(read.contains("SELECT nt.revision"),
+                "one field of one row, which is all a detach needs before it writes: " + read);
+        assertTrue(read.contains("nt.noteId = :noteId") && read.contains("nt.tagId = :tagId"),
+                "over the pair, the identifier the table owns: " + read);
+        assertFalse(read.contains(":caller"), "no owner predicate, for the standing reason this file names for"
+                + " findLinksOfNotes: a note_tag row carries no owner_id and the judgement is made on the rows it joins,"
+                + " in the service, before this read is asked: " + read);
+
+        java.lang.reflect.Method method = null;
+        for (java.lang.reflect.Method candidate : NoteTagRepository.class.getMethods()) {
+            if (candidate.getName().equals("revisionOfLinkOfNoteAndTag")) {
+                method = candidate;
+            }
+        }
+        assertNotNull(method, "the counter read is not a declared method of NoteTagRepository");
+        assertEquals(java.util.Optional.class, method.getReturnType(),
+                "Optional<Long> and not long: 'no row' and 'a row at zero' are two different answers and this read has"
+                        + " to be able to give both");
+        assertFalse(method.isAnnotationPresent(Modifying.class),
+                "it is a read, and it is not the write: the write beside it is the row above");
     }
 
     /* THE TWO STATEMENTS STAGE 2 ADDED (2026-11-09, the owner's word "start the job"), read the same way - as declared

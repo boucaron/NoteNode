@@ -490,7 +490,7 @@ class TagControllerTest {
         when(service.markTagInactive(any(), any(), any())).thenReturn(saved);
         when(service.addTagToNote(any(), any(), any()))
                 .thenReturn(new TagService.TagLinkOutcome(saved, new NoteTag(NOTE_ID, TAG_ID), false, false));
-        when(service.removeTagFromNote(any(), any(), any())).thenReturn(Boolean.TRUE);
+        when(service.removeTagFromNote(any(), any(), any(), any())).thenReturn(Boolean.TRUE);
 
         mvc().perform(post("/tags").principal(caller(CALLER)).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"urgent\"}"))
@@ -527,11 +527,42 @@ class TagControllerTest {
                 .andExpect(jsonPath("$.name").value("URGENT"));
 
         mvc().perform(delete("/tags/notes/" + NOTE_ID).principal(caller(CALLER))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"urgent\"}"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"urgent\",\"revision\":0}"))
                 .andExpect(status().isNoContent())
                 // the only tag write that answers nothing: the fact it reports is the ABSENCE of a link, and there is no
                 // row left to describe.
                 .andExpect(content().string(""));
+    }
+
+    /** THE DETACH NAMES ITS COUNTER NOW (2026-11-10, `P8` STAGE D, docs/P8-PLAN.md section 63; the owner's word,
+     *  verbatim: "Follow recommendation" on the shape section 62 named - carry the number on the chip read, guard the
+     *  detach only), and this row pins the HANDLER half of that: the number in the body arrives at the service as the
+     *  number the guarded write will compare, and a body that names none arrives as {@code null} - which is what lets
+     *  {@code TagService} answer {@code RevisionGuard#required}'s own 400 sentence instead of a controller guessing a 0
+     *  for a caller that said nothing. WHAT THIS ROW CANNOT PROVE is said beside it: the refusal itself, its status and
+     *  its sentence, belong to {@code service/TagServiceTest} and to {@code web/ApiProblemAdvice}, and neither a 400 nor
+     *  a 409 for a detach has been asked of a running backend by this repository. */
+    @Test
+    void theDetachHandsItsCounterToTheServiceAndANumberNobodyNamedArrivesAsNull() throws Exception {
+        when(service.removeTagFromNote(any(), any(), any(), any())).thenReturn(Boolean.TRUE);
+
+        mvc().perform(delete("/tags/notes/" + NOTE_ID).principal(caller(CALLER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"urgent\",\"revision\":4}"))
+                .andExpect(status().isNoContent());
+
+        mvc().perform(delete("/tags/notes/" + NOTE_ID).principal(caller(CALLER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"urgent\"}"))
+                .andExpect(status().isNoContent());
+
+        ArgumentCaptor<Long> claimed = ArgumentCaptor.forClass(Long.class);
+        verify(service, org.mockito.Mockito.times(2)).removeTagFromNote(eq(NOTE_ID), eq("urgent"),
+                claimed.capture(), eq(CALLER));
+        assertEquals(java.util.Arrays.asList(4L, null), claimed.getAllValues(),
+                "TWO bodies, two answers. The number in the first body is the number the guarded statement is compared"
+                        + " against - read through the handler and not re-typed by it. The second body names no"
+                        + " `revision` key at all, and it travels as null: that is the fact `RevisionGuard#required"
+                        + "` refuses with its own 400 sentence, and the handler invented no 0 for it - a 0 would be a"
+                        + " counter this application made up");
     }
 
     /** THE TAG BODY IS HANDED TO THE SERVICE AS TYPED, and the CALLER is the credentials - a write whose credentials name
@@ -593,10 +624,14 @@ class TagControllerTest {
 
     /** THE CHIP READ answers one flat row per LINK, FIVE fields and no owner column and no flag - the shape
      *  {@code dto/TagNoteLinkDTO}'s header promises - and an ask that names no note reaches the service as an EMPTY
-     *  list, which is the half that keeps a table with no rows from asking two statements. */
+     *  list, which is the half that keeps a table with no rows from asking two statements. RE-POINTED 2026-11-10 (`P8`
+     *  STAGE D, docs/P8-PLAN.md section 63): the promise now counts SIX fields, because the owner's "Follow
+     *  recommendation" ruled that THE CHIP CARRIES THE LINK'S COUNTER - and a guarded detach that no read answers is a
+     *  guard a caller can only meet as a refusal. The five fields below stand as they were written and the sixth is read
+     *  beside them; "no more" is what moved, and it moved with a reason. */
     @Test
     @SuppressWarnings("unchecked")
-    void theChipReadAnswersFlatLinkRowsOfFiveFieldsAndANotePageWithNoRowsAsksForNothing() throws Exception {
+    void theChipReadAnswersFlatLinkRowsOfSixFieldsAndANotePageWithNoRowsAsksForNothing() throws Exception {
         when(service.findTagLinksOfNotes(any(), any())).thenReturn(
                 List.of(TagNoteLinkDTO.fromLink(new NoteTag(NOTE_ID, TAG_ID), tag())));
 
@@ -607,7 +642,8 @@ class TagControllerTest {
                 .andExpect(jsonPath("$[0].tagId").value(TAG_ID.toString()))
                 .andExpect(jsonPath("$[0].name").value("URGENT"))
                 .andExpect(jsonPath("$[0].colorDay").value("#AABBCC"))
-                .andExpect(jsonPath("$[0].colorNight").value("#1d1d1d"));
+                .andExpect(jsonPath("$[0].colorNight").value("#1d1d1d"))
+                .andExpect(jsonPath("$[0].revision").value(0));
 
         String body = mvc().perform(get("/tags/ofNotes").param("notes", NOTE_ID.toString()).principal(caller(CALLER)))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -617,9 +653,10 @@ class TagControllerTest {
         while (fieldNames.hasNext()) {
             keys.add(fieldNames.next());
         }
-        assertEquals(new TreeSet<>(List.of("colorDay", "colorNight", "name", "noteId", "tagId")), keys,
-                "FIVE fields and no more: no `active` (this read answers ACTIVE tags only), no `createDate` (no chip"
-                        + " draws it), no `owner_id` (the caller is who asked)");
+        assertEquals(new TreeSet<>(List.of("colorDay", "colorNight", "name", "noteId", "revision", "tagId")), keys,
+                "SIX fields and no more: no `active` (this read answers ACTIVE tags only), no `createDate` (no chip"
+                        + " draws it), no `owner_id` (the caller is who asked) - and the one number it now carries is"
+                        + " the LINK's counter, which is the number a detach must name");
 
         when(service.findTagLinksOfNotes(any(), any())).thenReturn(List.of());
         mvc().perform(get("/tags/ofNotes").principal(caller(CALLER)))

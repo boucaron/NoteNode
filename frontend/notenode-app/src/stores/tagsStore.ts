@@ -29,6 +29,26 @@ import type { Tag, TagNoteLink } from '../models/Tag';
  * `dropTag`, which is the screen's half of the ruling that a marked tag hides from the picker and from filtering - and
  * the bring-back ruling (typing the same name again revives the row) reaches it through `applyTagWrite`, because the
  * backend answers the revived row.
+ *
+ * THE MARKED LIST ARRIVES BESIDE THAT, AND IT IS A SECOND LIST AND NOT A FILTER OF THE FIRST (2026-11-10, `P8` STAGE C,
+ * docs/P8-PLAN.md section 63; the owner's ask, verbatim: "I want to see only the active tags and have a checkbox to
+ * hide/show the 'deleted' ones", and his word on the wording, verbatim: "Let's use the same terminology 'inactive' is
+ * 'deleted' so we don't change it"). WHY A NAME AND A LIST AND NOT ONE LIST WITH A PREDICATE ON IT: the two lists come
+ * from two addresses (`GET /tags` and `GET /tags/inactive`) and a marked tag is ANSWERED BY NEITHER OF THE READ THAT THE
+ * OTHER ONE IS - `findActiveTagsOfCaller` filters `t.active = TRUE` and `findInactiveTagsOfCaller` filters `active =
+ * FALSE`, so no page of either one can be filtered locally into the other without pretending a page is the whole account.
+ * `showDeletedTags` is therefore a control state and not a query predicate: it decides whether the manager draws a
+ * second list, and the list itself is only ever filled by its own read.
+ *
+ * WHAT THE MARKED LIST IS FOR, in one sentence, because a list with no purpose is a list that drifts: it is what the
+ * Restore button needs. A restore is a GUARDED write, and a guarded write names the counter the row carries - which only
+ * the marked read answers. A `Tag` in `inactiveTags` is the same model as a `Tag` in `tags`, carrying its own counter.
+ *
+ * `tagRestoreRefusal` is the third name of its kind in this application, after `trashStore`'s `noteRestoreRefusal` and
+ * `folderRestoreRefusal`: a restore REFUSAL is a dialog and not a caption line, which is the owner's word of 2026-10-28
+ * (docs/P5-PLAN.md section 0 item 27, "I want a dialog with the message") and the reason `RestoreRefusalDialog` is mounted
+ * in `BrowseOtherDialogs.vue` instead of under a panel. It holds the backend's sentence verbatim, is written by
+ * `useTagPanel.ts` alone, and is read by that dialog alone.
  */
 export interface TagsState {
   /** The caller's ACTIVE tags, last answer wins. The picker draws this; the cap sentences name it. */
@@ -47,6 +67,19 @@ export interface TagsState {
    *  button lives in a different component (`src/components/TagPickerBar.vue`) from the dialog it opens. `useTagPanel.ts`
    *  is the only writer; `TagManageDialog.vue` reads it and asks the panel to clear it. */
   manageOpen: boolean;
+  /** ADDED 2026-11-10 (`P8` STAGE C, the owner's ask of 2026-11-10 quoted in this file's header): the tick's own state,
+   *  and the ONLY thing the checkbox writes. It is not a filter, not a request and not a query predicate - see the header
+   *  paragraph above. `TagManageDialog.vue` reads it; `useTagPanel.ts` is the only writer, and asking for the marked list
+   *  is the panel's act and not this store's (no owner of state here issues a request, the rule every store of this app
+   *  follows). */
+  showDeletedTags: boolean;
+  /** ADDED 2026-11-10: this caller's MARKED tags, last answer wins, in the order `TagRepository#
+   *  findInactiveTagsOfCaller` spells (the picker's own `createDate DESC, id`). Empty until the tick is on and the read
+   *  has answered; a tag whose marked read was never asked is not hidden by guesswork. */
+  inactiveTags: Tag[];
+  /** ADDED 2026-11-10: the sentence a refused tag restore answered, or '' for none. The third name of this shape in this
+   *  application and the same reading rule as the other two: the backend's words, verbatim, and nothing rewritten. */
+  tagRestoreRefusal: string;
 }
 
 export const useTagsStore = defineStore('tags', {
@@ -56,6 +89,9 @@ export const useTagsStore = defineStore('tags', {
     chipsByNoteId: {},
     filterTag: null,
     manageOpen: false,
+    showDeletedTags: false,
+    inactiveTags: [],
+    tagRestoreRefusal: '',
   }),
 
   getters: {
@@ -179,6 +215,53 @@ export const useTagsStore = defineStore('tags', {
      *  it. */
     setManageOpen(open: boolean) {
       this.manageOpen = open;
+    },
+
+    /** THE TICK, 2026-11-10 (`P8` STAGE C, the owner's ask "a checkbox to hide/show the 'deleted' ones"). It writes the
+     *  tick and nothing else: the marked list is filled by `applyInactiveTags`, which only `useTagPanel.ts` calls after
+     *  its own read, and turning the tick off drops the list the screen has stopped drawing. */
+    setShowDeletedTags(show: boolean) {
+      this.showDeletedTags = show;
+      if (!show) {
+        this.inactiveTags = [];
+      }
+    },
+
+    /** THE MARKED LIST, last answer wins - the twin of `applyTags`, for the other address and with its own total left
+     *  where it belongs. WHY NO TOTAL FIELD TRAVELS WITH IT: the 50-name cap counts ACTIVE rows only, so the marked page's
+     *  `totalElements` answers "how many deleted names" and nothing the screen rules on. A restore can put a row BACK
+     *  into `tags`, so the cap can move; `applyTagWrite` is where it moves and not here. */
+    applyInactiveTags(tags: Tag[]) {
+      this.inactiveTags = tags;
+    },
+
+    /** A tag this screen just MARKED joins the marked list it can now be seen in, and only if the tick is on. WHY THE
+     *  ANSWERED ROW IS NOT ENOUGH ON ITS OWN: `DELETE /tags/{id}` answers the marked row and `dropTag` takes it out of
+     *  the picker's list; without this half, a manager with the tick ON would watch the row vanish from one list and
+     *  appear in neither - a row the screen knows is deleted and cannot show. A refusal never reaches here: a write that
+     *  threw wrote nothing. */
+    addInactiveTag(tag: Tag) {
+      if (!this.showDeletedTags) {
+        return;
+      }
+
+      if (!this.inactiveTags.some((held) => held.id === tag.id)) {
+        this.inactiveTags = [tag, ...this.inactiveTags];
+      }
+    },
+
+    /** A tag this screen just RESTORED leaves the marked list, which is the whole of what a restore does on this screen:
+     *  `applyTagWrite` puts it back into the picker's list and every chip of every row it still carries comes back with
+     *  it, because a marked tag draws no chip and an active one does. */
+    dropInactiveTag(tagId: string) {
+      this.inactiveTags = this.inactiveTags.filter((held) => held.id !== tagId);
+    },
+
+    /** THE REFUSAL SENTENCE of a tag restore, written by `useTagPanel.ts` alone and read by the `RestoreRefusalDialog`
+     *  mounted in `BrowseOtherDialogs.vue`. An empty string closes the dialog, the same answer the two names in
+     *  `trashStore.ts` give their dialogs. */
+    setTagRestoreRefusal(sentence: string) {
+      this.tagRestoreRefusal = sentence;
     },
   },
 });

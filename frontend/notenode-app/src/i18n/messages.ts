@@ -3938,6 +3938,21 @@ const MESSAGES = {
   // re-word. Two of them are worth naming because a reader will check: `zh` marks a tag inactive as 标记为停用 and `ja`
   // writes 名前を変更 / 無効にする, because "inactive" in this application means "marked, still in the table, hidden from the
   // picker" and not "deleted", and these two locales read a soft mark as 停用 / 無効 rather than as a removal.
+  // THE SAME GROUP, RE-WORKED 2026-11-10 (`P8` STAGE C, docs/P8-PLAN.md section 63; the owner's words, verbatim: "I want to
+  // see only the active tags and have a checkbox to hide/show the 'deleted' ones" and "Let's use the same terminology
+  // 'inactive' is 'deleted' so we don't change it"). TWO changes, one key of them UNCHANGED. (1) `tags.manage.markInactive
+  // .copy` keeps its key, its address (`DELETE /tags/{id}`) and the fact behind it (a MARK, and not a purge this application
+  // cannot perform), and its NINE VALUES move to the word the notes table and the tree already use for the same act -- the
+  // eight values of `menu.note.delete.label` / `menu.node.delete.label` (`Delete` / `Supprimer` / `Löschen` / `Eliminar` /
+  // `Excluir` / 删除 / `Удалить` / 削除 / 삭제), which is what "we don't change it" means spelled out: the app has ONE word for
+  // a soft delete on every screen, and a control that marks a tag is a soft delete. (2) ONE new row, `.tip`, the hover word
+  // the hover word of the manager's own checkbox: `tags.manage.showDeleted.tip`, the THIRD of the three hover words of the app's
+  // three ticks (`tree.panel.showDeleted.tip`, `notes.panel.showDeleted.tip` and this one) and the only dictionary row this act
+  // writes. WHY IT IS `.tip` and not `.label`: it is a hover word under a control whose own label is a row this file already
+  // holds, which is `R2`'s mix read the same way the two panels above it read it. THE COUNTS A RUN ANSWERS, and this comment
+  // refuses to guess them: `.tip` and `MESSAGE_KEYS` move by the one new row, `.label` and `.copy` move NOT AT ALL (the re-word
+  // changed VALUES and wrote no new sentence), and which per-language non-ASCII counts move is a reading of the run behind
+  // this file, re-pointed in `messages.test.ts` beside each number it moved.
   'tags.manage.open.copy': {
     en: 'Manage tags',
     fr: 'Gérer les étiquettes',
@@ -4016,15 +4031,31 @@ const MESSAGES = {
     ko: '색상 없음',
   },
   'tags.manage.markInactive.copy': {
-    en: 'Mark inactive',
-    fr: 'Marquer comme inactive',
-    de: 'Als inaktiv markieren',
-    es: 'Marcar como inactiva',
-    pt: 'Marcar como inativa',
-    zh: '标记为停用',
-    ru: 'Отметить как неактивную',
-    ja: '無効にする',
-    ko: '비활성으로 표시',
+    en: 'Delete',
+    fr: 'Supprimer',
+    de: 'Löschen',
+    es: 'Eliminar',
+    pt: 'Excluir',
+    zh: '删除',
+    ru: 'Удалить',
+    ja: '削除',
+    ko: '삭제',
+  },
+  // THE TICK'S OWN HOVER WORD, 2026-11-10 (`P8` STAGE C) -- the ONE new row this act writes, spelled on the shape of the two
+  // hover words the other two ticks carry (`tree.panel.showDeleted.tip`, `notes.panel.showDeleted.tip`) and in the tag words
+  // this group already uses (`étiquettes` / `Etiketten` / `etiquetas` / `标签` / `метки` / タグ / 태그). All nine are this hand's
+  // choice, as every earlier non-English value was: no fetch, no translator, no dependency, and every one of them the owner's
+  // to re-word.
+  'tags.manage.showDeleted.tip': {
+    en: 'Show the tags you deleted',
+    fr: 'Afficher les étiquettes que vous avez supprimées',
+    de: 'Die gelöschten Etiketten anzeigen',
+    es: 'Mostrar las etiquetas que eliminó',
+    pt: 'Mostrar as etiquetas que você excluiu',
+    zh: '显示你删除的标签',
+    ru: 'Показать удалённые метки',
+    ja: '削除したタグを表示',
+    ko: '삭제한 태그 표시',
   },
 } satisfies Record<
   string,

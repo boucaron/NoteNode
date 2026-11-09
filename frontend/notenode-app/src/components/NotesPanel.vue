@@ -320,9 +320,20 @@ export default defineComponent({
      *  TAG ROW STAYS (soft delete only, and another note may carry it) -- `detachFromNote` is that ruling's screen half. A
      *  refusal (a tag that is not this caller's, a link that is gone) is printed by `useTagPanel` from the backend's own
      *  `detail` and this panel holds no copy of that sentence, the way it holds none of the restore refusal ask 27 moved to
-     *  `RestoreRefusalDialog.vue` on 2026-10-28. */
+     *  `RestoreRefusalDialog.vue` on 2026-10-28.
+     *
+     *  NEW HERE 2026-11-10 (`P8` STAGE C, docs/P8-PLAN.md section 63, the owner's word "Follow recommendation" on this hand's
+     *  named shape -- carry the number on the chip read, guard the detach only): the write now names a FOURTH thing, the
+     *  number THIS CHIP carries. `TagNoteLink.revision` is the LINK's own counter, answered by the same read that drew the
+     *  chip (`GET /tags/ofNotes`), and it is handed over as read rather than re-typed -- this panel holds no copy of it and
+     *  invents no number for a chip it cannot see. What that buys is stated plainly: a link that moved since this table drew
+     *  it is refused 409 and the chip stays on screen, and what follows it is the row's own next re-read. What it does NOT
+     *  buy, named in the same breath: a link's counter dies with its row, so a pair that was detached and attached again
+     *  starts at 0 and a stale chip naming 0 can still remove a link this screen never saw. That limit is written in
+     *  `../features/tags/useTagPanel.ts` and in the backend's own `model/NoteTag`, and it is the honest half of "uniform
+     *  technique" for a table whose rows are made and undone instead of edited. */
     const onChipHide = async (noteId: string, chip: TagNoteLink) => {
-      await detachFromNote(noteId, chip.tagId, chip.name);
+      await detachFromNote(noteId, chip.tagId, chip.name, chip.revision);
     };
 
     /** THE LINE, or its absence. The sentence answers "why is nothing picked", so the moment this table is handed a

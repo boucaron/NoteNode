@@ -224,7 +224,16 @@ describe('src/components/TagPickerBar.vue (P8 line 899 STAGE 2, 2026-11-09) - so
     expect(count(notesPanelSource, 'storeToRefs(tagsStore)')).toBe(1);
     expect(count(notesPanelSource, 'useTagPanel({ tagsStore, notesStore })')).toBe(1);
     expect(count(notesPanelSource, 'chipsFor.value(noteId)')).toBe(1);
-    expect(count(notesPanelSource, 'detachFromNote(noteId, chip.tagId, chip.name)')).toBe(1);
+    /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags, docs/P8-PLAN.md section 63, the owner's word "Follow
+       recommendation" on this hand's named shape): the THREE-argument call this needle pinned is GONE and the FOUR-argument
+       one stands, because the chip now hands the number it was drawn with - `TagNoteLink.revision`, the LINK's own counter out
+       of `GET /tags/ofNotes` - to `useTagPanel.ts`'s guarded detach. The old spelling is pinned ABSENT rather than dropped,
+       which is the point of the row: a chip that stopped naming its counter would quietly be an unguarded write again, and the
+       only thing between this table and a 409 is the number travelling with the chip. The comment measurement the prose above
+       this row quotes for `detachFromNote` in `NotesPanel.vue` ("measured whole-file: ... 6 ...") now answers 7: the act added
+       one naming sentence to that file's own comment block, and no needle below reads that number. */
+    expect(count(notesPanelSource, 'detachFromNote(noteId, chip.tagId, chip.name)')).toBe(0);
+    expect(count(notesPanelSource, 'detachFromNote(noteId, chip.tagId, chip.name, chip.revision)')).toBe(1);
     // The chip asks for NO dictionary row: a tag name is user data, so this file's dictionary count is the five rows it had
     // before tags existed - the number `src/i18n/messages.test.ts` pins for this file and did not move.
     expect(count(notesPanelSource, "msg('")).toBe(5);

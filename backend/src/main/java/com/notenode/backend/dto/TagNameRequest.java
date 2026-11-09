@@ -40,13 +40,29 @@ package com.notenode.backend.dto;
  *    column and a change to what {@code GET /tags/ofNotes} answers, and this act does not make it.
  * Keeping one body for four addresses and naming which three ignore one field is the choice; a second body class per
  * address would be the alternative, and this file follows {@code NodeWriteRequest}'s precedent instead.
+ *
+ * AND ONE OF THOSE THREE EXCEPTIONS HAS BEEN RULED AWAY, IN THIS NEW PARAGRAPH AND NOT IN THE BULLETS ABOVE, which stand
+ * as they were written for the stage they described (2026-11-10, `P8` STAGE D, docs/P8-PLAN.md section 63; the owner's
+ * word, verbatim: "Follow recommendation" on the shape section 62 named - carry the number on the chip read, guard the
+ * detach only). {@code public.note_tag} gained its counter by {@code p8_33} on his own hand, so:
+ *  - {@code DELETE /tags/notes/{noteId}} READS it now, and refuses without it (400 with {@code
+ *    RevisionGuard#required}'s own sentence, 409 when the number names a link that moved). The number it reads is the
+ *    counter of THE LINK and not of the tag row, which is what {@code GET /tags/ofNotes} answers per chip in {@code
+ *    dto/TagNoteLinkDTO#revision}.
+ *  - {@code POST /tags/notes/{noteId}} still IGNORES it, and for the reason the bullet above gave: an attach CREATES the
+ *    link, and a row that does not exist has no counter to name. Its answer is the new row's own 0.
+ *  - {@code POST /tags} still IGNORES it, for the same reason on the tag side.
+ * So this body is read by the rename and by the detach and ignored by the two creates - two reads, two ignores, four
+ * addresses, one class, still following {@code NodeWriteRequest}'s precedent.
  */
 public class TagNameRequest {
 
     private String name;
 
-    /** The counter the RENAME claims to be writing from. Read by the rename alone, out of the three uses above; see this
-     *  file's own header for why the create and the two link writes ignore it. A {@code Long} and not a {@code long}, so
+    /** The counter the RENAME claims to be writing from, and - since 2026-11-10, `P8` STAGE D - the counter the DETACH
+     *  claims to be writing from. RE-POINTED from "read by the rename alone, out of the three uses above", which stands
+     *  as it was written for the stage before {@code p8_33}: see this file's own header for which of the four addresses
+     *  reads this field and which two still ignore it. A {@code Long} and not a {@code long}, so
      *  that a request naming nothing is the fact it is - not a zero this application invented - exactly as {@code
      *  dto/RenameRequest.revision} and {@code dto/RevisionRequest.revision} are. */
     private Long revision;
