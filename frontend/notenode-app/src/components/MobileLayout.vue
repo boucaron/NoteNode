@@ -1,6 +1,15 @@
 <template>
   <div class="row q-pa-none q-ma-none lt-md">
-    <div v-show="mobileMode === 'tree'">
+    <!-- Tree + notes panel. THE SECOND HALF OF THIS FIX, 2026-11-09, on the owner's word, verbatim: "in the mobile
+         version the tree panel should be larger too" (docs/P8-PLAN.md section 54). SAME MECHANISM as the editor below:
+         this wrapper was a `.row` child with NO column class, so Quasar handed it no width rule and no `flex` rule at all
+         and it answered the browser default `flex: 0 1 auto` -- content-sized. `quasar.css:4850-4852` spells
+         `.q-table { width: 100%; max-width: 100% }`, so the notes table can NEVER be wider than this wrapper and stood the
+         width the tree's longest label and the table's own content asked for. `col-12` hands it the row. WHAT IS NOT
+         TOUCHED: the `height: calc(-128px + 100vh)` inside it is the owner's open ruling that sections 51, 52 and 53
+         already carry, it stands 2 / 2 in this file, and "larger" is taken here as the WIDTH his sentence was about -- if
+         he meant TALLER, that number is his to rule and it is named in section 54, not changed by this hand. -->
+    <div v-show="mobileMode === 'tree'" class="col-12">
       <!-- Sidebar -->
       <div v-show="showSidebar" class="q-pa-sm scroll" style="height: calc(-128px + 100vh); overflow-y: auto">
         <!-- THE TREE PANEL (`TreePanel.vue`, 2026-10-26): the same one `DesktopLayout.vue` renders. This surface's own
@@ -76,9 +85,26 @@
     </div>
 
     <!-- Assistant panel: an honest placeholder (see the same change in DesktopLayout.vue).
-             There is no AI behind it; the assistant is a P8 item. -->
-    <div v-show="mobileMode === 'assistant'">
-      <div v-if="showAssistant" class="assistant-panel relative q-pa-sm">
+             There is no AI behind it; the assistant is a P8 item.
+             THE THIRD HALF OF THIS FIX, 2026-11-09, on the owner's word, verbatim: "i dont see the ai panel even if not
+             done" (docs/P8-PLAN.md section 54). WHY HE COULD NOT SEE IT, measured and not guessed: this panel needed TWO
+             things at once -- `mobileMode === 'assistant'` AND `showAssistant` true -- and on the mobile half the second
+             can NEVER become true. `showAssistant` is declared `ref(false)` at `useLayoutPanels.ts:133` and its ONLY
+             writer is `toggleAssistant` at `:177-179`; that name reaches the screen at exactly one place, the
+             `lightbulb` q-btn of `BrowseChrome.vue:38-47`, and that button carries `class="gt-sm"` at `:39`, which
+             `quasar.css:12120-12127` hides below 1024 px. So the mode chip could cycle to the word `AI`
+             (`nextMobileMode` at `:58` runs tree -> editor -> assistant, `modeLabelFor` at `:75` answers `AI`, and
+             `useLayoutPanels.test.ts:100` pins it) while this half rendered an EMPTY wrapper: `v-show` opened the wrapper
+             and `v-if` refused the panel. THE FIX: on the mobile half THE MODE IS THE SWITCH, so the panel is no longer
+             gated on the desktop's on/off flag -- `v-if="showAssistant"` is GONE here and stands UNCHANGED in
+             `DesktopLayout.vue:95`, where the `lightbulb` button really is on screen. The same `col-12` joins this
+             wrapper for the reason named above. WHAT THIS ACT DID NOT DO, named: no mobile `lightbulb` button was added
+             (two switches for one panel is a worse shape than one), and the `showAssistant` prop this file still receives
+             at its own prop list is now read by NOTHING in it -- dropping that prop is HIS ruling, because
+             `useBrowseComposition.test.ts:365` pins `BrowseView.vue`'s two `:show-assistant="showAssistant"` bindings at
+             2 and `BrowseView.vue`'s line count is pinned at 185. -->
+    <div v-show="mobileMode === 'assistant'" class="col-12">
+      <div class="assistant-panel relative q-pa-sm">
         <!-- P8 ROW `R8.3` GROUP A (2026-11-07, the owner's letter "B"): the same two rows `DesktopLayout.vue` asks, asked
              here too -- one row each for the heading and the honest sentence, because both layouts print the same words in
              the same panel. The ruling behind the sentence ("there is no AI behind this panel") is untouched: only where the

@@ -42,11 +42,41 @@ describe('THE MOBILE LAYOUT AFTER THE 2026-11-09 WIDTH FIX (the owner: "the edit
     // column class carries no `flex` rule either and answers the browser default `flex: 0 1 auto` -- content-sized, and
     // grown by nothing. This wrapper had none, so its width was the content's width.
     expect(count(mobileMarkup, 'v-show="mobileMode === \'editor\'" class="col-12"')).toBe(1);
-    expect(count(mobileMarkup, 'col-12'), 'the class, on what the file RENDERS').toBe(1);
-    expect(count(mobileMarkup, 'col-'), 'and it is the ONLY column class this half spells').toBe(1);
+    /* RE-POINTED 2026-11-09 IN PLACE (docs/P8-PLAN.md section 54, the owner's next two words, verbatim: "in the mobile
+       version the tree panel should be larger too" and "i dont see the ai panel even if not done"): these TWO numbers
+       moved 1 -> 3 because the tree wrapper and the assistant wrapper joined the SAME class in this same file. This row's
+       TITLE is the record of the FIRST order alone -- "no other column class joined" was true then -- and the row below is
+       the newer record beside it, which is why the old sentence stands here rather than being edited away. */
+    expect(count(mobileMarkup, 'col-12'), 'the class, on what the file RENDERS -- RE-POINTED 1 -> 3').toBe(3);
+    expect(count(mobileMarkup, 'col-'), 'RE-POINTED 1 -> 3: every mode wrapper of this row now carries one').toBe(3);
     expect(
       count(mobileMarkup, 'v-show="mobileMode === \'editor\'">'),
       'the pre-fix wrapper, a bare div with no class at all, is gone',
+    ).toBe(0);
+  });
+
+  it('RE-POINTED 2026-11-09 (the owner: "the tree panel should be larger too" / "i dont see the ai panel"): ALL THREE MODE WRAPPERS ARE HANDED THE WIDTH, AND THE AI PANEL NO LONGER NEEDS A SWITCH MOBILE CANNOT REACH', () => {
+    expect(count(mobileMarkup, 'v-show="mobileMode === \'tree\'" class="col-12"'), 'the tree + notes wrapper').toBe(1);
+    expect(count(mobileMarkup, 'v-show="mobileMode === \'assistant\'" class="col-12"'), 'the assistant wrapper').toBe(
+      1,
+    );
+    // WHY THE AI PANEL WAS INVISIBLE, pinned as a shape. On the mobile half `showAssistant` can NEVER become true: it is
+    // declared `ref(false)` at `useLayoutPanels.ts:133`, its only writer is `toggleAssistant` at `:177-179`, and that name
+    // reaches the screen at exactly one place -- the `lightbulb` q-btn of `BrowseChrome.vue:38-47`, which carries `gt-sm`
+    // at `:39` and is hidden below 1024 px (`quasar.css:12120-12127`). The panel therefore needed `mobileMode ===
+    // 'assistant'` AND an unreachable flag: `v-show` opened the wrapper and `v-if` refused the panel, while the chip read
+    // out `AI` (`nextMobileMode` `:58`, `modeLabelFor` `:75`, pinned at `useLayoutPanels.test.ts:100`). The mobile `v-if`
+    // is GONE; the desktop one stands, because on that half the button really is on screen.
+    expect(count(mobileMarkup, 'v-if="showAssistant"'), 'the mobile markup reads the flag NOWHERE').toBe(0);
+    expect(
+      count(mobileTemplate, 'v-if="showAssistant"'),
+      'it survives ONCE, in the comment that names what was removed',
+    ).toBe(1);
+    expect(count(desktopMarkup, 'v-if="showAssistant"'), 'and UNCHANGED on the desktop half').toBe(1);
+    expect(count(mobileMarkup, 'assistant-panel'), 'the panel itself is rendered, not gated').toBe(1);
+    expect(
+      count(mobileMarkup, 'showAssistant'),
+      'the prop this file still receives is read by nothing in its markup',
     ).toBe(0);
   });
 
@@ -88,12 +118,17 @@ describe('THE MOBILE LAYOUT AFTER THE 2026-11-09 WIDTH FIX (the owner: "the edit
     // `height:` three times (the two quoted old heights plus the quoted `height: auto`). The markup view above is what
     // the browser is handed; this view is what the file says about itself. Both numbers, or a later reader cannot tell
     // which one a count came from.
-    expect(count(mobileTemplate, 'col-12'), 'record 3 + markup 1').toBe(4);
-    expect(count(mobileTemplate, 'col-')).toBe(8);
+    // RE-POINTED 2026-11-09 IN PLACE (docs/P8-PLAN.md section 54): five of these six moved because the two NEW comment
+    // blocks (the tree wrapper's and the assistant wrapper's) quote the same needles; `lt-md` did NOT move, because no new
+    // comment spells it. `col-12` answers record 5 + markup 3, `col-` those five plus `col-3` / `col-5` / `col-7` /
+    // `col-9`, `100vh` / `128px` / `calc(` the two quoted old heights in THREE comments, `height:` those plus the quoted
+    // `height: auto`.
+    expect(count(mobileTemplate, 'col-12'), 'record 5 + markup 3').toBe(8);
+    expect(count(mobileTemplate, 'col-')).toBe(12);
     expect(count(mobileTemplate, 'lt-md')).toBe(2);
-    expect(count(mobileTemplate, '100vh')).toBe(4);
-    expect(count(mobileTemplate, '128px')).toBe(4);
-    expect(count(mobileTemplate, 'height:')).toBe(5);
+    expect(count(mobileTemplate, '100vh')).toBe(5);
+    expect(count(mobileTemplate, '128px')).toBe(5);
+    expect(count(mobileTemplate, 'height:')).toBe(6);
   });
 
   it('AND THE COMPARISON THAT SHOWS WHY THE DEFECT WAS MOBILE-ONLY: the desktop half was already handed its widths', () => {
