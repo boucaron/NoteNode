@@ -324,13 +324,33 @@ const saveName = async (tag: Tag): Promise<void> => {
  *  control keeps its `:outline` (it carries a WORD and no gradient, so Quasar's transparent background costs it nothing), the
  *  eight spellings are the eight of `tagColourPairs.ts`, and whether a ring READS at 26 px on a day panel and on the night one
  *  is the owner's eye - this project mounts no component and its suite holds no visual test, the limit this file's own header
- *  already names. */
+ *  already names.
+ *
+ *  THE SAME MARK, RE-MADE ON HIS WORD, VERBATIM: "Yes fix it and recheck" (2026-11-10, `P8` working session 38, the live
+ *  re-reading of the fix written above - docs/P8-PLAN.md section 66). WHAT THE LIVE READING MEASURED, ON THE VERY SWATCH THAT
+ *  CARRIED IT: every inline declaration was present (`outline-width 2px`, `outline-style solid`, `outline-color` answered as
+ *  the panel's own word for its text colour, `outline-offset 2px`) and the COMPUTED answer was `0px none`. THE MECHANISM, read
+ *  off the live card and off the framework's own sheet: Quasar gives EVERY one of its `q-btn` controls the class `no-outline`
+ *  (measured live: 144 controls in this card, 144 carrying it), and `node_modules/quasar/dist/quasar.css:11953-11955` is
+ *  `.no-outline { outline: 0 !important }` -- an `!important` of the framework's own, which BEATS a plain inline declaration on
+ *  the same element. So the paragraph above chose the one property this framework pins to zero on its own buttons, and the ring
+ *  was refused while the colour half of the fix measured as PAINTING (`background-image` answered the gradient where section 58
+ *  measured `none`). WHAT ELSE THE READING ANSWERED: `boxShadow` computed `none` and the `::before` computed `0px none` on that
+ *  swatch, i.e. nothing marked the worn pair at all - which is how four green frontend runs and the 111th gate passed over it:
+ *  this suite pins the markup string and cannot read a computed style. WHAT CHANGES IN THIS LINE BELOW: the mark moves to the
+ *  property no rule of this framework zeroes on these controls - a `boxShadow` ring of the same 2 px, on the same circle, in the
+ *  same colour word the panel already paints its words in, so section 40's eight-pair ruling still introduces no ninth colour -
+ *  and the eight swatches stay off Quasar's outline variant exactly as the paragraph above rules them. WHY NOT `!important` ON
+ *  THE INLINE OUTLINE, which would also paint: a style attribute that declares war on a framework rule is a line a later reader
+ *  cannot undo safely, and the alternative this file already weighed (the same ring as a `boxShadow`) wins on its own merits.
+ *  WHAT STILL CANNOT BE PROVEN HERE, SAID RATHER THAN CLAIMED: this project mounts no component, so "the ring computes" is a
+ *  browser reading and not a pin; his word asked for that reading and it is recorded beside these lines, in section 66. */
 const swatchOf = (pair: TagColourPair, worn: boolean): Record<string, string> => ({
   width: '26px',
   height: '26px',
   minWidth: '26px',
   background: `linear-gradient(135deg, ${pair.day} 0%, ${pair.day} 50%, ${pair.night} 50%, ${pair.night} 100%)`,
-  ...(worn ? { outline: '2px solid currentColor', outlineOffset: '2px' } : {}),
+  ...(worn ? { boxShadow: '0 0 0 2px currentColor' } : {}),
 });
 
 const wears = (tag: Tag, pair: TagColourPair): boolean => tag.colorDay === pair.day && tag.colorNight === pair.night;

@@ -157,6 +157,24 @@ describe('src/components/TagManageDialog.vue (P8 line 899, 2026-11-09, the tag m
     expect(count(markup, ':outline="wears(tag, pair)"')).toBe(0);
     expect(count(markup, 'currentColor'), 'the ring is inline in the helper, so it answers 0 IN THE MARKUP').toBe(0);
     expect(count(tagManageSource, 'currentColor')).toBe(3);
+    /* RE-POINTED AGAIN 2026-11-10, ON HIS WORD VERBATIM "Yes fix it and recheck" (the live re-reading of this row's own fix,
+       docs/P8-PLAN.md section 66). WHAT THE READING MEASURED, ON THE WORN SWATCH ITSELF: every inline declaration of the ring
+       above WAS present (`outline-width 2px`, `outline-style solid`, `outline-color` the panel's own text colour, `outline-offset
+       2px`) and the COMPUTED answer was `0px none`. THE MECHANISM: Quasar puts the class `no-outline` on every `q-btn` it draws
+       (measured live: 144 controls in this card, 144 carrying it) and `quasar.css:11953-11955` is `.no-outline { outline: 0
+       !important }` -- an `!important` of the framework's own, which beats a plain inline declaration on the same element. The
+       colour half of the committed fix measured as PAINTING; the mark measured as absent, `boxShadow` answered `none` and the
+       `::before` answered `0px none`, which is how four green frontend runs and the 111th gate passed over a swatch with no mark
+       on it: this suite pins markup strings and cannot read a computed style. WHAT MOVES HERE: the ring goes to the property no
+       rule of this framework zeroes on these controls, the refused spelling is pinned ABSENT, and `currentColor` above stands
+       UNMOVED at 3 -- twice in the committed paragraph of this component and once in its helper, because the new text of both
+       files names that colour without spelling it. */
+    expect(count(tagManageSource, "boxShadow: '0 0 0 2px currentColor'")).toBe(1);
+    expect(
+      count(tagManageSource, "outline: '2px solid currentColor'"),
+      'the refused spelling is GONE, pinned as an absence',
+    ).toBe(0);
+    expect(count(tagManageSource, 'outlineOffset')).toBe(0);
     // The ninth control is not a ninth colour, and it KEEPS its `:outline` - it carries a word and no gradient, so Quasar's
     // transparent background costs it nothing and the ruling stops at the eight.
     expect(count(markup, ':outline="wearsNoPair(tag)"')).toBe(1);
