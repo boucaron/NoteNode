@@ -384,35 +384,40 @@ class TagServiceTest {
 
     /** The answer {@code setup/sql/p8_30_tagsAndTheirLinks.SQL} writes into its own header instead of leaving it to be
      *  discovered: a soft-deleted tag KEEPS its name, {@code UNIQUE (owner_id, name)} therefore refuses a second row of
-     *  it, and the honest answer is the old row back - its colours, its identifier and its history intact. */
+     *  it, and the honest answer is the old row back - its colours, its identifier and its history intact.
+     *
+     *  RE-POINTED 2026-11-10 (`P8` working session 39, the owner's word, verbatim: "5. Align with notes/nodes"; docs/
+     *  P8-PLAN.md section 67), and the paragraph above stands as it was written for the stage it described. THE ANSWER
+     *  MOVED: a marked name is no longer revived by being typed, because {@code notes} and {@code notenodes} have no
+     *  address that brings a marked row back by its title and the tag half keeps that shape now. What this row measures
+     *  is the refusal and the writes it does NOT make, and the method is renamed for what it measures. */
     @Test
-    void aMarkedNameBringsTheSameRowBackWithItsColourAndItsIdentifierAndInventsNoSecondTag() {
-        stubSave();
+    void aMarkedNameIsRefusedOnTheTakenNameSentenceAndNothingIsSavedOrCounted() {
         Tag marked = tag(TAG_ID, "URGENT", CALLER, Boolean.FALSE, "#AABBCC", "#112233");
         when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(marked));
-        when(tags.countActiveTagsOfCaller(CALLER)).thenReturn(4L);
 
-        Tag revived = service.createTag("URGENT", CALLER);
+        DuplicateTagNameException refused = assertThrows(DuplicateTagNameException.class,
+                () -> service.createTag("URGENT", CALLER));
 
-        ArgumentCaptor<Tag> written = ArgumentCaptor.forClass(Tag.class);
-        verify(tags, times(1)).save(written.capture());
-        assertSame(marked, written.getValue(), "the SAME row, not a new one - a second tag of this name is what the"
-                + " applied UNIQUE (owner_id, name) refuses and what this ruling exists to avoid");
-        assertEquals(Boolean.TRUE, revived.getActive());
-        assertEquals(TAG_ID, revived.getId(), "the identifier is kept, which is what keeps every note that was labelled"
-                + " with it labelled with it");
-        assertEquals("#AABBCC", revived.getColorDay());
-        assertEquals("#112233", revived.getColorNight(), "the colour faces the owner set come back with the name");
-        assertEquals(CREATION, revived.getCreateDate());
+        assertTrue(refused.getMessage().contains("the create was refused"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("marked deleted: bring it back, or rename it"), refused.getMessage());
+        assertEquals(Boolean.FALSE, marked.getActive(), "the row is left MARKED - a create no longer puts it back");
+        verify(tags, never()).save(any(Tag.class));
+        verify(tags, never()).countActiveTagsOfCaller(CALLER);
         verify(tagLinks, never()).save(any(NoteTag.class));
         verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
     }
 
     /** The bring-back puts a name back in front of the picker, so the cap is judged on it too. The cap counts ACTIVE
      *  rows - the choice and its cost are written in {@code TagRepository}'s own header and pinned by
-     *  {@code repository/TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest}. */
+     *  {@code repository/TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest}.
+     *
+     *  RE-POINTED 2026-11-10 (`P8` working session 39, his word, verbatim: "5. Align with notes/nodes"; docs/P8-PLAN.md
+     *  section 67): the bring-back half of this row's title and body is GONE, so the cap is now judged on ONE answer
+     *  that puts a name back - the new row - and a marked name is refused before the cap is asked at all. The paragraph
+     *  above stands as committed for the stage it described, and the row is renamed for what it measures. */
     @Test
-    void theNameCapRefusesBothANewNameAndABringBackAndRefusesBeforeEitherIsWritten() {
+    void theNameCapRefusesANewNameBeforeItIsWrittenAndAMarkedNameIsRefusedByItsOwnSentence() {
         when(tags.countActiveTagsOfCaller(CALLER)).thenReturn((long) TagService.MAX_TAG_NAMES_PER_ACCOUNT);
         when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.empty());
 
@@ -426,10 +431,13 @@ class TagServiceTest {
         Tag marked = tag(TAG_ID, "URGENT", CALLER, Boolean.FALSE, null, null);
         when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(marked));
 
-        assertThrows(TagCapExceededException.class, () -> service.createTag("URGENT", CALLER),
-                "a full account cannot revive a name either - the cap is judged on both answers that put a name back");
+        // RE-POINTED 2026-11-10 (`P8` working session 39, his word, verbatim: "5. Align with notes/nodes"; docs/P8-PLAN.md
+        // section 67): a MARKED name is refused by the taken-name sentence BEFORE this class asks the account whether it
+        // has room, so the cap read of the first half above stands ALONE - the count moved from 2 to 1, read off this run.
+        assertThrows(DuplicateTagNameException.class, () -> service.createTag("URGENT", CALLER),
+                "a marked name is refused as a taken name, not as a cap refusal");
         verify(tags, never()).save(any(Tag.class));
-        verify(tags, times(2)).countActiveTagsOfCaller(CALLER);
+        verify(tags, times(1)).countActiveTagsOfCaller(CALLER);
     }
 
     /** Every write of this application records who made it, so a caller the credentials do not name is refused (401)
@@ -802,7 +810,9 @@ class TagServiceTest {
         order.verify(tagLinks).save(new NoteTag(NOTE_ID, TAG_ID));
         verify(tags, never()).save(any(Tag.class));
         assertFalse(outcome.alreadyCarried());
-        assertFalse(outcome.tagBroughtBack());
+        // RE-POINTED 2026-11-10 (`P8` working session 39, his word, verbatim: "5. Align with notes/nodes"): the fourth
+        // half of this answer is GONE with the revive it described, so the two halves that remain are named here.
+        verify(tags, never()).save(any(Tag.class));
         assertTrue(outcome.tag().equals(tag("URGENT")), "the tag answered is the tag that was already held, judged by"
                 + " the row equality model/Tag documents (every mapped field, the owner among them - because the owner"
                 + " IS half of what a tag is)");
@@ -938,30 +948,37 @@ class TagServiceTest {
         assertEquals(MINTED_ID, outcome.link().getTagId());
         assertEquals(CALLER, outcome.tag().getOwnerId());
         assertEquals("URGENT", outcome.tag().getName());
-        assertFalse(outcome.tagBroughtBack());
+        // RE-POINTED 2026-11-10 (`P8` working session 39, his word, verbatim: "5. Align with notes/nodes"): the row above
+        // already pins `alreadyCarried` false; the `tagBroughtBack` pin is gone because the component is gone.
     }
 
     /** A MARKED tag put on a note again is brought back by the same ruling and the link follows: the name the screen had
-     *  stopped drawing is drawn again because the owner typed it. */
+     *  stopped drawing is drawn again because the owner typed it.
+     *
+     *  RE-POINTED 2026-11-10 (`P8` working session 39, the owner's word, verbatim: "5. Align with notes/nodes"; docs/
+     *  P8-PLAN.md section 67), and the paragraph above stands as written for the stage it described. THE ATTACH NO LONGER
+     *  REVIVES ANYTHING: a name held MARKED is refused with this class's own taken-name sentence, AFTER the room check
+     *  (so a full note is still refused for being full, which is the row above this one) and BEFORE any name-cap read,
+     *  and no link row is written. The method is renamed for what it measures now. */
     @Test
-    void puttingAMarkedTagsNameOnANoteBringsTheRowBackAndWritesTheLink() {
-        stubSave();
+    void puttingAMarkedTagsNameOnANoteIsRefusedAndWritesNoLink() {
         Tag marked = tag(TAG_ID, "URGENT", CALLER, Boolean.FALSE, "#AABBCC", "#112233");
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
         when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(marked));
         when(tagLinks.countLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(0L);
         when(tagLinks.countTagsOnNote(NOTE_ID)).thenReturn(1L);
-        when(tags.countActiveTagsOfCaller(CALLER)).thenReturn(7L);
 
-        TagService.TagLinkOutcome outcome = service.addTagToNote(NOTE_ID, "urgent", CALLER);
+        DuplicateTagNameException refused = assertThrows(DuplicateTagNameException.class,
+                () -> service.addTagToNote(NOTE_ID, "urgent", CALLER));
 
-        assertTrue(outcome.tagBroughtBack());
-        assertEquals(Boolean.TRUE, marked.getActive());
-        assertEquals("#AABBCC", marked.getColorDay(), "a bring-back is a flag write and nothing else - the colour the"
-                + " owner set is still the colour they set");
-        verify(tags, times(1)).save(any(Tag.class));
-        verify(tags, times(1)).countActiveTagsOfCaller(CALLER);
-        verify(tagLinks, times(1)).save(new NoteTag(NOTE_ID, TAG_ID));
+        assertTrue(refused.getMessage().contains("the attach was refused"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("marked deleted: bring it back, or rename it"), refused.getMessage());
+        assertEquals(Boolean.FALSE, marked.getActive(), "the row stays marked: the guarded restore is the only route back");
+        assertEquals("#AABBCC", marked.getColorDay(), "a refusal touches nothing - not the flag, not either colour face");
+        verify(tagLinks, times(1)).countTagsOnNote(NOTE_ID);
+        verify(tags, never()).countActiveTagsOfCaller(CALLER);
+        verify(tags, never()).save(any(Tag.class));
+        verify(tagLinks, never()).save(any(NoteTag.class));
     }
 
     // -------------------------------------------------------------------------------------- TAKE A TAG OFF A NOTE

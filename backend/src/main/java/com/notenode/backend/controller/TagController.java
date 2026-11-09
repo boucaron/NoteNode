@@ -257,6 +257,14 @@ public class TagController {
      * promise to create. Its ruling answer is "the tag this word names" ({@code TagService#createTag}'s three answers,
      * of which only one is a creation), and a 201 would claim a row was made in the two cases where none was. It is the
      * same reason {@code POST /notes} answers 200 today.
+     *
+     * RE-POINTED 2026-11-10 (`P8` working session 39, the owner's word, verbatim: "5. Align with notes/nodes"; docs/
+     * P8-PLAN.md section 67). "Revived from a marked row" no longer describes an answer of this address, and the line
+     * above stands as committed: a name the account holds as a MARKED tag is refused 409 with the taken-name sentence
+     * that tells the caller to bring it back or rename it, and the way to bring it back is {@code PATCH /tags/{tagId}/
+     * restore} below - the guarded one. THE 200-STANDS-AT-201 PARAGRAPH ABOVE IS UNMOVED BY THAT: this address still
+     * promises no creation, because two of its answers (the stored ACTIVE row, the new row) write nothing or one row and
+     * neither is promised.
      */
     @PostMapping
     public ResponseEntity<TagDTO> createTag(@RequestBody TagNameRequest body, Authentication authentication) {
@@ -343,6 +351,14 @@ public class TagController {
      * AND THE OTHER ROUTE BACK IS STILL THERE, named rather than quietly duplicated: typing a marked tag's name into the
      * picker revives the same row ({@code TagService#createOrBringBack}) and asks nothing of this address, because a
      * create holds no row to name a counter of. Closing that route is the owner's word.
+     *
+     * AND THAT ROUTE IS NOW CLOSED, ON HIS WORD, VERBATIM (2026-11-10, `P8` working session 39: "5. Align with
+     * notes/nodes"; docs/P8-PLAN.md section 67), and the paragraph above stands as it was written for the stage it
+     * described. Typing a marked tag's name answers the taken-name refusal (409) - the one that says "bring it back, or
+     * rename it" - on {@code POST /tags} and on {@code POST /tags/notes/{noteId}} alike, because {@code notes} and
+     * {@code notenodes} never revived a marked row by its title either. THIS address is therefore the ONLY route back,
+     * and it is the guarded one: a counter named, the row's own counter read first, 200 for the write it made, 204 when
+     * the row was already active, 409 when the number is stale.
      */
     @PatchMapping("/{tagId}/restore")
     public ResponseEntity<TagDTO> restoreTag(@PathVariable String tagId,

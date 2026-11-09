@@ -102,6 +102,23 @@ import com.notenode.backend.repository.TagRepository;
  * tag's name as the second route back and the one tag write of this application with no staleness guard. Both halves are
  * named in section 63 rather than merged quietly into the guarded family.
  *
+ * AND THE SECOND HALF OF THAT SENTENCE HAS NOW BEEN RULED AWAY TOO, ON HIS WORD, VERBATIM (2026-11-10, `P8` working
+ * session 39, docs/P8-PLAN.md section 67; his five words answering the reported list, in order: "1. commit 2. later 3.
+ * Do it 4. Align with notes/nodes 5. Align with notes/nodes"). THE BRING-BACK INSIDE {@link #createOrBringBack} IS
+ * CLOSED, because {@code notes} and {@code notenodes} have no route that revives a marked row by typing its title: a
+ * marked note or folder comes back through its OWN guarded restore address, or it does not come back. The tag half keeps
+ * that shape now - a name this account holds as a MARKED row is refused with this class's own taken-name sentence
+ * ({@link #refusalForTakenName}, 409, the sentence that already tells the caller to bring it back or rename it), and the
+ * manager's Restore button ({@link #restoreTag}: guarded, counter-naming, the twin of the note and folder restores) is
+ * the ONLY route back. {@code bringBack} is GONE from this file: a private revive with no guard, no counter and no
+ * caller able to name one is precisely what his ruling closed, and a rule left standing as dead code is a rule left
+ * standing as a lie. WHAT IS STILL {@code save()} after this act is THE ATTACH, which CREATES a link row and can name no
+ * counter for a row that does not exist yet - and that is item 4 of the same list, ruled the same words ("Align with
+ * notes/nodes"), which for a link means the {@code notes} / {@code notenodes} shape ITSELF: a MARKED row that keeps its
+ * identity and its counter instead of a row deleted and re-made at 0. That half needs a column on {@code
+ * public.note_tag} and a new version of {@code p8_31}'s counting trigger - SQL, which is his hand ({@code ASK 3}, the
+ * standing ruling) - so it is written beside this act and not merged into it.
+ *
  * WHY THE OWNERSHIP GUARD IS ASKED OF EVERY LOADED TAG AND OF THE NOTE A LINK IS MADE ONTO. A tag identifier is a
  * uuidv4 a caller can name, so "which row" is not a permission test; {@code service/OwnershipGuard} is, and it is asked
  * after the load and before any write, which is the order row 5 commit 5 chose for every table it guards - a caller who
@@ -166,8 +183,13 @@ public class TagService {
     }
 
     /** What one attempt to put a tag on a note did, as facts a test can read instead of a database it does not have -
-     *  the shape {@code NoteAttachmentLinkService.SyncResult} and {@code MoveOutcome} use. */
-    public record TagLinkOutcome(Tag tag, NoteTag link, boolean alreadyCarried, boolean tagBroughtBack) {
+     *  the shape {@code NoteAttachmentLinkService.SyncResult} and {@code MoveOutcome} use.
+     *
+     *  RE-POINTED 2026-11-10 (`P8` working session 39, the owner's word, verbatim: "5. Align with notes/nodes"; docs/
+     *  P8-PLAN.md section 67): the FOURTH component is GONE. {@code tagBroughtBack} existed to describe the revive that
+     *  this act closed - typing a marked tag's name no longer revives it - and a component that can never be true is not
+     *  a fact a screen can act on. The three that remain are what an attach still answers. */
+    public record TagLinkOutcome(Tag tag, NoteTag link, boolean alreadyCarried) {
     }
 
     // --------------------------------------------------------------------------------------------- THE NAME RULE
@@ -332,6 +354,12 @@ public class TagService {
      * @throws com.notenode.backend.exception.UnauthorizedException (401) when the credentials name no caller, which the
      *         house rule for every write of this application already gives
      * @throws InvalidTagValueException (400) / TagCapExceededException (409) as above
+     *
+     * RE-POINTED 2026-11-10 (`P8` working session 39, his word, verbatim: "5. Align with notes/nodes"; docs/P8-PLAN.md
+     * section 67). The word "revived" in the {@code @return} line above no longer describes an answer of this method, and
+     * the line stands as it was committed: a name this account holds as a MARKED row is refused (409) with {@link
+     * #refusalForTakenName}'s sentence, which names what to do instead, and the route back is {@link #restoreTag}. The
+     * answers of this method are now TWO - the stored ACTIVE row, or a new row - plus one refusal.
      */
     @Transactional
     public Tag createTag(String rawName, String caller) {
@@ -550,6 +578,14 @@ public class TagService {
      * WHY THE DATABASE'S OWN GUARD IS NOT ENOUGH, though it holds whatever this method and every other path writes:
      * section 40's item 8 rules two guards and two sentences, and the pre-check is what makes a refusal leave nothing
      * behind instead of leaving a tag row that no note carries.
+     *
+     * RE-POINTED 2026-11-10 (`P8` working session 39, his word, verbatim: "5. Align with notes/nodes"; docs/P8-PLAN.md
+     * section 67). Step 4 above says "created OR BROUGHT BACK" and stands as it was written for the stage it described:
+     * the bring-back half is CLOSED. A name this account holds as a MARKED row is now refused here, with this class's own
+     * taken-name sentence (409), after the room check and before any name-cap read, and the row comes back only through
+     * {@link #restoreTag} - the guarded restore the manager's Restore button asks. The answers of this method are now: the
+     * link of a name already held ACTIVE, a refusal for a name held MARKED, a refusal for a note with no room, and the
+     * link of a name nobody holds plus the tag row it needed.
      */
     @Transactional
     public TagLinkOutcome addTagToNote(UUID noteId, String rawName, String caller) {
@@ -568,18 +604,23 @@ public class TagService {
 
             if (tagLinks.countLinkOfNoteAndTag(noteId, tag.getId()) > 0) {
                 LOGGER.debug("Tag {} already sits on note {}: nothing was written.", tag.getId(), noteId);
-                return new TagLinkOutcome(tag, new NoteTag(noteId, tag.getId()), true, false);
+                return new TagLinkOutcome(tag, new NoteTag(noteId, tag.getId()), true);
             }
 
             requireRoomForAnotherTagOn(noteId);
 
-            boolean broughtBack = !Boolean.TRUE.equals(tag.getActive());
-            if (broughtBack) {
-                requireRoomForAnotherTagName(caller);
-                tag = bringBack(tag, caller);
+            // CLOSED 2026-11-10 (`P8` working session 39, his word, verbatim: "5. Align with notes/nodes"; docs/P8-PLAN.md
+            // section 67): the revive that used to sit here is gone. `notes` and `notenodes` revive nothing by name - a
+            // marked row of those tables comes back through its own guarded restore address or not at all - and the tag
+            // half keeps that shape now. A MARKED tag named here is refused with this class's own taken-name sentence,
+            // which already tells the caller to bring it back or rename it, and the refusal spends no name-cap read and
+            // writes nothing: the room above was judged first, exactly as before, so a full note is still refused for
+            // being full.
+            if (!Boolean.TRUE.equals(tag.getActive())) {
+                throw refusalForTakenName(name, tag, "attach");
             }
 
-            return new TagLinkOutcome(tag, tagLinks.save(new NoteTag(noteId, tag.getId())), false, broughtBack);
+            return new TagLinkOutcome(tag, tagLinks.save(new NoteTag(noteId, tag.getId())), false);
         }
 
         requireRoomForAnotherTagOn(noteId);
@@ -591,7 +632,7 @@ public class TagService {
         fresh.setActive(true);
         Tag created = tags.save(fresh);
 
-        return new TagLinkOutcome(created, tagLinks.save(new NoteTag(noteId, created.getId())), false, false);
+        return new TagLinkOutcome(created, tagLinks.save(new NoteTag(noteId, created.getId())), false);
     }
 
     /**
@@ -907,17 +948,19 @@ public class TagService {
             return row;
         }
 
-        requireRoomForAnotherTagName(caller);
-        return bringBack(row, caller);
+        // CLOSED 2026-11-10 (`P8` working session 39, his word, verbatim: "5. Align with notes/nodes"; docs/P8-PLAN.md
+        // section 67). This was the second route back, and his ruling closed it: typing a marked tag's name no longer
+        // revives the row. The answer is this class's own taken-name sentence - the one that already says "bring it back,
+        // or rename it" - and the guarded, counter-naming restore of {@link #restoreTag} is now the ONLY way the row
+        // returns, which is the shape `notes` and `notenodes` have always had. NO name-cap read is spent and NO row is
+        // written on the way to a refusal that writes nothing.
+        throw refusalForTakenName(name, row, "create");
     }
 
-    private Tag bringBack(Tag row, String caller) {
-        row.setActive(true);
-        LOGGER.info("Bringing tag {} (name {}) back for account {}: a soft-deleted tag keeps its name, and this"
-                + " application brings the row back rather than invent a second one.", row.getId(), row.getName(),
-                caller);
-        return tags.save(row);
-    }
+    /** RE-POINTED 2026-11-10 (`P8` working session 39, his word, verbatim: "5. Align with notes/nodes"): the private
+     *  {@code bringBack} that used to sit under this method is GONE, with the only two callers it had. A revive with no
+     *  counter, no guard and no caller able to name one is what that ruling closed, and keeping the method as dead code
+     *  would keep the second route alive in the file while the ruling said it was shut. */
 
     /** The clash sentence, built in one place for the two sites that can clash: a rename, and a stage-2 write that
      *  names a name. The second sentence names the row the panel is hiding, in the voice {@code TitleGuard} uses. */

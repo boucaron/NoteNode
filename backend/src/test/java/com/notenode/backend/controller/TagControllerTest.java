@@ -489,7 +489,10 @@ class TagControllerTest {
         when(service.recolourTag(any(), any(), any(), any(), any())).thenReturn(saved);
         when(service.markTagInactive(any(), any(), any())).thenReturn(saved);
         when(service.addTagToNote(any(), any(), any()))
-                .thenReturn(new TagService.TagLinkOutcome(saved, new NoteTag(NOTE_ID, TAG_ID), false, false));
+                // RE-POINTED 2026-11-10 (`P8` working session 39, his word, verbatim: "5. Align with notes/nodes"; docs/
+                // P8-PLAN.md section 67): THREE components now, not four - the `tagBroughtBack` half of an attach answer
+                // went with the revive it described.
+                .thenReturn(new TagService.TagLinkOutcome(saved, new NoteTag(NOTE_ID, TAG_ID), false));
         when(service.removeTagFromNote(any(), any(), any(), any())).thenReturn(Boolean.TRUE);
 
         mvc().perform(post("/tags").principal(caller(CALLER)).contentType(MediaType.APPLICATION_JSON)
