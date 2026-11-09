@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -49,6 +50,28 @@ import com.notenode.backend.model.Tag;
  * WHY {@code GuardedWriteClearingTest}'s family of ELEVEN bulk statements is untouched by this file, said because that
  * test is a count: it counts {@code @Modifying} methods across the repositories it names, and a file with none adds
  * none. It is left as it stands rather than widened for a file that declares nothing to clear.
+ *
+ * WHAT THE TWO PARAGRAPHS ABOVE NOW SHARE WITH THE ONE BEFORE THEM, said in NEW text and not by editing them, because
+ * both were written in stage 1 (2026-11-09) and both stand exactly as they were written. {@code P8} STAGE B (2026-11-10,
+ * the owner's word, verbatim: "Restore yes, using the revision scheme too, uniform technique") moved four tag-row
+ * writes from {@code save(...)} to four guarded bulk {@code UPDATE ... WHERE ... AND t.revision = :expected} statements,
+ * so THIS FILE NOW DECLARES {@code @Modifying} - which is what the paragraph above denied and what its reasoning made
+ * correct for the stage it was written in: no ruling had named a counter, so no counter existed to carry, and inventing
+ * one for a new table was a ruling rather than a detail. The ruling arrived. {@code
+ * setup/sql/p8_32_revisionOnTags.SQL} put {@code bigint NOT NULL DEFAULT 0} on {@code public.tag} by the owner's own
+ * hand, {@code model/Tag} mapped it, and this file carries the four statements that use it - {@code renameTagName},
+ * {@code recolourTagPair}, {@code markTagInactive} and {@code restoreTag}. What the paragraph above called last-write-wins
+ * is no longer what a race costs: a write that raced answers ZERO rows and the caller is refused the same 409 as the
+ * write the guard refused before it started. WHAT STILL COSTS WHAT THAT PARAGRAPH SAYS: the two LINK writes, because
+ * {@code NoteTagRepository} declares no guarded statement and {@code public.note_tag} carries no counter - {@code p8_32}
+ * added its column to {@code public.tag} and to no other table, and whether the link half joins the scheme is the
+ * owner's word and not this file's (docs/P8-PLAN.md section 60).
+ *
+ * AND THAT LAST PARAGRAPH IS NOW TRUE OF A DIFFERENT NUMBER, which is said rather than quietly re-counted here: the
+ * family {@code GuardedWriteClearingTest} guards is still ELEVEN, because its own list of seven repositories names
+ * neither tag repository and has never counted a tag write. The four statements this file gained are guarded by {@code
+ * repository/TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest}, which also pins that both families stand
+ * apart and what their two counts add to.
  */
 @Repository
 public interface TagRepository extends JpaRepository<Tag, UUID> {
@@ -147,4 +170,104 @@ public interface TagRepository extends JpaRepository<Tag, UUID> {
     @Query("SELECT t FROM Tag t WHERE t.ownerId = :caller AND t.active = TRUE AND t.id IN :tagIds "
             + "ORDER BY t.createDate DESC, t.id")
     List<Tag> findActiveTagsOfCallerWithIds(@Param("caller") String caller, @Param("tagIds") Collection<UUID> tagIds);
+
+    // ------------------------------------------------------------------------------------ THE MARKED TAGS, READ
+
+    /**
+     * P8 line 899 (2026-11-10, the owner's ask, verbatim: "I want to see only the active tags and have a checkbox to
+     * hide/show the 'deleted' ones"): THE MARKED TAGS OF THIS CALLER, one page - the read that did not exist, which is
+     * why the checkbox he asked for could not be drawn at all. A marked tag was not hidden from the screen by a filter
+     * the frontend could undo; it was never sent, so nothing on any screen could list it.
+     *
+     * WHY IT IS A SEPARATE ADDRESS AND NOT A FLAG ON {@link #findActiveTagsOfCaller}, which is the shape {@code
+     * NoteRepository#findTrashNotes} and {@code NoteNodeRepository}'s trash walk already give the other two tables:
+     * the picker's read is ruled ACTIVE-ONLY by {@code p8_30}'s own comment on the flag ("false hides the tag from the
+     * picker and from filtering"), and a parameter on that statement would put marked rows within arm's reach of the one
+     * read the ruling exists to keep them out of. Two statements, two answers, one rule each.
+     *
+     * THE SAME ORDER, on purpose: {@code createDate DESC, identifier} is the order of the picker's list and of the
+     * trash reads of the other two tables, so the two halves of one tag list cannot be handed two different orders by
+     * two screens. The {@code countQuery} is the same rows, unfiltered by anything but the caller and the flag, with no
+     * ORDER BY - a count ordered is a database asked to sort rows it is only being asked to count.
+     *
+     * WHY THE CALLER IS STILL IN THE WHERE, when the flag is what this read is about: {@code owner_id} is what makes a
+     * tag name mean something, and a marked row of another account is not a row this screen may be told exists.
+     */
+    @Query(value = "SELECT t FROM Tag t WHERE t.ownerId = :caller AND t.active = FALSE "
+            + "ORDER BY t.createDate DESC, t.id",
+            countQuery = "SELECT count(t) FROM Tag t WHERE t.ownerId = :caller AND t.active = FALSE")
+    Page<Tag> findInactiveTagsOfCaller(@Param("caller") String caller, Pageable pageable);
+
+    // ------------------------------------------------------------------------ THE GUARDED WRITES, ONE PER TAG-ROW WRITE
+
+    /**
+     * P8 line 899 (2026-11-10, the owner's word, verbatim: "Restore yes, using the revision scheme too, uniform
+     * technique"): THE RENAME, GUARDED - written as a statement whose WHERE carries the counter the caller named, the
+     * way every write of {@code NoteRepository} and {@code NoteNodeRepository} has been written since P5.7.
+     *
+     * WHY A STATEMENT AND NOT {@code save(...)}, which is the half of this act that changes how this table has been
+     * written until today: {@code service/RevisionGuard} compares the claimed number against the stored one a moment
+     * before this runs, and that comparison lives inside one transaction on one read of a row another caller may still
+     * be writing. Carrying {@code :expected} into the WHERE is what makes the refusal hold in the database itself -
+     * Postgres re-checks the predicate after it waits for a concurrent writer's lock - so the write that raced answers
+     * ZERO rows and the caller is refused the same 409 as the write that was refused before it started. {@code
+     * save(...)} cannot say that, and this file's header used to name the gap as last-write-wins.
+     *
+     * THE SET LIST IS THE RULING: {@code name} and {@code revision}, and nothing else. The identifier, the owner, both
+     * colour faces, the flag, the creation date and every {@code note_tag} link pointing at this row are untouched - a
+     * rename moves the word and raises the counter, which is the fact a rename is for. {@code create_date} is out for
+     * the reason {@code NoteRepository#editNoteRow} gives: the mapping marks it {@code updatable = false}, an update has
+     * never moved it, and a bulk statement is not bound by that flag - leaving the column out is what keeps the shipped
+     * behaviour instead of quietly adding an ability to rewrite a stored date.
+     *
+     * {@code clearAutomatically} is not cosmetics, and its absence here would be a live bug rather than a style miss:
+     * every guarded write below LOADS the row first (ownership is judged on the loaded row, and the stored counter is
+     * read from it), and after a bulk statement the instance in the persistence context is a copy of the PAST. Without
+     * clearing, the {@code findById} that follows a successful write hands back the tag with the name it used to have and
+     * the counter it used to have - which is the answer the screen then paints.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Tag t SET t.name = :newName, t.revision = :next WHERE t.id = :tagId AND t.revision = :expected "
+            + "AND t.ownerId = :caller")
+    int renameTagName(@Param("tagId") UUID tagId, @Param("newName") String newName,
+            @Param("expected") long expected, @Param("next") long next, @Param("caller") String caller);
+
+    /** THE RECOLOUR, GUARDED: both faces in one statement, because the pair is one decision and two statements could
+     *  leave a row holding one face between them - the state {@code ck_tag_colour_pair_is_whole} exists to make
+     *  impossible, and a pair of writes is the one way this application could still produce it. {@code colorDay} and
+     *  {@code colorNight} are set from a pair already judged WHOLE and SPELLING-CORRECT by {@code
+     *  TagService#requireColourPair}, so the {@code null} / {@code null} pair this statement can write is the ruled
+     *  clearing of the colour and never half of a pair. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Tag t SET t.colorDay = :colorDay, t.colorNight = :colorNight, t.revision = :next "
+            + "WHERE t.id = :tagId AND t.revision = :expected AND t.ownerId = :caller")
+    int recolourTagPair(@Param("tagId") UUID tagId, @Param("colorDay") String colorDay,
+            @Param("colorNight") String colorNight, @Param("expected") long expected, @Param("next") long next,
+            @Param("caller") String caller);
+
+    /** THE MARK (the app's own word for it is DELETE, and the address keeps that word): the flag and the counter, and
+     *  nothing else. NO LINK IS REMOVED - a marked tag keeps its {@code note_tag} rows, which is {@code p8_30}'s own
+     *  comment on the column and the reason a bring-back finds what was labelled where it was left - and NO ROW IS
+     *  REMOVED, because this repository soft-deletes and never purges. The row keeps its NAME, which is the fact the
+     *  bring-back path exists to serve. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Tag t SET t.active = FALSE, t.revision = :next WHERE t.id = :tagId AND t.revision = :expected "
+            + "AND t.ownerId = :caller")
+    int markTagInactive(@Param("tagId") UUID tagId, @Param("expected") long expected, @Param("next") long next,
+            @Param("caller") String caller);
+
+    /** THE RESTORE, GUARDED - the twin of {@code PATCH /notes/{noteId}/restore} and {@code PATCH
+     *  /notenodes/{nodeId}/restore}, and the address the owner's word of 2026-11-10 named. It marks the row active and
+     *  raises its counter; it creates nothing, and {@code TagService#restoreTag} refuses before this runs when the
+     *  account has no room left for another active name, so a restore is not a back door around the 50-name cap.
+     *
+     *  WHY THE FLAG IS WRITTEN TRUE RATHER THAN THE ROW BEING READ AND SAVED: the same reason as its three neighbours -
+     *  the raced write has to be refused by the database, not noticed afterwards. And why the no-op case never reaches
+     *  this statement at all: a tag that is already active is answered by the service as "nothing written", the same
+     *  third case {@code service/RestoreOutcome} was built to tell apart from a real restore. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Tag t SET t.active = TRUE, t.revision = :next WHERE t.id = :tagId AND t.revision = :expected "
+            + "AND t.ownerId = :caller")
+    int restoreTag(@Param("tagId") UUID tagId, @Param("expected") long expected, @Param("next") long next,
+            @Param("caller") String caller);
 }

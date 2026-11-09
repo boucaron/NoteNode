@@ -41,9 +41,12 @@ public class TagDTO {
     private String colorNight;
     private Boolean active;
     private LocalDateTime createDate;
+    private Long revision;
 
     /** The one mapping this DTO has, in the style {@code NoteAttachmentDTO#fromNoteAttachment} uses: a row of the model
-     *  in, the six fields out, nothing derived and nothing invented. {@code createDate} can be null here for the one
+     *  in, the six fields out, nothing derived and nothing invented. THE COUNT MOVED TO SEVEN on 2026-11-10, when
+     *  {@code revision} joined this mapping; the sentence above was written when the answer carried six and it stands as
+     *  it was written, with this new sentence beside it instead of over it. {@code createDate} can be null here for the one
      *  case a mocked suite can build and a boot cannot produce - a row this application made but never read back from
      *  the database - and the note-row precedent for that gap is {@code model/CreateDateComesFromTheDatabaseTest}. */
     public static TagDTO fromTag(Tag t) {
@@ -55,6 +58,7 @@ public class TagDTO {
         ret.setColorNight(t.getColorNight());
         ret.setActive(t.getActive());
         ret.setCreateDate(t.getCreateDate());
+        ret.setRevision(t.getRevision());
 
         return ret;
     }
@@ -105,5 +109,18 @@ public class TagDTO {
 
     public void setCreateDate(LocalDateTime createDate) {
         this.createDate = createDate;
+    }
+
+    /** THE SEVENTH FIELD, and it is here for a reason that is not a detail of this file. A counter the server keeps and
+     *  never answers is a counter the screen cannot name back on its next write, which is the whole of the guarded-write
+     *  technique: the browser reads the number with the row, names it on the rename / recolour / mark / restore, and is
+     *  refused 409 when the row moved in between. `src/models/Tag.ts` and `src/models/Note.ts` carry it for the same
+     *  reason. (2026-11-10, the owner's word "Restore yes, using the revision scheme too, uniform technique".) */
+    public Long getRevision() {
+        return revision;
+    }
+
+    public void setRevision(Long revision) {
+        this.revision = revision;
     }
 }

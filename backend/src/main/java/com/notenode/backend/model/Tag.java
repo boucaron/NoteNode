@@ -116,6 +116,30 @@ public class Tag {
     @Generated(event = EventType.INSERT)
     private LocalDateTime createDate;
 
+    /**
+     * P8 line 899 (2026-11-10, the owner's word on this hand's proposal, verbatim "Restore yes, using the revision
+     * scheme too, uniform technique"): THE ROW'S OWN WRITE COUNTER, the third one in this schema.
+     *
+     * It arrived by SQL before it arrived here, in that order and for the reason {@code service/TagService}'s header
+     * names: {@code setup/sql/p8_32_revisionOnTags.SQL} put {@code bigint NOT NULL DEFAULT 0} on {@code public.tag} and
+     * the owner ran it by his own hand, and {@code ddl-auto: validate} reads a mapped field against a real column at
+     * the boot. Mapping it first would have made every {@code @SpringBootTest} of this suite fail to start.
+     *
+     * WHY {@code = 0L} IN THE FIELD DECLARATION, which is the same choice {@code model/Note} and
+     * {@code model/NoteNode} make and for the same reason: the column is NOT NULL with a database default of 0, so a
+     * row this application builds in Java and hands to the INSERT needs the same starting number the table hands a row
+     * it fills on its own. Every tag row this database already held came in at 0 when the column was added, which is
+     * what makes the first guarded write of an old tag an ordinary write and not a refusal.
+     *
+     * WHAT IT IS FOR is the guard, not the value: {@code service/RevisionGuard} compares the number a write names
+     * against the number the row carries, {@code TagRepository}'s four guarded statements carry the expected number
+     * into their own WHERE so Postgres refuses the write that raced, and {@code TagService} refuses with the same two
+     * sentences every note and folder write refuses with. What it does NOT do is versioning - the history tables keep
+     * their own {@code version_id} link, and this counter is not that.
+     */
+    @Column(name = "revision", nullable = false)
+    private Long revision = 0L;
+
     public Tag() {
         // default constructor required by JPA
     }
@@ -183,6 +207,18 @@ public class Tag {
         this.createDate = createDate;
     }
 
+    public Long getRevision() {
+        return revision;
+    }
+
+    /** Not a write path of its own, and it is important that it is not. No caller of this application sets a tag's
+     *  counter directly: {@code TagService} reads the stored value to compare against, and the guarded statements of
+     *  {@code TagRepository} write the new one ({@code :expected + 1}, added in Java so a test can read the number that
+     *  will be written). The setter exists because a mapped field is filled through it when a row is read back. */
+    public void setRevision(Long revision) {
+        this.revision = revision;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -200,11 +236,12 @@ public class Tag {
                 && Objects.equals(colorDay, tag.colorDay)
                 && Objects.equals(colorNight, tag.colorNight)
                 && Objects.equals(active, tag.active)
-                && Objects.equals(createDate, tag.createDate);
+                && Objects.equals(createDate, tag.createDate)
+                && Objects.equals(revision, tag.revision);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, ownerId, name, colorDay, colorNight, active, createDate);
+        return Objects.hash(id, ownerId, name, colorDay, colorNight, active, createDate, revision);
     }
 }

@@ -29,9 +29,11 @@ import com.notenode.backend.dto.TagColourRequest;
 import com.notenode.backend.dto.TagDTO;
 import com.notenode.backend.dto.TagNameRequest;
 import com.notenode.backend.dto.TagNoteLinkDTO;
+import com.notenode.backend.dto.RevisionRequest;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.model.Tag;
 import com.notenode.backend.service.CallerLogin;
+import com.notenode.backend.service.RestoreOutcome;
 import com.notenode.backend.service.TagService;
 import com.notenode.backend.web.Paging;
 
@@ -86,6 +88,17 @@ import com.notenode.backend.web.Paging;
  * so no new permission rule was written for them and no existing one was widened, and an anonymous caller reaches them
  * the way an anonymous caller reaches every other address of this server: refused at the filter chain, before any
  * handler.
+ *
+ * WHAT THIS FILE GREW TWICE SINCE THAT HEADER WAS WRITTEN, said here so a reader of the file is not misled by its first
+ * paragraph. The opening sentence of this header says "two addresses, both reads, no write" - that was stage 1, and it
+ * stands as it was written. Stage 2 (2026-11-09) added the four tag-row and link writes plus the two chip reads, and
+ * THIS act (2026-11-10, the owner's two words: "I want to see only the active tags and have a checkbox to hide/show the
+ * 'deleted' ones" and "Restore yes, using the revision scheme too, uniform technique") adds two more: {@code GET
+ * /tags/inactive}, the marked half of the list that was never sent to any screen, and {@code PATCH /tags/{tagId}/restore}
+ * - the tag twin of {@code PATCH /notes/{noteId}/restore} and {@code PATCH /notenodes/{nodeId}/restore}. The same act puts
+ * a counter into the three write bodies that already existed, because a guarded write is not uniform if only the new
+ * address is guarded: the rule {@code service/RevisionGuard} states is that a write on a row that carries a counter NAMES
+ * the number it writes from, and a tag row carries one now.
  */
 @RestController
 @RequestMapping("/tags")
@@ -109,6 +122,30 @@ public class TagController {
         LOGGER.debug("getTagsOfCaller called");
         final Pageable ordered = Paging.orderedByTheQuery(pageable);
         return tagService.findTagsOfCaller(ordered, CallerLogin.loginOf(authentication));
+    }
+
+    /**
+     * {@code GET /tags/inactive} (2026-11-10) - one page of the caller's own MARKED tags, the half of the list no screen
+     * could draw until now. The twin of {@code GET /notes/inactive} and {@code GET /notenodes/inactive} in name, in
+     * shape and in paging, which is the point of the name: three tables, three trash reads, one shape a frontend reader
+     * already knows.
+     *
+     * WHY IT IS AN ADDRESS OF ITS OWN AND NOT A FLAG ON {@link #getTagsOfCaller}: the picker's list is ruled
+     * ACTIVE-ONLY by the applied file's own comment on the flag ("false hides the tag from the picker and from
+     * filtering"), and a parameter on that read would put marked rows one query-string tweak away from the picker.
+     * Turning the screen's tick off costs no request change and cannot leak a marked row into a filter control.
+     *
+     * @param pageable the page asked for, ordered by the query and not by the request
+     * @param authentication what the filter chain put on the request, or {@code null} in a harness that runs none
+     * @return one page of MARKED tags with the number of that caller's marked tags beside them, and an empty page when
+     *         the credentials name no user or hold nothing marked
+     */
+    @GetMapping("/inactive")
+    public Page<TagDTO> getInactiveTagsOfCaller(@PageableDefault(size = 50) Pageable pageable,
+            Authentication authentication) {
+        LOGGER.debug("getInactiveTagsOfCaller called");
+        final Pageable ordered = Paging.orderedByTheQuery(pageable);
+        return tagService.findInactiveTagsOfCaller(ordered, CallerLogin.loginOf(authentication));
     }
 
     /**
@@ -242,7 +279,7 @@ public class TagController {
         LOGGER.debug("renameTag called");
 
         Tag renamed = tagService.renameTag(uuidOf(tagId, "tag"), body == null ? null : body.getName(),
-                CallerLogin.loginOf(authentication));
+                body == null ? null : body.getRevision(), CallerLogin.loginOf(authentication));
         return ResponseEntity.ok(TagDTO.fromTag(renamed));
     }
 
@@ -259,6 +296,7 @@ public class TagController {
         Tag recoloured = tagService.recolourTag(uuidOf(tagId, "tag"),
                 body == null ? null : body.getColorDay(),
                 body == null ? null : body.getColorNight(),
+                body == null ? null : body.getRevision(),
                 CallerLogin.loginOf(authentication));
         return ResponseEntity.ok(TagDTO.fromTag(recoloured));
     }
@@ -272,11 +310,52 @@ public class TagController {
      * nothing when the row is already marked and answers the same row, so one press and two presses say the same thing.
      */
     @DeleteMapping("/{tagId}")
-    public ResponseEntity<TagDTO> markTagInactive(@PathVariable String tagId, Authentication authentication) {
+    public ResponseEntity<TagDTO> markTagInactive(@PathVariable String tagId,
+            @RequestBody(required = false) RevisionRequest body, Authentication authentication) {
         LOGGER.debug("markTagInactive called");
 
-        Tag marked = tagService.markTagInactive(uuidOf(tagId, "tag"), CallerLogin.loginOf(authentication));
+        Tag marked = tagService.markTagInactive(uuidOf(tagId, "tag"),
+                body == null ? null : body.getRevision(), CallerLogin.loginOf(authentication));
         return ResponseEntity.ok(TagDTO.fromTag(marked));
+    }
+
+    /**
+     * {@code PATCH /tags/{tagId}/restore} with {@code {"revision": 0}} (2026-11-10, the owner's word, verbatim "Restore
+     * yes, using the revision scheme too, uniform technique") - bring one MARKED tag back, the tag twin of {@code
+     * NoteController#restoreNoteById} and its folder twin, and shaped like them rather than freshly invented.
+     *
+     * THE FOUR ANSWERS, and they are the four the other two restores give:
+     *  - 200 with the row, when this call wrote the mark-off - the row as the write left it, counter raised by one, its
+     *    {@code note_tag} links exactly where they were.
+     *  - 204 and no body when the tag was ALREADY ACTIVE, which is {@code RestoreOutcome#alreadyActive} and the reason
+     *    that record exists: a row that is active looks identical either way, and an answer that cannot tell "I changed
+     *    it" from "it already was" is the half a screen cannot act on.
+     *  - 400 ("no counter named", or "an identifier the database does not have") and 403 (a tag of another account),
+     *    mapped by {@code web/ApiProblemAdvice} like every other refusal of this API. No body invented here.
+     *  - 409 twice over: a counter that does not match the row's, and an account that has no room left for another
+     *    ACTIVE name - the 50-name cap, which a restore is not allowed to walk around.
+     *
+     * WHY THE BODY IS OPTIONAL ({@code required = false}) rather than mandatory, which is {@code
+     * dto/RevisionRequest}'s own ruling applied here rather than re-derived: a caller that sends no body at all is then
+     * answered with THIS application's sentence about the counter it did not name, which is the truth about what is
+     * missing, instead of a framework error about a body it never asked for.
+     *
+     * AND THE OTHER ROUTE BACK IS STILL THERE, named rather than quietly duplicated: typing a marked tag's name into the
+     * picker revives the same row ({@code TagService#createOrBringBack}) and asks nothing of this address, because a
+     * create holds no row to name a counter of. Closing that route is the owner's word.
+     */
+    @PatchMapping("/{tagId}/restore")
+    public ResponseEntity<TagDTO> restoreTag(@PathVariable String tagId,
+            @RequestBody(required = false) RevisionRequest body, Authentication authentication) {
+        LOGGER.debug("restoreTag called");
+
+        RestoreOutcome<Tag> outcome = tagService.restoreTag(uuidOf(tagId, "tag"),
+                body == null ? null : body.getRevision(), CallerLogin.loginOf(authentication));
+        if (!outcome.written()) {
+            LOGGER.info("Tag {} is already active: nothing was written, answered 204.", tagId);
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(TagDTO.fromTag(outcome.row()));
     }
 
     /**

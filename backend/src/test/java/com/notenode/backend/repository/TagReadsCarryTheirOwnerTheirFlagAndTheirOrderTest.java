@@ -36,6 +36,15 @@ import org.springframework.data.jpa.repository.Query;
  * {@code ddl-auto: validate} checks a mapping against the database in the same pass - both are the owner's restart on a
  * live stack, and no mock reaches them. What is pinned here is the SHAPE of the sentences, which is the half that can
  * be read offline at all.
+ *
+ * WHAT JOINED THIS FILE ON 2026-11-10 (`P8` STAGE B, the owner's words, verbatim: "I want to see only the active tags
+ * and have a checkbox to hide/show the 'deleted' ones" and "Restore yes, using the revision scheme too, uniform
+ * technique"): THE THIRD TAG READ, {@code TagRepository#findInactiveTagsOfCaller}, which the rows below now count as
+ * one of the reads they cover - it carries the caller, the flag at FALSE, the same total order and its own {@code
+ * countQuery}, which is the whole claim its own address rests on. And the four GUARDED WRITES {@code TagRepository}
+ * gained in the same act, which this file COUNTS but does not guard: their counter, their owner predicate and their
+ * clearing flags are pinned in {@code repository/TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest},
+ * because the rule of this file is the shape of a READ.
  */
 class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
 
@@ -70,6 +79,10 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
                 valueOf(TagRepository.class, "findTagOfCallerNamed"),
                 valueOf(TagRepository.class, "findActiveTagsOfCaller"),
                 valueOf(TagRepository.class, "countActiveTagsOfCaller"),
+                // THE MARKED LIST (2026-11-10, `P8` STAGE B) joins this rule rather than gaining a rule of its own: a
+                // marked row of another account is not a row this screen may be told exists, which is the fact this row
+                // has always guarded and not a new one.
+                valueOf(TagRepository.class, "findInactiveTagsOfCaller"),
                 valueOf(NoteTagRepository.class, "findNotesOfCallerCarryingTag"));
 
         for (String statement : statements) {
@@ -92,6 +105,14 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
         assertTrue(valueOf(NoteTagRepository.class, "findNotesOfCallerCarryingTag").contains("n.active = TRUE"),
                 "a marked note is invisible to every list of this application except the trash one, and this is a list");
 
+        // THE MARKED HALF (2026-11-10, the owner's ask quoted in this file's new header paragraph): the flag is read at
+        // FALSE here and nowhere else. A flag on the picker's own read would have put marked rows one query-string tweak
+        // away from the control the ruling exists to keep them out of, so the marked list is a statement of its own with
+        // its own answer rather than a switch on the read that hides them.
+        assertTrue(valueOf(TagRepository.class, "findInactiveTagsOfCaller").contains("t.active = FALSE"),
+                "the marked list is the one tag read of this application that asks for marked rows and only marked rows: "
+                        + valueOf(TagRepository.class, "findInactiveTagsOfCaller"));
+
         assertFalse(valueOf(TagRepository.class, "findTagOfCallerNamed").contains("active"),
                 "the name lookup is the one tag read that must find a MARKED row too - filtering the flag here would"
                         + " send the application down the create path and let the table answer 23505 about a name the"
@@ -102,19 +123,27 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
      *  every paged read of this application carries because a page is asked for twice and an order the database may
      *  break between the two asks repeats a row or drops one. */
     @Test
-    void bothPagedTagReadsOrderOnTheirDateThenTheirIdentifier() {
+    void allThreePagedTagReadsOrderOnTheirDateThenTheirIdentifier() {
         assertTrue(valueOf(TagRepository.class, "findActiveTagsOfCaller").contains("ORDER BY t.createDate DESC, t.id"),
                 "the tag list's order is written down, not left to the scan - and the identifier tie-break is the one"
                         + " every list of this application uses");
         assertTrue(valueOf(NoteTagRepository.class, "findNotesOfCallerCarryingTag")
                 .contains("ORDER BY n.createDate DESC, n.id"), "the tagged-note list is newest note first, with the"
                         + " same tie-break the note list and the trash use");
+        // THE MARKED LIST SPELLS THE SAME ORDER (2026-11-10), and that is a decision rather than a copy: the two halves
+        // of one tag list are drawn by two controls of one dialog, and a list newest-first beside its own marked half
+        // oldest-first would read as two accounts of one set of rows. It is also the order the trash reads of public.note
+        // and public.notenode carry, which is the shape the owner's word asked this table to join.
+        assertTrue(valueOf(TagRepository.class, "findInactiveTagsOfCaller")
+                .contains("ORDER BY t.createDate DESC, t.id"),
+                "the marked half carries the picker's own order: " + valueOf(TagRepository.class,
+                        "findInactiveTagsOfCaller"));
     }
 
     /** THE COUNT HALF: the same set of rows as the page half, and no ORDER BY, because a count ordered is a database
      *  asked to sort rows it is only being asked to count. */
     @Test
-    void bothPagedTagReadsCarryACountQueryOverTheSameFilterAndWithNoOrderInIt() {
+    void allThreePagedTagReadsCarryACountQueryOverTheSameFilterAndWithNoOrderInIt() {
         String tagsCount = countQueryOf(TagRepository.class, "findActiveTagsOfCaller");
         assertTrue(tagsCount.contains("= :caller") && tagsCount.contains("t.active = TRUE"),
                 "the total and the page must be counts of the same rows: " + tagsCount);
@@ -125,6 +154,14 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
                 && notesCount.contains("nt.tagId = :tagId"), "the total of the tagged-note read is asked of the same"
                         + " three filters as its page: " + notesCount);
         assertFalse(notesCount.contains("ORDER BY"), "a count carries no order: " + notesCount);
+
+        // THE MARKED HALF, ASKED THE SAME WAY (2026-11-10): a tick that shows marked tags is a page, and a page with no
+        // total is a control that cannot say how many tags it is hiding. The total is asked of the same two filters as
+        // its page - the caller, and the flag at FALSE - and of nothing else.
+        String inactiveCount = countQueryOf(TagRepository.class, "findInactiveTagsOfCaller");
+        assertTrue(inactiveCount.contains("= :caller") && inactiveCount.contains("t.active = FALSE"),
+                "the total of the marked list is a count of the marked rows of THIS caller: " + inactiveCount);
+        assertFalse(inactiveCount.contains("ORDER BY"), "a count carries no order: " + inactiveCount);
     }
 
     /** "ANYWHERE" IS A FILTER ON NOTHING BUT THE CALLER AND THE FLAG. No folder column appears in the tagged-note read
@@ -164,24 +201,48 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
                         + " question the idempotent add asks: " + statement);
     }
 
-    /** THE COUNT THAT OTHER TESTS DEPEND ON, said here rather than left to a surprise: neither new repository declares
-     *  a {@code @Modifying} statement, so {@code GuardedWriteClearingTest}'s family of ELEVEN bulk writes and the
-     *  repositories it counts stand exactly as they were. A later hand that writes a tag as a bulk UPDATE moves that
-     *  number on purpose, and this row is the place that fact is written down first. */
+    /* RE-POINTED 2026-11-10 BY `P8` STAGE B (the owner's word, verbatim: "Restore yes, using the revision scheme too,
+     * uniform technique"). THE ROW THAT STOOD HERE was `neitherTagRepositoryDeclaresABulkWriteSoTheGuardedWriteFamily
+     * StandsAsItWas`, and the reason it gave stands as it was written: it named a gap on purpose - "stage 1 writes a tag
+     * by saving a loaded and guarded row - the reason is TagRepository's own header (a tag row carries no write counter
+     * because no ruling named one)" - and that was TRUE of the stage it was written in. The owner's word of 2026-11-10
+     * named the counter, `setup/sql/p8_32_revisionOnTags.SQL` put it on the table by his own hand, and stage B moved
+     * four tag-row writes from `save(...)` to guarded bulk statements. THE OLD ASSERTION CANNOT STAND AS AN ASSERTION
+     * ANY MORE - it answers RED against the shipping code, which is the opposite of what a guard is for - so it is
+     * re-pointed here instead of deleted: what still holds, what moved, and which file guards the moved half are named
+     * below. */
+    /** THE COUNT THAT OTHER TESTS DEPEND ON, taken rather than inherited. TagRepository declares FOUR guarded bulk
+     *  writes today and NoteTagRepository still declares NONE; the family `repository/GuardedWriteClearingTest` counts
+     *  stands at ELEVEN because its own list names neither tag repository. Two families, two counts, one fact each, each
+     *  said in the file that guards it. */
     @Test
-    void neitherTagRepositoryDeclaresABulkWriteSoTheGuardedWriteFamilyStandsAsItWas() {
-        List<Method> bulk = new ArrayList<>();
-        for (Class<?> repository : List.of(TagRepository.class, NoteTagRepository.class)) {
-            for (Method method : repository.getMethods()) {
-                if (method.isAnnotationPresent(Modifying.class)) {
-                    bulk.add(method);
-                }
+    void theTagRepositoryDeclaresFourGuardedWritesAndTheLinkRepositoryStillDeclaresNone() {
+        List<String> tagBulkWrites = new ArrayList<>();
+        for (Method method : TagRepository.class.getMethods()) {
+            if (method.isAnnotationPresent(Modifying.class)) {
+                tagBulkWrites.add(method.getName());
             }
         }
+        List<String> linkBulkWrites = new ArrayList<>();
+        for (Method method : NoteTagRepository.class.getMethods()) {
+            if (method.isAnnotationPresent(Modifying.class)) {
+                linkBulkWrites.add(method.getName());
+            }
+        }
+        java.util.Collections.sort(tagBulkWrites);
 
-        assertTrue(bulk.isEmpty(), "stage 1 writes a tag by saving a loaded and guarded row - the reason is TagRepository's"
-                + " own header (a tag row carries no write counter because no ruling named one) and it is not a"
-                + " convenience: " + bulk);
+        assertEquals(List.of("markTagInactive", "recolourTagPair", "renameTagName", "restoreTag"), tagBulkWrites,
+                "FOUR bulk writes, one per tag-ROW write - the rename, the recolour, the mark and the restore. The count"
+                        + " is read off the shipped annotations so that 'the tag writes are guarded now' is a measured"
+                        + " fact and not a header's claim about itself: " + tagBulkWrites);
+        assertTrue(linkBulkWrites.isEmpty(),
+                "THE GAP, NAMED AND NOT CLOSED: the two link writes (an attach, a detach) are still a save and a delete"
+                        + " of a row whose whole shape is the pair. public.note_tag carries no counter - p8_32 adds one"
+                        + " to public.tag and to nothing else, which is pinned in model/TagAndNoteTagColumnsMatchThe"
+                        + "SqlFileThatWasAppliedTest - and GET /tags/ofNotes answers a flat pair with no number a screen"
+                        + " could name back. Guarding a link write is another ruling, another column and a change to what"
+                        + " that read answers, and it is the owner's word and not this act's: " + linkBulkWrites);
+
         assertNotNull(valueOf(TagRepository.class, "findTagOfCallerNamed"));
     }
 

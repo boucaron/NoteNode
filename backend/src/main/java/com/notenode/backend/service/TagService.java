@@ -22,6 +22,7 @@ import com.notenode.backend.dto.TagDTO;
 import com.notenode.backend.dto.TagNoteLinkDTO;
 import com.notenode.backend.exception.DuplicateTagNameException;
 import com.notenode.backend.exception.InvalidTagValueException;
+import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TagCapExceededException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.Note;
@@ -69,6 +70,24 @@ import com.notenode.backend.repository.TagRepository;
  * two windows renaming two tags onto one name end with {@code UNIQUE (owner_id, name)} refusing the second at SQLSTATE
  * 23505, which {@code web/ApiProblemAdvice} already answers with the sentence for a value the record already holds.
  * Giving a tag a revision counter is a ruling, not a detail of this file.
+ *
+ * THAT RULING HAS NOW BEEN GIVEN, and this paragraph is new text beside the one above rather than an edit of it, which
+ * stands as it was written. The owner's word of 2026-11-10, verbatim: "Restore yes, using the revision scheme too,
+ * uniform technique". A tag row DOES carry a counter - {@code setup/sql/p8_32_revisionOnTags.SQL}, applied by his own
+ * hand before this code was written, and {@code model/Tag#revision} - and the four tag-row writes (rename, recolour,
+ * mark, restore) are now {@code @Modifying} statements whose WHERE carries the counter the caller named, guarded by the
+ * same {@link RevisionGuard} that guards the eight writes of the note and folder tables and refusing with its same two
+ * sentences: 400 for a write that named nothing, 409 for a counter that lost, 409 for a guarded statement that answered
+ * zero rows. The last-write-wins cost the paragraph above names is closed for those four writes.
+ *
+ * WHAT IS STILL {@code save()}, and it is a choice and not an oversight: the two LINK writes ({@code addTagToNote},
+ * {@code removeTagFromNote}) and the bring-back inside {@link #createOrBringBack}. {@code public.note_tag} carries no
+ * counter - its whole shape is the pair {@code (note_id, tag_id)} and the chip read answers a flat pair with no number
+ * to carry back - so guarding a link write is a second column, a second ruling and a change to what {@code
+ * GET /tags/ofNotes} answers. And the bring-back is a CREATE: a caller typing a name holds no row of it and can name no
+ * counter for it, which is what {@code dto/NodeWriteRequest#revision} already models on the folder side. The manager's
+ * Restore button is guarded because the screen read the row; the typed name is not, because the screen did not.
+ * Ruling either of those away is the owner's word, and this act does not quietly do it in a query.
  *
  * WHY THE OWNERSHIP GUARD IS ASKED OF EVERY LOADED TAG AND OF THE NOTE A LINK IS MADE ONTO. A tag identifier is a
  * uuidv4 a caller can name, so "which row" is not a permission test; {@code service/OwnershipGuard} is, and it is asked
@@ -333,11 +352,13 @@ public class TagService {
      * last-write-wins.
      */
     @Transactional
-    public Tag renameTag(UUID tagId, String rawNewName, String caller) {
+    public Tag renameTag(UUID tagId, String rawNewName, Long claimedRevision, String caller) {
         String name = requireName(rawNewName, "rename");
         CallerLogin.requireName(caller, "tag", "rename");
+        long expected = RevisionGuard.required(claimedRevision, "tag", "rename");
 
         Tag row = requireTagOfCaller(tagId, caller, "rename");
+        RevisionGuard.matches(expected, storedRevisionOf(row), "tag", "rename");
 
         if (name.equals(row.getName())) {
             LOGGER.debug("Renaming tag {} to the name it already carries: nothing was written.", tagId);
@@ -349,8 +370,12 @@ public class TagService {
             throw refusalForTakenName(name, clash.get(), "rename");
         }
 
-        row.setName(name);
-        return tags.save(row);
+        int written = tags.renameTagName(tagId, name, expected, expected + 1, caller);
+        if (written == 0) {
+            throw RevisionGuard.wroteNothing("tag", "rename");
+        }
+        LOGGER.debug("Renamed tag {} to {}, its counter moved {} -> {}.", tagId, name, expected, expected + 1);
+        return readBackAfterWrite(tagId, "rename");
     }
 
     /**
@@ -368,11 +393,13 @@ public class TagService {
      * naming an identifier. His word opens it.
      */
     @Transactional
-    public Tag recolourTag(UUID tagId, String rawColorDay, String rawColorNight, String caller) {
+    public Tag recolourTag(UUID tagId, String rawColorDay, String rawColorNight, Long claimedRevision, String caller) {
         CallerLogin.requireName(caller, "tag", "recolour");
+        long expected = RevisionGuard.required(claimedRevision, "tag", "recolour");
 
         TagColours pair = requireColourPair(rawColorDay, rawColorNight, "recolour");
         Tag row = requireTagOfCaller(tagId, caller, "recolour");
+        RevisionGuard.matches(expected, storedRevisionOf(row), "tag", "recolour");
 
         if (java.util.Objects.equals(pair.day(), row.getColorDay())
                 && java.util.Objects.equals(pair.night(), row.getColorNight())) {
@@ -380,9 +407,13 @@ public class TagService {
             return row;
         }
 
-        row.setColorDay(pair.day());
-        row.setColorNight(pair.night());
-        return tags.save(row);
+        int written = tags.recolourTagPair(tagId, pair.day(), pair.night(), expected, expected + 1, caller);
+        if (written == 0) {
+            throw RevisionGuard.wroteNothing("tag", "recolour");
+        }
+        LOGGER.debug("Recoloured tag {} to {} / {}, its counter moved {} -> {}.", tagId, pair.day(), pair.night(),
+                expected, expected + 1);
+        return readBackAfterWrite(tagId, "recolour");
     }
 
     /**
@@ -398,18 +429,86 @@ public class TagService {
      * Ruling that away is his word; this act does not quietly decide it in a query.
      */
     @Transactional
-    public Tag markTagInactive(UUID tagId, String caller) {
+    public Tag markTagInactive(UUID tagId, Long claimedRevision, String caller) {
         CallerLogin.requireName(caller, "tag", "delete");
+        long expected = RevisionGuard.required(claimedRevision, "tag", "delete");
 
         Tag row = requireTagOfCaller(tagId, caller, "delete");
+        RevisionGuard.matches(expected, storedRevisionOf(row), "tag", "delete");
 
         if (!Boolean.TRUE.equals(row.getActive())) {
             LOGGER.debug("Marking tag {} inactive again: nothing was written.", tagId);
             return row;
         }
 
-        row.setActive(false);
-        return tags.save(row);
+        int written = tags.markTagInactive(tagId, expected, expected + 1, caller);
+        if (written == 0) {
+            throw RevisionGuard.wroteNothing("tag", "delete");
+        }
+        LOGGER.debug("Marked tag {} inactive, its counter moved {} -> {}.", tagId, expected, expected + 1);
+        return readBackAfterWrite(tagId, "delete");
+    }
+
+    /**
+     * P8 line 899 (2026-11-10, the owner's word on this hand's proposal, verbatim "Restore yes, using the revision
+     * scheme too, uniform technique"): BRING ONE TAG BACK - {@code PATCH /tags/{tagId}/restore}, the twin of {@code
+     * NoteService#restoreNoteById} and {@code NoteNodeService#restoreNodeById}, and the fourth guarded write of this
+     * table.
+     *
+     * THE FOUR ANSWERS, in the order they are decided, because the order IS the ruling:
+     *  1. NO COUNTER NAMED -> 400, {@code RevisionGuard#required}, in the sentence every write of both other tables
+     *     uses. A write that names nothing cannot be judged at all.
+     *  2. NO SUCH TAG, or a tag of another account -> 400 then 403, {@link #requireTagOfCaller}, the order {@code
+     *     OwnershipGuard} spells for every table it guards.
+     *  3. COUNTER DOES NOT MATCH the stored one -> 409, before ANYTHING else about the row is judged. A window looking
+     *     at an old view of a tag is refused for its view, and is not first told whether the tag is marked, what its
+     *     name is, or whether the account has room for it. This is the note rename's order, kept.
+     *  4. THE TAG IS ALREADY ACTIVE -> {@code RestoreOutcome.alreadyActive}, NOTHING written, and the controller answers
+     *     204. That distinction is why {@code RestoreOutcome} exists at all: a row that is active looks the same either
+     *     way, and an answer that cannot tell "I changed it" from "it was already like that" is the lie its header
+     *     records.
+     *  5. NO ROOM FOR ANOTHER ACTIVE NAME -> 409 with {@code TagCapExceededException.NAME_CAP_SENTENCE}, and NOTHING
+     *     written. THE HALF A READER CAN EASILY MISS: the 50-name cap counts ACTIVE rows, and a restore turns one marked
+     *     row into an active one - so a restore is not a back door around the cap, and it can be refused for a reason
+     *     that has nothing to do with its counter.
+     *  6. THE WRITE ITSELF, guarded: zero rows means the row moved between the read and the statement, and it is refused
+     *     with the same 409 as case 3.
+     *
+     * WHAT A RESTORE DOES NOT DO. It CREATES NOTHING - a tag identifier the database does not have is refused, which is
+     * the ruling of 2026-10-25 the note and folder restores carry. It REMOVES NO LINK and ADDS NO LINK: the links a
+     * marked tag kept while it was hidden are the links it has when it is back, which is what {@code p8_30}'s comment on
+     * the flag promises and what the tests pin. And it does not touch the name or either colour face: a tag comes back
+     * as the row it was.
+     *
+     * THE OTHER ROUTE BACK IS STILL OPEN, and it is named rather than quietly merged into this one. Typing a marked
+     * tag's name into the picker still revives the row ({@link #createOrBringBack}), and that write names NO counter -
+     * because it is a create ask, the caller holds no row of it, and {@code dto/NodeWriteRequest#revision} already
+     * models a body whose counter a create cannot use. Two routes, two meanings, one row: the manager's Restore button
+     * is guarded because the screen read the row; the typed name is a create because the screen did not. Ruling that
+     * second route away is the owner's word, not this act's.
+     */
+    @Transactional
+    public RestoreOutcome<Tag> restoreTag(UUID tagId, Long claimedRevision, String caller) {
+        CallerLogin.requireName(caller, "tag", "restore");
+        long expected = RevisionGuard.required(claimedRevision, "tag", "restore");
+
+        Tag row = requireTagOfCaller(tagId, caller, "restore");
+        RevisionGuard.matches(expected, storedRevisionOf(row), "tag", "restore");
+
+        if (Boolean.TRUE.equals(row.getActive())) {
+            LOGGER.info("Restoring tag {} which is already active: nothing was written.", tagId);
+            return RestoreOutcome.alreadyActive(row);
+        }
+
+        requireRoomForAnotherTagName(caller);
+
+        int written = tags.restoreTag(tagId, expected, expected + 1, caller);
+        if (written == 0) {
+            throw RevisionGuard.wroteNothing("tag", "restore");
+        }
+        LOGGER.info("Restored tag {} (name {}) for account {}: counter {} -> {}, its links left exactly where they"
+                + " were.", tagId, row.getName(), caller, expected, expected + 1);
+        return RestoreOutcome.restored(readBackAfterWrite(tagId, "restore"));
     }
 
     /**
@@ -544,6 +643,32 @@ public class TagService {
     }
 
     /**
+     * P8 line 899 (2026-11-10, the owner's ask, verbatim: "I want to see only the active tags and have a checkbox to
+     * hide/show the 'deleted' ones"): THE MARKED TAGS OF THIS CALLER, one page - the twin of {@code
+     * NoteService#getTrashNotes} and the folder trash read, and the read whose absence is the reason the checkbox he
+     * asked for could not exist on any screen until now.
+     *
+     * WHY AN EMPTY PAGE AND NOT A REFUSAL, and no new rule is smuggled in the answer: this is a list read of the same
+     * family as {@link #findTagsOfCaller} - the caller is carried into the statement, and a caller that is nothing is a
+     * value no row matches. An account with nothing marked answers an empty page, which is the same answer an account
+     * with no tags answers.
+     *
+     * WHAT IT ANSWERS IS MARKED ROWS ONLY - {@code active = FALSE} is in the statement, not a filter applied here, for
+     * the same reason {@code NoteRepository#findTrashNotes} spells it: one statement, one answer, no second account of
+     * the rule sitting in the service above it. The ACTIVE list stays what its own statement always answered, so turning
+     * the screen's tick off costs no new read and cannot accidentally draw a marked row into the picker.
+     */
+    public Page<TagDTO> findInactiveTagsOfCaller(Pageable pageable, String caller) {
+        if (caller == null || caller.isBlank()) {
+            LOGGER.warn("Answering the marked-tag list with no rows: the credentials this request arrived with name no"
+                    + " user.");
+            return Page.empty(pageable);
+        }
+
+        return tags.findInactiveTagsOfCaller(caller, pageable).map(TagDTO::fromTag);
+    }
+
+    /**
      * EVERY NOTE THIS CALLER CARRIES THIS TAG ON, ANYWHERE - the read docs/P8-PLAN.md section 40 named as the expensive
      * half and section 44 named as the last thing stage 1 owed.
      *
@@ -668,6 +793,40 @@ public class TagService {
                 .orElseThrow(() -> new UnknownIdentifierException("This request names a tag the database does not have:"
                         + " the " + action + " was refused."));
         return OwnershipGuard.requiredTag(row, caller, action);
+    }
+
+    /**
+     * The counter a loaded tag row carries, as the `long` {@code RevisionGuard} compares against.
+     *
+     * WHY A NULL IS READ AS 0, said rather than buried, because {@code RevisionGuard#required} refuses to invent a value
+     * for a thing a caller did not name and this does the opposite: it fills a thing the DATABASE cannot leave unfilled.
+     * {@code public.tag.revision} is {@code bigint NOT NULL DEFAULT 0} ({@code setup/sql/p8_32_revisionOnTags.SQL}),
+     * {@code model/Tag} initialises the field to {@code 0L}, and a mocked suite that builds a row in Java and never
+     * writes a counter is describing exactly the row the column default describes. A null here is therefore not a missing
+     * number a caller withheld - it is a row at its starting number, which is the one value both sides of the pair agree
+     * on. What it is NOT is permission for a caller to name nothing: that refusal stays where it was, on the CLAIMED
+     * side, at {@code RevisionGuard#required}.
+     */
+    private static long storedRevisionOf(Tag row) {
+        Long stored = row.getRevision();
+        return stored == null ? 0L : stored;
+    }
+
+    /**
+     * The row a guarded write just wrote, read back after the bulk statement cleared the persistence context.
+     *
+     * WHY THE READ EXISTS AND WHY ITS FAILURE IS AN EXCEPTION: the four guarded writes of {@code TagRepository} answer a
+     * ROW COUNT and not a row, and the instance this method loaded a moment ago is, after a bulk statement, a copy of the
+     * PAST - the tag with the name it used to have and the counter it used to have. Handing that back is the bug the
+     * note and folder renames used to carry and {@code clearAutomatically} exists to remove. So the read comes from the
+     * database, and if a write that reported one row written cannot be read back a moment later in the same transaction,
+     * that is not a missing row to describe as a 404 - it is the 500 {@code web/ApiProblemAdvice} already maps for
+     * {@code StorageFailureException}, in the shape the note save established.
+     */
+    private Tag readBackAfterWrite(UUID tagId, String action) {
+        return tags.findById(tagId)
+                .orElseThrow(() -> new StorageFailureException("Tag with ID " + tagId
+                        + " was written and could not be read back.", null));
     }
 
     /** The 5-per-note guard, in the trigger's OWN sentence - one voice for the refusal this application makes before a

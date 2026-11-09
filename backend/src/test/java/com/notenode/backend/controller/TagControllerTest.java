@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -58,6 +59,9 @@ import com.notenode.backend.dto.TagNoteLinkDTO;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.model.NoteTag;
 import com.notenode.backend.model.Tag;
+import com.notenode.backend.service.CallerLogin;
+import com.notenode.backend.service.RestoreOutcome;
+import com.notenode.backend.service.RevisionGuard;
 import com.notenode.backend.service.TagService;
 import com.notenode.backend.web.ApiProblemAdvice;
 
@@ -312,7 +316,7 @@ class TagControllerTest {
      *  the eleven keys every page answer of this application carries. Both lists are pinned by name so the next change
      *  to a list answer is seen as a change (the same reading PagedListsWiringTest pins for the note lists). */
     @Test
-    void aTagPageAnswersTheElevenPageKeysAndSixTagFieldsAndNoOwnerColumn() throws Exception {
+    void aTagPageAnswersTheElevenPageKeysAndSevenTagFieldsAndNoOwnerColumn() throws Exception {
         when(service.findTagsOfCaller(any(), any())).thenReturn(HarnessPageable.measuredPage(
                 List.of(TagDTO.fromTag(tag())), 0, 1, 7));
 
@@ -338,10 +342,14 @@ class TagControllerTest {
                 "pageable", "size", "sort", "totalElements", "totalPages")), pageKeys,
                 "the page shape P5.10 measured and PagedListsWiringTest pins - the tag list joins it and does not invent"
                         + " a shape of its own");
-        assertEquals(new TreeSet<>(List.of("active", "colorDay", "colorNight", "createDate", "id", "name")), tagKeys,
-                "six values and no owner: the caller already named themselves and the filter that answered this page"
+        assertEquals(new TreeSet<>(List.of("active", "colorDay", "colorNight", "createDate", "id", "name", "revision")),
+                tagKeys,
+                "SEVEN values and no owner: the caller already named themselves and the filter that answered this page"
                         + " filtered on owner_id (dto/TagDTO's own header - and NOT a rule that no body of this API"
-                        + " names an owner, because Note bodies do and keep doing it)");
+                        + " names an owner, because Note bodies do and keep doing it). The seventh joined 2026-11-10"
+                        + " with the write counter: a counter the server keeps and never answers is a counter the screen"
+                        + " cannot name back on its next write, which is the whole of the guarded-write technique and"
+                        + " the reason the note and folder bodies already answer their counters");
     }
 
     /** The tag list is the DTO and the tagged-note list is the ENTITY, on purpose, and the difference is said rather
@@ -415,7 +423,7 @@ class TagControllerTest {
      *  below. Counting it here is what keeps "the tag writes are here now" a measured statement instead of a claim a
      *  header makes about itself. */
     @Test
-    void theTagControllerCarriesThreeReadAddressesAndSixWriteAddresses() {
+    void theTagControllerCarriesFourReadAddressesAndSevenWriteAddresses() {
         int reads = 0;
         int writes = 0;
         for (Method method : TagController.class.getDeclaredMethods()) {
@@ -431,11 +439,15 @@ class TagControllerTest {
             }
         }
 
-        assertEquals(3, reads, "GET /tags, GET /tags/notes and GET /tags/ofNotes - the picker's list, the named read"
-                + " stage 1 owed, and the chip read stage 2 owes the notes table");
-        assertEquals(6, writes, "POST /tags, PATCH /tags/{id}/name, PATCH /tags/{id}/colour, DELETE /tags/{id}, POST"
-                + " /tags/notes/{noteId}, DELETE /tags/notes/{noteId} - and NO PUT anywhere, because every write of this"
-                + " set carries part of a row and not a whole one");
+        assertEquals(4, reads, "GET /tags, GET /tags/notes, GET /tags/ofNotes and GET /tags/inactive - the picker's"
+                + " list, the named read stage 1 owed, the chip read stage 2 owes the notes table, and the marked list"
+                + " the owner's ask of 2026-11-10 needed (\"I want to see only the active tags and have a checkbox to"
+                + " hide/show the 'deleted' ones\"): a marked tag was never sent to any screen before that read existed");
+        assertEquals(7, writes, "POST /tags, PATCH /tags/{id}/name, PATCH /tags/{id}/colour, DELETE /tags/{id}, POST"
+                + " /tags/notes/{noteId}, DELETE /tags/notes/{noteId} and PATCH /tags/{id}/restore - and NO PUT"
+                + " anywhere, because every write of this set carries part of a row and not a whole one. The seventh is"
+                + " the owner's word of 2026-11-10 (\"Restore yes, using the revision scheme too, uniform technique\")"
+                + " and is the tag twin of PATCH /notes/{noteId}/restore and PATCH /notenodes/{nodeId}/restore");
     }
 
     /** NO NEW PERMISSION RULE, read out of the shipped gate rather than claimed: {@code config/SecurityConfig} still
@@ -473,9 +485,9 @@ class TagControllerTest {
     void eachTagWriteAnswersTheStatusAndTheBodyItsShapePromisesAndTheDetachAnswersNothingAtAll() throws Exception {
         Tag saved = tag();
         when(service.createTag(any(), any())).thenReturn(saved);
-        when(service.renameTag(any(), any(), any())).thenReturn(saved);
-        when(service.recolourTag(any(), any(), any(), any())).thenReturn(saved);
-        when(service.markTagInactive(any(), any())).thenReturn(saved);
+        when(service.renameTag(any(), any(), any(), any())).thenReturn(saved);
+        when(service.recolourTag(any(), any(), any(), any(), any())).thenReturn(saved);
+        when(service.markTagInactive(any(), any(), any())).thenReturn(saved);
         when(service.addTagToNote(any(), any(), any()))
                 .thenReturn(new TagService.TagLinkOutcome(saved, new NoteTag(NOTE_ID, TAG_ID), false, false));
         when(service.removeTagFromNote(any(), any(), any())).thenReturn(Boolean.TRUE);
@@ -488,22 +500,26 @@ class TagControllerTest {
                 .andExpect(jsonPath("$.active").value(true));
 
         mvc().perform(patch("/tags/" + TAG_ID + "/name").principal(caller(CALLER))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"  later  \"}"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"  later  \",\"revision\":0}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(TAG_ID.toString()));
 
         mvc().perform(patch("/tags/" + TAG_ID + "/colour").principal(caller(CALLER))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"colorDay\":\"#AABBCC\",\"colorNight\":\"#1d1d1d\"}"))
+                .content("{\"colorDay\":\"#AABBCC\",\"colorNight\":\"#1d1d1d\",\"revision\":0}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.colorDay").value("#AABBCC"))
                 .andExpect(jsonPath("$.colorNight").value("#1d1d1d"));
 
-        mvc().perform(delete("/tags/" + TAG_ID).principal(caller(CALLER)))
+        mvc().perform(delete("/tags/" + TAG_ID).principal(caller(CALLER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"revision\":0}"))
                 .andExpect(status().isOk())
                 // the ROW is answered and not an empty body: the marked row is what the picker needs, to drop its chip
                 // while still reading the flag the row now carries.
-                .andExpect(jsonPath("$.active").value(true));
+                .andExpect(jsonPath("$.active").value(true))
+                // The counter travels back on the row: the next write on that row has to name it, which is the whole of
+                // the guarded-write technique and the reason this body carries seven values and not six.
+                .andExpect(jsonPath("$.revision").value(0));
 
         mvc().perform(post("/tags/notes/" + NOTE_ID).principal(caller(CALLER))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"urgent\"}"))
@@ -563,6 +579,15 @@ class TagControllerTest {
                 .andReturn();
         assertEquals(400, badChipId.getResponse().getStatus());
 
+        // THE RESTORE IS NO EXCEPTION TO THAT RULE: a path segment that is not an identifier is refused by the handler,
+        // at 400, with the sentence this API already uses for it, and the service is never reached - so the service's
+        // "a tag the database does not have" sentence stays reserved for a real row.
+        MvcResult badRestore = mvc().perform(patch("/tags/not-a-uuid/restore").principal(caller(CALLER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"revision\":0}")).andReturn();
+        assertEquals(400, badRestore.getResponse().getStatus());
+        assertTrue(badRestore.getResponse().getContentAsString(StandardCharsets.UTF_8).contains("Invalid UUID format"),
+                "the shipped wording, the same one NoteController answers for the same shape");
+
         verifyNoInteractions(service);
     }
 
@@ -621,7 +646,197 @@ class TagControllerTest {
                 + " write is covered by the same rule as a read, and nothing was widened to let a write in");
     }
 
+    /** THE MARKED LIST (2026-11-10, the owner's ask, verbatim: "I want to see only the active tags and have a checkbox
+     *  to hide/show the 'deleted' ones") - its own address, its own page, the caller out of the same credentials, and
+     *  the counter on every row so a Restore button has a number it can name back. What this row pins is the SHAPE: a
+     *  page in the eleven-key shape every list of this application already answers, the shipped default size, the page
+     *  number honoured, the refused sort, and the marked flag carried rather than inferred from an absence. */
+    @Test
+    void theMarkedListAnswersAPageOfItsOwnShapeWithTheCounterOnTheRowAndHonoursTheShippedPaging() throws Exception {
+        Tag marked = tag();
+        marked.setActive(Boolean.FALSE);
+        marked.setRevision(3L);
+
+        when(service.findInactiveTagsOfCaller(any(), any())).thenReturn(HarnessPageable.measuredPage(
+                List.of(TagDTO.fromTag(marked)), 0, DEFAULT_SIZE, 1));
+
+        mvc().perform(get("/tags/inactive").principal(caller(CALLER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(TAG_ID.toString()))
+                .andExpect(jsonPath("$.content[0].name").value("URGENT"))
+                // THE FLAG TRAVELS ON THE ROW. The address says which half it is; the row says what it is.
+                .andExpect(jsonPath("$.content[0].active").value(false))
+                // THE COUNTER IS THE POINT OF THIS ANSWER: a marked row a screen cannot name a number for is a row it
+                // cannot restore without guessing, and guessing is what the guard exists to refuse.
+                .andExpect(jsonPath("$.content[0].revision").value(3))
+                .andExpect(jsonPath("$.totalElements").value(1));
+
+        ArgumentCaptor<Pageable> captured = ArgumentCaptor.forClass(Pageable.class);
+        verify(service).findInactiveTagsOfCaller(captured.capture(), eq(CALLER));
+        assertEquals(DEFAULT_SIZE, captured.getValue().getPageSize(),
+                "the same shipped default the picker's list answers, because a tick that shows marked tags is a page of"
+                        + " the same dialog and not a second kind of list");
+        assertEquals(0, captured.getValue().getPageNumber());
+        assertTrue(captured.getValue().getSort().isUnsorted(),
+                "and the same refused sort: the marked half carries its ORDER BY in the statement behind it, spelled"
+                        + " the same way the picker's half spells its own (repository/TagReadsCarryTheirOwnerTheirFlag"
+                        + "AndTheirOrderTest), so two halves of one tag list cannot be handed two orders");
+
+        when(service.findInactiveTagsOfCaller(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(2, 10, 25));
+        mvc().perform(get("/tags/inactive").param("page", "2").param("size", "10").param("sort", "name")
+                .principal(caller(CALLER))).andExpect(status().isOk());
+
+        ArgumentCaptor<Pageable> paged = ArgumentCaptor.forClass(Pageable.class);
+        verify(service, org.mockito.Mockito.times(2)).findInactiveTagsOfCaller(paged.capture(), eq(CALLER));
+        Pageable asked = paged.getAllValues().get(1);
+        assertEquals(2, asked.getPageNumber());
+        assertEquals(10, asked.getPageSize());
+        assertTrue(asked.getSort().isUnsorted(), "a page number is honoured and a sort is dropped, exactly as the two"
+                + " reads above behave - no new paging rule was invented for the marked half");
+    }
+
+    /** IT IS A SECOND ADDRESS AND NOT A FLAG ON THE PICKER'S READ, measured by what a request to it does NOT ask. The
+     *  ruling that hides a marked tag from the picker lives in the applied file's own comment on the flag, and a
+     *  `?includeInactive=` style parameter would put marked rows one query-string tweak from the control that ruling
+     *  exists to keep them out of. Credentials that name nobody are handed on as nothing and answered an empty page,
+     *  the shape every list of this application carries. */
+    @Test
+    void theMarkedListIsASecondAddressAndNotAFlagOnThePickersReadAndAnswersNothingToCredentialsThatNameNobody()
+            throws Exception {
+        when(service.findInactiveTagsOfCaller(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, 50, 0));
+
+        mvc().perform(get("/tags/inactive").principal(noNameAtAll()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0))
+                .andExpect(jsonPath("$.totalPages").value(0));
+
+        verify(service).findInactiveTagsOfCaller(any(), isNull());
+        verify(service, never()).findTagsOfCaller(any(), any());
+
+        // AND THE OTHER WAY ROUND: the picker's own read does not reach the marked statement, so "the checkbox is off"
+        // costs no request change and cannot leak a marked row into a filter control.
+        when(service.findTagsOfCaller(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, 50, 0));
+        mvc().perform(get("/tags").principal(caller(CALLER))).andExpect(status().isOk());
+        verify(service).findTagsOfCaller(any(), eq(CALLER));
+        verify(service, never()).findInactiveTagsOfCaller(any(), eq(CALLER));
+    }
+
+    /** THE RESTORE (2026-11-10, the owner's word, verbatim: "Restore yes, using the revision scheme too, uniform
+     *  technique"), AND ITS TWO ANSWERS, which are the two the note and folder restores already give and the reason
+     *  {@code service/RestoreOutcome} exists at all: 200 with the row when this call wrote the mark-off - the row as the
+     *  write left it, its counter raised by one - and 204 with NO BODY at all when the tag was already active, because
+     *  `active = true` is the value BOTH cases answer with and an answer that cannot tell "I changed it" from "it already
+     *  was" is a half a screen cannot act on. THE COUNTER IS CAPTURED OUT OF THE BODY here rather than assumed to
+     *  travel: the number a caller names is the number the handler hands to the guard. */
+    @Test
+    void aTagRestoreAnswersTwentyWithTheRowItWroteAndTwoHundredFourWithNothingWhenTheTagWasAlreadyActive()
+            throws Exception {
+        // THE ROW AS THE WRITE LEFT IT: active again, its counter one higher than the 4 the caller named, its name and
+        // its pair untouched - which is the SET list TagRepository's `restoreTag` statement writes and nothing else
+        // (repository/TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest).
+        Tag broughtBack = tag();
+        broughtBack.setRevision(5L);
+
+        // THE TWO ANSWERS OF ONE ADDRESS, stubbed as the two facts `RestoreOutcome` was built to tell apart - and stubbed
+        // ONCE, because re-stubbing a mock whose current stub THROWS makes the `when(...)` call itself raise (measured
+        // on this file's first run of this row: the second `when` invoked the first stub, and the refusal landed in the
+        // test and not in the answer). `any()` covers the no-body case and the filled-body case, which is what lets one
+        // stub answer both requests of this row.
+        when(service.restoreTag(any(), any(), any()))
+                .thenAnswer(invocation -> {
+                    Long claim = invocation.getArgument(1);
+                    return Long.valueOf(4L).equals(claim)
+                            ? RestoreOutcome.restored(broughtBack)
+                            : RestoreOutcome.alreadyActive(broughtBack);
+                });
+
+        mvc().perform(patch("/tags/" + TAG_ID + "/restore").principal(caller(CALLER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"revision\":4}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(TAG_ID.toString()))
+                .andExpect(jsonPath("$.name").value("URGENT"))
+                .andExpect(jsonPath("$.active").value(true))
+                .andExpect(jsonPath("$.revision").value(5))
+                .andExpect(jsonPath("$.ownerId").doesNotExist());
+
+        // THE SAME ADDRESS, THE SAME BODY SHAPE, THE OTHER FACT: the tag was already active, so nothing was written - no
+        // guarded statement, no counter moved, no history row behind it. `active = true` is the value the OTHER answer
+        // carries too, which is exactly why `service/RestoreOutcome` exists and why a 200 here would be a lie a screen
+        // could not act on.
+        mvc().perform(patch("/tags/" + TAG_ID + "/restore").principal(caller(CALLER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"revision\":5}"))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        ArgumentCaptor<Long> claimed = ArgumentCaptor.forClass(Long.class);
+        verify(service, org.mockito.Mockito.times(2)).restoreTag(eq(TAG_ID), claimed.capture(), eq(CALLER));
+        assertEquals(List.of(4L, 5L), claimed.getAllValues(),
+                "THE COUNTERS, OUT OF THE TWO BODIES, IN THE ORDER THEY WERE ASKED: each caller named the view it wrote"
+                        + " from and neither number is the one the first answer carried (5 is one higher than 4), which"
+                        + " is the whole of the guarded-write technique - the browser reads the number with the row and"
+                        + " names it back, and the server owns the next one. The no-op still has to NAME a counter to be"
+                        + " told it is a no-op, the same order the note restore keeps, where a stale window is refused"
+                        + " for its counter BEFORE it is told anything else about the row");
+    }
+
+    /** A BODYLESS RESTORE IS ANSWERED BY THIS APPLICATION'S OWN SENTENCE AND NOT BY A FRAMEWORK ERROR. The body is
+     *  optional at the handler ({@code @RequestBody(required = false)}) for the standing reason {@code
+     *  dto/RevisionRequest}'s header gives: a caller that names nothing should be told the truth about the number it
+     *  did not name, in the same voice as the refusal for a number that is out of date. THE SENTENCE IS BUILT HERE BY
+     *  ASKING THE SHIPPED GUARD FOR IT (`RevisionGuard.required(null, "tag", "restore")`) rather than typing it out,
+     *  so this row pins the one voice instead of quoting one window's copy of it. WHAT THIS ROW CANNOT PROVE is named:
+     *  the refusal is raised by the guard and mapped by {@code web/ApiProblemAdvice}, and this row installs the shipped
+     *  advice over a MOCKED service - the guard's own behaviour against a real row is pinned in
+     *  service/TagServiceTest, and a live answer belongs to the owner's restart of backend 21140. */
+    @Test
+    void aRestoreThatNamesNoCounterReachesTheGuardAsNothingAndIsRefusedInThisApplicationsOwnWords() throws Exception {
+        when(service.restoreTag(any(), any(), any()))
+                .thenThrow(missingCounterRefusalOfTheShippedGuard());
+
+        MvcResult noBody = mvc().perform(patch("/tags/" + TAG_ID + "/restore").principal(caller(CALLER)))
+                .andReturn();
+        assertEquals(400, noBody.getResponse().getStatus());
+        assertTrue(noBody.getResponse().getContentAsString(StandardCharsets.UTF_8)
+                        .contains("A tag restore must name the revision it writes from: this request carries none."),
+                "one voice for both refusals of one guard, which is why the requirement is not a @NotNull on the body");
+
+        MvcResult nullCounter = mvc().perform(patch("/tags/" + TAG_ID + "/restore").principal(caller(CALLER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"revision\":null}")).andReturn();
+        assertEquals(400, nullCounter.getResponse().getStatus(),
+                "a body that carries a null counter and no body at all end at the same refusal for the same reason");
+        assertTrue(nullCounter.getResponse().getContentAsString(StandardCharsets.UTF_8)
+                        .contains("A tag restore must name the revision it writes from: this request carries none."),
+                "the same sentence, the same voice, for the same missing fact spelled two different ways");
+
+        ArgumentCaptor<Long> claimed = ArgumentCaptor.forClass(Long.class);
+        verify(service, org.mockito.Mockito.times(2)).restoreTag(eq(TAG_ID), claimed.capture(), eq(CALLER));
+        assertNull(claimed.getAllValues().get(0), "a request that named nothing is handed on as NOTHING and not as a zero"
+                + " the server invented - `Long` and not `long`, the way dto/RevisionRequest.revision is spelled");
+        assertNull(claimed.getAllValues().get(1), "and the two nulls are the same fact: an absent key and a null value"
+                + " both bind to nothing, which is dto/RevisionRequest's own reading of what a guard may not guess a"
+                + " value for");
+    }
+
     // --------------------------------------------------------------------------------------------- the helper
+
+    /** THE SHIPPED SENTENCE, TAKEN OUT OF THE GUARD AND NOT TYPED HERE (2026-11-10, `P8` STAGE B). {@code
+     *  RevisionGuard#required} RETURNS a `long` and REFUSES with {@code MissingRevisionException}, so the only way to
+     *  quote its words in a harness that mocks the service is to ask the guard for them and catch what it raises. A
+     *  copy of the sentence typed into this file would be a second window holding a rule one guard owns - the drift
+     *  every other row of this suite exists to catch - and if the guard ever stops refusing a null counter this helper
+     *  says so out loud instead of passing quietly. */
+    private static Throwable missingCounterRefusalOfTheShippedGuard() {
+        try {
+            RevisionGuard.required(null, "tag", "restore");
+        } catch (Throwable refusal) {
+            return refusal;
+        }
+        throw new AssertionError("RevisionGuard.required(null, \"tag\", \"restore\") raised nothing, so the refusal this"
+                + " row pins no longer exists - the guard's own words are the whole claim of the row that calls this"
+                + " helper, and a refusal that vanished is a change to a ruling and not a tidy-up");
+    }
 
     /** A shipped source file, read as TEXT by walking up from the directory the build runs in - the same reading {@code
      *  model/TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest} takes for the applied script. A copy of a rule typed

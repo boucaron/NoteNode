@@ -23,10 +23,33 @@ package com.notenode.backend.dto;
  * the credentials, per {@code CallerLogin}), no {@code active} flag (marking is its own address, not a field a caller
  * sets), no {@code revision} (a tag row carries no write counter - docs/P8-PLAN.md section 45's named decision, and the
  * cost it names is last-write-wins between two windows renaming one tag).
+ *
+ * THAT LAST CLAIM IS NOW SUPERSEDED, IN THIS NEW PARAGRAPH AND NOT IN THE ONE ABOVE, which stands as it was written.
+ * The owner's word of 2026-11-10, verbatim: "Restore yes, using the revision scheme too, uniform technique". A tag row
+ * DOES carry a counter ({@code setup/sql/p8_32_revisionOnTags.SQL}, applied by his hand; {@code model/Tag.revision}), and
+ * this body now carries the number the write names it is writing from - for ONE of the four addresses above, and the
+ * three exceptions are named rather than left to be guessed:
+ *  - {@code PATCH /tags/{tagId}/name} READS it and refuses without it (400, {@code RevisionGuard#required}, the same
+ *    sentence shape the note and folder renames answer with).
+ *  - {@code POST /tags} IGNORES it. A create has no stored row to name a number of, which is what {@code
+ *    dto/NodeWriteRequest#revision} already does on the folder side: the field is there, nothing reads it, and the new
+ *    row's own counter comes from the column default and the field initialiser, at 0.
+ *  - {@code POST /tags/notes/{noteId}} and {@code DELETE /tags/notes/{noteId}} IGNORE it. Those two writes make and
+ *    break a LINK row, and {@code public.note_tag} carries no counter - {@code (note_id, tag_id)} is its whole shape and
+ *    the chip read answers a flat pair with no number to carry back. Guarding a link write is another ruling, another
+ *    column and a change to what {@code GET /tags/ofNotes} answers, and this act does not make it.
+ * Keeping one body for four addresses and naming which three ignore one field is the choice; a second body class per
+ * address would be the alternative, and this file follows {@code NodeWriteRequest}'s precedent instead.
  */
 public class TagNameRequest {
 
     private String name;
+
+    /** The counter the RENAME claims to be writing from. Read by the rename alone, out of the three uses above; see this
+     *  file's own header for why the create and the two link writes ignore it. A {@code Long} and not a {@code long}, so
+     *  that a request naming nothing is the fact it is - not a zero this application invented - exactly as {@code
+     *  dto/RenameRequest.revision} and {@code dto/RevisionRequest.revision} are. */
+    private Long revision;
 
     public String getName() {
         return name;
@@ -34,5 +57,13 @@ public class TagNameRequest {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public Long getRevision() {
+        return revision;
+    }
+
+    public void setRevision(Long revision) {
+        this.revision = revision;
     }
 }

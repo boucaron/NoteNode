@@ -57,11 +57,26 @@ import jakarta.persistence.Table;
  * acceptance is a boot fact and the boot is the owner's restart. WHAT IT DOES CATCH is the drift between two texts this
  * repository owns - the script and the model - which is exactly the failure that made the 2026-10-30 folder-tree
  * reading of `repository/NativeReadProjectionTest` necessary.
+ *
+ * WHAT MOVED IN THIS FILE ON 2026-11-10 (`P8` STAGE B, the owner's word, verbatim: "Restore yes, using the revision
+ * scheme too, uniform technique"), said here because the file's own reading of "the applied file" is now a READING OF
+ * THREE FILES and not one. `public.tag` was created by `p8_30` with SEVEN columns and it answers EIGHT today, because
+ * the owner applied `setup/sql/p8_32_revisionOnTags.SQL` by his own hand and that file ADDS `revision bigint NOT NULL
+ * DEFAULT 0` to a table it does not create. A comparison of the mapping against the CREATE TABLE alone would therefore
+ * have gone red on the SHIPPING side being right and the TEST side being stale - the exact shape this file exists to
+ * catch, arriving from the direction it was written to look at. The CREATE TEXT of `p8_30` is not edited here and is
+ * still compared as it was written, because it is still the text the owner ran; what the comparison now reads is that
+ * text PLUS the columns the later applied file adds to the same table, and the row
+ * `theEighthTagColumnArrivesFromTheThirdAppliedFileAndNotFromTheFirst` is what pins which file contributed which.
  */
 class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
 
     private static final Path TAG_SQL = Path.of("setup", "sql", "p8_30_tagsAndTheirLinks.SQL");
     private static final Path GUARD_SQL = Path.of("setup", "sql", "p8_31_noteTagOwnerMatchAndTheFiveTagCap.SQL");
+    // THE THIRD APPLIED FILE (2026-11-10). Read the same way as the other two: as TEXT, from the working tree, by
+    // walking up to the repository root. It is the file that put `revision` on `public.tag`, applied by the owner's
+    // hand and recorded in docs/P8-PLAN.md section 60 with his own pasted verification answer.
+    private static final Path REVISION_SQL = Path.of("setup", "sql", "p8_32_revisionOnTags.SQL");
 
     private static String read(String label, Path relative) {
         Path start = Path.of(System.getProperty("user.dir")).toAbsolutePath();
@@ -124,6 +139,50 @@ class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
         return columns;
     }
 
+    /** THE COLUMNS A LATER APPLIED FILE ADDS to a table an earlier file created, NAME -> TYPE TEXT, read the same way as
+     *  the created list - out of the script's own text and not typed out here. What it looks for is the shipped shape:
+     *  an `ALTER TABLE ... public.<table>` line that names the table, followed by `ADD COLUMN IF NOT EXISTS NAME TYPE
+     *  ...` lines. The target is remembered per ALTER block so a file that alters two tables cannot hand this reader
+     *  the wrong table's columns, and a table no ALTER touches answers an EMPTY map rather than being skipped quietly -
+     *  which is the half that pins `public.note_tag` gaining no counter in `p8_32`. */
+    private static Map<String, String> addedColumnsOf(String sql, String tableName) {
+        Map<String, String> added = new LinkedHashMap<>();
+        String alterNamesThisTable = null;
+        for (String raw : sql.split("\n")) {
+            String line = raw.trim();
+            if (line.isEmpty() || line.startsWith("--")) {
+                continue;
+            }
+            String lower = line.toLowerCase(Locale.ROOT);
+            if (lower.startsWith("alter table")) {
+                alterNamesThisTable = lower.contains("public." + tableName.toLowerCase(Locale.ROOT))
+                        ? tableName : null;
+                continue;
+            }
+            if (alterNamesThisTable == null || !lower.startsWith("add column if not exists ")) {
+                continue;
+            }
+            String[] parts = line.substring("ADD COLUMN IF NOT EXISTS ".length()).split("\\s+");
+            String after = String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length))
+                    .toLowerCase(Locale.ROOT).trim();
+            added.put(parts[0].toLowerCase(Locale.ROOT),
+                    after.endsWith(";") ? after.substring(0, after.length() - 1).trim() : after);
+        }
+        return added;
+    }
+
+    /** THE COLUMN LIST public.tag ANSWERS TODAY, which is not the CREATE TABLE of the day the table was made. A table a
+     *  later applied file alters has a column list that is the sum of the files, in the order they were run - the same
+     *  fact `information_schema` answered the owner when his run listed `public.tag` at EIGHT columns, `revision` last
+     *  (docs/P8-PLAN.md section 60). The mapping is compared against THAT list, because `ddl-auto: validate` reads the
+     *  mapping against the live table and not against the first script. */
+    private static Map<String, String> tagColumnsAsApplied() {
+        Map<String, String> asApplied = new LinkedHashMap<>(
+                columnsOf(read("setup/sql/p8_30_tagsAndTheirLinks.SQL", TAG_SQL), "tag"));
+        asApplied.putAll(addedColumnsOf(read("setup/sql/p8_32_revisionOnTags.SQL", REVISION_SQL), "tag"));
+        return asApplied;
+    }
+
     /** The columns the ENTITY maps, read off its own annotations and never typed by hand here. */
     private static Map<String, Field> mappedColumnsOf(Class<?> entity) {
         Table table = entity.getAnnotation(Table.class);
@@ -144,9 +203,13 @@ class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
 
     // ------------------------------------------------------------- the columns, name for name and width for width
 
+    /** RE-POINTED 2026-11-10 BY `P8` STAGE B: the left-hand list is now the APPLIED SUM (seven columns from `p8_30`
+     *  plus `revision` from `p8_32`) and not the CREATE list alone. The assertion itself - the two key sets must be
+     *  equal, name for name - is the one this row has always made; only the side holding the script moved, and it moved
+     *  because the shipping model gained the column the owner's own hand gave the table. */
     @Test
     void tagMapsExactlyTheColumnsTheAppliedFileCreatedAndNothingElse() {
-        Map<String, String> created = columnsOf(read("setup/sql/p8_30_tagsAndTheirLinks.SQL", TAG_SQL), "tag");
+        Map<String, String> created = tagColumnsAsApplied();
         Map<String, Field> mapped = mappedColumnsOf(Tag.class);
 
         assertEquals(created.keySet(), mapped.keySet(), "public.tag and model/Tag must name the same columns - the"
@@ -169,7 +232,7 @@ class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
      *  `timestamp` against the `LocalDateTime` this repository already uses for `note.create_date`. */
     @Test
     void everyTagColumnCarriesTheWidthAndTheJavaTypeTheScriptImplies() {
-        Map<String, String> created = columnsOf(read("setup/sql/p8_30_tagsAndTheirLinks.SQL", TAG_SQL), "tag");
+        Map<String, String> created = tagColumnsAsApplied();
         Map<String, Field> mapped = mappedColumnsOf(Tag.class);
 
         assertTrue(created.get("owner_id").startsWith("varchar(255)"), "the applied script writes owner_id as"
@@ -344,5 +407,71 @@ class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
         assertFalse(tagSql.toLowerCase(Locale.ROOT).contains("color_day ~ '#aabbcc"), "no pair VALUE is a database"
                 + " rule: the eight pairs are stage 2's ruling, chosen on the owner's eye, and nothing in this"
                 + " repository holds them today");
+    }
+
+    // ----------------------------------- which applied file contributed which column (2026-11-10, P8 STAGE B)
+
+    /** THE EIGHTH COLUMN, AND WHERE IT CAME FROM. This row exists so the merge above cannot hide a drift: if the sum of
+     *  the applied files ever stops being the mapping, the answer must say WHICH FILE moved. `p8_30` created seven
+     *  columns in the order it writes them and no counter; `p8_32` adds `revision` to that same table and touches no
+     *  other table; the mapping carries eight. All three facts are read out of the three texts. */
+    @Test
+    void theEighthTagColumnArrivesFromTheThirdAppliedFileAndNotFromTheFirst() {
+        String createdFile = read("setup/sql/p8_30_tagsAndTheirLinks.SQL", TAG_SQL);
+        String addedFile = read("setup/sql/p8_32_revisionOnTags.SQL", REVISION_SQL);
+
+        Map<String, String> created = columnsOf(createdFile, "tag");
+        assertEquals(java.util.List.of("id", "owner_id", "name", "color_day", "color_night", "active", "create_date"),
+                java.util.List.copyOf(created.keySet()),
+                "the CREATE block of the file the owner ran first stands unchanged at seven columns - this act wrote no"
+                        + " SQL and edited no applied file, and the applied texts stay what was run");
+        assertFalse(created.containsKey("revision"),
+                "the counter is not in the first file, so a comparison against the first file alone is the stale reading"
+                        + " this row refuses");
+
+        Map<String, String> added = addedColumnsOf(addedFile, "tag");
+        assertEquals(java.util.List.of("revision"), java.util.List.copyOf(added.keySet()),
+                "the third applied file adds ONE column to public.tag - `p8_32`'s own header says 'ONE COLUMN ON ONE"
+                        + " TABLE' and this is that claim, read out of the act instead of taken from the header");
+        assertTrue(added.get("revision").startsWith("bigint"),
+                "the counter's own type, which is the same spelling `p5_17` gave public.note and public.notenode: "
+                        + added.get("revision"));
+        assertTrue(added.get("revision").contains("not null") && added.get("revision").contains("default 0"),
+                "NOT NULL with a default of 0 - the pairing that makes the first guarded write of a tag this database"
+                        + " already held an ordinary write and not a refusal: " + added.get("revision"));
+        assertTrue(addedFile.contains("ALTER TABLE IF EXISTS public.tag")
+                && addedFile.contains("ADD COLUMN IF NOT EXISTS revision"),
+                "and it arrives by ALTER on a table it does not create, which is why the safe order was SQL first and"
+                        + " Java second (docs/P8-PLAN.md section 60)");
+
+        assertTrue(addedColumnsOf(addedFile, "note_tag").isEmpty(),
+                "THE HALF THIS ACT DOES NOT RULE, pinned as a fact about the applied text rather than as silence:"
+                        + " public.note_tag gains no counter in `p8_32`, so the two link writes stay unguarded and"
+                        + " `GET /tags/ofNotes` still answers a flat pair with no number to carry back");
+
+        Map<String, Field> mapped = mappedColumnsOf(Tag.class);
+        assertEquals(8, mapped.size(), "model/Tag maps eight columns today, and the sum of the applied files is eight:"
+                + " " + mapped.keySet());
+        assertTrue(mapped.containsKey("revision"), "the mapping names the column the third file added: "
+                + mapped.keySet());
+    }
+
+    /** THE COUNTER'S OWN MAPPING, asked on its own because it is the only mapped tag field a GUARD reads. A `nullable`
+     *  claim that slipped to true here would not be a style miss: `service/RevisionGuard` compares a claimed number
+     *  against the stored one, and `TagRepository`'s four guarded statements carry `AND t.revision = :expected` into
+     *  their own WHERE - a counter that may be empty is a counter the guard has nothing to compare against, which is
+     *  the reasoning `p8_32`'s own header copies word for word from `p5_17`. */
+    @Test
+    void theTagCounterIsMappedNotNullAsATypeAndAsTheColumnTheAppliedAlterAdded() throws NoSuchFieldException {
+        Column column = Tag.class.getDeclaredField("revision").getAnnotation(Column.class);
+        assertNotNull(column, "model/Tag.revision lost its @Column mapping, so nothing in this application claims the"
+                + " NOT NULL rule public.tag enforces any more");
+        assertEquals("revision", column.name(), "the mapping names the column the applied ALTER named, and does not"
+                + " rename it - the owner's word of 2026-11-10 was 'so we don't change it'");
+        assertFalse(column.nullable(), "nullable = false, matching the column's own NOT NULL");
+        assertEquals(Long.class, Tag.class.getDeclaredField("revision").getType(),
+                "a bigint column answered by a Long field, the pair ddl-auto: validate reads - and a Long and not a"
+                        + " long, the way dto/RevisionRequest.revision is, so a counter nobody named is nothing rather"
+                        + " than a zero this application invented");
     }
 }

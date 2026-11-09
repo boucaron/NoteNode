@@ -75,6 +75,10 @@ class TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest {
         tag.setColorNight("#112233");
         tag.setActive(Boolean.TRUE);
         tag.setCreateDate(CREATE_A);
+        // P8 STAGE B (2026-11-10): the fixture names the counter the way a READ row carries it, at the column's own 0.
+        // `private Long revision = 0L` in model/Tag would fill it anyway; naming it here is what keeps this fixture
+        // describing a row the database handed back rather than an object that happens to hold a default.
+        tag.setRevision(0L);
         return tag;
     }
 
@@ -150,6 +154,11 @@ class TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest {
         T empty = factory.get();
         // `Tag.hashCode` is `Objects.hash` over all seven, so a row that has never been handed anything at all walks the
         // null half of it; `NoteTag` and `NoteTagKey` hash their two halves the same way.
+        // RE-POINTED 2026-11-10 (`P8` STAGE B): `Tag.hashCode` is `Objects.hash` over all EIGHT now, `revision` joined
+        // it with the write counter, and the sentence above stands as it was written for the seven it counted. A row
+        // that has never been handed anything at all still walks the null half of it, and the `0L` the field
+        // declaration carries is the only non-null half such a row has - which is what the new row
+        // `theCounterIsAFieldOfTheRowLikeEveryOtherFieldAndANullCounterIsNotTheZeroEveryReaderAssumes` pins below.
         assertEquals(full.hashCode(), full.hashCode(), "a full row hashes the same way twice");
         assertEquals(empty.hashCode(), empty.hashCode(), "and so does an untouched one");
     }
@@ -167,6 +176,13 @@ class TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest {
         mutators.put("colorNight", e -> e.setColorNight("#1d1d1d"));
         mutators.put("active", e -> e.setActive(Boolean.FALSE));
         mutators.put("createDate", e -> e.setCreateDate(CREATE_B));
+        // THE COUNTER (2026-11-10, `P8` STAGE B): a tag row that has been written once is not the tag row that has been
+        // written twice, and `Tag.equals` now says so - `revision` joined the field list `model/Tag` compares. The number
+        // picked here (7L against the fixture's 0L) is the shape a live row of this account wears today: docs/P8-PLAN.md
+        // section 60 records the owner's own reading of public.tag at thirteen rows, all at 0, while public.note reaches
+        // 9 and public.notenode 2 - so 7 is a counter a real write could hand this table and not a number invented for
+        // the assertion.
+        mutators.put("revision", e -> e.setRevision(7L));
         return mutators;
     }
 
@@ -255,6 +271,12 @@ class TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest {
         expected.put("colorDay", Boolean.TRUE);
         expected.put("colorNight", Boolean.TRUE);
         expected.put("createDate", Boolean.TRUE);
+        // THE EIGHTH FIELD (2026-11-10, `P8` STAGE B): NOT NULL, because `setup/sql/p8_32_revisionOnTags.SQL` wrote it
+        // NOT NULL with a DEFAULT 0 and the mapping claims the same thing. It is added here rather than in a row of its
+        // own because the guard this map runs is a guard against ONE side stepping back quietly, and a counter is the
+        // field where stepping back would do the most damage: a nullable counter is a counter `RevisionGuard` and the
+        // `AND t.revision = :expected` of `TagRepository`'s four guarded statements have nothing to compare against.
+        expected.put("revision", Boolean.FALSE);
 
         expected.forEach((field, nullableAllowed) -> {
             Column column;
@@ -313,6 +335,52 @@ class TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest {
         assertNull(fresh.getColorDay());
         assertNull(fresh.getColorNight());
         assertNull(fresh.getCreateDate());
+        // THE COUNTER IS THE ONE FIELD A FRESH ROW IS NOT EMPTY IN (2026-11-10, `P8` STAGE B), and the reason is not a
+        // detail of model/Tag: `private Long revision = 0L` is Java's half of `bigint NOT NULL DEFAULT 0`, the pairing
+        // model/Note and model/NoteNode already carry. A tag this application creates starts its counting at 0 the same
+        // way the thirteen tag rows this database already held did when the column was added - which is what makes that
+        // account's first guarded rename, recolour, mark or restore an ordinary write and not a refusal.
+        assertEquals(Long.valueOf(0L), fresh.getRevision(), "a fresh tag row carries the counter its own column default"
+                + " carries, read out of the field declaration and not assumed");
+    }
+
+    /** THE COUNTER AS A FIELD OF THE ROW, and the one null case a tag create cannot produce but a `Tag` built in Java
+     *  can (2026-11-10, `P8` STAGE B). Three facts, each measured both ways: a row written once is not a row written
+     *  twice; a row holding NO counter is not a row holding the zero the column defaults to, in either order; and two
+     *  rows both holding nothing are the same row and hash the same. The middle one is the fact worth its own row
+     *  rather than a line in the maps above, because the shipped code DOES read a null counter and says out loud what
+     *  it reads it as: `TagService#storedRevisionOf` treats a null read as the column's own 0 (pinned there, in
+     *  service/TagServiceTest), which is a reading about a value and not a claim that `equals` confuses the two. */
+    @Test
+    void theCounterIsAFieldOfTheRowLikeEveryOtherFieldAndANullCounterIsNotTheZeroEveryReaderAssumes() {
+        Tag written = tag();
+        Tag writtenTwice = tag();
+        writtenTwice.setRevision(1L);
+        assertFalse(written.equals(writtenTwice), "a tag at 0 and the same tag at 1 are two states of one row and"
+                + " `Tag.equals` says so - which is the model half of 'a stale window is a different view of the row");
+        assertFalse(writtenTwice.equals(written), "in the other order too");
+        assertEquals(written.hashCode(), tag().hashCode(), "and the same counter hashes the same, which is what a Set"
+                + " or a Map key of tag rows depends on");
+
+        Tag nullCounter = tag();
+        nullCounter.setRevision(null);
+        assertFalse(nullCounter.equals(tag()), "a Java-built row holding NO counter is not the row holding the 0 the"
+                + " column defaults to, measured rather than assumed - the two are different values to `Objects.equals`");
+        assertFalse(tag().equals(nullCounter), "in the other order too");
+
+        Tag otherNullCounter = tag();
+        otherNullCounter.setRevision(null);
+        assertTrue(nullCounter.equals(otherNullCounter), "two rows both holding nothing in that field are the same row");
+        assertEquals(nullCounter.hashCode(), otherNullCounter.hashCode(),
+                "and they hash the same, which is the null half of `Objects.hash` over eight - hashing a row with no"
+                        + " counter is safe, the same asymmetry the row above records for `id`");
+
+        Tag bothRaised = tag();
+        Tag bothRaisedToo = tag();
+        bothRaised.setRevision(7L);
+        bothRaisedToo.setRevision(7L);
+        assertTrue(bothRaised.equals(bothRaisedToo), "the same counter on both sides is the same row: the guard's"
+                + " refusal lives in `RevisionGuard` and in the `:expected` of the guarded statement, not in `equals`");
     }
 
     /** THE TRAP `EntityEqualsToleratesTheNullableColumnsTest` NAMES FOR `Note`, NAMED HERE FOR `TAG`, IN ITS SHIPPED
