@@ -34,8 +34,9 @@
 --     USAGE plus SELECT/INSERT/UPDATE/DELETE. That measurement is quoted from that file, not re-taken here, and it is the
 --     reason this file is yours to run in the `postgres` role and ends by granting the four rights to `notenode`.
 --
--- THE ORDER IT MUST RUN IN. Apply it AFTER `createSchema.SQL`, AFTER `user.SQL` and AFTER `p5_23` and `p5_24`:
---     psql -U postgres -h localhost -p 5432 -d notenode -f setup\sql\p8_30_tagsAndTheirLinks.SQL
+-- Apply it AFTER `createSchema.SQL`, AFTER `user.SQL` and AFTER `p5_23` and `p5_24`, from any directory -- the path below
+-- is ABSOLUTE, in the Windows spelling `psql` answers on this machine:
+--     psql -U postgres -h localhost -p 5432 -d notenode -f C:\msys64\home\admin\github\boucaron\NoteNode\setup\sql\p8_30_tagsAndTheirLinks.SQL
 -- it points a foreign key at `public.note` (needs `createSchema.SQL`) and the guard in `p8_31` reads `note.owner_id`
 -- (needs `p5_23` and `p5_24`). Then apply `p8_31` right after this file.
 --

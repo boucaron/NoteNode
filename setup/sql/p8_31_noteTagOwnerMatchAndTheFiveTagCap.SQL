@@ -12,8 +12,9 @@
 -- THE ORDER IT RUNS IN. Apply this AFTER `p8_30_tagsAndTheirLinks.SQL`, which after `createSchema.SQL`, `user.SQL`,
 -- `p5_23_ownerIsTheLogin.SQL` and `p5_24_ownerIdBecomesNotNull.SQL`. The reason is the first guard: it compares
 -- `tag.owner_id` with `note.owner_id`, so both columns must exist and neither may be nullable -- which is what `p5_23`
--- and `p5_24` made true.
---     psql -U postgres -h localhost -p 5432 -d notenode -f setup\sql\p8_31_noteTagOwnerMatchAndTheFiveTagCap.SQL
+-- and `p5_24` made true. The path below is ABSOLUTE, in the Windows spelling `psql` answers on this machine, so the file
+-- runs from any directory:
+--     psql -U postgres -h localhost -p 5432 -d notenode -f C:\msys64\home\admin\github\boucaron\NoteNode\setup\sql\p8_31_noteTagOwnerMatchAndTheFiveTagCap.SQL
 --
 -- THE RULINGS IT HOLDS, the owner's words, recorded in `docs/P8-PLAN.md` section 40:
 --     "Caps agreed, Tag names all in uppercase unique per user, open creation. Tags on notes only."
