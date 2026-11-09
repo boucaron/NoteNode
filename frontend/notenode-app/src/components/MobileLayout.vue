@@ -42,8 +42,30 @@
       </div>
     </div>
 
-    <!-- Editor -->
-    <div v-show="mobileMode === 'editor'">
+    <!-- Editor. THE MOBILE WIDTH FIX, 2026-11-09, on the owner's word, verbatim: "in the smallest width mode for
+         mobile, the editor does not take the full width fix it" (docs/P8-PLAN.md section 53).
+         THE DEFECT IS A MISSING WIDTH RULE, read out of two files and not guessed. This file's own root carries `row`,
+         and `node_modules/quasar/dist/quasar.css:9763-9765` spells `.row { display: flex; flex-wrap: wrap }`; every width
+         rule Quasar hands to a row child is written for a child that CARRIES A COLUMN CLASS -- `:10019-10022` gives
+         `.row > .col` ... `.row > .col-12` `width: auto; min-width: 0; max-width: 100%` and `:10173-10176` gives
+         `.row > .col-12 { height: auto; width: 100% }`, both inside `@media (min-width: 0)` at `:10018`, so both are live
+         down to the smallest width. This wrapper carried NO column class and therefore no `flex` rule of its own either:
+         it answers the browser default `flex: 0 1 auto`, which sizes a flex item by its own CONTENT and grows it to
+         nothing -- so a short note draws a short editor however wide the window is. That is what he reported from his own
+         device at the narrowest width. THE FIX: the wrapper joins the column vocabulary the desktop half already uses
+         (`DesktopLayout.vue` spells `col-3` / `col-5` / `col-7` / `col-9` / `col-12` and its panels are HANDED a width),
+         so the editor is now 100% of this row at every mobile width, and the `min-width: 0` beside it lets it SHRINK
+         instead of pushing the page sideways. No width number here is tied to the viewport.
+         WHAT THIS ACT LEFT ALONE, named and not missed: the two hardcoded VIEWPORT HEIGHTS (`height: calc(-128px +
+         100vh)` and `height: calc(100vh - 128px)`) are the open item `docs/P8-PLAN.md` sections 51 and 52 already carry
+         as HIS ruling -- they stand 2 / 2, and `MobileLayout.test.ts` pins them so "untouched" is a measurement and not a
+         claim; and the tree wrapper and the assistant wrapper keep the shape they have, because his word named the editor
+         and this hand takes no side job.
+         WHAT IS NOT MEASURED HERE, said plainly: the pixel number at HIS narrowest width. `lt-md` hides this half from
+         1024 px up (`quasar.css:12129-12133`), and the only Firefox this hand can reach stands at 1268 / 1280, so a
+         mobile reading needs a WINDOW ACT HE TAKES. The rows in `MobileLayout.test.ts` pin the SHAPE; his narrow window
+         is what pins the PIXELS. -->
+    <div v-show="mobileMode === 'editor'" class="col-12">
       <div class="q-pa-sm relative" style="height: calc(100vh - 128px); overflow-y: auto">
         <div class="q-pa-sm">
           <q-expansion-item dense dense-toggle default-opened icon="edit" :label="currentNote?.title">

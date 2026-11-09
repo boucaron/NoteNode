@@ -1,0 +1,108 @@
+import { describe, it, expect } from 'vitest';
+
+// THE MOBILE LAYOUT SHAPE, pinned 2026-11-09 on the owner's word, verbatim: "in the smallest width mode for mobile,
+// the editor does not take the full width fix it" (docs/P8-PLAN.md section 53).
+//
+// THIS COMPONENT CANNOT BE MOUNTED: `vitest.config.ts` runs `environment: 'node'` and the project installs no mount
+// harness (no `@vue/test-utils`) -- the same honest line `DesktopLayout.test.ts`, `BrowseChrome.test.ts` and
+// `TagPickerBar.test.ts` write about themselves. So every claim below is a SOURCE-SHAPE claim (G50).
+//
+// AND ONE CLAIM IS NOT MADE HERE AT ALL, said rather than hidden: not one number below is a PIXEL. The mobile half is
+// hidden from 1024 px up (root class `lt-md`, `node_modules/quasar/dist/quasar.css:12129-12133`), the only Firefox this
+// suite's author can reach stands at 1268 / 1280 px, and reaching a narrow width is a WINDOW ACT THE OWNER TAKES. What
+// these rows pin is the SHAPE that makes the fix a fix and not a number: the editor wrapper is now a column the row can
+// hand a width to, and everything else in this file stands where it stood. His narrow window is what pins the pixels.
+//
+// WHY A MARKUP VIEW AND NOT THE WHOLE FILE (the `TagPickerBar.test.ts` / `DesktopLayout.test.ts` lesson, applied here
+// because THIS file's own fix comment quotes the needles it counts): the fix comment in `MobileLayout.vue` spells
+// `col-12`, `100vh`, `128px` and `height:` to explain the mechanism and the untouched halves, so a count over the whole
+// file answers a RECORD and not a RENDERING. `templateBlock` is the `<template>` slice, comments INCLUDED; `markupOf`
+// cuts the HTML comments out of it. Both measurements are pinned in one row below, because "a count taken through a
+// file's own prose" and "a count of what it renders" are different measurements (G50).
+import mobileLayoutSource from './MobileLayout.vue?raw';
+import desktopLayoutSource from './DesktopLayout.vue?raw';
+
+const count = (source: string, needle: string): number => source.split(needle).length - 1;
+
+const templateBlock = (source: string): string => {
+  const start = source.indexOf('<template>');
+  const end = source.indexOf('</template>');
+  return source.slice(start, end);
+};
+const markupOf = (source: string): string => templateBlock(source).replace(/<!--[\s\S]*?-->/g, '');
+
+const mobileMarkup = markupOf(mobileLayoutSource);
+const mobileTemplate = templateBlock(mobileLayoutSource);
+const desktopMarkup = markupOf(desktopLayoutSource);
+
+describe('THE MOBILE LAYOUT AFTER THE 2026-11-09 WIDTH FIX (the owner: "the editor does not take the full width")', () => {
+  it('THE EDITOR IS NOW HANDED THE WIDTH: its wrapper joins the column vocabulary, and no other column class joined', () => {
+    // The defect was a MISSING WIDTH RULE, not a wrong number: Quasar hands a row child a width only through a column
+    // class (`quasar.css:10019-10022` and `:10173-10176`, inside `@media (min-width: 0)` at `:10018`); a child with no
+    // column class carries no `flex` rule either and answers the browser default `flex: 0 1 auto` -- content-sized, and
+    // grown by nothing. This wrapper had none, so its width was the content's width.
+    expect(count(mobileMarkup, 'v-show="mobileMode === \'editor\'" class="col-12"')).toBe(1);
+    expect(count(mobileMarkup, 'col-12'), 'the class, on what the file RENDERS').toBe(1);
+    expect(count(mobileMarkup, 'col-'), 'and it is the ONLY column class this half spells').toBe(1);
+    expect(
+      count(mobileMarkup, 'v-show="mobileMode === \'editor\'">'),
+      'the pre-fix wrapper, a bare div with no class at all, is gone',
+    ).toBe(0);
+  });
+
+  it('THE ROW ITSELF AND ITS THREE MODES STAND AS THEY WERE: one mobile row, three modes, one visible at a time', () => {
+    expect(count(mobileMarkup, 'class="row q-pa-none q-ma-none lt-md"'), 'the root row is unmoved').toBe(1);
+    expect(count(mobileMarkup, 'lt-md'), 'the desktop / mobile split is decided nowhere else').toBe(1);
+    expect(count(mobileMarkup, 'v-show="mobileMode'), 'the three modes are the three wrappers, unchanged').toBe(3);
+    expect(count(mobileMarkup, 'v-show="mobileMode === \'tree\'"')).toBe(1);
+    expect(count(mobileMarkup, 'v-show="mobileMode === \'assistant\'"')).toBe(1);
+  });
+
+  it('WHAT THIS ACT LEFT ALONE IS PINNED AS A MEASUREMENT AND NOT A CLAIM', () => {
+    // The two hardcoded VIEWPORT HEIGHTS are the open item docs/P8-PLAN.md sections 51 and 52 carry as the OWNER'S
+    // ruling (his hand, his word); this act named them and did not touch them. The tree wrapper and the assistant
+    // wrapper are the same content-sized shape and his word named the editor, so they are named in section 53 and not
+    // changed here. Pinned, so "untouched" is a number a later hand can re-take.
+    expect(count(mobileMarkup, 'height: calc(-128px + 100vh)'), 'the sidebar height, one').toBe(1);
+    expect(count(mobileMarkup, 'height: calc(100vh - 128px)'), 'the editor height, one').toBe(1);
+    expect(count(mobileMarkup, '100vh'), 'both heights together').toBe(2);
+    expect(count(mobileMarkup, '128px')).toBe(2);
+    expect(count(mobileMarkup, 'calc(')).toBe(2);
+    expect(count(mobileMarkup, 'height:'), 'and they are the only two heights this half spells').toBe(2);
+  });
+
+  it('NOTHING ELSE ABOUT THIS SURFACE MOVED: the panels, the editor surface, the classes they carry', () => {
+    expect(count(mobileMarkup, '<TreePanel'), 'the tree panel').toBe(1);
+    expect(count(mobileMarkup, '<NotesPanel'), 'the notes panel').toBe(1);
+    expect(count(mobileMarkup, '<div id="vditorMobile">'), 'the editor surface Vditor mounts into').toBe(1);
+    expect(count(mobileMarkup, 'class="q-pa-sm relative"'), 'the editor panel the wrapper holds').toBe(1);
+    expect(count(mobileMarkup, 'assistant-panel'), 'the assistant placeholder').toBe(1);
+    expect(count(mobileMarkup, 'q-pa-sm scroll'), 'the sidebar panel class list').toBe(1);
+    expect(count(mobileMarkup, 'overflow-y: auto'), 'both scroll panels').toBe(2);
+  });
+
+  it('G50, BOTH MEASUREMENTS PINNED: the same needles answer a RECORD in the comment and a RENDERING in the markup', () => {
+    // `templateBlock` counts the fix comment too, because the comment names the needles it explains: `col-12` three
+    // times (twice as `quasar.css`'s own `.row > .col-12` and once in the desktop class list it quotes), `col-` seven
+    // times (those three plus `col-3` / `col-5` / `col-7` / `col-9`), `lt-md` once, `100vh` twice, `128px` twice,
+    // `height:` three times (the two quoted old heights plus the quoted `height: auto`). The markup view above is what
+    // the browser is handed; this view is what the file says about itself. Both numbers, or a later reader cannot tell
+    // which one a count came from.
+    expect(count(mobileTemplate, 'col-12'), 'record 3 + markup 1').toBe(4);
+    expect(count(mobileTemplate, 'col-')).toBe(8);
+    expect(count(mobileTemplate, 'lt-md')).toBe(2);
+    expect(count(mobileTemplate, '100vh')).toBe(4);
+    expect(count(mobileTemplate, '128px')).toBe(4);
+    expect(count(mobileTemplate, 'height:')).toBe(5);
+  });
+
+  it('AND THE COMPARISON THAT SHOWS WHY THE DEFECT WAS MOBILE-ONLY: the desktop half was already handed its widths', () => {
+    // `DesktopLayout.vue` puts a column class on every panel it owns -- that is why its sidebar and editor answered 315
+    // and 944 px in the 2026-11-09 desktop reading (docs/P8-PLAN.md section 51) while the mobile editor answered the
+    // width of its own content. Same row mechanism, one half HANDED a width and the half that was not.
+    expect(count(desktopMarkup, 'col-'), 'every desktop panel carries one').toBe(7);
+    expect(count(desktopMarkup, 'col-12'), 'the both-halves-off case is the same class this fix uses').toBe(1);
+    expect(count(desktopMarkup, '100vh'), 'and no desktop panel carries a viewport height any more').toBe(0);
+    expect(count(desktopMarkup, 'calc(')).toBe(0);
+  });
+});
