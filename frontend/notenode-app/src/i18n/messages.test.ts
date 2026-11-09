@@ -354,7 +354,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        (`isoName: 'ko-KR'`) and NO plain `ko.js` among the 74 `.js` packs there, while the mirror's only Korean file is
        `ko_KR.js` -- the THIRD locale whose BOTH halves carry a region, beside `pt-BR` and `zh-CN`, and the third locale whose
        app-side spelling and its row-field spelling differ (`ko-KR` outside, `ko` inside). */
-    expect(MESSAGE_KEYS.length).toBe(293);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): 293 -> 298, FIVE keys and no
+       key leaving. The five are `tags.picker.placeholder.copy`, `tags.picker.noOptions.copy`,
+       `tags.attach.placeholder.copy`, `tags.attach.noSelection.copy` (asked TWICE -- once as the attach control's own
+       hint, once as the notice a pick-less attach prints) and `tags.refusal.copy` (the FALLBACK only: a cap or a clash
+       refusal prints the backend's own `detail`, untranslated in every locale). All five carry R2's `.copy` suffix, so
+       the `.label` / `.tip` counts under this one are untouched. Re-taken from the run, not from the plan. */
+    expect(MESSAGE_KEYS.length).toBe(298);
     // RE-POINTED 2026-11-07 (`R8.3` GERMAN, the owner's word "Ok now I want you to add the German language"): 252 became
     // 258, and the SIX new keys are the three language entries the owner ruled ("I don't want a cycle, I want to have
     // each language selectable") -- `menu.view.langEnglish` / `.langFrench` / `.langGerman`, each with a `.label` and a
@@ -742,7 +748,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // carries é this time ("japonais" carried none). The 164 rows already here did not move -- measured at this stop, all 291 old
     // rows read for their French value against `git show HEAD:` of this file, 0 of them moved, words byte for byte -- and the
     // Korean row under this one counts the Korean side as itself.
-    expect(accented.length).toBe(166);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): 166 -> 171, and the FIVE new `fr`
+       values are the whole move -- all five carry a character outside plain ASCII: the e-with-acute spelling of
+       "etiquette" in every one of them, plus a-with-grave in "a la note choisie", o-with-acute in "ou elle va", and
+       e-with-acute twice in the refusal row. The 166 rows already counted did not move: a chip adds no dictionary ask to
+       any row that was already here. Re-taken from the run. */
+    expect(accented.length).toBe(171);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -833,7 +844,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // `ä`). TWO new keys, two new non-ASCII German values, and the 111 already here unchanged: the Korean act added no German
     // word to any row that was already in this dictionary -- measured at this stop by reading all 291 old rows for their `en`,
     // `fr`, `de`, `es`, `pt`, `zh`, `ru` and `ja` values against `git show HEAD:` of this file, and 0 of them moved.
-    expect(germanAccented.length).toBe(113);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): 113 -> 116. THREE of the five new
+       `de` values carry an `a` with an umlaut; the other two are plain ASCII, which is the case this count has always
+       separated from the non-ASCII counts below. The 113 rows already counted did not move. Re-taken from the run. */
+    expect(germanAccented.length).toBe(116);
     // THE TWO ROWS THE TOGGLE ENTRY ASKED STAND EXACTLY AS COMMITTED -- the entry is gone, the rows are not, per the house
     // rule that nothing is purged and committed text is not rewritten. They gained a German value and nothing else. And
     // the honest half of that sentence is pinned as a COUNT: after this act, NEITHER menu file asks either key.
@@ -934,7 +948,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // locale) is outside plain ASCII, while 'Mostrar la interfaz en coreano' carries no accented letter, the case the Chinese row
     // above shows. The 128 already here did not move: the rows of the 291 that were already in this dictionary gained a Korean
     // value and nothing else.
-    expect(spanishAccented.length).toBe(129);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): 129 -> 131. TWO of the five new `es`
+       values fall outside plain ASCII -- the a-with-acute of "todavia" in the no-options row and the o-with-acute of
+       "cambio" in the refusal row; the other three ('Filtrar notas por etiqueta', 'Adjuntar una etiqueta a la nota elegida',
+       'Elija primero una nota ...') are plain ASCII, the case this count has always separated. The 129 rows already counted
+       did not move. Re-taken from the run. */
+    expect(spanishAccented.length).toBe(131);
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Spanish value to a row that already
     // existed by writing a new row -- 281 rows gained a fourth value in place and NO key joined or left them. The two rows
     // this dictionary's own naming rule pins (a key ends `.label`, `.tip` or `.copy`) are pinned by the shape row above,
@@ -951,7 +970,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // `.copy`, the same shape the Spanish, Portuguese, Chinese, Russian and Japanese acts had.
     expect(MESSAGE_KEYS.filter((key) => key.endsWith('.label')).length).toBe(130);
     expect(MESSAGE_KEYS.filter((key) => key.endsWith('.tip')).length).toBe(45);
-    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.copy')).length).toBe(118);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): the `.copy` count 118 -> 123, and
+       it moves by exactly FIVE because every one of the five new tag rows is a `.copy` row. `.label` at 130 and `.tip`
+       at 45 above are UNCHANGED, which is the point of R2's suffix rule for an act that adds words and no label. */
+    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.copy')).length).toBe(123);
   });
 
   it('THE PORTUGUESE SIDE of `R8.3` (2026-11-08, the owner\'s word "ok now let\'s do the Portuguese", on his ruling "yes, one at a time in the given order"): Portuguese pinned AS TEXT across the same surfaces the Spanish row above pins, its accented count pinned AS A NUMBER, and every value the earlier acts pinned standing exactly as it was committed', () => {
@@ -1034,7 +1056,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // outside plain ASCII, while 'Mostrar a interface em coreano' carries no accent, the case the Chinese row above shows. The
     // 139 already here did not move: the 291 rows that were already in this dictionary gained a Korean value in place and
     // nothing else.
-    expect(portugueseAccented.length).toBe(140);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): 140 -> 142. TWO of the five new `pt`
+       values fall outside plain ASCII -- the a-with-tilde of "nao" in the no-options row and the a-with-grave of "a" in
+       'Anexar uma etiqueta a nota escolhida'; the other three are plain ASCII. The 140 rows already counted did not move.
+       Re-taken from the run. */
+    expect(portugueseAccented.length).toBe(142);
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Portuguese value to a row that already
     // existed by writing a new row -- 283 rows gained a fifth value in place, and NO key joined or left them except this
     // language's own two. The three suffix families are pinned in the Spanish row above (126 / 41 / 118) and re-taken again
@@ -1134,7 +1160,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // '以韩语显示界面'. The 286 rows already here did not move, and the FIVE plain-ASCII rows this count names are STILL the same
     // five (`English`, `Deutsch`, 'URL = ', 'AI', 'NoteNode'): a ninth language label joins the family and does NOT join that
     // list, because 한국어 is itself outside plain ASCII.
-    expect(chineseNonAscii.length).toBe(288);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): 288 -> 293, all FIVE new `zh`
+       values outside plain ASCII, and the FIVE plain-ASCII rows this count names are STILL the same five (`English`,
+       `Deutsch`, 'URL = ', 'AI', 'NoteNode'). The 288 rows already counted did not move. Re-taken from the run. */
+    expect(chineseNonAscii.length).toBe(293);
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Chinese value to a row that already existed
     // by writing a new row -- 285 rows gained a sixth value in place, and NO key joined or left them except this language's own
     // two. The three suffix families are pinned in the Spanish row above (127 / 42 / 118) and re-taken again in the GROUP C
@@ -1226,7 +1255,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 286 became 288, both
     // halves of the new entry again -- the Russian value of `menu.view.langKorean.label` is 한국어 and its tooltip answers
     // 'Показать интерфейс на корейском'. The 286 rows already here did not move.
-    expect(russianNonAscii.length).toBe(288);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): 288 -> 293, all FIVE new `ru`
+       values outside plain ASCII (Cyrillic throughout). The 288 rows already counted did not move, and the four
+       non-ASCII counts of the last four locales stay the SAME number. Re-taken from the run. */
+    expect(russianNonAscii.length).toBe(293);
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Russian value to an existing row by writing a
     // new row -- 287 rows gained a seventh value in place, and NO key joined or left them except this language's own two. The
     // three suffix families are pinned in the Spanish row above and re-taken in the GROUP C row below (128 / 43 / 118): this act
@@ -1319,7 +1351,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // ('AI') and `chrome.brand.label` ('NoteNode').
     const japaneseNonAscii = MESSAGE_KEYS.filter((key) => /[^\x00-\x7F]/.test(ja(key)));
 
-    expect(japaneseNonAscii.length).toBe(288);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): 288 -> 293, all FIVE new `ja`
+       values outside plain ASCII. The plain-ASCII rows named in the comment above are still the same rows. Re-taken
+       from the run. */
+    expect(japaneseNonAscii.length).toBe(293);
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Japanese value to an existing row by writing a
     // new row -- 289 rows gained an eighth value in place, and NO key joined or left them except this language's own two. The
     // three suffix families are pinned in the Spanish row above and re-taken in the GROUP C row below (129 / 44 / 118): this act
@@ -1422,7 +1457,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // ('English'), `menu.view.langGerman.label` ('Deutsch'), `dialog.networkError.urlEqual.copy` ('URL = '),
     // `layout.mode.assistant.label` ('AI') and `chrome.brand.label` ('NoteNode').
     const koreanNonAscii = MESSAGE_KEYS.filter((key) => /[^\x00-\x7F]/.test(ko(key)));
-    expect(koreanNonAscii.length).toBe(288);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): 288 -> 293, all FIVE new `ko`
+       values outside plain ASCII, and `menu.view.langEnglish.label` ('English') is still counted as ASCII here. The
+       four non-ASCII counts of the last four locales are the SAME number, 293, as they have been at every act. */
+    expect(koreanNonAscii.length).toBe(293);
     expect(koreanNonAscii).toContain('menu.view.langKorean.label');
     expect(koreanNonAscii).not.toContain('menu.view.langEnglish.label');
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Korean value to an existing row by writing a
@@ -1675,7 +1713,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        -- one that called the `satisfies` block a REWRITE of ELEVEN lines when the block stands FOURTEEN and this act only added
        to it, and one mangled by a scratch script into "a bare 'ko   row" -- which lands 3 comment lines and moves the file to
        3,903 and the numstat to 395 / 6. The plan's number stands in the plan as written; the pin below follows the file. */
-    expect(lines(messagesFileSource)).toBe(3903);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): 3,903 -> 3,981, and the move is
+       78 lines added / 0 removed -- the five new rows landed as a NEW group with its own header paragraph, so every row
+       this file already held stands byte for byte (78 / 0 read off `git diff --numstat` at this stop). */
+    expect(lines(messagesFileSource)).toBe(3981);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -1749,7 +1790,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // `.label` (`menu.view.langKorean.label`) and ONE new `.tip` (`menu.view.langKorean.tip`), and NO new `.copy`.
     expect(suffix('.label')).toBe(130);
     expect(suffix('.tip')).toBe(45);
-    expect(suffix('.copy')).toBe(118);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1, the SECOND of the two `.copy`
+       counts this file holds): 118 -> 123 for the same reason the one under the suffix-group header moved -- five new
+       `.copy` rows and no new `.label` (130) or `.tip` (45). */
+    expect(suffix('.copy')).toBe(123);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');
     expect(fr('dialog.node.new.label')).toBe('Nouveau nœud');
@@ -3168,8 +3212,15 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        `useNoteConfirmHandlers.ts` 257 -> 260 (4/1), `useTrashPanel.ts` 278 -> 282 (6/2). FOUR were already over the 250 
        aim before this act and remain over it; FOUR were inside it and REMAIN inside it. NO FILE CROSSED THE AIM IN THIS 
        COMMIT -- worth pinning precisely because the previous act did cross one. */
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1, beside the group list itself):
+       `features/browse/useBrowseTreeWiring.ts` moved 311 -> 378 IN THIS ACT. It stood at 375 when section 48 wrote this list;
+       it then grew the null-id filter the typecheck refused (`Note.id` is `string | null` at `src/models/Note.ts` line 2, so a
+       page names `(string | null)[]` while `loadChipsFor` asks `string[]`) and prettier re-broke the file's own lines, which
+       is where 378 comes from. The rest of the growth is the tag branch of `loadNotesFor`, the chip tail after
+       `applyLoadedNotes`, the `filterTag` watch and their comments. A row `R8.3` wrote for the copy act therefore moves for a
+       tag act, and the reason is written here rather than left to a diff. The OTHER SEVEN entries of this list are UNCHANGED. */
     const grewHere: [string, string, number][] = [
-      ['features/browse/useBrowseTreeWiring.ts', browseTreeWiringMoveSource, 311],
+      ['features/browse/useBrowseTreeWiring.ts', browseTreeWiringMoveSource, 378],
       ['features/history/useRestoreRecord.ts', restoreRecordMoveSource, 123],
       ['features/history/useVersionRestore.ts', versionRestoreMoveSource, 223],
       ['features/move/useMoveFolderDialog.ts', moveFolderOpenerSource, 207],

@@ -314,10 +314,19 @@ describe('what BrowseChrome.vue declares (D26 rule 2, measured in the component 
   });
 
   it('it registers exactly the tags its own template renders - and the view lost those three registrations', () => {
-    expect(chromeComponents).toBe('components: { QBtn, QDrawer, QToolbarTitle, MenuList, SearchBar },');
+    /* RE-POINTED 2026-11-09 (`P8` line 899 STAGE 2, THE TAGS, the owner's word "start the job"): FIVE registrations became SIX,
+       and the sixth is `TagPickerBar` - the picker row mounted beside `SearchBar`. The claim this row holds did not move and is
+       still the claim the number is for: the registration list is EXACTLY the components this template renders, no more (the
+       shape `vue/no-unused-components` catches when a registration stays behind a moved markup). `BrowseView.vue` still registers
+       NONE of them - the 0-pins below are re-taken unchanged, because no tag left the chrome for the view. The row's own text is
+       read whole from the source (`chromeComponents`, the slice this file cuts at `components: {`), so the number is not typed
+       from memory. */
+    expect(chromeComponents).toBe('components: { QBtn, QDrawer, QToolbarTitle, MenuList, SearchBar, TagPickerBar },');
     expect(count(chromeSource, "import { QBtn, QDrawer, QToolbarTitle } from 'quasar';")).toBe(1);
     expect(count(chromeSource, "import MenuList from './MenuList.vue';")).toBe(1);
     expect(count(chromeSource, "import SearchBar from './SearchBar.vue';")).toBe(1);
+    // RE-POINTED the same act: the import that travels with a registration, pinned in the same idiom as the two above it.
+    expect(count(chromeSource, "import TagPickerBar from './TagPickerBar.vue';")).toBe(1);
 
     // The view registers none of them any more: the tags went with the markup (D25), and vue/no-unused-components
     // is what catches a registration that stays behind.
@@ -339,6 +348,14 @@ describe('what BrowseChrome.vue declares (D26 rule 2, measured in the component 
     expect(count(chromeTemplate, '<q-chip')).toBe(1);
     expect(count(chromeTemplate, '<MenuList')).toBe(2);
     expect(count(chromeTemplate, '<SearchBar')).toBe(1);
+    /* RE-POINTED 2026-11-09 (`P8` line 899 STAGE 2, THE TAGS): the list gains ONE name and it is the tag picker, mounted
+       immediately after the search and never inside it. THE OLD SIX COUNTS ARE RE-TAKEN UNCHANGED above - nothing this act wrote
+       moved a `q-btn`, a drawer, a title, a chip, a `MenuList` or the search - and the new seventh is a component with NO PROP on
+       it, which is the half that keeps this chrome's own rule (no state, no composable, no new name on
+       `ReactiveBrowseChromeModel`) standing. `TagPickerBar.test.ts` pins the mount tag as an empty tag; the count below is the
+   same claim from the chrome's side. */
+    expect(count(chromeTemplate, '<TagPickerBar')).toBe(1);
+    expect(count(chromeTemplate, '<TagPickerBar :')).toBe(0);
   });
 });
 

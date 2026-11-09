@@ -184,4 +184,52 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
                 + " convenience: " + bulk);
         assertNotNull(valueOf(TagRepository.class, "findTagOfCallerNamed"));
     }
+
+    /* THE TWO STATEMENTS STAGE 2 ADDED (2026-11-09, the owner's word "start the job"), read the same way - as declared
+     * JPQL text, no connection, no `psql`, no schema read (docs/P8-PLAN.md section 44). They get their OWN rows rather
+     * than being folded into the four above, because one of them breaks the pattern those four assert and that fact has
+     * to be said in its own place. */
+
+    /** THE CHIP READ IS TWO STATEMENTS OVER TWO MAPPED ENTITIES, and the OWNER AND THE FLAG sit on the TAG side only.
+     *  This is the one read of this application whose owner predicate is not on the row it walks. */
+    @Test
+    void theChipReadFiltersOwnerAndFlagOnTheTagSideAndNamesNoOwnerOnTheLinkSide() {
+        String links = valueOf(NoteTagRepository.class, "findLinksOfNotes");
+        String held = valueOf(TagRepository.class, "findActiveTagsOfCallerWithIds");
+
+        assertTrue(links.contains("nt.noteId IN :noteIds"), "the link read walks the notes the caller named: " + links);
+        assertFalse(links.contains(":caller"),
+                "THE ONE EXCEPTION, named rather than left to be discovered: a `note_tag` row carries no owner column -"
+                        + " `p8_30` gives it `note_id` and `tag_id` and nothing else - so the ownership of a link can"
+                        + " only be judged through the rows it joins, and here it is judged by the TAG side. What makes"
+                        + " that enough is `p8_31`'s `refuse_note_tag_across_accounts` trigger: a link between two"
+                        + " accounts was never allowed to exist, and the owner's own pasted verification of the applied"
+                        + " file answered 'links across accounts 0' (docs/P8-PLAN.md section 44). A link to a stranger's"
+                        + " tag therefore joins no row of this answer, because the tag side answers no such tag: " + links);
+
+        assertTrue(held.contains("t.ownerId = :caller"), "the tag half of the chip read filters the account: " + held);
+        assertTrue(held.contains("t.active = TRUE"), "a MARKED tag draws no chip, the same ruling that hides it from the"
+                + " picker and from filtering: " + held);
+        assertTrue(held.contains("t.id IN :tagIds"), "bounded by the distinct tag ids the links named: " + held);
+
+        assertFalse(links.toUpperCase().contains("JOIN"), "no entity join anywhere in the pair: `NoteTag` is an"
+                + " `@IdClass` row of two ids with NO mapped relation to `Tag`, and a join across an unmapped pair is a"
+                + " shape this suite cannot prove offline - so the read is two statements and pays one extra round trip"
+                + " per notes page for being provable");
+    }
+
+    /** THE LINK STATEMENT CARRIES AN ORDER, and the order it carries is the table's own key - which is a STABLE order,
+     *  not a ruling about chip order. docs/P8-PLAN.md section 40's open item 2 (newest-first or alphabetical) is
+     *  untouched by this row and stays the owner's to rule. */
+    @Test
+    void theChipReadsLinkStatementOrdersOnTheTwoColumnsItsKeyOwnsAndTheTagStatementKeepsThePickersOrder() {
+        String links = valueOf(NoteTagRepository.class, "findLinksOfNotes");
+        String held = valueOf(TagRepository.class, "findActiveTagsOfCallerWithIds");
+
+        assertTrue(links.contains("ORDER BY nt.noteId, nt.tagId"),
+                "the primary key's own order, so two loads of one note redraw its chips in the same places");
+        assertTrue(held.contains("ORDER BY t.createDate DESC, t.id"),
+                "the picker's order, spelled once per read of tag rows, so the same tag rows cannot arrive in two"
+                        + " different orders at two screens: " + held);
+    }
 }

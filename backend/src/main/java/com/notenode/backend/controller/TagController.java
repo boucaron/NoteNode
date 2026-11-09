@@ -1,6 +1,9 @@
 package com.notenode.backend.controller;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,14 +11,26 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.notenode.backend.dto.TagColourRequest;
 import com.notenode.backend.dto.TagDTO;
+import com.notenode.backend.dto.TagNameRequest;
+import com.notenode.backend.dto.TagNoteLinkDTO;
 import com.notenode.backend.model.Note;
+import com.notenode.backend.model.Tag;
 import com.notenode.backend.service.CallerLogin;
 import com.notenode.backend.service.TagService;
 import com.notenode.backend.web.Paging;
@@ -116,5 +131,196 @@ public class TagController {
         LOGGER.debug("getNotesCarryingTag called");
         final Pageable ordered = Paging.orderedByTheQuery(pageable);
         return tagService.findNotesCarryingTagName(tag.orElse(null), ordered, CallerLogin.loginOf(authentication));
+    }
+
+    // ------------------------------------------------------------------------------------- STAGE 2, ADDED 2026-11-09
+
+    /* A NEW BLOCK, the two above it standing exactly as they were written. The sentence in this file's own header that
+     * says "Two addresses, both reads, no write" and the paragraph that explains WHY no write address is here are BOTH
+     * OUT OF DATE as of this commit, and they are left where they are rather than rewritten (house rule 8: a correction
+     * goes in NEW text). What the header argued - that opening write addresses now would name a body, a status and a
+     * request shape no ruling gave - is exactly what stage 2 was named to decide, and the owner's word of this day,
+     * verbatim "start the job", named that decision as this hand's to make and to say out loud. THE SHAPES BELOW ARE
+     * THEREFORE THIS HAND'S, NOT RULINGS: a body of one `name`, a body of the whole colour pair, 200 for every write
+     * that answers the row it wrote, 204 for the detach that answers nothing, and one bulk chip read. docs/P8-PLAN.md
+     * section 40's rulings (caps, uppercase-per-account, open creation, notes-only, colour-as-a-stored-pair) are what
+     * these addresses reach for; the SHAPE of reaching is not ruled, and a stage-3 ruling that wants a different body
+     * replaces these bodies and not the rules behind them.
+     *
+     * WHAT THE SIX ADDRESSES ARE, and the one fact each is for:
+     *  - `POST /tags` - open creation, the ruling's "type a name and the tag exists". It is the SAME service call the
+     *    note attach makes, standing alone so the picker can make a tag before it has a note to put it on.
+     *  - `PATCH /tags/{tagId}/name` - the rename. `PATCH` and not `PUT` because the body carries one field of the row
+     *    and not the row, which is the shape `PATCH /notes/{noteId}/rename` already is.
+     *  - `PATCH /tags/{tagId}/colour` - the pair, in ONE body, for the reason `dto/TagColourRequest` gives: two
+     *    addresses that could write one face each are two addresses that can produce the half pair `p8_30`'s CHECK
+     *    exists to refuse.
+     *  - `DELETE /tags/{tagId}` - the SOFT delete. It answers the marked row rather than an empty body, so the picker
+     *    can drop the chip it drew and still read the flag the row now carries. This address does not purge, and nothing
+     *    in this file can: soft delete only is the house rule and `markTagInactive` is the only service it reaches for.
+     *  - `POST /tags/notes/{noteId}` - the attach, with the NAME on the body and not the tag id. That is a choice with a
+     *    consequence worth naming: open creation means the screen knows a WORD before it knows a row, so the attach
+     *    takes the word and the service answers created / already-there / brought-back under it. The tag id is what the
+     *    four tag-row writes above ask for, because those write a row the picker already drew.
+     *  - `DELETE /tags/notes/{noteId}` - the detach, 204 with no body. The only write of this set that answers nothing,
+     *    and it answers nothing because the fact it reports is the ABSENCE of a link: there is no row left to describe.
+     *    It is idempotent for the same reason - `TagService#removeTagFromNote` returns false and writes nothing when the
+     *    note carries no such tag, and a second detach of an absent link says the same 204.
+     *
+     * WHAT NONE OF THEM CARRIES, said rather than left to be read as an oversight: no `owner_id` anywhere (the caller is
+     * the credentials, `CallerLogin`, exactly as the two reads read it); no `revision` (a tag row carries no write
+     * counter - docs/P8-PLAN.md section 45's named decision, and its named cost is last-write-wins between two windows
+     * renaming one tag, plus 23505 answered at 409 when two windows clash onto one name); no new refusal and no new
+     * error shape (every refusal of these six is a `TagService` sentence or a database guard that `web/ApiProblemAdvice`
+     * already maps: 400 a bad name or a half pair or an unknown identifier, 401 credentials that name nobody, 403 a tag
+     * that is not the caller's, 409 a cap or a clash).
+     *
+     * WHY A BAD IDENTIFIER IS REFUSED HERE AND NOT PASSED ON: `{tagId}` and `{noteId}` are path segments a caller can
+     * type anything into, and a non-UUID reaching `TagService` would answer 400 with a sentence about a TAG the request
+     * never named. The `Invalid UUID format:` refusal is the one `NoteController` already answers for the same shape, so
+     * a malformed identifier gets the sentence this API already uses for it and the service's sentences stay reserved
+     * for facts about real rows.
+     */
+
+    /**
+     * {@code GET /tags/ofNotes?notes=ID&notes=ID} - the chips of the note rows a page is holding, in ONE read.
+     *
+     * WHY IT IS A GET WITH A REPEATED PARAMETER and not a POST carrying a body: it reads and writes nothing, and every
+     * read of this application that filters by a value the caller supplies puts that value in the query string
+     * ({@code GET /notes/search?query=}, {@code GET /tags/notes?tag=}). The cost is a URL that grows with the page, and
+     * it is bounded twice over: {@code TagService.MAX_NOTES_PER_CHIP_READ} refuses a list over 200 ids before any
+     * statement, and the notes table's own ceiling is 200 rows, so the longest honest URL of this address is one page of
+     * notes. A caller that asks for the whole tree in one URL is refused, and that refusal is the point of the number.
+     *
+     * @param notes the note ids of the rows on screen, repeated one per id
+     * @param authentication what the filter chain put on the request, or {@code null} in a harness that runs none
+     * @return one flat row per LINK that draws a chip ({@code dto/TagNoteLinkDTO}), and {@code []} when none of these
+     *         rows carries a tag of this caller - no refusal for an empty ask, because a chip read is a filter
+     * @throws ResponseStatusException (400) for an id that is not a UUID, or for a list the service refuses as too long
+     */
+    @GetMapping("/ofNotes")
+    public ResponseEntity<List<TagNoteLinkDTO>> getChipsOfNotes(
+            @RequestParam(name = "notes", required = false) Optional<List<String>> notes,
+            Authentication authentication) {
+        LOGGER.debug("getChipsOfNotes called");
+
+        List<UUID> noteIds = new ArrayList<>();
+        for (String raw : notes.orElse(List.of())) {
+            noteIds.add(uuidOf(raw, "note"));
+        }
+
+        return ResponseEntity.ok(tagService.findTagLinksOfNotes(noteIds, CallerLogin.loginOf(authentication)));
+    }
+
+    /**
+     * {@code POST /tags} with {@code {"name": "urgent"}} - open creation, and the answer is the tag that name means for
+     * this account whether it was created, revived from a marked row or already there.
+     *
+     * WHY 200 AND NOT 201, which is the half of this shape most likely to be read as a mistake: this address does not
+     * promise to create. Its ruling answer is "the tag this word names" ({@code TagService#createTag}'s three answers,
+     * of which only one is a creation), and a 201 would claim a row was made in the two cases where none was. It is the
+     * same reason {@code POST /notes} answers 200 today.
+     */
+    @PostMapping
+    public ResponseEntity<TagDTO> createTag(@RequestBody TagNameRequest body, Authentication authentication) {
+        LOGGER.debug("createTag called");
+
+        Tag created = tagService.createTag(body == null ? null : body.getName(), CallerLogin.loginOf(authentication));
+        return ResponseEntity.ok(TagDTO.fromTag(created));
+    }
+
+    /**
+     * {@code PATCH /tags/{tagId}/name} with {@code {"name": "LATER"}} - the rename, one field of the row.
+     *
+     * A rename touches NO {@code note_tag} row: every note carrying the old word keeps carrying it, because the chips
+     * read the tag ROW and not the word it held ({@code TagService#renameTag} pins that with its own test rows). The
+     * clash answers 409 with the service's own sentence, including the second sentence for a name a MARKED tag holds.
+     */
+    @PatchMapping("/{tagId}/name")
+    public ResponseEntity<TagDTO> renameTag(@PathVariable String tagId, @RequestBody TagNameRequest body,
+            Authentication authentication) {
+        LOGGER.debug("renameTag called");
+
+        Tag renamed = tagService.renameTag(uuidOf(tagId, "tag"), body == null ? null : body.getName(),
+                CallerLogin.loginOf(authentication));
+        return ResponseEntity.ok(TagDTO.fromTag(renamed));
+    }
+
+    /**
+     * {@code PATCH /tags/{tagId}/colour} with {@code {"colorDay": "#1E88E5", "colorNight": "#90CAF9"}} - the pair, in
+     * one write. Both fields absent or both null is the CLEARING of the colour, which is the plain outlined chip of the
+     * ruling; one field alone is the half pair and answers 400 before anything is written.
+     */
+    @PatchMapping("/{tagId}/colour")
+    public ResponseEntity<TagDTO> recolourTag(@PathVariable String tagId, @RequestBody TagColourRequest body,
+            Authentication authentication) {
+        LOGGER.debug("recolourTag called");
+
+        Tag recoloured = tagService.recolourTag(uuidOf(tagId, "tag"),
+                body == null ? null : body.getColorDay(),
+                body == null ? null : body.getColorNight(),
+                CallerLogin.loginOf(authentication));
+        return ResponseEntity.ok(TagDTO.fromTag(recoloured));
+    }
+
+    /**
+     * {@code DELETE /tags/{tagId}} - the SOFT delete, answering the marked row.
+     *
+     * WHY THE ROW AND NOT AN EMPTY BODY when a delete usually answers nothing: this delete marks a row that stays, and
+     * the row staying is the fact the screen needs - the same body the four tag reads draw, with {@code active} now
+     * false. It is also the honest answer to a second DELETE of the same tag: {@code TagService#markTagInactive} writes
+     * nothing when the row is already marked and answers the same row, so one press and two presses say the same thing.
+     */
+    @DeleteMapping("/{tagId}")
+    public ResponseEntity<TagDTO> markTagInactive(@PathVariable String tagId, Authentication authentication) {
+        LOGGER.debug("markTagInactive called");
+
+        Tag marked = tagService.markTagInactive(uuidOf(tagId, "tag"), CallerLogin.loginOf(authentication));
+        return ResponseEntity.ok(TagDTO.fromTag(marked));
+    }
+
+    /**
+     * {@code POST /tags/notes/{noteId}} with {@code {"name": "urgent"}} - put that word on that note, creating the tag
+     * under the caller first if the account does not hold it yet.
+     *
+     * The 5-per-note guard answers 409 with {@code p8_31}'s own sentence and, as {@code
+     * service/TagServiceTest} pins, leaves NO tag row behind: a note already at five is refused before a name is
+     * minted, so a refusal cannot grow the account's 50-name allowance.
+     */
+    @PostMapping("/notes/{noteId}")
+    public ResponseEntity<TagDTO> addTagToNote(@PathVariable String noteId, @RequestBody TagNameRequest body,
+            Authentication authentication) {
+        LOGGER.debug("addTagToNote called");
+
+        TagService.TagLinkOutcome outcome = tagService.addTagToNote(uuidOf(noteId, "note"),
+                body == null ? null : body.getName(), CallerLogin.loginOf(authentication));
+        return ResponseEntity.ok(TagDTO.fromTag(outcome.tag()));
+    }
+
+    /**
+     * {@code DELETE /tags/notes/{noteId}} with {@code {"name": "urgent"}} - take that word off that note, 204 and
+     * nothing else. The TAG ROW STAYS (soft delete only, and other notes may carry it); only the link goes.
+     */
+    @DeleteMapping("/notes/{noteId}")
+    public ResponseEntity<Void> removeTagFromNote(@PathVariable String noteId, @RequestBody TagNameRequest body,
+            Authentication authentication) {
+        LOGGER.debug("removeTagFromNote called");
+
+        tagService.removeTagFromNote(uuidOf(noteId, "note"), body == null ? null : body.getName(),
+                CallerLogin.loginOf(authentication));
+        return ResponseEntity.noContent().build();
+    }
+
+    /** A path segment or a query value that is not a UUID, refused with the sentence this API already uses for it. The
+     *  {@code subject} is used for the log line and NOT for the refusal: {@code NoteController}'s malformed-identifier
+     *  refusal is {@code "Invalid UUID format: <value>"} today, and a second wording for the same fact in a second
+     *  address is how two sentences for one fact start. */
+    private static UUID uuidOf(String raw, String subject) {
+        try {
+            return UUID.fromString(raw);
+        } catch (IllegalArgumentException ex) {
+            LOGGER.warn("Refusing a {} identifier that is not a UUID: {}", subject, raw);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + raw, ex);
+        }
     }
 }

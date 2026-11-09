@@ -1,0 +1,215 @@
+import { describe, it, expect } from 'vitest';
+
+// Vite `?raw` (the `src/api/client.test.ts` pattern). This component CANNOT be mounted: `vitest.config.ts` runs
+// `environment: 'node'` and this project installs no mount harness (no `@vue/test-utils`), which is the honest line
+// `BrowseChrome.test.ts` writes about itself and the line `TagPickerBar.vue`'s own header writes about itself. So the claims
+// below are SOURCE-SHAPE claims (G50), and they are the claims this component can actually answer: what controls it draws,
+// what it is disabled by, what it renders nothing under, and what it holds no state of.
+import tagPickerSource from './TagPickerBar.vue?raw';
+import chromeSource from './BrowseChrome.vue?raw';
+import notesPanelSource from './NotesPanel.vue?raw';
+import browseModelSource from '../features/browse/useBrowseModel?raw';
+import browseChromeModelSource from '../features/browse/browseChromeModel?raw';
+
+/*
+ * P8 LINE 899 STAGE 2 (2026-11-09, the tags, the owner's word "start the job") - THE PICKER ROW, pinned as the SHAPE it is.
+ *
+ * WHY SHAPE AND NOT BEHAVIOUR. `src/features/tags/useTagPanel.test.ts` drives the asking and `src/stores/tagsStore.test.ts`
+ * drives the state; this file's job is the control half, and the control half of a `q-select` row is a set of facts only source
+ * text answers. Each pin below is a decision the ruled shape depends on:
+ *  - TWO CONTROLS, because they ask two questions (filter by a name this account already has; attach a name it may not have).
+ *  - `new-value-mode="add-unique"` on the ATTACH and `use-input` on the ATTACH only: open creation means a typed word becomes a
+ *    value without a `@filter` handler, and `add-unique` is the mode that says a duplicate of a stored word is the SAME tag.
+ *    Both were measured on the installed `node_modules/quasar/src/components/select/QSelect.js` (quasar 2.35.2) before they
+ *    were written - `newValueMode` is a declared prop (:136), Enter on a typed value is `emit('newValue', inputValue, done)`
+ *    (:1033) guarded by `newValueModeValid` (:820-822), and `mode` defaults to `props.newValueMode` (:1016).
+ *  - NO `@filter` handler on either control, which is the half most likely to be "improved" later. QSelect filters its
+ *    `options` itself when no handler is present, and these options are ONE local list of at most 200 names already in the
+ *    store. `SearchBar.vue`'s handler exists because ITS options come from a backend search; these do not. THE NEEDLE IS
+ *    `@filter=` for the 0 and `@filter` for the measurement beside it, because this component's own header prose mentions
+ *    `@filter` FOUR times (gotcha G50: a header that quotes a needle is counted by the needle) while its MARKUP answers ZERO.
+ *  - `:disable="selectedNoteId === null"` on the attach: an attach with no picked row is a write with no subject.
+ *  - `v-if="tagsScreenEnabled"` on the ROW, once, for the whole tag screen - the switch itself is read in
+ *    `../features/tags/useTagPanel.ts` and this file holds no flag read of its own (`flags.test.ts` pins that number).
+ *  - NO STATE of its own beyond the two control models, and NO PROP: `BrowseChrome.vue` mounts it with nothing on the tag,
+ *    which is what keeps that chrome's own rule (it creates no state and calls no composable) intact and keeps
+ *    `ReactiveBrowseChromeModel` at the ten names it already has.
+ *
+ * HOW THE MARKUP IS CUT, and why the two helpers below are not the same read (the reason this file's first draft answered 3
+ * where the honest answer is 1). `templateBlock` is the `<template>` slice, comments INCLUDED - which for this file counts
+ * `clearable` THREE times and `v-if="tagsScreenEnabled"` TWICE, because this component's own header paragraph, written inside
+ * the template as an HTML comment, spells both. `markupOf` cuts the HTML comments out of that slice and answers 1 and 1, and
+ * that is the read every markup pin below uses. Both numbers are named here rather than quietly chosen: a count taken through
+ * a file's own prose is not the same measurement as a count taken of what it renders, and G50 is exactly the difference.
+ *
+ * WHAT THIS FILE CANNOT PROVE, and it is said in this file's own words rather than left to a browser: what the row looks like,
+ * what a coloured chip reads like on the day panel, what a disabled select feels like, and what five chips plus a title do on a
+ * narrow panel or in the mobile drawer (docs/P8-PLAN.md section 40's open item 3). Only a mounted component answers those, and
+ * this project has no harness that mounts one.
+ */
+
+const count = (source: string, needle: string) => source.split(needle).length - 1;
+
+/** The `<template>` slice, comments included (the slice `RestoreRefusalDialog.test.ts` cuts). Used only for the counts that
+ *  ARE about the prose: the `@filter` measurement below is a whole-file count on purpose, and its number is 4. */
+const templateBlock = (source: string): string => {
+  const start = source.indexOf('<template>');
+  const end = source.lastIndexOf('</template>');
+
+  if (start < 0 || end < start) {
+    throw new Error('no <template> block found');
+  }
+
+  return source.slice(start, end);
+};
+
+/** The `<template>` slice with its HTML comments cut: the MARKUP only. Every markup needle below is counted through this. */
+const markupOf = (source: string): string => templateBlock(source).replace(/<!--[\s\S]*?-->/g, '');
+
+const pickerMarkup = markupOf(tagPickerSource);
+
+describe('src/components/TagPickerBar.vue (P8 line 899 STAGE 2, 2026-11-09) - source shape, G50', () => {
+  /* THE TWO HELPERS' OWN NUMBERS, pinned first, because the rest of this file depends on which one a count was taken
+     through. The whole-file count of `@filter` (4) and the template-with-comments count of `clearable` (3) are the numbers a
+     reader gets from a file that talks about what it does NOT do; the markup counts (0 and 1) are the numbers a screen has. */
+  it('the two readings of this file are named, not mixed: 4 `@filter` in the prose, 0 in the markup', () => {
+    expect(count(tagPickerSource, '@filter')).toBe(4);
+    expect(count(templateBlock(tagPickerSource), 'clearable')).toBe(3);
+    expect(count(pickerMarkup, '@filter')).toBe(0);
+    expect(count(pickerMarkup, 'clearable')).toBe(1);
+  });
+
+  it('two `q-select` controls on one row: the first FILTERS, the second ATTACHES', () => {
+    expect(count(pickerMarkup, '<q-select')).toBe(2);
+    // The filter: single-select over the caller's own tags, clearable, and NOT `use-input` - filtering by a name the account
+    // does not hold would be a page of nothing.
+    expect(count(pickerMarkup, 'v-model="pickedFilter"')).toBe(1);
+    expect(count(pickerMarkup, 'clearable')).toBe(1);
+    expect(count(pickerMarkup, 'use-input')).toBe(1);
+    // The attach: a typed word becomes a value, and it is the ONLY control on this row that accepts typing - the FILTER half
+    // is the one that holds `clearable` and no typing at all, and the counts above are what says so.
+    expect(count(pickerMarkup, 'v-model="attachName"')).toBe(1);
+    expect(count(pickerMarkup, 'use-input')).toBe(1);
+    expect(count(pickerMarkup, 'new-value-mode="add-unique"')).toBe(1);
+    expect(count(pickerMarkup, '@new-value="onNewAttachName"')).toBe(1);
+    // Both controls hand the store a NAME and not an option object (`map-options` + `emit-value`), which is what keeps the
+    // filter value the word the backend stored.
+    expect(count(pickerMarkup, 'map-options')).toBe(2);
+    expect(count(pickerMarkup, 'emit-value')).toBe(2);
+    expect(count(pickerMarkup, ':options="tagOptions"')).toBe(2);
+  });
+
+  /* THE `@filter` ABSENCE, pinned as the shaped needle this file's own prose would otherwise satisfy. The reason is written in
+     the component's header and is worth repeating here because it is the finding `SearchBar.vue` paid for: `@filter` written as
+     a template EVENT compiles to a vnode prop Quasar does not look up, while `@new-value` compiles to `onNewValue`, which is
+     the camelCase key its `emit` DOES look up. The attach uses the second form; neither control uses the first. */
+  it('no `@filter` handler on either control, and the `@new-value` form is the one Quasar answers', () => {
+    expect(count(tagPickerSource, '@filter=')).toBe(0);
+    expect(count(tagPickerSource, 'onFilter=')).toBe(0);
+    expect(count(pickerMarkup, '@filter')).toBe(0);
+    expect(count(pickerMarkup, '@new-value')).toBe(1);
+    expect(count(pickerMarkup, '@update:model-value')).toBe(1);
+  });
+
+  it('the attach is DISABLED until the notes table is picking a row, and its hint says why', () => {
+    expect(count(pickerMarkup, ':disable="selectedNoteId === null"')).toBe(1);
+    // The SAME row of the dictionary the pick-less attach prints (`useTagPanel.test.ts` pins that half): the hint beside the
+    // disabled control and the sentence a refused attach says are one wording, so the screen cannot say two things about one
+    // missing pick.
+    expect(count(pickerMarkup, "msg('tags.attach.noSelection.copy')")).toBe(1);
+  });
+
+  it('the whole row renders under ONE flag read, and this file reads no flag itself', () => {
+    expect(count(pickerMarkup, 'v-if="tagsScreenEnabled"')).toBe(1);
+    expect(count(tagPickerSource, 'featureEnabled')).toBe(0);
+    expect(count(tagPickerSource, 'import.meta.env')).toBe(0);
+  });
+
+  /* NO STATE OF ITS OWN, measured as the two control models plus the absence of everything else. `ref<string | null>(...)` is
+     the spelling prettier keeps and the spelling TypeScript needs here, so the needle is `ref<`: a bare `ref(` answers 0 in
+     this file at all, and that 0 is named so a later hand re-measures instead of inheriting a number that would pass for the
+     wrong reason. */
+  it('it holds two control models and nothing else: no reactive, no computed, no store of its own', () => {
+    expect(count(tagPickerSource, 'ref<')).toBe(2);
+    expect(count(tagPickerSource, 'ref(')).toBe(0);
+    expect(count(tagPickerSource, 'reactive(')).toBe(0);
+    expect(count(tagPickerSource, 'computed(')).toBe(0);
+    expect(count(tagPickerSource, 'defineStore')).toBe(0);
+    expect(count(tagPickerSource, 'watch(')).toBe(0);
+    // Both control values are written back to the store owners, never kept here: the filter's home is `tagsStore.filterTag`,
+    // and the attach's model is cleared after every pick because it is an ACTION and not a state.
+    expect(count(tagPickerSource, 'tagPanel.setFilter(')).toBe(1);
+    expect(count(tagPickerSource, 'attachName.value = null')).toBe(2);
+  });
+
+  /* NO PROP, and the chrome that mounts it hands it nothing. This is the half that keeps `BrowseChrome`'s own rule standing:
+     that chrome still creates no state, calls no composable and gained no name for the tag row. THE SHAPED NEEDLE
+     `<TagPickerBar :` and not `<TagPickerBar `: the mount tag this pin is about, `<TagPickerBar />`, IS a `<TagPickerBar `
+     followed by a space, so the shorter needle counts the very thing it claims is absent - a 1 that would have failed for the
+     wrong reason, which is why the needle names the shape a prop would take. */
+  it('it takes no prop, and `BrowseChrome.vue` mounts it with an empty tag', () => {
+    expect(count(tagPickerSource, 'props:')).toBe(0);
+    expect(count(chromeSource, '<TagPickerBar />')).toBe(1);
+    expect(count(chromeSource, '<TagPickerBar :')).toBe(0);
+    // The chrome's SURFACE type gained nothing for the tag row: the ten names of `browseChromeModel.ts` are still the ten that
+    // file spells, and the chrome itself reaches no tag name.
+    expect(count(browseChromeModelSource, 'TagPickerBar')).toBe(0);
+    expect(count(chromeSource, 'tagsStore')).toBe(0);
+    expect(count(chromeSource, 'useTagPanel(')).toBe(0);
+  });
+
+  /* THE DECORATION THIS ACT REMOVED, pinned as an absence so it does not come back. The line was a `void` statement that read
+     the browse model composable for no name, with its import behind it; the component's own comment names the removal in prose
+     without spelling either needle (G50), which is what makes the two 0s below honest rather than self-referential. THE BARE
+     NAME answers 1 in this file - the comment that explains the removal - and that 1 is pinned as the measurement it is. */
+  it('the dead browse-model import and the `void` statement that kept it alive are both gone', () => {
+    expect(count(tagPickerSource, 'import { useBrowseModel }')).toBe(0);
+    expect(count(tagPickerSource, "from '../features/browse/useBrowseModel'")).toBe(0);
+    expect(count(tagPickerSource, 'void useBrowseModel')).toBe(0);
+    expect(count(tagPickerSource, 'useBrowseModel')).toBe(1);
+    // And the module it imported stands unchanged by this act: the browse model gained no tag name.
+    expect(count(browseModelSource, 'Tag')).toBe(0);
+  });
+
+  it("the empty-list slot is the picker's own honest answer, asked once (a tag screen with no tag yet says so)", () => {
+    expect(count(pickerMarkup, 'v-slot:no-option')).toBe(1);
+    expect(count(pickerMarkup, "msg('tags.picker.noOptions.copy')")).toBe(1);
+    // The two control labels, and only the four rows this component asks.
+    expect(count(pickerMarkup, "msg('tags.picker.placeholder.copy')")).toBe(1);
+    expect(count(pickerMarkup, "msg('tags.attach.placeholder.copy')")).toBe(1);
+    expect(count(tagPickerSource, "msg('")).toBe(4);
+  });
+
+  /* THE CHIP SIDE OF THE SAME RULING, read from the file that draws the chips: a chip joins the cell that already exists, the
+     colour is handed to CSS as two custom properties, and the ONE tag write the notes table can make is the detach a `closable`
+     chip answers. This project has no `NotesPanel.test.ts`; these are the halves of that panel's tag shape that CAN be pinned
+     as text, and they are pinned here because the picker and the chip are one ruling. THE NEEDLES ARE CALL-SHAPED for the same
+     reason as above: `NotesPanel.vue`'s new comment block spells `tagsScreenEnabled`, `detachFromNote`, `useTagPanel` and
+     `chipsFor` in prose (measured whole-file: 4 / 6 / 6 / 4), and its scoped markup answers none of them - the chip reads them
+     through the `setup` return list. */
+  it("and the chips join the notes table's EXISTING title cell, painted through CSS custom properties", () => {
+    const panelMarkup = markupOf(notesPanelSource);
+
+    expect(count(panelMarkup, 'v-slot:body-cell-title')).toBe(1);
+    // ONE cell slot, unchanged: no column joined `noteColumns`, which is what keeps `useBrowseModel.test.ts`'s four-column
+    // pins and `../stores/notesStore.test.ts`'s table-shape rows standing.
+    expect(count(browseModelSource, 'tag')).toBe(0);
+    expect(count(panelMarkup, '<q-chip')).toBe(1);
+    expect(count(panelMarkup, 'class="tag-chip q-ml-xs vertical-middle"')).toBe(1);
+    expect(count(panelMarkup, ':style="chipColourVars(chip)"')).toBe(1);
+    expect(count(panelMarkup, '@hide="onChipHide(props.row.id, chip)"')).toBe(1);
+    expect(count(panelMarkup, 'closable')).toBe(1);
+    // The two faces leave this file as the inline custom properties `src/style.css` reads - and this file names NEITHER face,
+    // which is the ruling: JS does not ask which mode the screen is in.
+    expect(count(notesPanelSource, "{ '--tag-day': chip.colorDay, '--tag-night': chip.colorNight }")).toBe(1);
+    expect(count(notesPanelSource, 'body--dark')).toBe(0);
+    // The store read and the composable call, each spelled once, in the script.
+    expect(count(notesPanelSource, 'storeToRefs(tagsStore)')).toBe(1);
+    expect(count(notesPanelSource, 'useTagPanel({ tagsStore, notesStore })')).toBe(1);
+    expect(count(notesPanelSource, 'chipsFor.value(noteId)')).toBe(1);
+    expect(count(notesPanelSource, 'detachFromNote(noteId, chip.tagId, chip.name)')).toBe(1);
+    // The chip asks for NO dictionary row: a tag name is user data, so this file's dictionary count is the five rows it had
+    // before tags existed - the number `src/i18n/messages.test.ts` pins for this file and did not move.
+    expect(count(notesPanelSource, "msg('")).toBe(5);
+  });
+});

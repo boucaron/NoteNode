@@ -75,9 +75,22 @@ const noteServiceMock = vi.hoisted(() => ({
   restoreNote: vi.fn(),
 }));
 const notifyCreate = vi.hoisted(() => vi.fn());
+/* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 2): SIX mocked requests became SEVEN, and the
+   new one is `../../api/endpoints/tagService`. `loadNotesFor` now ends in `useTagPanel`'s `loadChipsFor` on EVERY path this
+   file owns (the join, both ticks, the table's pager, the jump, the filter watch), so WITHOUT this mock the chip tail reaches
+   the REAL `TagService` and through it `axios` -- gotcha G36 is exactly this: no axios enters a test outside `src/api`. The
+   three reads the wiring can reach are stubbed (the chip read, the filtered page, the picker's list); the six tag WRITES are
+   not reachable from this file at all and are not stubbed, which is the claim `useTagPanel.test.ts` carries. The same hoisted
+   idiom as the two modules above, and the same `vi.mock` factory shape. */
+const tagServiceMock = vi.hoisted(() => ({
+  getTagsOfCaller: vi.fn(),
+  getNotesCarryingTag: vi.fn(),
+  getChipsOfNotes: vi.fn(),
+}));
 
 vi.mock('../../api/endpoints/nodeService', () => ({ NodeService: nodeServiceMock }));
 vi.mock('../../api/endpoints/noteService', () => ({ NoteService: noteServiceMock }));
+vi.mock('../../api/endpoints/tagService', () => ({ TagService: tagServiceMock }));
 vi.mock('quasar', () => ({ Notify: { create: notifyCreate } }));
 
 let mountedHooks: (() => void)[] = [];
@@ -259,6 +272,15 @@ beforeEach(() => {
   noteServiceMock.getNotesByParent.mockReset();
   noteServiceMock.listTrashNotes.mockReset();
   noteServiceMock.restoreNote.mockReset();
+  tagServiceMock.getTagsOfCaller.mockReset();
+  tagServiceMock.getNotesCarryingTag.mockReset();
+  tagServiceMock.getChipsOfNotes.mockReset();
+  /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2): the chip read has an answer of its own, and it is an EMPTY LIST -- a page of
+     rows whose tags are unknown draws no chip, which is what `useTagPanel`'s own catch applies too. The filtered page has an
+     empty PAGE, the same shape `noteRows` answers, so a test that turns the filter on without naming an answer sees a table
+     with no rows rather than an `undefined` one. Both are reset every test, so a chip count never survives its own test. */
+  tagServiceMock.getChipsOfNotes.mockResolvedValue([]);
+  tagServiceMock.getNotesCarryingTag.mockResolvedValue(pageOf<Note>([], 0, TABLE_PAGE_SIZE));
   // Both walks asked, one of them empty: the shipped tests below keep the tree they had, and the trash cases name
   // their own second answer where they need one. P5.10: the answers are pages, because that is what the two addresses
   // send - an empty PAGE, not an empty array.
@@ -649,7 +671,12 @@ describe('the two ticks and the soft deleted rows (item 22, your word 2026-10-27
     const watchAt = at(wiringBody, 'watch(');
     const watchBlock = wiringBody.slice(watchAt, at(wiringBody, 'onMounted('));
 
-    expect(count(wiringBody, 'watch(')).toBe(1);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 2): 1 -> 2. The two ticks' watch stands
+       exactly as it was; the SECOND is `tagsStore.filterTag`'s, added by the tag branch of `loadNotesFor` and re-asking PAGE 0
+       through that same function (the ruling `onNodeSelect` carries for a folder the user picks). The slice below is still cut
+       from the FIRST `watch(`, so it now spans BOTH watches -- and the claim it carries is unchanged and still true: neither
+       watch goes through the selection path, and neither restores a key the tree stopped drawing. */
+    expect(count(wiringBody, 'watch(')).toBe(2);
     expect(watchBlock).toContain('trash.showDeletedFolders, trash.showDeletedNotes');
     expect(watchBlock).toContain('await loadNodeNodes();');
     expect(watchBlock).toContain('await loadNotesFor(treeStore.selectedKey, notesStore.pageNumber);');

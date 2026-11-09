@@ -58,13 +58,27 @@
  * key exists to switch it off. What is deliberately NOT behind it is named in `./features/export/treeZipExport.ts` and in
  * `docs/P8-PLAN.md`: the attachments inside the ZIP (half 3, unrulied) and an export ceiling (unruled) - neither exists
  * to be switched.
+ *
+ * THE FOURTH KEY, ADDED 2026-11-09 AT `P8` LINE 899 STAGE 2 (the tags, their picker and the note-row chips, the owner's word
+ * "start the job"). `VITE_FEATURE_TAGS` switches the WHOLE tag screen and nothing else: the picker row
+ * `./components/TagPickerBar.vue` and the chips `./components/NotesPanel.vue` draws. It is read ONCE, in
+ * `./features/tags/useTagPanel.ts`, the file both surfaces are built through - that file's `tagsScreenEnabled` is the one read,
+ * and OFF renders no picker row and no chip and issues no tag request. The same shape the three keys above follow, and the same
+ * claim `src/flags.test.ts` re-counts from both sides: one read where the surfaces are built, zero in the picker component,
+ * zero in the notes panel, zero in `./api/endpoints/tagService.ts`, zero in `./stores/tagsStore.ts`. WHY A NEW KEY AND NOT A
+ * SECOND USE OF ONE ABOVE, said because the choice was this hand's: `docs/P8-PLAN.md` section 7 counts a flag per FEATURE, and
+ * tags are their own row of `MASTER_PLAN` (899) that no other key owns - reusing the ZIP key would move a folder export and a
+ * tag screen with one lever. The default is ON for the measured reason the other three give: the feature is landed and gated,
+ * so the key exists to switch it OFF, not to hide something unbuilt. What is deliberately NOT behind it is named in
+ * `docs/P8-PLAN.md` section 47: the tag RENAME / RECOLOUR / MARK-INACTIVE addresses exist, are unit-tested, and have NO control
+ * on any screen (the eight day/night colour pairs are still unrulied), so there is nothing there yet to switch.
  */
 
 /** Every flag this application knows, and the state it ships in when its env key is absent. Adding a
  *  `P8` feature means adding its key here first - one list, so "which features are flagged" has one
  *  answer and it is not scattered across call sites (the shape `ASK 112` option (B) would have been). */
 export type FeatureFlagKey =
-  'VITE_FEATURE_HISTORY_DIFF' | 'VITE_FEATURE_MARKDOWN_EXPORT' | 'VITE_FEATURE_TREE_ZIP_EXPORT';
+  'VITE_FEATURE_HISTORY_DIFF' | 'VITE_FEATURE_MARKDOWN_EXPORT' | 'VITE_FEATURE_TREE_ZIP_EXPORT' | 'VITE_FEATURE_TAGS';
 
 export const FEATURE_FLAG_DEFAULTS: Record<FeatureFlagKey, boolean> = {
   // `R8.1` is landed and in use, so its flag exists to switch it OFF (per release, per section 7's "one per
@@ -81,6 +95,12 @@ export const FEATURE_FLAG_DEFAULTS: Record<FeatureFlagKey, boolean> = {
   // reaches is `5072c00` and was gated by its own backend run, and what `R8.2` has still NOT built (half 3's attachments,
   // a ceiling) carries no key because there is nothing there yet to switch.
   VITE_FEATURE_TREE_ZIP_EXPORT: true,
+  // `P8` LINE 899 STAGE 2 (2026-11-09, THE TAGS), ON for the same measured reason the three above give: the half that is built is
+  // landed and gated, so the key exists to switch it off. It switches BOTH tag surfaces at once - the picker row and the
+  // note-row chips - because both are built through `./features/tags/useTagPanel.ts`, which holds the ONE read of this key.
+  // What it does NOT switch is named in `docs/P8-PLAN.md` section 47: the rename / recolour / mark-inactive addresses have no
+  // control on any screen yet (the eight day/night colour pairs are unrulied), so there is nothing there to switch.
+  VITE_FEATURE_TAGS: true,
 };
 
 /** The flag's answer: `true` = the feature is on. `env` is an argument rather than a direct

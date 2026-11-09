@@ -81,6 +81,40 @@
               {{ rowLabel(props.row) }}
             </q-badge>
 
+            <!-- THE TAG CHIPS OF THIS ROW, added 2026-11-09 at `P8` line 899 STAGE 2 (the owner's word "start the job"). They join
+                 THE CELL THAT ALREADY EXISTS -- no column joined `noteColumns` and no new cell slot, which is the same ruling the
+                 who-and-when line below follows from item 28's answer (b) of 2026-10-30 ("a column in the note list" was answered
+                 AGAINST) and is what keeps the four-column pins of `../features/browse/useBrowseModel.test.ts` and the table-shape
+                 rows of `../stores/notesStore.test.ts` standing untouched. THE WORD A CHIP PRINTS IS THE TAG NAME, which is USER
+                 data and is never translated in any locale (docs/P8-PLAN.md section 40's ruling), so this markup adds NO ask of
+                 `../i18n/messages.ts` -- the count `../i18n/messages.test.ts` pins for this file does not move because of a chip.
+                 THE COLOUR IS PAINTED BY CSS AND NOT BY JS READING THE MODE: the two faces of the stored pair arrive as the inline
+                 custom properties `--tag-day` / `--tag-night` and `src/style.css` answers which face to paint, keyed on `body`
+                 (App.vue's own idiom -- a SCOPED block of this file cannot match `<body>`, and this file's own scoped block below
+                 needed `:deep()` just to reach a `<tr>`). A tag with no pair paints nothing of its own and Quasar's outlined chip
+                 is what a reader sees -- section 40's "a tag with no colour chosen is a plain outlined chip". `closable` +
+                 `@hide` is the ONLY tag write this table can make today: it goes to `../features/tags/useTagPanel.ts`'s
+                 `detachFromNote`, which deletes the LINK and keeps the tag row (another note may carry it), and it is not a soft
+                 delete of the tag itself. `tagsScreenEnabled` -- the one read of `VITE_FEATURE_TAGS`, held by that same file --
+                 answers `[]` for every row when the flag is off, so OFF draws the shipped table with no chip and asks nothing.
+                 WHAT THIS MARKUP CANNOT PROVE, in this file's own words: no test of this project mounts a component, so what five
+                 chips plus a title do to a narrow panel or to the mobile drawer is docs/P8-PLAN.md section 40's open item 3, still
+                 unmeasured, and the NIGHT face of a pair has nothing to paint against while `main.ts` turns no dark mode on
+                 (section 47's finding 1). Named, not smoothed over. -->
+            <q-chip
+              v-for="chip in chipsOf(props.row.id)"
+              :key="chip.tagId"
+              dense
+              size="sm"
+              outline
+              closable
+              class="tag-chip q-ml-xs vertical-middle"
+              :style="chipColourVars(chip)"
+              @hide="onChipHide(props.row.id, chip)"
+            >
+              {{ chip.name }}
+            </q-chip>
+
             <!-- THE WHO-AND-WHEN OF A NOTE ROW, added to this hover text on 2026-10-30 (docs/P5-PLAN.md section 2
                  item 28, your answer (b) of that stop's question, the shape named in this file's header). The words are
                  `../features/changeAttribution/changeLabels.ts`'s - `nobody` for a name the row does not carry, `never`
@@ -184,15 +218,18 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType, computed } from 'vue';
+import { defineComponent, PropType, computed, type CSSProperties } from 'vue';
 import { storeToRefs } from 'pinia';
 import type { QTableColumn } from 'quasar';
 
 import { TABLE_PAGE_SIZE } from '../api/paging';
 import { msg } from '../i18n/messages';
 import type { Note } from '../models/Note';
+import type { TagNoteLink } from '../models/Tag';
+import { useTagPanel } from '../features/tags/useTagPanel';
 import { useTrashStore } from '../stores/trashStore';
 import { useNotesStore } from '../stores/notesStore';
+import { useTagsStore } from '../stores/tagsStore';
 import { noteSelectionClearedSentence } from '../features/trash/clearedSelection';
 import { noteStateLabel } from '../features/trash/trashLabels';
 import { changedLine } from '../features/changeAttribution/changeLabels';
@@ -249,6 +286,44 @@ export default defineComponent({
        that a pick ended because its own row left the show. */
     const notesStore = useNotesStore();
     const { selectionClearedReason } = storeToRefs(notesStore);
+
+    /* THE THIRD STORE THIS PANEL READS, and the ONE tag composable it calls, added 2026-11-09 at `P8` line 899 STAGE 2 (the
+       tags). The reason is the same one that put `trashStore` and `notesStore` here instead of threading names through
+       `DesktopLayout.vue` and `MobileLayout.vue`: this panel already reads the owners, and a chip belongs to an owner. What it
+       reads and what it does not: `chipsFor`, the STORE's own getter for one row's chips (read through `storeToRefs`, so the map
+       has one owner and this file holds no copy of it), and `tagsScreenEnabled` / `detachFromNote` from
+       `../features/tags/useTagPanel.ts` -- the file that holds the ONE read of `VITE_FEATURE_TAGS` and the ONE tag write this
+       table can make. This panel decides nothing about tags: not which tag exists, not which note is filtered, not which page is
+       asked -- the filter and the chip READ belong to `../features/browse/useBrowseTreeWiring.ts`, which owns the notes request.
+       It issues no request of its own either: `detachFromNote` is the only asking any chip does, and asking is that file's. */
+    const tagsStore = useTagsStore();
+    const { chipsFor } = storeToRefs(tagsStore);
+    const { tagsScreenEnabled, detachFromNote } = useTagPanel({ tagsStore, notesStore });
+
+    /** THE CHIPS OF ONE ROW, or no chips at all when the tag screen is switched off. `[]` and not `undefined` is the store's
+     *  own answer for a row it was never asked about (`tagsStore.chipsFor`), which is what lets this markup draw the same loop
+     *  for a tagless note and for a note its page read has not reached yet. */
+    const chipsOf = (noteId: string): TagNoteLink[] => (tagsScreenEnabled ? chipsFor.value(noteId) : []);
+
+    /** THE TWO FACES OF THE PAIR, handed to CSS as the inline custom properties `--tag-day` / `--tag-night` and nothing else.
+     *  WHY JS NEVER ASKS WHICH MODE THE SCREEN IS IN: the pair is STORED on the tag row (section 40's ruling) and the choice of
+     *  face is a CSS question -- `src/style.css` carries the two `body`-keyed rules that make it. An inline `color` decided here
+     *  would be a second owner of the day/night fact and would fight Quasar's own `q-chip` colours. A half pair cannot arrive
+     *  from a correct server (`p8_30`'s `ck_tag_colour_pair_is_whole` and `TagService#recolourTag` both refuse it), so the only
+     *  answer here is BOTH or NEITHER, and NEITHER hands over no property -- the plain outlined chip of the same ruling. */
+    const chipColourVars = (chip: TagNoteLink): CSSProperties =>
+      chip.colorDay === null || chip.colorNight === null
+        ? {}
+        : { '--tag-day': chip.colorDay, '--tag-night': chip.colorNight };
+
+    /** THE ONE TAG WRITE THIS TABLE MAKES. `@hide` is what `closable` answers when the little x is pressed: the LINK goes, the
+     *  TAG ROW STAYS (soft delete only, and another note may carry it) -- `detachFromNote` is that ruling's screen half. A
+     *  refusal (a tag that is not this caller's, a link that is gone) is printed by `useTagPanel` from the backend's own
+     *  `detail` and this panel holds no copy of that sentence, the way it holds none of the restore refusal ask 27 moved to
+     *  `RestoreRefusalDialog.vue` on 2026-10-28. */
+    const onChipHide = async (noteId: string, chip: TagNoteLink) => {
+      await detachFromNote(noteId, chip.tagId, chip.name);
+    };
 
     /** THE LINE, or its absence. The sentence answers "why is nothing picked", so the moment this table is handed a
      *  pick it has nothing left to say - and the pick it is handed is the same array the store owns
@@ -316,6 +391,9 @@ export default defineComponent({
       noteChangedLine,
       onShowDeletedNotes,
       onNoteSelected,
+      chipsOf,
+      chipColourVars,
+      onChipHide,
       onRowClick,
       handleHistory,
       TABLE_PAGE_SIZE,

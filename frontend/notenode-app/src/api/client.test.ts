@@ -976,7 +976,23 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        literal occurrences pinned further below is still eight. Its test sibling `src/i18n/messages.test.ts` is excluded
        by the second negative like every other test file. Re-taken out-of-band the same way every re-point above did
        it, through the same two exclusions: 114. */
-    expect(paths).toHaveLength(114);
+    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1, the tag screen's own half):
+       114 -> 118, FOUR files, and none of them issues a request. `src/components/TagPickerBar.vue` (the picker row
+       `BrowseChrome.vue` mounts beside the search), `src/models/Tag.ts` (the `TagDTO` / `TagNoteLink` shapes),
+       `src/stores/tagsStore.ts` (the one owner of `tags`, `tagTotal`, `chipsByNoteId` and `filterTag`) and
+       `src/features/tags/useTagPanel.ts` (the asking, and the ONE `featureEnabled('VITE_FEATURE_TAGS')` read the flag
+       ruling allows). The tag REQUEST module is `src/api/endpoints/tagService.ts` and it does NOT join this count, because
+       the glob's `'!../api/**'` pattern excludes `src/api/**` by design -- that exclusion is the claim this test exists to
+       pin, not a gap in it, and the file sits beside `noteService.ts` and `nodeService.ts` in the one legal home.
+       None of the four imports `axios` or the shared client, none carries an `/api` literal or a URL string, so the axios
+       gate and the client gate below both still answer what they answered, and the six `dialogTextLiteralFiles` and their
+       7 occurrences are UNCHANGED. `src/features/browse/useBrowseTreeWiring.ts` grew in this act (the tag branch, the chip
+       tail, the `filterTag` watch) and it was already counted, so it moves no number here. Their four test siblings
+       (`tagService.test.ts`, `tagsStore.test.ts`, `useTagPanel.test.ts`, `TagPickerBar.test.ts`) are excluded by the second
+       negative like every other test file. `'../features/tags/'` joins the folder-presence list below, because a NEW folder
+       is exactly what that list exists to make impossible to hide. Re-taken out-of-band the same way every re-point above
+       did it, `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-11-09: 118. */
+    expect(paths).toHaveLength(118);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.
@@ -994,6 +1010,7 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
       '../features/node/',
       '../features/note/',
       '../features/search/',
+      '../features/tags/',
       '../features/trash/',
       '../features/tree/',
       '../features/ui/',

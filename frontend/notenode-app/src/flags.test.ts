@@ -13,6 +13,13 @@ import menuExportEntrySource from './features/ui/menuGroupsScreenAndSession?raw'
 import useMenuFileSource from './features/ui/useMenu?raw';
 import menuGroupsFileSource from './features/ui/menuGroups?raw';
 import treeZipExportFeatureSource from './features/export/treeZipExport?raw';
+// P8 LINE 899 STAGE 2 (2026-11-09, THE TAGS): the four files the tag screen is made of, read as text so the ONE flag read can
+// be counted where it lives and pinned as ZERO where it does not.
+import tagPanelFeatureSource from './features/tags/useTagPanel?raw';
+import tagPickerBarSource from './components/TagPickerBar.vue?raw';
+import notesPanelSource from './components/NotesPanel.vue?raw';
+import tagServiceSource from './api/endpoints/tagService?raw';
+import tagsStoreSource from './stores/tagsStore?raw';
 import envExampleFileSource from '../.env.example?raw';
 
 /**
@@ -42,6 +49,13 @@ const EXPORT_SWITCH_READ = "featureEnabled('VITE_FEATURE_MARKDOWN_EXPORT')";
 // same key in the same file is the shape `ASK 112` option (B) was and the owner did not choose.
 const ZIP_KEY = 'VITE_FEATURE_TREE_ZIP_EXPORT';
 const ZIP_SWITCH_READ = "featureEnabled('VITE_FEATURE_TREE_ZIP_EXPORT')";
+// P8 LINE 899 STAGE 2 (2026-11-09, THE TAGS and their note-row chips, the owner's word "start the job"): the FOURTH key and the
+// FOURTH switch read, pinned the same two ways as the three above - ON in the table of defaults, and read in ONE file, which is
+// the file BOTH tag surfaces are built through (`./features/tags/useTagPanel.ts`, whose `tagsScreenEnabled` answers the picker
+// row AND the chips). WHY IT IS A NEW KEY AND NOT A SECOND USE OF THE ZIP ONE is written in `./flags.ts`'s own header: this row
+// counts reads PER FILE and `docs/P8-PLAN.md` section 7 counts a flag per FEATURE - tags are their own `MASTER_PLAN` row (899).
+const TAGS_KEY = 'VITE_FEATURE_TAGS';
+const TAGS_SWITCH_READ = "featureEnabled('VITE_FEATURE_TAGS')";
 
 describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
   afterEach(() => {
@@ -58,13 +72,18 @@ describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
      a third flag joining un-named). The new key ships ON for the same measured reason the first one does: the half that
      is built is landed, so its key exists to switch it off. What `R8.2` has NOT built - the ZIP the owner ruled "(A)"
      BACKEND work, and the attachments inside it - carries no key, because there is nothing there yet to switch off. */
-  it('the defaults table names every flag this app owns (RE-POINTED 2026-11-06: ONE flag became TWO, and THREE at the `R8.2` frontend half), and names all three ON', () => {
+  it('the defaults table names every flag this app owns (RE-POINTED 2026-11-06: ONE flag became TWO, and THREE at the `R8.2` frontend half; RE-POINTED 2026-11-09 (`P8` LINE 899 STAGE 2, THE TAGS): FOUR), and names all four ON', () => {
     expect(FEATURE_FLAG_DEFAULTS).toEqual({
       VITE_FEATURE_HISTORY_DIFF: true,
       VITE_FEATURE_MARKDOWN_EXPORT: true,
       VITE_FEATURE_TREE_ZIP_EXPORT: true,
+      // RE-POINTED 2026-11-09 (`P8` LINE 899 STAGE 2, THE TAGS): the fourth key joins the SAME table, and it joins ON for the
+      // reason the three above give - the feature it switches is landed and gated, so the key exists to switch it OFF. The
+      // claim this row holds is unchanged and is still what forbids a fifth key joining un-named: an `toEqual` over the whole
+      // object, and an `Object.keys` list in the order the table writes it.
+      VITE_FEATURE_TAGS: true,
     });
-    expect(Object.keys(FEATURE_FLAG_DEFAULTS)).toEqual([KEY, EXPORT_KEY, ZIP_KEY]);
+    expect(Object.keys(FEATURE_FLAG_DEFAULTS)).toEqual([KEY, EXPORT_KEY, ZIP_KEY, TAGS_KEY]);
   });
 
   it('an absent key answers the NAMED default, not `undefined` (the fallback is a written fact, not a gap)', () => {
@@ -179,6 +198,33 @@ describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
     expect(treeZipExportFeatureSource).not.toContain('import.meta.env');
   });
 
+  /* ADDED 2026-11-09 (`P8` LINE 899 STAGE 2, THE TAGS, the owner's word "start the job"). THE SAME CLAIM ASKED OF THE FOURTH
+     KEY, and asked from both sides the way the export rows above ask it: the ONE read lives in the file that BUILDS the two tag
+     surfaces, and the surfaces themselves - the picker control, the notes table that draws the chips - hold none of it, nor do
+     the request module or the store. OFF must therefore answer the shipped screen at BOTH surfaces from ONE read, which is what
+     `useTagPanel.ts`'s `tagsScreenEnabled` is asked for: `TagPickerBar.vue` renders its row under `v-if`, `NotesPanel.vue`
+     draws its chips under a `v-if` of the same name, and every ask in `useTagPanel.ts` returns before it reaches `TagService`.
+     `SearchBar.vue` is NOT in this list on purpose: the picker sits BESIDE it and the search keeps its own behaviour (docs/
+     P8-PLAN.md section 47's reason - two questions, two addresses, `GET /tags/notes?tag=` and `GET /notes/search?query=`). */
+  it('the tag switch is read in ONE file too: the feature file that builds both tag surfaces, and nowhere else on their path', () => {
+    expect(count(tagPanelFeatureSource, TAGS_SWITCH_READ)).toBe(1);
+    expect(count(tagPickerBarSource, 'featureEnabled')).toBe(0);
+    expect(count(notesPanelSource, 'featureEnabled')).toBe(0);
+    expect(count(tagServiceSource, 'featureEnabled')).toBe(0);
+    expect(count(tagsStoreSource, 'featureEnabled')).toBe(0);
+    // And the file that reads it reads `import.meta.env` only through `featureEnabled`, never inline: an inline read is the
+    // shape `ASK 112` option (B) was, and the owner did not choose it.
+    expect(count(tagPanelFeatureSource, 'import.meta.env')).toBe(0);
+  });
+
+  /* ADDED 2026-11-09 (`P8` LINE 899 STAGE 2, THE TAGS): the same documentation claim the other three keys hold - a key a
+     developer cannot find in `.env.example` is a key that ships un-tested by accident. */
+  it('`.env.example` names the tag key too, and the tag request module still reads no flag', () => {
+    expect(envExampleFileSource).toContain(TAGS_KEY);
+    expect(tagServiceSource).not.toContain('import.meta.env');
+    expect(tagsStoreSource).not.toContain('import.meta.env');
+  });
+
   it('`flags.ts` stays a small file, pinned as data (D20 aim: 250 lines)', () => {
     // RE-POINTED TWICE on 2026-11-06: 68 -> 79 when the second key joined, then 79 -> 85 for the six lines that name the
     // entry's move to the `Note` group. No mechanism, no new function, no new read path: the file still does exactly the
@@ -187,7 +233,11 @@ describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
     // union (3, after the line break prettier chose), its default with its 4 comment lines, and a 12-line header paragraph
     // naming WHY it is a new key rather than a second use of the Markdown one. Still no mechanism, no new function and no
     // new read path - the file still does the four things its header says it does, now about three keys.
-    expect(lines(flagsFileSource)).toBe(104);
+    // RE-POINTED A FOURTH TIME 2026-11-09 (`P8` LINE 899 STAGE 2, THE TAGS): 104 -> 124, and the 20 lines are ONE key in the
+    // union (it stays on its own line, prettier's break), its default with its 5 comment lines, and a 14-line header paragraph
+    // naming WHY the tag screen gets a key of its own instead of a second use of the ZIP one. Still no mechanism, no new
+    // function and no new read path - the file still does the four things its header says it does, now about four keys.
+    expect(lines(flagsFileSource)).toBe(124);
     expect(lines(flagsFileSource)).toBeLessThan(250);
   });
 });

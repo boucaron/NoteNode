@@ -69,6 +69,17 @@
       @search="model.onAutocompleteSearch"
       @select="model.onAutocompleteSelect"
     />
+
+    <!-- THE TAG PICKER, added 2026-11-09 at `P8` line 899 STAGE 2 (the owner's word "start the job"), immediately after the
+         search it sits BESIDE and never inside: the tag filter and the search ask two questions the backend answers at two
+         addresses (`GET /tags/notes?tag=` and `GET /notes/search?query=`), so `SearchBar` keeps everything it is (docs/
+         P8-PLAN.md section 47's reason, and `SearchBar.vue`'s own measured record of what a `q-select` does on blur, on Tab and
+         on a pick). THIS TAGS NOTHING OF THE CHROME'S OWN RULE: `TagPickerBar` takes NO prop and builds its own composable, so
+         this file still declares no state, calls no composable and hands up no new name - `ReactiveBrowseChromeModel` gained
+         NOTHING for it, and the ten names of `../features/browse/browseChromeModel.ts` are still the ten this template reads.
+         It renders NOTHING when `VITE_FEATURE_TAGS` is off - the `v-if` lives in that component, read once in
+         `../features/tags/useTagPanel.ts` - so OFF answers this chrome exactly as it was before tags existed. -->
+    <TagPickerBar />
   </div>
 </template>
 
@@ -122,10 +133,13 @@ import type { ReactiveBrowseChromeModel } from '../features/browse/browseChromeM
 import { msg } from '../i18n/messages';
 import MenuList from './MenuList.vue';
 import SearchBar from './SearchBar.vue';
+// P8 LINE 899 STAGE 2 (2026-11-09, THE TAGS): the picker row. It is registered like the two components above it and given the
+// same thing - nothing but what the template already holds - because it takes no prop of its own.
+import TagPickerBar from './TagPickerBar.vue';
 
 export default defineComponent({
   name: 'BrowseChrome',
-  components: { QBtn, QDrawer, QToolbarTitle, MenuList, SearchBar },
+  components: { QBtn, QDrawer, QToolbarTitle, MenuList, SearchBar, TagPickerBar },
   props: {
     /** D26 option 1: ONE prop. D-17's chrome half: typed to the unwrapped SURFACE THIS TEMPLATE RENDERS - the ten
      *  names, which is what `reactive(browseModel)` hands this child - not to the 17-member view it used to be typed

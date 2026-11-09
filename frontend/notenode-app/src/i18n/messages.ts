@@ -3833,6 +3833,84 @@ const MESSAGES = {
     ja: 'ノートを復元した後の再読み込みに失敗しました',
     ko: '노트를 복원한 후 다시 읽지 못했습니다',
   },
+  // ---------------------------------------------------------------------------------------------
+  // P8 LINE 899 STAGE 2 (2026-11-09, THE TAGS, the owner's word "start the job"): 5 NEW rows for the tag screen, asked by TWO
+  // files (`components/TagPickerBar.vue` 4 of them, `features/tags/useTagPanel.ts` 2 -- `tags.attach.noSelection.copy` is asked
+  // by BOTH, once as the attach control's hint and once as the `Notify` a pick-less attach prints). Every one is `.copy` per
+  // `R2`, because a placeholder, an empty-list answer and a refusal are neither a label nor a tooltip. THE NUMBER IS SMALL ON
+  // PURPOSE and it is the number docs/P8-PLAN.md section 40 priced ("4 to 6 keys, which is 36 to 54 filled language fields"): 5
+  // rows x 9 locales is 45 filled fields. WHAT IS NOT HERE, said rather than left to be discovered: (1) A TAG NAME. A tag typed
+  // `URGENT` is USER data and is never translated, in any locale -- section 40's ruling, and the picker's own option label prints
+  // the stored word as the backend wrote it. (2) THE COLOUR. A swatch carries no word, so a day/night pair costs 0 rows, the same
+  // section 40 says. (3) THE CAP AND CLASH SENTENCES. The 5-per-note cap, the 50-name cap and a name clash are refused by
+  // `TagService` and by the applied `p8_31` guards, and `features/tags/useTagPanel.ts` prints the BACKEND's own `detail` verbatim
+  // -- a refusal the screen rewords is a refusal the application disagrees with. `tags.refusal.copy` below is the FALLBACK for the
+  // one case where an arrival carries no `detail` to read at all, and nothing else reads it. NINE locales, because `R8.3` landed
+  // nine and a row cannot be written in eight of them (`messages.test.ts` reads every row in all nine and refuses one that does
+  // not answer). The `de` / `es` / `pt` / `zh` / `ru` / `ja` / `ko` words here are this hand's choice, the same way the French,
+  // German, Spanish and Portuguese of `R8.3` were: no fetch, no translator, no dependency, and every one of them the owner's to
+  // re-word.
+  'tags.picker.placeholder.copy': {
+    en: 'Filter notes by tag',
+    fr: 'Filtrer les notes par étiquette',
+    de: 'Noten nach Etikett filtern',
+    es: 'Filtrar notas por etiqueta',
+    pt: 'Filtrar notas por etiqueta',
+    zh: '按标签筛选笔记',
+    ru: 'Фильтровать заметки по метке',
+    ja: 'タグでノートを絞り込む',
+    ko: '태그로 노트 필터링',
+  },
+  'tags.picker.noOptions.copy': {
+    en: 'This account has no tag yet',
+    fr: 'Aucune étiquette pour ce compte',
+    de: 'Dieses Konto hat noch kein Etikett',
+    es: 'Esta cuenta todavía no tiene etiquetas',
+    pt: 'Esta conta ainda não tem etiquetas',
+    zh: '此账户还没有标签',
+    ru: 'В этом аккаунте пока нет меток',
+    ja: 'このアカウントにはまだタグがありません',
+    ko: '이 계정에는 아직 태그가 없습니다',
+  },
+  'tags.attach.placeholder.copy': {
+    en: 'Attach a tag to the picked note',
+    fr: 'Attacher une étiquette à la note choisie',
+    de: 'Etikett an die gewählte Notiz anhängen',
+    es: 'Adjuntar una etiqueta a la nota elegida',
+    pt: 'Anexar uma etiqueta à nota escolhida',
+    zh: '把标签附到选中的笔记',
+    ru: 'Прикрепить метку к выбранной заметке',
+    ja: '選ばれたノートにタグを付ける',
+    ko: '선택한 노트에 태그 붙이기',
+  },
+  // Asked TWICE on purpose, once by each file: the attach control's own hint ("this box is disabled, and here is why") and the
+  // `Notify` an attach prints if it is reached with no row picked. The SAME words in both mouths, so the screen cannot say two
+  // different things about one missing pick.
+  'tags.attach.noSelection.copy': {
+    en: 'Pick a note row first - a tag needs the note it goes on',
+    fr: "Choisissez d'abord une note - une étiquette a besoin de la note où elle va",
+    de: 'Erst eine Notiz auswählen - ein Etikett braucht die Notiz, wohin es gehört',
+    es: 'Elija primero una nota - una etiqueta necesita la nota a la que va',
+    pt: 'Escolha primeiro uma nota - uma etiqueta precisa da nota onde vai',
+    zh: '先选择一条笔记 - 标签需要它所附的笔记',
+    ru: 'Сначала выберите заметку - метке нужна заметка, к которой она крепится',
+    ja: 'まずノートを選んでください - タグは付けるノートが必要です',
+    ko: '먼저 노트를 선택하세요 - 태그는 붙일 노트가 필요합니다',
+  },
+  // THE FALLBACK ONLY, and its honest half: a tag refusal this application understands arrives with the refusing site's own
+  // sentence in `detail`, and that sentence is printed UNCHANGED in every locale -- it is not translated here and no locale
+  // translates it (docs/P8-PLAN.md section 47). This row answers the one case where an arrival carries no `detail` to read.
+  'tags.refusal.copy': {
+    en: 'The tag was refused - nothing was changed',
+    fr: "L'étiquette a été refusée - rien n'a été changé",
+    de: 'Das Etikett wurde abgelehnt - nichts wurde geändert',
+    es: 'La etiqueta fue rechazada - no se cambió nada',
+    pt: 'A etiqueta foi recusada - nada foi alterado',
+    zh: '标签被拒绝 - 没有做任何更改',
+    ru: 'Метку отклонили - ничего не изменено',
+    ja: 'タグは拒否されました - 何も変更されていません',
+    ko: '태그가 거부되었습니다 - 변경된 것이 없습니다',
+  },
 } satisfies Record<
   string,
   {

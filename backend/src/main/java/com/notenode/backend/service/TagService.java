@@ -1,7 +1,13 @@
 package com.notenode.backend.service;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -13,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.notenode.backend.dto.TagDTO;
+import com.notenode.backend.dto.TagNoteLinkDTO;
 import com.notenode.backend.exception.DuplicateTagNameException;
 import com.notenode.backend.exception.InvalidTagValueException;
 import com.notenode.backend.exception.TagCapExceededException;
@@ -101,6 +108,14 @@ public class TagService {
     /** The owner's ruled name cap, "about 50 distinct tag names per user", the "about" dropped because a refusal has to
      *  name a number. Not a database rule (docs/P8-PLAN.md section 43), and this is its only Java home. */
     static final int MAX_TAG_NAMES_PER_ACCOUNT = 50;
+
+    /** How many NOTE rows one chip read may name at once. The number bounds a REQUEST; it is not a ruling about tags.
+     *  One page of the notes table is 50 by default and 200 at the ceiling ({@code application.yaml}, pinned by
+     *  {@code HarnessPageable}), and this read exists to feed the chips of one such page - so 200 is the largest list an
+     *  honest caller of it can need. The cost of naming a number instead of letting a URL grow: a caller asking for more
+     *  is answered with this sentence at 400, rather than with a request the server refuses at its own header limit
+     *  before any handler of this application sees it. */
+    static final int MAX_NOTES_PER_CHIP_READ = 200;
 
     /** The spelling {@code ck_tag_colour_day_spelling} and {@code ck_tag_colour_night_spelling} accept: {@code #} and
      *  exactly six hex digits. Written here to MATCH the applied file, and pinned against that file's own text so a
@@ -568,6 +583,79 @@ public class TagService {
         }
 
         return tagLinks.findNotesOfCallerCarryingTag(held.get().getId(), pageable, caller);
+    }
+
+    /**
+     * P8 STAGE 2 (2026-11-09): THE CHIPS OF A PAGE OF NOTE ROWS, asked in ONE read - the link pairs the notes table needs
+     * for the rows it is already holding, in {@code dto/TagNoteLinkDTO}'s flat shape.
+     *
+     * THE FOUR ANSWERS, in the order they are decided, and the FIRST TWO ASK NO STATEMENT AT ALL:
+     *  1. no caller, or an empty list of note ids -> an empty list, without reaching either repository. A read that asks
+     *     nothing gets nothing, and this one then never depends on how a given Hibernate renders {@code IN} over an
+     *     empty collection - a shape that has changed across major versions and that no test of this suite can read.
+     *  2. more ids than {@link #MAX_NOTES_PER_CHIP_READ} -> {@code InvalidTagValueException} (400), the refusal asked
+     *     BEFORE either repository is reached, for the reason that constant's header gives.
+     *  3. links that exist but no ACTIVE tag of THIS caller among them -> an empty list. This is the cross-account half
+     *     and the marked-tag half answering together: {@code findActiveTagsOfCallerWithIds} filters both, so a link to a
+     *     stranger's tag and a link to a tag this account marked both draw no chip. {@code
+     *     repository/NoteTagRepository#findLinksOfNotes}'s header names why the OWNER filter living on the tag side is
+     *     enough, and {@code p8_31}'s trigger is what guarantees it in the data.
+     *  4. links and tags that both answer -> one row per LINK, in the order {@code
+     *     NoteTagRepository#findLinksOfNotes} spells it ({@code noteId, tagId} - the table's own primary-key order),
+     *     which is a STABLE order and not a ruled one: WHICH ORDER A NOTE'S CHIPS ARE DRAWN IN stays docs/P8-PLAN.md
+     *     section 40's open item 2, unwritten and the owner's to rule. Two notes carrying the same tag draw the same TAG
+     *     row, so they draw the same word and the same colour pair.
+     *
+     * WHY TWO STATEMENTS AND NOT ONE JOIN: {@code NoteTag} is an {@code @IdClass} row of two ids with NO mapped relation
+     * to {@code Tag} - the mapping {@code model/NoteTagKey} pins - and an entity join across an unmapped pair is a shape
+     * this repository has never needed and no test here can prove offline, because {@code backend/src/test} reaches no
+     * database. Two statements over two mapped entities are provable the way every other read of this class is provable,
+     * and the second one is bounded by the distinct tag ids the first one produced (at most 5 per note, the ruled cap).
+     * The cost is named plainly: one extra round trip per notes page, and a second statement whose IN list is bounded by
+     * {@code MAX_TAGS_PER_NOTE} times the note ids asked for.
+     *
+     * WHAT THIS READ DOES NOT DO: it does not refuse a note id that is not the caller's, and it does not answer one. A
+     * link to a note this caller does not own can only join a tag this caller does not own - which answer 3 already
+     * drops - so there is nothing here for a 403 to say. Soft deleted NOTE rows keep their links (the ruling
+     * {@code findNotesCarryingTagName}'s header names for the same shape), so a trash row still carries its chips.
+     */
+    public List<TagNoteLinkDTO> findTagLinksOfNotes(List<UUID> noteIds, String caller) {
+        if (caller == null || caller.isBlank() || noteIds == null || noteIds.isEmpty()) {
+            LOGGER.debug("Answering the chip read with no rows: {} note ids named and the credentials name {}.",
+                    noteIds == null ? "no list" : Integer.toString(noteIds.size()),
+                    caller == null ? "no user" : "a user");
+            return List.of();
+        }
+
+        if (noteIds.size() > MAX_NOTES_PER_CHIP_READ) {
+            throw new InvalidTagValueException("The tag read covers at most " + MAX_NOTES_PER_CHIP_READ
+                    + " note rows at a time: this request names " + noteIds.size() + " and was refused.");
+        }
+
+        List<NoteTag> links = tagLinks.findLinksOfNotes(noteIds);
+        if (links.isEmpty()) {
+            return List.of();
+        }
+
+        Set<UUID> tagIds = new LinkedHashSet<>();
+        for (NoteTag link : links) {
+            tagIds.add(link.getTagId());
+        }
+
+        Map<UUID, Tag> heldByCaller = new LinkedHashMap<>();
+        for (Tag tag : tags.findActiveTagsOfCallerWithIds(caller, tagIds)) {
+            heldByCaller.put(tag.getId(), tag);
+        }
+
+        List<TagNoteLinkDTO> answer = new ArrayList<>();
+        for (NoteTag link : links) {
+            Tag tag = heldByCaller.get(link.getTagId());
+            if (tag != null) {
+                answer.add(TagNoteLinkDTO.fromLink(link, tag));
+            }
+        }
+
+        return answer;
     }
 
     // -------------------------------------------------------------------------------------------- THE SHARED BITS

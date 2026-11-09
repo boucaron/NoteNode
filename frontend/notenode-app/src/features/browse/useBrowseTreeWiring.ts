@@ -2,7 +2,10 @@ import { computed, onMounted, watch, type Ref } from 'vue';
 
 import { Notify } from 'quasar';
 
+import { TagService } from '../../api/endpoints/tagService';
+import { useTagPanel } from '../tags/useTagPanel';
 import { useTrashPanel } from '../trash/useTrashPanel';
+import { useTagsStore } from '../../stores/tagsStore';
 import { useTrashStore } from '../../stores/trashStore';
 import { TABLE_PAGE_SIZE } from '../../api/paging';
 import { msg } from '../../i18n/messages';
@@ -99,6 +102,16 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
   });
   const trash = useTrashStore();
 
+  /* THE TAG HALF (2026-11-09, `P8` line 899 STAGE 2, the owner's word "start the job"), reached the same way the trash half is:
+     the store is reached (`useTagsStore()`, the one owner of `filterTag` and of the chip map) and the asking is handed to
+     `../tags/useTagPanel.ts`, which holds the ONE read of `VITE_FEATURE_TAGS`. `BrowseTreeWiringDeps` gained NOTHING for it --
+     the two panels that host this composable already hand it the stores it uses, and a new required dep would be a second way
+     of handing the same owner. WHY THE FILTER LIVES IN THE STORE AND THE ASK LIVES HERE: the filter changes WHICH ADDRESS the
+     notes table is fed by, and this file is the one notes-request path every caller shares (the join, both ticks, the table's
+     own pager, the jump) -- a filter honoured anywhere else would be a second account of which page the table is on. */
+  const tagsStore = useTagsStore();
+  const { loadChipsFor } = useTagPanel({ tagsStore, notesStore });
+
   const handleRefresh = () => {
     console.log('RefreshNodeNotes');
     loadNodeNodes();
@@ -145,14 +158,43 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
   /** THE NOTES REQUEST, one function so the join, the two ticks and the table's own pager below share one request path,
    *  one copy and one dialog. P5.10: `pageNumber` is which page of this folder's rows is wanted (0 is the first, the
    *  counting the backend uses) and the tail is `notesStore.applyLoadedNotes(rows, total, page)` - rows replaced,
-   *  selection cleared (D-8), and the count the pager is drawn from landed with them. */
+   *  selection cleared (D-8), and the count the pager is drawn from landed with them.
+   *
+   *  THE TAG BRANCH, added 2026-11-09 (`P8` line 899 STAGE 2): when `tagsStore.filterTag` names a tag, the page this table is
+   *  fed by is `GET /tags/notes?tag=NAME` and NOT `GET /notes/parent/{key}` -- "every note tagged X anywhere", the read stage 1
+   *  built and the one the ruling needs, because a tag filter is not a folder filter. TWO THINGS THAT FOLLOW AND ARE SAID RATHER
+   *  THAN LEFT TO BE DISCOVERED. (1) THE TRASH WINDOW JOIN IS NOT APPLIED TO A FILTERED LIST: `noteRows` is the join of this
+   *  folder's live page with `GET /notes/inactive` filtered to that folder, and neither half means anything for a list that
+   *  spans every folder -- the tag read answers ACTIVE notes only (`TagRepository#findNotesOfCallerCarryingTag` carries
+   *  `n.active = TRUE`), so a filtered table shows no marked row and the notes tick plays no part in it while a filter is on.
+   *  Flipping the tick while a filter is on re-asks the FILTERED page (the watch below asks through this same function), which is
+   *  the honest answer: the tick decides what a folder's own list shows, and this is not a folder's own list. (2) THE PAGE NUMBER
+   *  CARRIES OVER, because the pager on screen is Quasar's and the backend counts its own pages: the table keeps its page and a
+   *  tag list that is shorter lands on an empty page, which is what `notesStore.applyLoadedNotes` already answers for a folder
+   *  with fewer rows than the page it was on. */
   const loadNotesFor = async (key: string | null, pageNumber = 0) => {
     try {
       console.log('Fetching notes for node:', key, 'page:', pageNumber);
 
-      const window = await noteRows(key, pageNumber);
+      const filter = tagsStore.filterTag;
+      const window = filter === null ? await noteRows(key, pageNumber) : await notesCarryingTag(filter, pageNumber);
 
       notesStore.applyLoadedNotes(window.rows, window.total, window.pageNumber);
+
+      /* THE CHIP TAIL, the other half of the same load: the rows this page just landed are the rows the table can draw chips
+         for, so ONE `GET /tags/ofNotes` answers them all instead of one read per row (the reason that address exists at all --
+         docs/P8-PLAN.md section 47). It runs AFTER `applyLoadedNotes` because a chip belongs to a row the table already holds,
+         and it runs on EVERY load path this function owns: the join, both ticks, the table's own pager, the jump, the filter
+         watch. It is asked through `useTagPanel`, never here: a chip read that fails draws NO chip and says so, and this file
+         holds no second account of that. A page holding no rows asks NOTHING -- `TagService.getChipsOfNotes` builds no URL for
+         an empty list, which is also the case `useTagPanel` refuses before asking.
+
+         THE ONE FILTER ON THE IDS, and it is a type fact, not a defensive habit: `src/models/Note.ts` line 2 spells a row's
+         `id` as `string | null`, so the ids a page of rows names are `(string | null)[]` and the chip read asks `string[]`.
+         A row with no id is a row the backend cannot answer a link for, so it is dropped here rather than carried into a URL
+         that would spell it `null`. */
+      const rowIds = window.rows.map((row) => row.id).filter((id): id is string => id !== null);
+      await loadChipsFor(rowIds);
     } catch (error) {
       console.error(error);
 
@@ -163,6 +205,18 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
 
       showNetworkErrorDialog();
     }
+  };
+
+  /** THE FILTERED PAGE, spelled out as the same three numbers `noteRows` answers (rows, total, which page) so the tail above
+   *  has ONE shape to land and `notesStore` cannot tell the two addresses apart. `size` is this table's own `TABLE_PAGE_SIZE`
+   *  50, NOT the tree's 200: a filtered list is drawn by the same pager the folder's own list is drawn by, and a bigger page
+   *  would be a table with a pager that lies about how many rows it is holding. */
+  const notesCarryingTag = async (name: string, pageNumber: number) => {
+    console.log('Filtering notes by tag:', name);
+
+    const tagged = await TagService.getNotesCarryingTag(name, pageNumber, TABLE_PAGE_SIZE);
+
+    return { rows: tagged.content, total: tagged.totalElements, pageNumber: tagged.number };
   };
 
   /** THE NOTES TABLE'S OWN PAGER (P5.10). Quasar emits its pagination object when the page changes; the number it
@@ -282,6 +336,19 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
     async () => {
       await loadNodeNodes();
       await loadNotesFor(treeStore.selectedKey, notesStore.pageNumber);
+    },
+  );
+
+  /* THE TAG FILTER, watched the same way both ticks are (2026-11-09, `P8` line 899 STAGE 2). Writing `tagsStore.filterTag` is
+     the picker's doing (`TagPickerBar.vue` -> `../tags/useTagPanel.ts`'s `setFilter`); what it CHANGES is which address the next
+     load asks, and this file is the only one that asks. It re-asks through the SAME `loadNotesFor` every other path uses -- one
+     request path, one copy, one dialog -- and it re-asks PAGE 0, the same ruling `onNodeSelect` carries for a folder the user
+     picks: the page a table was on belongs to the list it was showing, and a tag list is a different list. Setting the filter to
+     `null` walks back to the folder on screen, which is why the key it hands is `treeStore.selectedKey` and not `null`. */
+  watch(
+    () => tagsStore.filterTag,
+    async () => {
+      await loadNotesFor(treeStore.selectedKey, 0);
     },
   );
 

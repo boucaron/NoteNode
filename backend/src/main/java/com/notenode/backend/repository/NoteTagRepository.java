@@ -1,5 +1,7 @@
 package com.notenode.backend.repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -132,4 +134,38 @@ public interface NoteTagRepository extends JpaRepository<NoteTag, NoteTagKey> {
                     + "AND n.id IN (SELECT nt.noteId FROM NoteTag nt WHERE nt.tagId = :tagId)")
     Page<Note> findNotesOfCallerCarryingTag(@Param("tagId") UUID tagId, Pageable pageable,
             @Param("caller") String caller);
+
+    /**
+     * P8 line 899 STAGE 2 (2026-11-09, the owner's word "start the job"): THE LINKS of the note rows a caller named, NO
+     * caller filter on this statement, and that absence is a decision with a reason rather than a gap.
+     *
+     * WHY THE CALLER IS NOT IN THIS PREDICATE, which is the one thing a reader of this file should not have to guess at:
+     * a {@code note_tag} row carries no owner column - {@code p8_30} gives it {@code note_id} and {@code tag_id} and
+     * nothing else - so the only ownership a link can be judged by is the ownership of the two rows it joins, and that
+     * judgement is made TWICE over this read: once here, where {@code TagService} refuses a note list it will not ask
+     * about, and once in {@code TagRepository#findActiveTagsOfCallerWithIds}, which draws only the caller's own ACTIVE
+     * tags. A link whose tag belongs to another account can therefore reach no row of the answer, because
+     * {@code p8_31}'s {@code refuse_note_tag_across_accounts} trigger never let such a link exist in the first place:
+     * the trigger's own ruled fact (docs/P8-PLAN.md section 44, the owner's pasted verification answering "links across
+     * accounts 0") is what makes filtering on the TAG side enough. The pair is pinned offline by
+     * {@code repository/TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest}.
+     *
+     * WHY AN {@code IN} OVER A caller-filtered JOIN: the ids in the list are the note rows ONE page of ONE table holds,
+     * which {@code TagService} caps before this statement is ever reached - so the list is bounded by ruling and not by
+     * hope, and no join to {@code Note} is needed to bound it. A join would also be a second place the note's own owner
+     * and flag are spelled, and {@code findNotesOfCallerCarryingTag} above already spells them.
+     *
+     * WHAT THIS ANSWERS FOR A LIST THAT IS EMPTY: nothing - and {@code TagService#findTagLinksOfNotes} returns before
+     * asking it, for the reason its own header gives. Hibernate's rendering of {@code IN} over an empty collection has
+     * changed more than once across major versions, and a read that never asks the question cannot be broken by it.
+     *
+     * WHY THE STATEMENT CARRIES AN ORDER ({@code noteId, tagId}) when nothing about a CHIP's order is ruled: a list a
+     * test cannot see through to a database has to answer a STABLE order or it answers whatever the heap produced, and
+     * two loads of the same note would redraw its chips in different places. The ORDER written here is the primary key's
+     * own order, which is the one order this table truly owns. WHICH ORDER A NOTE'S CHIPS ARE DRAWN IN - newest first,
+     * alphabetical - remains docs/P8-PLAN.md section 40's open item 2, unwritten and the owner's to rule; nothing here
+     * rules it by the back door, and {@code TagService}'s header says so in its own words.
+     */
+    @Query("SELECT nt FROM NoteTag nt WHERE nt.noteId IN :noteIds ORDER BY nt.noteId, nt.tagId")
+    List<NoteTag> findLinksOfNotes(@Param("noteIds") Collection<UUID> noteIds);
 }

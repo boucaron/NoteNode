@@ -2,14 +2,20 @@ package com.notenode.backend.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -29,6 +35,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.MediaType;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.authentication.TestingAuthenticationToken;
@@ -47,7 +54,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.notenode.backend.HarnessPageable;
 import com.notenode.backend.dto.TagDTO;
+import com.notenode.backend.dto.TagNoteLinkDTO;
 import com.notenode.backend.model.Note;
+import com.notenode.backend.model.NoteTag;
 import com.notenode.backend.model.Tag;
 import com.notenode.backend.service.TagService;
 import com.notenode.backend.web.ApiProblemAdvice;
@@ -394,15 +403,19 @@ class TagControllerTest {
                 .andExpect(jsonPath("$.last").value(true));
     }
 
-    // ------------------------------------------------------------------------------ no write address, yet
+    // ------------------------------------------------------------------------------ the address count
 
-    /** THE COUNT, taken rather than inferred from a diff: this controller opens TWO reads and NO write. That is docs/
-     *  P8-PLAN.md section 45's decision (5), and the cost of it is written in that section and beside this row - the
-     *  tag WRITES are ruled in {@code TagService} and tested there, and the body / status / request shape a write needs
-     *  belongs to stage 2's picker, which is where it will be named. Counting it here is what stops "the writes are
-     *  missing" from being a discovery and makes it a recorded state. */
+    /* RE-POINTED 2026-11-09 BY `P8` STAGE 2 (the owner's word, verbatim: "start the job"). The row that stood here was
+     * `theTagControllerCarriesTwoReadAddressesAndNoWriteAddressOfAnyKind`, and it asserted 2 reads and 0 writes with the
+     * reason docs/P8-PLAN.md section 45's decision (5) gave - that a body, a status and a request shape belong to stage
+     * 2's picker. Stage 2 IS that picker's backend half, so the count moved 2 -> 3 reads and 0 -> 6 writes. The OLD
+     * ASSERTION IS NOT DELETED WITH ITS REASON: the reason it gave is the reason this act had to decide a shape rather
+     * than inherit one, and that fact now stands in `TagController`'s own new block beside the six addresses. */
+    /** THE COUNT, taken rather than inferred from a diff: THREE reads and SIX writes, and every one of the nine named
+     *  below. Counting it here is what keeps "the tag writes are here now" a measured statement instead of a claim a
+     *  header makes about itself. */
     @Test
-    void theTagControllerCarriesTwoReadAddressesAndNoWriteAddressOfAnyKind() {
+    void theTagControllerCarriesThreeReadAddressesAndSixWriteAddresses() {
         int reads = 0;
         int writes = 0;
         for (Method method : TagController.class.getDeclaredMethods()) {
@@ -418,11 +431,11 @@ class TagControllerTest {
             }
         }
 
-        assertEquals(2, reads, "GET /tags and GET /tags/notes - the picker's list and the named read docs/P8-PLAN.md"
-                + " section 44 put in stage 1");
-        assertEquals(0, writes, "no write address yet, and stage 2's picker is where a body, a status and a request"
-                + " shape would have to be named. Opening four write addresses now would invent an API shape no ruling"
-                + " of section 40 gives");
+        assertEquals(3, reads, "GET /tags, GET /tags/notes and GET /tags/ofNotes - the picker's list, the named read"
+                + " stage 1 owed, and the chip read stage 2 owes the notes table");
+        assertEquals(6, writes, "POST /tags, PATCH /tags/{id}/name, PATCH /tags/{id}/colour, DELETE /tags/{id}, POST"
+                + " /tags/notes/{noteId}, DELETE /tags/notes/{noteId} - and NO PUT anywhere, because every write of this"
+                + " set carries part of a row and not a whole one");
     }
 
     /** NO NEW PERMISSION RULE, read out of the shipped gate rather than claimed: {@code config/SecurityConfig} still
@@ -441,6 +454,171 @@ class TagControllerTest {
         assertFalse(gate.contains("/tags"), "no matcher was written for the tag reads and no existing one was widened"
                 + " for them - which is the shape docs/P8-PLAN.md section 40's rulings and this act's stage both promise"
                 + " and which a later hand that opens a tag WRITE address will have to answer on its own word");
+    }
+
+    // ---------------------------------------------------- STAGE 2 (2026-11-09): the six writes, the chip read, the gate
+
+    /* Four new rows and one re-pointed count, all of them answering the SHAPE stage 2 had to decide - a body of one
+     * `name`, a body of the whole colour pair, 200 for a write that answers the row it wrote, 204 for the detach that
+     * answers nothing, and one flat row per link for the chips. None of them is a ruling the owner gave: docs/P8-PLAN.md
+     * section 40 ruled WHAT a tag write must respect (the caps, the per-account uppercase name, open creation, notes
+     * only, colour as a stored pair) and never ruled how an address asks for it. WHAT NO ROW HERE CAN PROVE is named:
+     * `MockMvcBuilders.standaloneSetup` runs no security filter chain and no persistence unit, so these rows pin the
+     * handler half - the verb, the body, the status, the caller read, the refusal for a malformed identifier - and the
+     * gate half is pinned as TEXT out of `config/SecurityConfig` the way the row below it already pins it. */
+
+    /** EVERY WRITE ANSWERS WHAT ITS SHAPE PROMISES: 200 with the tag body for the five writes that touch a tag row, 204
+     *  with NO body for the detach, and no `owner_id` in any body. */
+    @Test
+    void eachTagWriteAnswersTheStatusAndTheBodyItsShapePromisesAndTheDetachAnswersNothingAtAll() throws Exception {
+        Tag saved = tag();
+        when(service.createTag(any(), any())).thenReturn(saved);
+        when(service.renameTag(any(), any(), any())).thenReturn(saved);
+        when(service.recolourTag(any(), any(), any(), any())).thenReturn(saved);
+        when(service.markTagInactive(any(), any())).thenReturn(saved);
+        when(service.addTagToNote(any(), any(), any()))
+                .thenReturn(new TagService.TagLinkOutcome(saved, new NoteTag(NOTE_ID, TAG_ID), false, false));
+        when(service.removeTagFromNote(any(), any(), any())).thenReturn(Boolean.TRUE);
+
+        mvc().perform(post("/tags").principal(caller(CALLER)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"urgent\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("URGENT"))
+                .andExpect(jsonPath("$.id").value(TAG_ID.toString()))
+                .andExpect(jsonPath("$.active").value(true));
+
+        mvc().perform(patch("/tags/" + TAG_ID + "/name").principal(caller(CALLER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"  later  \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(TAG_ID.toString()));
+
+        mvc().perform(patch("/tags/" + TAG_ID + "/colour").principal(caller(CALLER))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"colorDay\":\"#AABBCC\",\"colorNight\":\"#1d1d1d\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.colorDay").value("#AABBCC"))
+                .andExpect(jsonPath("$.colorNight").value("#1d1d1d"));
+
+        mvc().perform(delete("/tags/" + TAG_ID).principal(caller(CALLER)))
+                .andExpect(status().isOk())
+                // the ROW is answered and not an empty body: the marked row is what the picker needs, to drop its chip
+                // while still reading the flag the row now carries.
+                .andExpect(jsonPath("$.active").value(true));
+
+        mvc().perform(post("/tags/notes/" + NOTE_ID).principal(caller(CALLER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"urgent\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("URGENT"));
+
+        mvc().perform(delete("/tags/notes/" + NOTE_ID).principal(caller(CALLER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"urgent\"}"))
+                .andExpect(status().isNoContent())
+                // the only tag write that answers nothing: the fact it reports is the ABSENCE of a link, and there is no
+                // row left to describe.
+                .andExpect(content().string(""));
+    }
+
+    /** THE TAG BODY IS HANDED TO THE SERVICE AS TYPED, and the CALLER is the credentials - a write whose credentials name
+     *  nobody is handed `null` and NOT an invented name, which is what lets {@code TagService} answer that case with its
+     *  own 401 instead of a controller guessing. */
+    @Test
+    void aTagWriteCarriesTheNameAsTypedAndTheCallerOutOfTheCredentialsAndInventsNeither() throws Exception {
+        when(service.createTag(any(), any())).thenReturn(tag());
+
+        mvc().perform(post("/tags").principal(caller(CALLER)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"  urgent  \"}")).andExpect(status().isOk());
+
+        ArgumentCaptor<String> typed = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> callerRead = ArgumentCaptor.forClass(String.class);
+        verify(service).createTag(typed.capture(), callerRead.capture());
+        assertEquals("  urgent  ", typed.getValue(),
+                "the normalisation belongs to TagService's ONE name rule; a controller that pre-stripped would be a"
+                        + " second copy of it");
+        assertEquals(CALLER, callerRead.getValue());
+
+        mvc().perform(post("/tags").principal(noNameAtAll()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"urgent\"}")).andExpect(status().isOk());
+
+        ArgumentCaptor<String> nobody = ArgumentCaptor.forClass(String.class);
+        verify(service).createTag(eq("urgent"), nobody.capture());
+        assertNull(nobody.getValue(), "credentials that authenticate somebody and name nobody are handed on as NO caller"
+                + " - the service answers that with 401, and a controller that filled in a name here would hide it");
+    }
+
+    /** A malformed identifier is refused with the sentence this API already uses for it, BEFORE the service is reached -
+     *  so the service's sentences stay reserved for facts about real rows. */
+    @Test
+    void aPathSegmentThatIsNotAUUIDIsRefusedAt400AndReachesNoTagServiceMethod() throws Exception {
+        MvcResult badTag = mvc().perform(patch("/tags/not-a-uuid/name").principal(caller(CALLER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"LATER\"}")).andReturn();
+        assertEquals(400, badTag.getResponse().getStatus());
+        assertTrue(badTag.getResponse().getContentAsString(StandardCharsets.UTF_8).contains("Invalid UUID format"),
+                "the shipped wording, the same one NoteController answers for the same shape");
+
+        MvcResult badNote = mvc().perform(post("/tags/notes/nope").principal(caller(CALLER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"urgent\"}")).andReturn();
+        assertEquals(400, badNote.getResponse().getStatus());
+
+        MvcResult badChipId = mvc().perform(get("/tags/ofNotes").param("notes", "nope").principal(caller(CALLER)))
+                .andReturn();
+        assertEquals(400, badChipId.getResponse().getStatus());
+
+        verifyNoInteractions(service);
+    }
+
+    /** THE CHIP READ answers one flat row per LINK, FIVE fields and no owner column and no flag - the shape
+     *  {@code dto/TagNoteLinkDTO}'s header promises - and an ask that names no note reaches the service as an EMPTY
+     *  list, which is the half that keeps a table with no rows from asking two statements. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theChipReadAnswersFlatLinkRowsOfFiveFieldsAndANotePageWithNoRowsAsksForNothing() throws Exception {
+        when(service.findTagLinksOfNotes(any(), any())).thenReturn(
+                List.of(TagNoteLinkDTO.fromLink(new NoteTag(NOTE_ID, TAG_ID), tag())));
+
+        mvc().perform(get("/tags/ofNotes").param("notes", NOTE_ID.toString()).param("notes", FOLDER_ID.toString())
+                .principal(caller(CALLER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].noteId").value(NOTE_ID.toString()))
+                .andExpect(jsonPath("$[0].tagId").value(TAG_ID.toString()))
+                .andExpect(jsonPath("$[0].name").value("URGENT"))
+                .andExpect(jsonPath("$[0].colorDay").value("#AABBCC"))
+                .andExpect(jsonPath("$[0].colorNight").value("#1d1d1d"));
+
+        String body = mvc().perform(get("/tags/ofNotes").param("notes", NOTE_ID.toString()).principal(caller(CALLER)))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var firstRow = new ObjectMapper().readTree(body).get(0);
+        TreeSet<String> keys = new TreeSet<>();
+        java.util.Iterator<String> fieldNames = firstRow.fieldNames();
+        while (fieldNames.hasNext()) {
+            keys.add(fieldNames.next());
+        }
+        assertEquals(new TreeSet<>(List.of("colorDay", "colorNight", "name", "noteId", "tagId")), keys,
+                "FIVE fields and no more: no `active` (this read answers ACTIVE tags only), no `createDate` (no chip"
+                        + " draws it), no `owner_id` (the caller is who asked)");
+
+        when(service.findTagLinksOfNotes(any(), any())).thenReturn(List.of());
+        mvc().perform(get("/tags/ofNotes").principal(caller(CALLER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        ArgumentCaptor<List<UUID>> ids = ArgumentCaptor.forClass(List.class);
+        verify(service, org.mockito.Mockito.times(3)).findTagLinksOfNotes(ids.capture(), eq(CALLER));
+        assertEquals(List.of(List.of(NOTE_ID, FOLDER_ID), List.of(NOTE_ID), List.<UUID>of()), ids.getAllValues(),
+                "the repeated query parameter is PARSED into UUIDs (two ids in one URL, then one), and an ask that names"
+                        + " no note reaches the service as an EMPTY list - the half that keeps a table holding no rows"
+                        + " from asking two statements it cannot answer");
+    }
+
+    /** THE WRITES RIDE THE SAME ONE GATE the reads ride, read out of the shipped file rather than claimed: no matcher
+     *  was opened for any tag address, write included. */
+    @Test
+    void noMatcherWasOpenedInTheGateForAnyOfTheTagWrites() {
+        String gate = read("backend/src/main/java/com/notenode/backend/config/SecurityConfig.java");
+
+        assertTrue(gate.contains(".requestMatchers(\"/login/**\").permitAll()"), "the one open path, unchanged");
+        assertTrue(gate.contains(".anyRequest().hasAuthority("), "one rule for everything else, unchanged");
+        assertFalse(gate.contains("/tags"), "six tag WRITE addresses landed and the gate still names none of them: a"
+                + " write is covered by the same rule as a read, and nothing was widened to let a write in");
     }
 
     // --------------------------------------------------------------------------------------------- the helper

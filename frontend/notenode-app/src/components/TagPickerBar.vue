@@ -1,0 +1,185 @@
+<template>
+  <!-- THE TAG PICKER, beside the search (docs/P8-PLAN.md section 40's shape: "the tag picker that filters what is on
+       screen stays IN the first version, because without it a tag does nothing"). ONE row, THREE controls, no state of
+       its own beyond what a control must hold to draw itself: the tag list, the filter value and the note the table is
+       picking all belong to stores this row reads (D26 rule 2), and every request goes through `useTagPanel.ts`.
+
+       THE ROW IS NOT RENDERED AT ALL when the flag is off - `v-if="tagsScreenEnabled"`, one read of one key, in
+       `useTagPanel.ts`, for the whole tag screen. That is `ASK 112`'s ruled mechanism doing its job: OFF answers the
+       shipped screen exactly as it was before tags existed, and nothing in this row issues a request.
+
+       THE FIRST CONTROL FILTERS, THE SECOND ATTACHES, and they are two controls because they ask two different
+       questions. The filter picks a name this account already has (single-select, no typing of a new one - filtering by
+       a tag that does not exist would be a page of nothing). The attach accepts a name the account may not have yet,
+       because open creation is ruled: type a word and the tag exists. THE ATTACH IS DISABLED until a note row is picked
+       - `:disable="selectedNoteId === null"` - and its hint says why, because an attach with no row is a write with no
+       subject, and the same app already refuses a trash action with no picked row rather than inventing one.
+
+       THE QUASAR HALFS, MEASURED ON THE INSTALLED VERSION rather than recalled (`node_modules/quasar/src/components/
+       select/QSelect.js`, quasar 2.35.2):
+        - `new-value-mode` is a declared prop (:136) and the Enter-on-a-typed-value path is `emit('newValue', inputValue,
+          done)` (:1033), guarded by `newValueModeValid` (:820-822), which is what lets a typed word become a value
+          WITHOUT a `@filter` handler. `mode` defaults to `props.newValueMode` (:1016). `add-unique` is the mode this
+          row uses: the options are the caller's own tags, and a duplicate of a stored word is not a second tag - it is
+          the SAME tag, which `TagService#createTag` answers by reusing the row.
+        - `@new-value` in a template compiles to the vnode prop `onNewValue`, and `emit('newValue', ...)` looks a handler
+          up as `onNewValue` - the camelCase key. The lesson SearchBar.vue learned the hard way about `@filter` (its
+          kebab form found nothing) does not bite here, and it is written down because the next hand will ask.
+        - NO `@filter` handler is written on either control on purpose. QSelect filters `options` itself when no handler
+          is present, and the options here are ONE local list of at most 200 tag names, already in the store - a handler
+          would be a second filter over data this row does not own. `SearchBar`'s handler exists because ITS options come
+          from a backend search; these do not.
+        - `map-options` + `emit-value` make the model the NAME (a string), not an option object, so what this row writes
+          into the store is the word and nothing else. `option-label` / `option-value` name the two keys of the option
+          shape `useTagPanel` builds.
+        - `clearable` on the filter is Quasar's own single-select clear (:clearable emits `update:model-value` with null),
+          which is what makes "stop filtering" one click and one null through the store rather than a fourth control.
+
+       WHAT THIS ROW CANNOT PROVE, the same honest line BrowseChrome.test.ts writes about itself: no test of this project
+       mounts a component (`vitest.config.ts` runs `environment: 'node'`, no `@vue/test-utils`), so what a row of chips
+       looks like, what a colour pair reads like on the day panel and on `#1d1d1d`, and what a disabled select feels like
+       are browser questions. THIS APP ALSO DOES NOT TURN QUASAR'S DARK MODE ON TODAY - `main.ts` registers `Dialog` and
+       `Notify` only - so the NIGHT face of a stored pair has nothing to paint against yet; `src/style.css` carries the
+       `body.body--dark` rule that would, and the day face is what a screen answers today. Named, not smoothed over. -->
+  <div v-if="tagsScreenEnabled" class="row items-center q-gutter-sm q-mt-sm">
+    <q-select
+      v-model="pickedFilter"
+      dense
+      dense-options
+      filled
+      size="sm"
+      map-options
+      emit-value
+      option-label="label"
+      option-value="value"
+      clearable
+      :options="tagOptions"
+      :label="msg('tags.picker.placeholder.copy')"
+      class="col"
+      @update:model-value="onFilterPick"
+    >
+      <template v-slot:prepend>
+        <q-icon size="xs" name="local_offer" />
+      </template>
+
+      <template v-slot:no-option>
+        <q-item>
+          <q-item-section class="text-grey">
+            {{ msg('tags.picker.noOptions.copy') }}
+          </q-item-section>
+        </q-item>
+      </template>
+    </q-select>
+
+    <q-select
+      v-model="attachName"
+      dense
+      dense-options
+      filled
+      size="sm"
+      use-input
+      hide-selected
+      fill-input
+      input-debounce="0"
+      new-value-mode="add-unique"
+      map-options
+      emit-value
+      option-label="label"
+      option-value="value"
+      :options="tagOptions"
+      :label="msg('tags.attach.placeholder.copy')"
+      :disable="selectedNoteId === null"
+      :hint="selectedNoteId === null ? msg('tags.attach.noSelection.copy') : ''"
+      class="col"
+      @new-value="onNewAttachName"
+    >
+      <template v-slot:prepend>
+        <q-icon size="xs" name="offer" />
+      </template>
+    </q-select>
+  </div>
+</template>
+
+<script lang="ts">
+/* THE ONE TAG CONTROL OF THIS APPLICATION, 2026-11-09 (`P8` line 899 STAGE 2, the owner's word "start the job"). Its
+ * props are the browse model it is handed by `BrowseChrome.vue` for exactly one reason - this chrome's own rule is that
+ * it creates no state and calls no composable, so the composables live in the children that need them - and it reads two
+ * stores through `useTagPanel`, which is the file that owns the asking and the flag read.
+ *
+ * WHY THIS COMPONENT IS MOUNTED BESIDE THE SEARCH AND NOT INSIDE `SearchBar.vue`: `SearchBar` is a component with one
+ * owner for one fact already - its own model is the typed text, its options belong to `useSearch`, and its file carries a
+ * long measured record of what Quasar's `q-select` does on blur, on Tab and on a pick, including the `@filter`-as-event
+ * finding. Bolting a second behaviour onto that control would put a tag filter inside the search text, which is not what
+ * the ruling asks (the tag filter and the search ask two different questions and the backend answers them at two
+ * different addresses: `GET /tags/notes?tag=` and `GET /notes/search?query=`). Beside it, the search keeps everything it
+ * is and this row owns only tags. */
+import { defineComponent, ref } from 'vue';
+
+import { msg } from '../i18n/messages';
+import { useTagPanel } from '../features/tags/useTagPanel';
+import { useNotesStore } from '../stores/notesStore';
+import { useTagsStore } from '../stores/tagsStore';
+
+export default defineComponent({
+  name: 'TagPickerBar',
+
+  setup() {
+    const tagsStore = useTagsStore();
+    const notesStore = useNotesStore();
+    const tagPanel = useTagPanel({ tagsStore, notesStore });
+
+    /** The filter control's model. It is a CONTROL value, not a second copy of the filter: the name the notes table
+     *  filters by lives in `useTagsStore().filterTag`, and this ref is what Quasar draws. `null` is "no filter". */
+    const pickedFilter = ref<string | null>(tagPanel.filterTag.value);
+
+    /** Always empty: the attach control's value is an ACTION, not a state. Quasar hands the typed word to `@new-value`,
+     *  this file asks the write, and the model is cleared again so the box is ready for the next word. */
+    const attachName = ref<string | null>(null);
+
+    const onFilterPick = (name: string | null) => {
+      tagPanel.setFilter(typeof name === 'string' && name !== '' ? name : null);
+    };
+
+    /** TYPE IT AND IT EXISTS, then it is on the row the table is picking. `done(mode)` is Quasar's own gate on whether
+     *  the typed word enters its model: the model is cleared by this file either way (`attachName.value = null`), so the
+     *  box never keeps a word whose write was refused. A refusal - the 5-per-note cap, the 50-name cap, a name clash, a
+     *  blank name - is printed by `useTagPanel` from the backend's own `detail` and writes nothing. */
+    const onNewAttachName = async (typed: string, done: (mode?: string) => void) => {
+      const name = typeof typed === 'string' ? typed.trim() : '';
+      done('add-unique');
+      attachName.value = null;
+
+      if (name === '') {
+        return;
+      }
+
+      await tagPanel.attachToSelectedNote(name);
+    };
+
+    // THE PICKER'S LIST, asked when this row is built. The chips of the note rows are asked by the notes panel's own
+    // request path (`useBrowseTreeWiring.ts`), not here - one owner for the notes page, and the chips belong to it.
+    tagPanel.loadTags();
+
+    /* THE DECORATION IS GONE, AND IT IS NAMED RATHER THAN QUIETLY DELETED (2026-11-09, `P8` line 899 STAGE 2, the wiring act).
+     * This file used to import the browse model composable and read it for NO name at all - a line the previous stop left, and
+     * the kind of line that makes a reader hunt for a browse dependency that is not there. What this row needs from the browse
+     * side is the notes table's PICK, and that pick has ONE owner - `useNotesStore`, which is what `useTagPanel` reads it out of
+     * (`selectedNoteId`, handed up below). THE CLAIM IS NOW PINNED AS AN ABSENCE in `TagPickerBar.test.ts`: this file imports
+     * that module ZERO times and holds no statement whose whole job was to keep an unused import alive -- pinned as an absence
+     * so the next hand does not put the decoration back. The word `useBrowseModel` is not spelled anywhere in this file, which
+     * is what makes those counts safe to take with a plain needle (gotcha G50, and this file's own header quotes no line a test
+     * looks for). */
+
+    return {
+      msg,
+      tagsScreenEnabled: tagPanel.tagsScreenEnabled,
+      tagOptions: tagPanel.tagOptions,
+      selectedNoteId: tagPanel.selectedNoteId,
+      pickedFilter,
+      attachName,
+      onFilterPick,
+      onNewAttachName,
+    };
+  },
+});
+</script>

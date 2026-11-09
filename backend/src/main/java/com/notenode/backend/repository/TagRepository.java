@@ -1,5 +1,7 @@
 package com.notenode.backend.repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -118,4 +120,31 @@ public interface TagRepository extends JpaRepository<Tag, UUID> {
      */
     @Query("SELECT count(t) FROM Tag t WHERE t.ownerId = :caller AND t.active = TRUE")
     long countActiveTagsOfCaller(@Param("caller") String caller);
+
+    /**
+     * P8 line 899 STAGE 2 (2026-11-09, the owner's word "start the job"): THE CALLER'S ACTIVE TAGS out of a list of ids
+     * - the half the chip read joins, and the ONE place this repository filters by the caller for a tag read that is
+     * *not* a name lookup and *not* the picker page.
+     *
+     * WHY THE CALLER AND THE FLAG ARE BOTH HERE, in the same order {@link #findActiveTagsOfCaller} spells them: the ids
+     * arrive from {@code note_tag} rows, and a {@code note_tag} row names no owner. Dropping the caller here would make
+     * the chip answer leak a stranger's tag word and colour pair out of a link the caller can name an id of; dropping
+     * {@code active} would draw a chip for a tag this screen agreed to hide, which is the same ruling
+     * {@code findNotesOfCallerCarryingTag} follows when a marked tag answers no notes.
+     *
+     * WHY THE ORDER IS REPEATED HERE ({@code createDate DESC, id}) rather than left unordered: it is the picker's order,
+     * spelled the same way in {@link #findActiveTagsOfCaller}, so the two reads of the same tag rows cannot hand two
+     * different orders to two screens. WHAT IT DOES NOT DECIDE, said rather than left to be inferred: the order of
+     * {@code TagService#findTagLinksOfNotes}'s ANSWER follows the LINK list, not this ORDER BY - this order decides the
+     * order the tag rows arrive in, and the link order decides the order the chips are drawn from. Which order a note's
+     * chips are drawn in is docs/P8-PLAN.md section 40's open item 2 and stays unwritten.
+     *
+     * WHY A LIST AND NOT A PAGE, when its two neighbours are paged: the ids asked for are one table page of notes, and
+     * the owner's ruled cap makes at most {@code TagService.MAX_TAGS_PER_NOTE} links per note. A page over a set bounded
+     * on both ends by ruling would ask the caller to page something that cannot overflow, which is the shape
+     * {@code NoteAttachmentRepository}'s per-note list already uses.
+     */
+    @Query("SELECT t FROM Tag t WHERE t.ownerId = :caller AND t.active = TRUE AND t.id IN :tagIds "
+            + "ORDER BY t.createDate DESC, t.id")
+    List<Tag> findActiveTagsOfCallerWithIds(@Param("caller") String caller, @Param("tagIds") Collection<UUID> tagIds);
 }

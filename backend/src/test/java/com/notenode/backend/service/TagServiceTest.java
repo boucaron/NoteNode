@@ -7,11 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -1040,6 +1042,93 @@ class TagServiceTest {
         assertEquals(7, answer.getTotalPages());
         assertFalse(answer.isLast(), "one row of a set of seven, at a page size of one, is not the last page");
         assertEquals(NOTE_ID, answer.getContent().get(0).getId());
+    }
+
+    // -------------------------------------------- STAGE 2 (2026-11-09): the CHIP READ, the one read the notes table asks
+
+    /* Four rows for {@code TagService#findTagLinksOfNotes}, the read that draws the chips of a page of note rows. What
+     * they pin is the FOUR ANSWERS its header names, in order, and the shape no repository can pin: the read is TWO
+     * statements over two mapped entities and NOT a join, because {@code NoteTag} is an {@code @IdClass} row of two ids
+     * with no mapped relation to {@code Tag} and an entity join across an unmapped pair is a shape no test of this suite
+     * can prove offline ({@code backend/src/test} reaches no database, docs/P8-PLAN.md section 44). The cost of that
+     * choice - one extra round trip per notes page - is written in the service and re-named here. */
+
+    @Test
+    void theChipReadAsksNoStatementWhenTheCallerIsAbsentOrTheNoteListIsAbsentOrEmpty() {
+        assertTrue(service.findTagLinksOfNotes(List.of(), CALLER).isEmpty());
+        assertTrue(service.findTagLinksOfNotes(List.of(NOTE_ID), null).isEmpty());
+        assertTrue(service.findTagLinksOfNotes(List.of(NOTE_ID), "   ").isEmpty());
+        assertTrue(service.findTagLinksOfNotes(null, CALLER).isEmpty());
+
+        verifyNoInteractions(tags);
+        verifyNoInteractions(tagLinks);
+    }
+
+    @Test
+    void theChipReadRefusesMoreNoteRowsThanOnePageCanHoldBeforeItAsksAnything() {
+        List<UUID> tooMany = new java.util.ArrayList<>();
+        for (int i = 0; i <= TagService.MAX_NOTES_PER_CHIP_READ; i++) {
+            tooMany.add(UUID.randomUUID());
+        }
+        assertEquals(TagService.MAX_NOTES_PER_CHIP_READ + 1, tooMany.size());
+
+        InvalidTagValueException refusal = assertThrows(InvalidTagValueException.class,
+                () -> service.findTagLinksOfNotes(tooMany, CALLER));
+
+        assertTrue(refusal.getMessage().contains(String.valueOf(TagService.MAX_NOTES_PER_CHIP_READ)),
+                "the refusal names the number it refuses against, the way both caps of this class do");
+        verifyNoInteractions(tags);
+        verifyNoInteractions(tagLinks);
+    }
+
+    @Test
+    void theChipReadDrawsNoChipWhenNoneOfTheLinksTagsIsACallersActiveTag() {
+        // The two halves the OWNER filter and the FLAG filter on `TagRepository#findActiveTagsOfCallerWithIds` answer
+        // together: a link to a stranger's tag and a link to a tag this account marked both draw nothing here, because
+        // the tag query answers no row for either. The service does not re-filter; it asks once and believes the answer.
+        when(tagLinks.findLinksOfNotes(List.of(NOTE_ID)))
+                .thenReturn(List.of(new NoteTag(NOTE_ID, TAG_ID), new NoteTag(NOTE_ID, OTHER_TAG_ID)));
+        when(tags.findActiveTagsOfCallerWithIds(eq(CALLER), any())).thenReturn(List.of());
+
+        assertTrue(service.findTagLinksOfNotes(List.of(NOTE_ID), CALLER).isEmpty());
+
+        verify(tagLinks).findLinksOfNotes(List.of(NOTE_ID));
+        verify(tags).findActiveTagsOfCallerWithIds(eq(CALLER), any());
+    }
+
+    @Test
+    void theChipReadAnswersOneFlatRowPerLinkAndHandsTheTagQueryDistinctIdsFromThoseLinks() {
+        UUID secondNote = UUID.fromString("a1b2c3d4-0004-4000-8000-000000000004");
+        List<UUID> asked = List.of(NOTE_ID, secondNote);
+        // Two notes carrying the SAME tag, and a second tag on the first note. The link list is what the database
+        // returns, in the order `NoteTagRepository#findLinksOfNotes` spells it; the tag rows come back in the picker's
+        // order, and the ANSWER follows the LINK order - so a tag two notes carry is drawn twice, from one TAG row, in
+        // the same spelling and the same pair.
+        when(tagLinks.findLinksOfNotes(asked)).thenReturn(
+                List.of(new NoteTag(NOTE_ID, TAG_ID), new NoteTag(secondNote, TAG_ID), new NoteTag(NOTE_ID, OTHER_TAG_ID)));
+        when(tags.findActiveTagsOfCallerWithIds(eq(CALLER), any()))
+                .thenReturn(List.of(tag(TAG_ID, "LATER", CALLER, Boolean.TRUE, null, null),
+                        tag(OTHER_TAG_ID, "URGENT", CALLER, Boolean.TRUE, "#AABBCC", "#112233")));
+
+        List<com.notenode.backend.dto.TagNoteLinkDTO> answer = service.findTagLinksOfNotes(asked, CALLER);
+
+        assertEquals(3, answer.size(), "one row per LINK, so a tag two notes carry appears twice - once per note");
+        assertEquals(TAG_ID, answer.get(0).getTagId());
+        assertEquals(NOTE_ID, answer.get(0).getNoteId());
+        assertEquals(TAG_ID, answer.get(1).getTagId(), "the SAME tag on a SECOND note is a SECOND row carrying the same"
+                + " word and the same pair - which is why the body is a flat pair and not a list of tags per note");
+        assertEquals(secondNote, answer.get(1).getNoteId());
+        assertEquals(OTHER_TAG_ID, answer.get(2).getTagId());
+        assertEquals(NOTE_ID, answer.get(2).getNoteId());
+        assertEquals("URGENT", answer.get(2).getName());
+        assertEquals("#112233", answer.get(2).getColorNight());
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<java.util.Collection<UUID>> ids = ArgumentCaptor.forClass(java.util.Collection.class);
+        verify(tags).findActiveTagsOfCallerWithIds(eq(CALLER), ids.capture());
+        assertEquals(List.of(TAG_ID, OTHER_TAG_ID), List.copyOf(ids.getValue()),
+                "THREE links, TWO distinct tag ids, in the order the links first named them: the second statement is"
+                        + " bounded by the distinct tags and not by the link count");
     }
 
     // ------------------------------------------------------------------------------------------------- helpers
