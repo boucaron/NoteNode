@@ -41,7 +41,19 @@
        are browser questions. THIS APP ALSO DOES NOT TURN QUASAR'S DARK MODE ON TODAY - `main.ts` registers `Dialog` and
        `Notify` only - so the NIGHT face of a stored pair has nothing to paint against yet; `src/style.css` carries the
        `body.body--dark` rule that would, and the day face is what a screen answers today. Named, not smoothed over. -->
-  <div v-if="tagsScreenEnabled" class="row items-center q-gutter-sm q-mt-sm">
+  <!-- LIVE LAYOUT FIX, 2026-11-09, on the owner's word "the layout sucks fix it". Measured in his Firefox (BiDi door,
+       my own tab, geometry only) at innerWidth 1280: this ROW stood 68 px tall against the search row's 40, its two controls
+       were NOT level (one at y 119 h 40, the other at y 109 h 60 -- the disabled control reserved a 20 px bottom strip for the
+       sentence it carries), and the attach's `offer` glyph spilled its 24 px prepend slot (clientWidth 24, scrollWidth 54 --
+       the only true internal overflow anywhere on the page). FOUR changes, each answering one of those numbers: (1) both
+       controls now spell their dictionary row as a PLACEHOLDER rather than a floating label, which is what `SearchBar.vue`
+       does for its own row, so the three controls read as one family and no box grows a label; (2) the row gutter is a COLUMN
+       gutter, so nothing between the two controls is vertical; (3) the reserved bottom strip is gone and the same dictionary
+       row is now a tooltip on the disabled control -- the words are not lost, the disabled box is no taller than the enabled
+       one, and a pick-less attach still prints them through `useTagPanel`'s notice; (4) the 54 px wide `offer` glyph becomes
+       `sell`. The row's flag render, the two controls, the filter's clear button, the attach's add-unique typing, its disabled
+       state and the four dictionary asks are UNCHANGED, and `TagPickerBar.test.ts` counts them. -->
+  <div v-if="tagsScreenEnabled" class="row items-center q-col-gutter-sm q-mt-sm">
     <q-select
       v-model="pickedFilter"
       dense
@@ -53,8 +65,9 @@
       option-label="label"
       option-value="value"
       clearable
+      hide-bottom-space
       :options="tagOptions"
-      :label="msg('tags.picker.placeholder.copy')"
+      :placeholder="msg('tags.picker.placeholder.copy')"
       class="col"
       @update:model-value="onFilterPick"
     >
@@ -71,32 +84,39 @@
       </template>
     </q-select>
 
-    <q-select
-      v-model="attachName"
-      dense
-      dense-options
-      filled
-      size="sm"
-      use-input
-      hide-selected
-      fill-input
-      input-debounce="0"
-      new-value-mode="add-unique"
-      map-options
-      emit-value
-      option-label="label"
-      option-value="value"
-      :options="tagOptions"
-      :label="msg('tags.attach.placeholder.copy')"
-      :disable="selectedNoteId === null"
-      :hint="selectedNoteId === null ? msg('tags.attach.noSelection.copy') : ''"
-      class="col"
-      @new-value="onNewAttachName"
-    >
-      <template v-slot:prepend>
-        <q-icon size="xs" name="offer" />
-      </template>
-    </q-select>
+    <div class="col">
+      <q-select
+        v-model="attachName"
+        dense
+        dense-options
+        filled
+        size="sm"
+        use-input
+        hide-selected
+        fill-input
+        input-debounce="0"
+        new-value-mode="add-unique"
+        map-options
+        emit-value
+        option-label="label"
+        option-value="value"
+        hide-bottom-space
+        :options="tagOptions"
+        :placeholder="msg('tags.attach.placeholder.copy')"
+        :disable="selectedNoteId === null"
+        class="full-width"
+        @new-value="onNewAttachName"
+      >
+        <template v-slot:prepend>
+          <q-icon size="xs" name="sell" />
+        </template>
+      </q-select>
+
+      <!-- THE REASON A DISABLED ATTACH IS DISABLED, in the SAME words a pick-less attach prints (the row
+         `../tags/useTagPanel.ts` asks too) -- carried on a tooltip and not in the field's bottom strip, because that strip is
+         what made this row 68 px tall against the search row's 40. -->
+      <q-tooltip v-if="selectedNoteId === null">{{ msg('tags.attach.noSelection.copy') }}</q-tooltip>
+    </div>
   </div>
 </template>
 
