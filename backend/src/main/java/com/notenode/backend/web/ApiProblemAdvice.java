@@ -14,13 +14,17 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import com.notenode.backend.exception.DuplicateNoteTitleException;
+import com.notenode.backend.exception.DuplicateTagNameException;
 import com.notenode.backend.exception.ForeignRowException;
+import com.notenode.backend.exception.InvalidTagValueException;
+import com.notenode.backend.exception.TagCapExceededException;
 import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.NoteAlreadyExistsException;
 import com.notenode.backend.exception.StaleRevisionException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.exception.UnauthorizedException;
+import com.notenode.backend.service.OwnershipGuard;
 
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -359,6 +363,60 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
     }
 
     /**
+     * NEW 2026-11-09 at P8 line 899 stage 1 (docs/P8-PLAN.md section 44): the tag VALUE refusal - a name that is only
+     * spaces, a name longer than the column's 64, a colour given as one face and not a pair, a colour not spelled
+     * {@code #} plus six hex digits. 400 because the REQUEST names a value the record cannot hold, the reasoning this
+     * class already gives for {@link UnknownIdentifierException}, {@link MissingRevisionException} and the 23502 half of
+     * {@link #handleDataIntegrityViolation} below. The signature is the one C2 measured and this class has used since:
+     * the exception and {@code WebRequest} as arguments, the headers and the status supplied by hand. {@code detail}
+     * carries the refusing site's own sentence - {@code service/TagService}, which is where the tag name rule lives -
+     * verbatim, and this handler invents nothing.
+     *
+     * WHY IT IS WRITTEN NOW, before any address of this application can throw it: this class's own standing rule is
+     * that a refusal needs a MAPPING and not only a call site (the measured half of ruling item 4, and the reason
+     * {@link #handleUnauthorizedRequest} exists). {@code TagService} throws it, {@code TagServiceTest} pins it, and the
+     * address that will reach it is stage 2's. An unmapped throw of it is the crash with NO body this file measured
+     * twice, and a refusal that reaches a caller as a crash is the failure mode this class was built to close.
+     */
+    @ExceptionHandler(InvalidTagValueException.class)
+    protected ResponseEntity<Object> handleInvalidTagValue(InvalidTagValueException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.BAD_REQUEST, request);
+    }
+
+    /**
+     * NEW 2026-11-09 at P8 line 899 stage 1: the tag NAME CLASH - a rename onto a name this SAME ACCOUNT already
+     * holds. 409 for the reasoning {@link #handleDuplicateNoteTitle} gives for its twin: the request is well formed and
+     * the DATA is what conflicts, and the row in the way is one the caller can see, rename or bring back. The sentence
+     * is the refusing site's own, built in one place by {@code service/TagService}, including its second half about a
+     * name held by a tag the panel is hiding; this handler carries it and adds nothing.
+     */
+    @ExceptionHandler(DuplicateTagNameException.class)
+    protected ResponseEntity<Object> handleDuplicateTagName(DuplicateTagNameException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.CONFLICT, request);
+    }
+
+    /**
+     * NEW 2026-11-09 at P8 line 899 stage 1: THE CAP REFUSAL, both caps of the owner's ruling in one mapping because
+     * both are the same fact about a COUNT - "at most 5 tags on a note" and "at most 50 tag names per account" - and
+     * both are 409 for the reasoning {@link #handleNoteAlreadyExists}, {@link #handleStaleRevision} and
+     * {@link #handleDuplicateNoteTitle} already give. THE SENTENCE IS NOT BUILT HERE. It is read off
+     * {@link TagCapExceededException}, which carries the note cap's words QUOTED OUT OF {@code p8_31}'s own trigger and
+     * the account cap's words beside them, so the refusal this application makes before a write and the refusal the
+     * table makes whatever any path writes are one sentence and not two - the value {@code model/Note}'s header names
+     * "same protection, one voice".
+     */
+    @ExceptionHandler(TagCapExceededException.class)
+    protected ResponseEntity<Object> handleTagCap(TagCapExceededException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.CONFLICT, request);
+    }
+
+    /**
      * THE SENTENCE this class writes itself - the only one of its sentences that is NOT carried from a throwing site.
      * Every mapping above hands over the words its own site built ({@code service/RevisionGuard},
      * {@code service/TitleGuard}, the storage wrapper, {@code AuthController}). Here the refusing site is PostgreSQL, whose
@@ -426,6 +484,35 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
     private static final String FOREIGN_KEY_STATE = "23503";
     private static final String UNIQUE_STATE = "23505";
 
+    /** SQLSTATE 23514, {@code check_violation} - the code a CHECK refusal answers and the code BOTH tag guards of
+     * {@code setup/sql/p8_31_noteTagOwnerMatchAndTheFiveTagCap.SQL} raise ON PURPOSE, which is the fact docs/P8-PLAN.md
+     * section 43 recorded as "the application needs no new error path". It is named as a constant for the same reason
+     * the three above are: it is a value the driver carries ({@code PSQLState.CHECK_VIOLATION} is 23514), and not a
+     * number this writing chose.
+     *
+     * WHAT ARRIVED BEFORE THIS LINE AND WHAT DID NOT: no statement of this application could answer 23514 until the
+     * owner applied {@code p8_30} and {@code p8_31} (docs/P8-PLAN.md section 44), and the grep over {@code setup/sql}
+     * that re-read this stop found {@code ERRCODE = 'check_violation'} in {@code p8_31} ONLY - no other trigger of this
+     * schema raises it, and no table of the four this application wrote to before P8 has a CHECK constraint. So the two
+     * branches below change no answer this application gives today on any existing address; they answer a refusal that
+     * cannot exist until a tag row is written, which is the hole-closed-before-anything-fell-into-it shape this class
+     * already used for {@link ConcurrencyFailureException}. */
+    private static final String CHECK_VIOLATION_STATE = "23514";
+
+    /** WHICH 23514 arrived, told apart by the words the raising guard wrote. One SQLSTATE carries two refusals of two
+     * different rules - a note carrying a sixth tag, and a tag sitting on another account's note - and a trigger names
+     * no constraint the application could read, so the only thing that tells them apart is the message PostgreSQL
+     * returns. The two strings below are the OPENING of each message, read out of the SQL file the owner ran (the
+     * {@code RAISE EXCEPTION} lines of {@code refuse_sixth_tag_per_note} and {@code refuse_note_tag_across_accounts}),
+     * and they are pinned against that file's own text by {@code
+     * web/TheTwoTagGuardRefusalsOfTheDatabaseAnswerTheirOwnSentencesTest} so that editing the SQL cannot quietly
+     * strand this mapping. THE COUPLING IS THE COST OF TELLING TWO GUARDS APART, said rather than discovered: if either
+     * sentence changes in the SQL and not here, the refusal falls back to today's 500 and the plain sentence, which is
+     * the shape that already exists for a data-integrity failure this writing has not named - and it is the honest
+     * fallback, not a wrong one. */
+    private static final String NOTE_TAG_CAP_GUARD = "A note carries at most 5 tags.";
+    private static final String NOTE_TAG_ACCOUNT_GUARD = "A tag belongs to one account.";
+
     /**
      * NEW 2026-11-01 at item 26's stop series (docs/P5-ITEM26-STOP-20261101-1349.md "WHAT REMAINS" item 2, your word
      * `both` of 2026-11-01 - probe first, then this half): the mapping that was missing between a body the TABLE refused
@@ -491,6 +578,29 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
         } else if (UNIQUE_STATE.equals(state)) {
             status = HttpStatus.CONFLICT;
             sentence = TAKEN_VALUE_SENTENCE;
+        } else if (CHECK_VIOLATION_STATE.equals(state)) {
+            // NEW 2026-11-09, P8 line 899 stage 1: the two guards of p8_31, told apart by the words they raise (see
+            // the two constants above for why the message is what tells them apart, and for the fallback's honesty).
+            // NOTHING in the three branches above moved, and nothing a caller can do today reaches this one.
+            String raised = sqlMessageOf(ex);
+            if (raised != null && raised.startsWith(NOTE_TAG_CAP_GUARD)) {
+                status = HttpStatus.CONFLICT;
+                sentence = TagCapExceededException.NOTE_CAP_SENTENCE;
+            } else if (raised != null && raised.startsWith(NOTE_TAG_ACCOUNT_GUARD)) {
+                // The database's own sentence here names BOTH logins. It does not go on the wire, for the reason the
+                // next constant-named method gives, and the refusal answers with the SAME words the application's own
+                // ownership guard writes before it writes anything - one voice, no login named, the table's words kept
+                // in the log and in the cause this handler carries.
+                status = HttpStatus.FORBIDDEN;
+                sentence = OwnershipGuard.refusalFor("tag", "tag");
+            } else {
+                // A 23514 this writing has not named - one of the seven CHECKs of `public.tag`, or the third sentence of
+                // `refuse_note_tag_across_accounts` about a link naming a row that is not there. It keeps today's status
+                // and today's plain sentence, because naming a refusal for a failure this application has never been
+                // measured answering is how a mapping starts lying, and that rule is this method's own.
+                status = HttpStatus.INTERNAL_SERVER_ERROR;
+                sentence = RECORD_REFUSED_SENTENCE;
+            }
         } else {
             status = HttpStatus.INTERNAL_SERVER_ERROR;
             sentence = RECORD_REFUSED_SENTENCE;
@@ -508,6 +618,22 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
      * Jakarta Persistence's over Hibernate's {@code ConstraintViolationException} over the {@code PSQLException} - and a
      * single hop would miss the very number this handler is about. A {@code null} SQL state (a driver naming none, or no
      * {@code SQLException} in the chain at all) answers {@code null} here and lands in the 500 sentence. */
+    /** THE MESSAGE the database wrote, read out of the same bounded walk {@link #sqlStateOf} makes, because one SQLSTATE
+     * now carries two refusals and the message is the only thing that names which guard raised it. The text is READ and
+     * never SHIPPED: it decides which of this class's own sentences a caller is answered with, and the database's words
+     * - which for {@code refuse_note_tag_across_accounts} are a tag name, a tag owner, a note title and a note owner -
+     * stay in the log and in the cause, exactly as they stay for every other table refusal this method maps. */
+    private static String sqlMessageOf(Throwable thrown) {
+        Throwable cursor = thrown;
+        for (int hop = 0; cursor != null && hop < 16 && cursor != cursor.getCause(); hop++) {
+            if (cursor instanceof java.sql.SQLException sql) {
+                return sql.getMessage();
+            }
+            cursor = cursor.getCause();
+        }
+        return null;
+    }
+
     private static String sqlStateOf(Throwable thrown) {
         Throwable cursor = thrown;
         for (int hop = 0; cursor != null && hop < 16 && cursor != cursor.getCause(); hop++) {

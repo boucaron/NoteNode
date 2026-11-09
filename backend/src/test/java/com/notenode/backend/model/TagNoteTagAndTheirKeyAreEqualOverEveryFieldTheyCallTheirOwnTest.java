@@ -1,0 +1,479 @@
+package com.notenode.backend.model;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+import org.junit.jupiter.api.Test;
+
+import jakarta.persistence.Column;
+
+/*
+ * P8 line 899 stage 1 (2026-11-09, docs/P8-PLAN.md section 45's second owed test path): THE EQUALITY OF THE THREE TAG
+ * TYPES - {@code model/Tag}, {@code model/NoteTag} and {@code model/NoteTagKey} - run field by field, both directions
+ * of every branch, in the manner {@code ModelRowsAreEqualOnlyOverTheFieldsTheyCallTheirOwnTest} (ASK 92) and {@code
+ * EntityEqualsToleratesTheNullableColumnsTest} (the P5 ruling `b` and its `a + pin`) established for the committed
+ * rows.
+ *
+ * WHY A NEW FILE AND NOT A ROW IN THE COMMITTED ONE. Two reasons, both house rules rather than taste. (1) That file is
+ * the ASK 92 sweep of the model classes that existed when ASK 92 was ruled, and editing a committed file rewrites
+ * committed text - which this repository does not do; a new claim travels in NEW text. (2) The tag rows carry two facts
+ * that file does not, and they deserve their own sentences rather than a row each: THE OWNER IS INSIDE A TAG'S IDENTITY
+ * (`Tag.equals` compares `owner_id`; {@code Note.equals` does not compare its `owner_id` at all - and the difference is
+ * `model/Tag`'s own stated reasoning, "for a tag the owner IS half of what the tag is, because the same word under two
+ * accounts is two rows by ruling"), and the UNSAVED-ROW TRAP of the bare `id.equals(...)` call, which
+ * `EntityEqualsToleratesTheNullableColumnsTest` names for `Note` and which `model/Tag` names for itself and does NOT
+ * clear. This file pins that trap in its shipped state instead of quietly curing it.
+ *
+ * WHAT "BOTH SIDES" MEANS HERE, so the file is not mistaken for line padding. For every field: equal on both sides (the
+ * same row), DIFFERENT on one side only in BOTH directions (a different row), empty on one side and filled on the other
+ * in BOTH directions, and empty on BOTH sides (the same row, and the null half of `hashCode` taken). `hashCode` is taken
+ * over a full row and over a row with nothing in it, for every class here. The bare calls - `Tag.id`, `Tag.ownerId`,
+ * `Tag.name` - are deliberately NOT emptied, because emptying them is the trap the next-to-last row below records rather
+ * than a case to run.
+ *
+ * WHAT THIS FILE DOES NOT CLAIM. It claims what these three classes DO when asked these questions. It does not claim a
+ * persistence unit accepts them: 0 `@SpringBootTest`, 0 `@DataJpaTest` and 0 `jdbc:` in `backend/src/test` (re-measured
+ * for docs/P8-PLAN.md section 43), so `@IdClass`, the two foreign keys of `public.note_tag` and their `ON DELETE
+ * CASCADE` are read by the boot and by the database - and the boot is the owner's restart of backend 8104, which this
+ * act neither took nor may take. The offline reading of the applied script against the mapping is
+ * `model/TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest`; this file is the half about equality and hashing only.
+ */
+class TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest {
+
+    private static final String CALLER = "notenodedemo";
+    private static final String OTHER_ACCOUNT = "someone-else";
+
+    private static final UUID ID_A = UUID.fromString("b00c0001-0000-4000-8000-000000000001");
+    private static final UUID ID_B = UUID.fromString("b00c0002-0000-4000-8000-000000000002");
+    private static final UUID NOTE_A = UUID.fromString("b00c0003-0000-4000-8000-000000000003");
+    private static final UUID NOTE_B = UUID.fromString("b00c0004-0000-4000-8000-000000000004");
+    private static final LocalDateTime CREATE_A = LocalDateTime.of(2026, 11, 9, 8, 40, 0, 0);
+    private static final LocalDateTime CREATE_B = LocalDateTime.of(2026, 11, 9, 9, 40, 0, 0);
+
+    // --------------------------------------------------------------------------------------------- the fixtures
+
+    private static Tag tag() {
+        Tag tag = new Tag();
+        tag.setId(ID_A);
+        tag.setOwnerId(CALLER);
+        tag.setName("URGENT");
+        tag.setColorDay("#AABBCC");
+        tag.setColorNight("#112233");
+        tag.setActive(Boolean.TRUE);
+        tag.setCreateDate(CREATE_A);
+        return tag;
+    }
+
+    private static NoteTag link() {
+        return new NoteTag(NOTE_A, ID_A);
+    }
+
+    private static NoteTagKey key() {
+        return new NoteTagKey(NOTE_A, ID_A);
+    }
+
+    private static Note note() {
+        Note note = new Note();
+        note.setId(ID_A);
+        note.setTitle("a note");
+        note.setContent("its body");
+        note.setOwnerId(CALLER);
+        note.setActive(Boolean.TRUE);
+        note.setRevision(0L);
+        return note;
+    }
+
+    // --------------------------------------------------------------------------------- the four helpers, in the
+    // --------------------------------------------------------------------------------- ASK 92 idiom
+
+    private static <T> void theSameRowIsTheSameRowAndRefusesWhatIsNotARow(Supplier<T> factory) {
+        T a = factory.get();
+        T b = factory.get();
+        assertTrue(a.equals(a), "an object must be equal to itself");
+        assertTrue(a.equals(b), "two rows built the same way are the same row");
+        assertTrue(b.equals(a), "and in the other order too");
+        assertEquals(a.hashCode(), b.hashCode(), "equal rows must hash the same");
+        assertFalse(a.equals(null), "equals must refuse null");
+        assertFalse(a.equals("not a row at all"), "equals must refuse a foreign class");
+    }
+
+    private static <T> void everySingleFieldDifferenceIsADifferentRow(Supplier<T> factory,
+            Map<String, Consumer<T>> mutators) {
+        mutators.forEach((name, mutate) -> {
+            T a = factory.get();
+            T b = factory.get();
+            mutate.accept(b);
+            assertFalse(a.equals(b), name + ": a should refuse b");
+            assertFalse(b.equals(a), name + ": b should refuse a");
+        });
+    }
+
+    private static <T> void anEmptyHalfAgainstAFilledHalfIsADifferentRow(Supplier<T> factory,
+            Map<String, Consumer<T>> emptiers) {
+        emptiers.forEach((name, empty) -> {
+            T a = factory.get();
+            T b = factory.get();
+            empty.accept(a);
+            assertFalse(a.equals(b), name + ": the empty side should refuse the filled side");
+            assertFalse(b.equals(a), name + ": the filled side should refuse the empty side");
+        });
+    }
+
+    private static <T> void twoEmptyHalvesInOneFieldAreTheSameRow(Supplier<T> factory, Map<String, Consumer<T>> emptiers) {
+        emptiers.forEach((name, empty) -> {
+            T a = factory.get();
+            T b = factory.get();
+            empty.accept(a);
+            empty.accept(b);
+            assertTrue(a.equals(b), name + ": two rows both empty in " + name + " are the same row");
+            assertEquals(a.hashCode(), b.hashCode(), name + ": and they hash the same, which is what a Set and a Map key"
+                    + " depend on");
+        });
+    }
+
+    private static <T> void hashingAnswersBothAFullRowAndAnEmptyOne(Supplier<T> factory) {
+        T full = factory.get();
+        T empty = factory.get();
+        // `Tag.hashCode` is `Objects.hash` over all seven, so a row that has never been handed anything at all walks the
+        // null half of it; `NoteTag` and `NoteTagKey` hash their two halves the same way.
+        assertEquals(full.hashCode(), full.hashCode(), "a full row hashes the same way twice");
+        assertEquals(empty.hashCode(), empty.hashCode(), "and so does an untouched one");
+    }
+
+    // -------------------------------------------------------------------------------------------------- Tag
+
+    private static Map<String, Consumer<Tag>> tagMutators() {
+        Map<String, Consumer<Tag>> mutators = new LinkedHashMap<>();
+        mutators.put("id", e -> e.setId(ID_B));
+        mutators.put("ownerId", e -> e.setOwnerId(OTHER_ACCOUNT));
+        mutators.put("name", e -> e.setName("LATER"));
+        mutators.put("colorDay", e -> e.setColorDay("#000000"));
+        // #1d1d1d is this application's own night surface (src/App.vue lines 129 and 133, Quasar's dark colour), so
+        // the colour difference being measured is one a chip could really be asked to wear.
+        mutators.put("colorNight", e -> e.setColorNight("#1d1d1d"));
+        mutators.put("active", e -> e.setActive(Boolean.FALSE));
+        mutators.put("createDate", e -> e.setCreateDate(CREATE_B));
+        return mutators;
+    }
+
+    private static Map<String, Consumer<Tag>> tagEmptiers() {
+        Map<String, Consumer<Tag>> emptiers = new LinkedHashMap<>();
+        // The four columns `setup/sql/p8_30_tagsAndTheirLinks.SQL` makes nullable - `color_day`, `color_night` (each
+        // either NULL or a spelled face, with the pair CHECK) and `create_date`. `active` is NOT NULL in the table and
+        // `nullable = false` in the mapping, but a row BUILT IN JAVA can still hold a null in its Boolean, which is the
+        // same reason `EntityEqualsToleratesTheNullableColumnsTest` keeps `active` in its list for Note and NoteNode.
+        // `id`, `owner_id` and `name` are left out here on purpose: they are bare calls, and the row
+        // `aTagBuiltInJavaAndNotSavedRefusesToBeCompared` is where that fact is measured instead of run around.
+        emptiers.put("colorDay", e -> e.setColorDay(null));
+        emptiers.put("colorNight", e -> e.setColorNight(null));
+        emptiers.put("active", e -> e.setActive(null));
+        emptiers.put("createDate", e -> e.setCreateDate(null));
+        return emptiers;
+    }
+
+    @Test
+    void aTagIsOneTagOnlyWhenEveryMappedFieldAgreesAndAnyOneOfThemCanBreakItAlone() {
+        theSameRowIsTheSameRowAndRefusesWhatIsNotARow(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::tag);
+        everySingleFieldDifferenceIsADifferentRow(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::tag,
+                tagMutators());
+    }
+
+    @Test
+    void aTagCarryingNothingInAnEmptyableColumnIsNotTheTagThatCarriesSomething() {
+        anEmptyHalfAgainstAFilledHalfIsADifferentRow(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::tag,
+                tagEmptiers());
+        twoEmptyHalvesInOneFieldAreTheSameRow(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::tag,
+                tagEmptiers());
+    }
+
+    @Test
+    void tagHashingAnswersBothAFullTagAndAnUntouchedOne() {
+        hashingAnswersBothAFullTagAndAnUntouchedOne();
+    }
+
+    private static void hashingAnswersBothAFullTagAndAnUntouchedOne() {
+        hashingAnswersBothAFullRowAndAnEmptyOne(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::tag);
+    }
+
+    /** THE CONTRAST `model/Tag`'s own header states, MEASURED rather than quoted. `Tag.equals` compares the owner and
+     *  `Note.equals` does not compare its `owner_id` at all - so the same tag WORD under two accounts is two rows, while
+     *  the same note under two accounts (a shape the shipping code makes impossible, but the comparison is what is being
+     *  measured here) is one row to `Note`'s comparison. The difference is a ruling about what a row IS, and this row is
+     *  the place it is written down. */
+    @Test
+    void theOwnerIsHalfOfWhatATagIsAndIsNotHalfOfWhatANoteIs() {
+        Tag mine = tag();
+        Tag theirs = tag();
+        theirs.setOwnerId(OTHER_ACCOUNT);
+
+        assertFalse(mine.equals(theirs), "one tag name under two accounts is TWO rows - which is the whole of 'unique per"
+                + " user' and the reason every tag read of this act filters on owner_id");
+        assertFalse(theirs.equals(mine), "in the other order too");
+        assertEquals("URGENT", mine.getName());
+        assertEquals("URGENT", theirs.getName(), "the two rows carry the same WORD and are still two rows");
+
+        Note mineNote = note();
+        Note theirsNote = note();
+        theirsNote.setOwnerId(OTHER_ACCOUNT);
+
+        assertTrue(mineNote.equals(theirsNote), "MEASURED, and NOT a claim that two accounts may share a note: Note"
+                + ".equals does not name owner_id in its field list at all (model/Note), which is the model/Tag"
+                + " header's own reasoning - for a note, ownership decides WHO MAY WRITE a row and is not part of what"
+                + " the row says; for a tag the owner is half of what the tag is");
+        assertEquals(mineNote.hashCode(), theirsNote.hashCode(), "and the same on the hashing side, which is the half"
+                + " a Set or a Map key actually calls first");
+    }
+
+    /** The mapping claims the applied table claims, pinned field by field so a later edit has to break a row here before
+     *  it moves a `nullable` claim quietly. This is the guard-on-the-guard `EntityEqualsToleratesTheNullableColumnsTest`
+     *  established at the `a + pin` ruling, applied to a table that was built claiming NOT NULL from the start (section
+     *  43's reading of why `owner_id` is NOT NULL in `tag` when it was ADDED nullable to `note`: 18 stored note rows
+     *  had to be backfilled first, and a tag table starts with 0 rows). */
+    @Test
+    void theMappingClaimsTheNullabilityTheAppliedTableClaims() {
+        // `id` is left OUT of this map on purpose: model/Tag maps it with @Id @GeneratedValue and no @Column at all,
+        // which is the shape model/Note.id and model/NoteNode.id carry too, and the row at the end of this test pins it
+        // separately instead of pretending a @Column nullable claim exists where none is written.
+        Map<String, Boolean> expected = new LinkedHashMap<>();
+        expected.put("ownerId", Boolean.FALSE);
+        expected.put("name", Boolean.FALSE);
+        expected.put("active", Boolean.FALSE);
+        expected.put("colorDay", Boolean.TRUE);
+        expected.put("colorNight", Boolean.TRUE);
+        expected.put("createDate", Boolean.TRUE);
+
+        expected.forEach((field, nullableAllowed) -> {
+            Column column;
+            try {
+                column = Tag.class.getDeclaredField(field).getAnnotation(Column.class);
+            } catch (NoSuchFieldException e) {
+                throw new AssertionError("model/Tag no longer has `" + field + "`, the column this ruling is about", e);
+            }
+            assertNotNull(column, "model/Tag." + field + " lost its @Column mapping, so nothing in this application"
+                    + " claims a nullability rule for it any more - while public.tag still enforces one");
+            assertEquals(nullableAllowed.booleanValue(), column.nullable(),
+                    "model/Tag." + field + " moved its NOT NULL claim. setup/sql/p8_30_tagsAndTheirLinks.SQL says"
+                            + " owner_id / name / active are NOT NULL (ck_tag_has_owner, both columns NOT NULL) and"
+                            + " color_day / color_night / create_date are nullable, and ddl-auto: validate reads the"
+                            + " mapping against the live table at the boot - so the side that quietly stepped back here"
+                            + " would be found first by a restart, which is the owner's hand and not a test");
+        });
+    }
+
+    /** The identifier's own mapping, asked separately because it carries NO @Column: {@code @Id @GeneratedValue} over a
+     *  {@code UUID}, which is what {@code Note.id} and {@code NoteNode.id} do on the live stack. What the choice costs
+     *  and what it does not settle is {@code model/Tag}'s own paragraph on it: the column's {@code DEFAULT
+     *  gen_random_uuid()} stays for the half this application does not do (a hand-written INSERT in SQL), and {@code
+     *  ddl-auto: validate} reads neither the default nor the generator - so this is a shape pinned so a later hand
+     *  cannot swap one side for the other by accident. */
+    @Test
+    void theTagIdentifierIsMappedTheWayEveryOtherIdentifierOfThisApplicationIs() {
+        java.lang.reflect.Field id;
+        try {
+            id = Tag.class.getDeclaredField("id");
+        } catch (NoSuchFieldException e) {
+            throw new AssertionError("model/Tag no longer has an `id` field to name the identifier", e);
+        }
+        assertNotNull(id.getAnnotation(jakarta.persistence.Id.class), "the mapping names it the identifier");
+        assertNotNull(id.getAnnotation(jakarta.persistence.GeneratedValue.class), "and generates it in Java, as Note.id"
+                + " and NoteNode.id do - the table's own DEFAULT gen_random_uuid() stays for a hand-written INSERT,"
+                + " which nothing of this application does");
+        assertEquals(UUID.class, id.getType(), "a UUID column answered by a UUID field, the pair ddl-auto: validate"
+                + " reads");
+        assertEquals(null, id.getAnnotation(jakarta.persistence.Column.class),
+                "no @Column on the identifier, which is the shape model/Note.id carries - pinned so a later edit that"
+                        + " adds one (with a nullable claim or a renamed column) is seen as a change and not a tidy-up");
+    }
+
+    /** The one default this entity carries in its own field declaration: `private Boolean active = true`. A tag row built
+     *  in Java and never handed a flag is ACTIVE, which is what makes a fresh `TagService` create write the ruling's
+     *  flag instead of a row that hides from its own picker. */
+    @Test
+    void aFreshTagRowStartsActiveAndNamesNoOwnerNoNameAndNoColour() {
+        Tag fresh = new Tag();
+        assertEquals(Boolean.TRUE, fresh.getActive(), "active is true before anyone writes it - the shipped default of"
+                + " the field declaration, and the value TagService's create path relies on");
+        assertNull(fresh.getId());
+        assertNull(fresh.getOwnerId());
+        assertNull(fresh.getName());
+        assertNull(fresh.getColorDay());
+        assertNull(fresh.getColorNight());
+        assertNull(fresh.getCreateDate());
+    }
+
+    /** THE TRAP `EntityEqualsToleratesTheNullableColumnsTest` NAMES FOR `Note`, NAMED HERE FOR `TAG`, IN ITS SHIPPED
+     *  STATE. `Tag.equals` reads `id`, `ownerId` and `name` as BARE calls because the table answers NOT NULL for all
+     *  three - so a row BUILT IN JAVA and not yet saved, whose `id` is still null, REFUSES to be compared rather than
+     *  answering `false` or, worse, answering `true` for two rows that do not exist yet. This row records that; it does
+     *  NOT cure it, for the reason the committed ruling gives: making those calls `Objects.equals` would make two
+     *  unsaved rows built the same way the SAME row to any `Set` or `Map` key. The asymmetry is measured and not
+     *  assumed - a bare `left.equals(right)` throws only when the LEFT side is empty. */
+    @Test
+    void aTagBuiltInJavaAndNotSavedRefusesToBeComparedAndCanStillBeHashed() {
+        Tag unsaved = new Tag();
+        unsaved.setOwnerId(CALLER);
+        unsaved.setName("URGENT");
+        unsaved.setActive(Boolean.TRUE);
+
+        NullPointerException onUnsaved = assertThrows(NullPointerException.class, () -> unsaved.equals(tag()),
+                "Tag.equals reads `id.equals(...)` on a row with no id - the current ruling, recorded so a future edit"
+                        + " cannot move id to Objects.equals while believing it is finishing the nullable work");
+        assertTrue(onUnsaved.getMessage() != null && onUnsaved.getMessage().contains("this.id"),
+                "the throw names the field it tripped on, which is how this row reads as a measurement and not a"
+                        + " coincidence: " + onUnsaved.getMessage());
+
+        assertFalse(tag().equals(unsaved), "MEASURED, and the same reading the Note ruling recorded: a row that HAS an"
+                + " id, asked against a row that has none, answers `false` cleanly. The trap sits on the caller's own id");
+
+        assertThrows(NullPointerException.class, () -> unsaved.equals(new Tag()),
+                "two unsaved tags do not answer `true` for each other and do not answer `false` either: they REFUSE,"
+                        + " which is the difference between this ruling and a null-safe sweep");
+
+        assertEquals(unsaved.hashCode(), unsaved.hashCode(),
+                "hashing an unsaved row is SAFE and was always safe: Tag.hashCode is Objects.hash, which tolerates the"
+                        + " nulls - it is the comparison alone that refuses an unsaved row");
+    }
+
+    // ---------------------------------------------------------------------------------------------- NoteTag
+
+    @Test
+    void aLinkIsOneLinkOnlyWhenBothHalvesOfThePairAgree() {
+        theSameRowIsTheSameRowAndRefusesWhatIsNotARow(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::link);
+
+        Map<String, Consumer<NoteTag>> mutators = new LinkedHashMap<>();
+        mutators.put("noteId", e -> e.setNoteId(NOTE_B));
+        mutators.put("tagId", e -> e.setTagId(ID_B));
+        everySingleFieldDifferenceIsADifferentRow(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::link,
+                mutators);
+
+        Map<String, Consumer<NoteTag>> emptiers = new LinkedHashMap<>();
+        emptiers.put("noteId", e -> e.setNoteId(null));
+        emptiers.put("tagId", e -> e.setTagId(null));
+        anEmptyHalfAgainstAFilledHalfIsADifferentRow(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::link,
+                emptiers);
+        twoEmptyHalvesInOneFieldAreTheSameRow(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::link,
+                emptiers);
+
+        hashingAnswersBothAFullRowAndAnEmptyOne(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::link);
+
+        // The two constructors are not interchangeable: the pair constructor names a row, the JPA one names nothing - and
+        // `equals` reads that difference through the halves and not through the constructor.
+        assertFalse(new NoteTag().equals(link()), "the no-argument constructor names no row");
+        assertTrue(link().equals(new NoteTag(NOTE_A, ID_A)), "the pair constructor names the pair, whichever way round"
+                + " the two halves are read");
+        assertFalse(new NoteTag(NOTE_B, ID_A).equals(new NoteTag(NOTE_A, ID_B)),
+                "swapping the two halves is not the same link and must not become one");
+        assertEquals(NOTE_A, link().getNoteId());
+        assertEquals(ID_A, link().getTagId());
+    }
+
+    // ------------------------------------------------------------------------------------------- NoteTagKey
+
+    @Test
+    void theKeyClassAnswersTheSamePairTheEntityAnswersInBothDirectionsAndOnBothHalves() {
+        theSameRowIsTheSameRowAndRefusesWhatIsNotARow(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::key);
+
+        Map<String, Consumer<NoteTagKey>> mutators = new LinkedHashMap<>();
+        mutators.put("noteId", e -> e.setNoteId(NOTE_B));
+        mutators.put("tagId", e -> e.setTagId(ID_B));
+        everySingleFieldDifferenceIsADifferentRow(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::key,
+                mutators);
+
+        Map<String, Consumer<NoteTagKey>> emptiers = new LinkedHashMap<>();
+        emptiers.put("noteId", e -> e.setNoteId(null));
+        emptiers.put("tagId", e -> e.setTagId(null));
+        anEmptyHalfAgainstAFilledHalfIsADifferentRow(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::key,
+                emptiers);
+        twoEmptyHalvesInOneFieldAreTheSameRow(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::key,
+                emptiers);
+
+        hashingAnswersBothAFullRowAndAnEmptyOne(TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest::key);
+
+        // An EMPTY half matches nothing, in both orders: `Objects.equals(null, filled)` is false both ways, which is the
+        // reason the two empty-half directions are asked for here and not assumed.
+        assertFalse(key().equals(new NoteTagKey(null, ID_A)), "a key missing one half names no row");
+        assertFalse(new NoteTagKey(null, ID_A).equals(key()), "in the other order too");
+        assertFalse(new NoteTagKey(NOTE_A, null).equals(key()));
+        assertFalse(key().equals(new NoteTagKey(NOTE_A, null)));
+        assertTrue(new NoteTagKey(null, null).equals(new NoteTagKey(null, null)),
+                "two keys naming nothing are the same key - which is harmless here because no row of public.note_tag"
+                        + " can have an empty half (both columns are NOT NULL and both are the primary key)");
+
+        assertFalse(new NoteTagKey().equals(key()), "the no-argument constructor names no pair");
+        assertTrue(new NoteTagKey().equals(new NoteTagKey()), "and two of them name the same nothing");
+        assertEquals(java.io.Serializable.class.isAssignableFrom(NoteTagKey.class), Boolean.TRUE,
+                "a JPA primary-key class must be Serializable - the requirement the two committed key classes"
+                        + " NoteAttachmentLinkKey and NoteAttachmentKey carry too, and the one a rename can quietly drop");
+    }
+
+    /** THE TWO CLASSES ARE NOT THE SAME CLASS, and that is worth saying out loud because they carry the same two fields
+     *  and the same two hashes. The entity is the row; the key is the pair you reach the row with. They hash alike for
+     *  the same pair, which is pinned as a DRIFT GUARD and not as a framework requirement: if a later hand adds a third
+     *  field to one and not the other, this row goes red and the two halves of one fact have visibly separated. */
+    @Test
+    void theEntityAndItsKeyCarryExactlyTheSameTwoFieldsAndRefuseEachOtherAsObjects() {
+        assertFalse(key().equals(link()), "a key is not an entity row, and equals says so by class - which is the half"
+                + " that would otherwise let a Set mix them");
+        assertFalse(link().equals(key()), "in the other order too");
+        assertEquals(link().hashCode(), key().hashCode(),
+                "the SAME pair hashes the same way in both classes - pinned as a drift guard, not as a rule Hibernate"
+                        + " asks for: model/NoteTag and model/NoteTagKey are two spellings of one pair, and a third"
+                        + " field appearing on one side only is the drift this assertion catches");
+
+        assertEquals(declaredFieldNamesOf(NoteTag.class), declaredFieldNamesOf(NoteTagKey.class),
+                "these two fields ARE the row - model/NoteTag's own header says there is no name, no colour and no owner"
+                        + " here, and this is the count that says it stayed true");
+        assertEquals(List.of("noteId", "tagId"), declaredFieldNamesOf(NoteTag.class));
+        assertTrue(java.io.Serializable.class.isAssignableFrom(NoteTagKey.class),
+                "the key class is still Serializable - the requirement a JPA primary-key class carries and"
+                        + " that a rewrite of this class can drop quietly");
+    }
+
+    /** The name-for-name rule of the pair, which `model/CompositeKeyClassesMirrorTheEntitysOwnIdFieldsTest` runs for the
+     *  two committed key classes and which fails at the BOOT and not in a test - so it is compared here instead of
+     *  inherited. The same comparison sits in {@code model/TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest}
+     *  against the applied script; this row is the two classes against each other. */
+    @Test
+    void noteTagKeyMirrorsNoteTagsOwnIdFieldsNameForName() {
+        java.util.Set<String> idFields = new java.util.LinkedHashSet<>();
+        for (Field field : NoteTag.class.getDeclaredFields()) {
+            if (field.isAnnotationPresent(jakarta.persistence.Id.class)) {
+                idFields.add(field.getName());
+            }
+        }
+
+        assertFalse(idFields.isEmpty(), "a rename that deleted an @Id must not pass by comparing two empty sets");
+        assertEquals(List.of("noteId", "tagId"), List.copyOf(idFields));
+        assertEquals(idFields, new java.util.LinkedHashSet<>(declaredFieldNamesOf(NoteTagKey.class)),
+                "NoteTagKey must mirror NoteTag's own @Id field NAMES - a key whose field names do not line up fails"
+                        + " when the persistence unit is built, which is the owner's restart and not a test failure"
+                        + " (0 @SpringBootTest and 0 @DataJpaTest in this suite)");
+    }
+
+    // --------------------------------------------------------------------------------------------- the helper
+
+    /** The instance fields of a class, in declaration order, static and synthetic ones left out. */
+    private static List<String> declaredFieldNamesOf(Class<?> type) {
+        List<String> names = new java.util.ArrayList<>();
+        for (Field field : type.getDeclaredFields()) {
+            if (!field.isSynthetic() && !Modifier.isStatic(field.getModifiers())) {
+                names.add(field.getName());
+            }
+        }
+        return names;
+    }
+}

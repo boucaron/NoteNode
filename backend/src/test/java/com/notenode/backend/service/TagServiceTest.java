@@ -1,0 +1,1078 @@
+package com.notenode.backend.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
+import com.notenode.backend.dto.TagDTO;
+import com.notenode.backend.exception.DuplicateTagNameException;
+import com.notenode.backend.exception.ForeignRowException;
+import com.notenode.backend.exception.InvalidTagValueException;
+import com.notenode.backend.exception.TagCapExceededException;
+import com.notenode.backend.exception.UnauthorizedException;
+import com.notenode.backend.exception.UnknownIdentifierException;
+import com.notenode.backend.model.Note;
+import com.notenode.backend.model.NoteTag;
+import com.notenode.backend.model.NoteTagKey;
+import com.notenode.backend.model.Tag;
+import com.notenode.backend.repository.NoteRepository;
+import com.notenode.backend.repository.NoteTagRepository;
+import com.notenode.backend.repository.TagRepository;
+
+/*
+ * P8 line 899 stage 1 (2026-11-09, docs/P8-PLAN.md section 45's first owed test path): THE TAG RULES, run on the real
+ * {@code service/TagService} with its three repositories mocked. This is where the owner's rulings of section 40 -
+ * "Caps agreed, Tag names all in uppercase unique per user, open creation. Tags on notes only." - meet the code that
+ * carries them, one ruling at a time, with the write side of every refusal pinned by {@code never()}.
+ *
+ * WHY THE RULES ARE RUN AND NOT ONLY READ. Every sentence of {@code TagService}'s header says a refusal writes nothing.
+ * A header cannot prove that; a mock of the three repositories can, because "nothing was written" is exactly what a mock
+ * answers: {@code verify(repository, never()).save(any())}. That is the half of this act a reader would otherwise have
+ * to take on trust.
+ *
+ * WHAT THIS FILE CAN PROVE, one line each:
+ *  - THE NAME RULE as an act: strip, uppercase, the 64 measured AFTER the uppercasing (which can LENGTHEN - a German
+ *    sharp s becomes two letters, measured in this file), the scripts that have no case passing through untouched,
+ *    accents kept per the UTF-8 ruling of docs/P8-PLAN.md section 19, and {@code Locale.ROOT} pinned against this very
+ *    JVM sitting in a Turkish default.
+ *  - OPEN CREATION's three answers (already there / bring the marked row back / make a new row), the two caps in the
+ *    application's own voice, the rename and its clash (including the sentence about a name a MARKED tag holds), the
+ *    recolour as one whole-pair write, the soft delete as a flag only, the add-to-note ORDER (note, then ownership,
+ *    then the tag, then the room, then the link) and the removal that keeps the tag row.
+ *  - THE READS answer an empty page without asking any statement when the caller or the name or the tag is absent, and
+ *    are asked with the tag found and the caller given when they are not.
+ *
+ * WHAT THIS FILE CANNOT PROVE, said before any row below is read (G46, and the same limit {@code
+ * repository/TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest} states for its own rows):
+ *  - NO DATABASE IS REACHED. {@code ./mvnw -o test} has never opened a persistence unit (0 {@code @SpringBootTest}, 0
+ *    {@code @DataJpaTest}, 0 {@code jdbc:} in {@code backend/src/test}) and every repository here is a mock, so no
+ *    statement of {@code TagRepository} or {@code NoteTagRepository} is parsed and no row of {@code public.tag} or
+ *    {@code public.note_tag} is read or written by this file.
+ *  - THE TWO TRIGGERS OF {@code p8_31} are NOT exercised and cannot be. {@code refuse_sixth_tag_per_note} and
+ *    {@code refuse_note_tag_across_accounts} live in the database, which this hand has never connected to
+ *    (docs/P8-PLAN.md section 44: no {@code psql} on this PATH, no query ever taken). What this file CAN do is refuse on
+ *    the same number, in the same sentence, BEFORE a write - the Java half of section 40's item 8 ("the cap needs
+ *    guarding in both the database and the screen, which is two refusals and two sentences").
+ *  - {@code create_date} is NOT proven and an identifier is only IMITATED. The table's {@code DEFAULT
+ *    CURRENT_TIMESTAMP} and the {@code @Generated} read-back are boot-and-database facts; the {@code save} stub below
+ *    mints an identifier so a link built from the returned row has something to name, which is a stand-in for {@code
+ *    @GeneratedValue} and not evidence of it. {@code model/CreateDateComesFromTheDatabaseTest} names the same gap for
+ *    {@code Note} and {@code NoteNode}; {@code Tag} carries it too and this file says so rather than filling it.
+ *  - WHICH EIGHT COLOUR PAIRS ARE OFFERED is pinned NOWHERE, here included. The service validates SPELLING and
+ *    WHOLENESS only; the pairs are stage 2's ruling, to be chosen on the owner's eye against the real day and night
+ *    panels (docs/P8-PLAN.md section 40 item 1, section 44's stage 2 list). This file refuses a badly spelled colour;
+ *    it does not accept or refuse a colour for being one of eight, because no such list exists in this repository yet.
+ */
+class TagServiceTest {
+
+    /** The account these fixtures stand for - the name the ownership tests of this suite already use. */
+    private static final String CALLER = "notenodedemo";
+    private static final String OTHER_ACCOUNT = "someone-else";
+
+    private static final UUID TAG_ID = UUID.fromString("a1b2c3d4-0001-4000-8000-000000000001");
+    private static final UUID OTHER_TAG_ID = UUID.fromString("a1b2c3d4-0002-4000-8000-000000000002");
+    private static final UUID NOTE_ID = UUID.fromString("a1b2c3d4-0003-4000-8000-000000000003");
+
+    /** What the {@code save} stub below hands a NEW row, so a link built from the answer can name an identifier. */
+    private static final UUID MINTED_ID = UUID.fromString("a1b2c3d4-0009-4000-8000-000000000009");
+
+    private static final LocalDateTime CREATION = LocalDateTime.of(2026, 11, 9, 9, 15, 0, 0);
+
+    private final TagRepository tags = mock(TagRepository.class);
+    private final NoteTagRepository tagLinks = mock(NoteTagRepository.class);
+    private final NoteRepository notes = mock(NoteRepository.class);
+
+    private final TagService service = new TagService(tags, tagLinks, notes);
+
+    // --------------------------------------------------------------------------------------------- the fixtures
+
+    private static Tag tag(String name) {
+        return tag(TAG_ID, name, CALLER, Boolean.TRUE, null, null);
+    }
+
+    private static Tag tag(UUID id, String name, String owner, Boolean active, String day, String night) {
+        Tag row = new Tag();
+        row.setId(id);
+        row.setOwnerId(owner);
+        row.setName(name);
+        row.setActive(active);
+        row.setColorDay(day);
+        row.setColorNight(night);
+        row.setCreateDate(CREATION);
+        return row;
+    }
+
+    private static Note note(String owner) {
+        Note row = new Note();
+        row.setId(NOTE_ID);
+        row.setTitle("a note that may or may not carry a tag");
+        row.setContent("its body");
+        row.setOwnerId(owner);
+        row.setActive(Boolean.TRUE);
+        return row;
+    }
+
+    /** A stand-in for what a boot does and a mock cannot: {@code @GeneratedValue} giving a NEW row its identifier. Only
+     *  the identifier is minted here, and only so that a link built out of the returned row has something to name.
+     *  {@code create_date} is deliberately NOT invented - a mocked suite has no table default to read it from, and this
+     *  file's header names that gap instead of papering over it. */
+    private static Tag savedAsATableWouldSaveIt(Tag row) {
+        if (row.getId() == null) {
+            row.setId(MINTED_ID);
+        }
+        return row;
+    }
+
+    private void stubSave() {
+        when(tags.save(any(Tag.class))).thenAnswer(call -> savedAsATableWouldSaveIt(call.getArgument(0)));
+        when(tagLinks.save(any(NoteTag.class))).thenAnswer(call -> call.getArgument(0));
+    }
+
+    // --------------------------------------------------------------------------------------------- THE NAME RULE
+
+    /** The owner's ruling in the form a user actually meets: {@code urgent} typed anywhere becomes the ONE stored
+     *  spelling {@code URGENT}, so the duplicate question is answered by the normalisation and not by a lookup. */
+    @Test
+    void theTypedNameIsStrippedAndUppercasedBeforeAnythingElseIsDecided() {
+        assertEquals("URGENT", TagService.requireName("  urgent  ", "create"));
+        assertEquals("URGENT", TagService.requireName("Urgent", "create"));
+        assertEquals("URGENT", TagService.requireName("\tURGENT\n", "rename"), "strip() and not trim(): what Java calls"
+                + " whitespace goes, which is the stricter half and is what makes the table's own trim CHECK a backstop"
+                        + " instead of a daily refusal");
+        assertEquals("DO NOT PAY YET", TagService.requireName("  do NOT pay yet  ", "tag"),
+                "outer whitespace goes and the INSIDE is left exactly as typed - no ruling covers what sits between"
+                        + " the outer spaces, so this act neither refuses it nor rewrites it (docs/P8-PLAN.md section"
+                        + " 40 open item 3 is where a chip that cannot draw an inner newline belongs)");
+    }
+
+    /** "Tag names all in uppercase". Scripts with no case pass through because {@code upper} OF them IS them; nothing
+     *  here transliterates, substitutes or folds, and a tag is never translated in any of the nine locales. */
+    @Test
+    void aNameOfAScriptWithoutCaseIsUppercasedToItselfAndStaysItself() {
+        assertEquals("紧急", TagService.requireName(" 紧急 ", "create"));
+        assertEquals("緊急", TagService.requireName("緊急", "create"));
+        assertEquals("긴급", TagService.requireName("긴급", "create"));
+        assertEquals("СРОЧНО", TagService.requireName("срочно", "create"),
+                "Cyrillic HAS a case, so the ruling does its work - and it stays Cyrillic rather than becoming Latin");
+    }
+
+    /** docs/P8-PLAN.md section 19, the owner's word verbatim "Update the ruling we use UTF-8": an accent is part of the
+     *  word and is not stripped to its base letter. */
+    @Test
+    void anAccentedNameKeepsItsAccentsThroughTheConversion() {
+        assertEquals("CAFÉ OPÉRATION", TagService.requireName("  Café Opération ", "create"));
+        assertEquals("ZÜRICH", TagService.requireName("zürich", "rename"));
+    }
+
+    /** {@code Locale.ROOT} is a decision and not a detail. A JVM whose DEFAULT locale is Turkish turns an ASCII {@code
+     *  i} into a dotted {@code İ} when the conversion is left to the default, so the same jar on a machine installed
+     *  elsewhere would store a DIFFERENT name for the same typed word - and the unique-per-account rule would be
+     *  judging two different strings. The default is set here and RESTORED IN {@code finally} so this row cannot leak a
+     *  locale into the rest of the suite. */
+    @Test
+    void theConversionDoesNotFollowTheJvmDefaultLocaleEvenWhenThisJVMSitsInATurkishDefault() {
+        Locale previous = Locale.getDefault();
+        try {
+            Locale.setDefault(new Locale("tr", "TR"));
+
+            assertEquals("İ", "i".toUpperCase(), "MEASURED at this stop, and the reason this row exists: left to the"
+                    + " default, this very JVM answers a dotted capital - that is the drift Locale.ROOT closes");
+            assertEquals("I", TagService.requireName("i", "create"),
+                    "the shipped conversion names a locale, so it answers the same thing in Turkey, in England or"
+                            + " anywhere else: one typed word, one stored name");
+            assertEquals("III", TagService.requireName("iii", "tag"));
+        } finally {
+            Locale.setDefault(previous);
+        }
+
+        assertEquals("I", TagService.requireName("i", "create"), "the default is restored and the answer is unchanged");
+    }
+
+    /** THE 64 IS MEASURED AFTER THE CONVERSION, because the conversion can LENGTHEN what was typed: a sharp s becomes
+     *  TWO letters. A limit measured on the typed text would let a 64-character word through and hand it to a {@code
+     *  varchar(64)} column carrying 66 - the table refusing the write instead of the application, and the table's words
+     *  do not go on the wire ({@code web/ApiProblemAdvice}'s own rule). */
+    @Test
+    void theNameLengthIsMeasuredAfterTheUppercasingBecauseTheUppercasingCanLengthen() {
+        assertEquals(64, TagService.requireName("x".repeat(64), "create").length(), "the column's own 64, accepted");
+        assertEquals(64, TagService.requireName("ß".repeat(32), "create").length(),
+                "32 typed characters, 64 stored ones: each sharp s became two letters and the name still fits");
+
+        InvalidTagValueException tooLong = assertThrows(InvalidTagValueException.class,
+                () -> TagService.requireName("x".repeat(65), "create"));
+        assertTrue(tooLong.getMessage().contains("at most 64"), tooLong.getMessage());
+        assertTrue(tooLong.getMessage().contains("65") && tooLong.getMessage().contains("was not shortened"),
+                "the refusal names the length the caller can act on, and refuses to invent a word they did not type -"
+                        + " the same choice service/CallerLogin makes about its 255: " + tooLong.getMessage());
+
+        InvalidTagValueException lengthened = assertThrows(InvalidTagValueException.class,
+                () -> TagService.requireName("ß".repeat(33), "create"),
+                "33 typed characters is inside 64 and is STILL refused, because the stored spelling would be 66");
+        assertTrue(lengthened.getMessage().contains("66"), "what is named is the LENGTHENED name and not the typed one:"
+                + " " + lengthened.getMessage());
+    }
+
+    /** A WRITE is refused where a READ is answered with nothing. Both wrappers call one conversion, so they cannot
+     *  drift - and the refusal names which write refused, in the voice RevisionGuard and TitleGuard use. */
+    @Test
+    void aWriteGivenNoNameOrOnlySpacesIsRefusedWithItsOwnSentence() {
+        for (String unusable : new String[] { null, "", " ", "   ", "\t\n", "\f", "\u2028", "\u3000",
+                "\u2009" }) {
+            InvalidTagValueException refused = assertThrows(InvalidTagValueException.class,
+                    () -> TagService.requireName(unusable, "create"),
+                    "an input that names no word must be refused on a write, not accepted as a name");
+            assertTrue(refused.getMessage().startsWith("A tag must carry a name"), refused.getMessage());
+            assertTrue(refused.getMessage().contains("the create was refused"),
+                    "the sentence names WHICH write refused, in the voice RevisionGuard and TitleGuard use: "
+                            + refused.getMessage());
+        }
+
+        for (String action : new String[] { "create", "rename", "tag", "untag" }) {
+            InvalidTagValueException refused = assertThrows(InvalidTagValueException.class,
+                    () -> TagService.requireName("   ", action));
+            assertTrue(refused.getMessage().contains("the " + action + " was refused"), refused.getMessage());
+        }
+    }
+
+    /**
+     * THE SECOND NAME SENTENCE IS UNREACHABLE, MEASURED AND NAMED - a FINDING of this act, not something this act
+     *  cures. {@code TagService#requireName} holds two refusals: an absent or blank name, and a name that is EMPTY
+     *  AFTER the strip. The second cannot be reached from any input this file can build: every string Java calls
+     *  blank ({@code isBlank}) is also a string {@code strip()} empties, and everything that survives {@code
+     *  strip()} is not empty. Measured at this stop (C:/msys64/tmp/p8_r846_probe/Ws.java, this stack's own JDK 17):
+     *  space {@code isBlank=true stripLen=0}, tab and newline {@code true / 0}, form feed {@code true / 0}, U+2028
+     *  and U+2029 {@code true / 0}, IDEOGRAPHIC SPACE U+3000 and THIN SPACE U+2009 {@code true / 0}. The near-misses
+     *  are named too because they are the interesting half: NON-BREAKING SPACE U+00A0, ZERO-WIDTH SPACE U+200B and
+     *  BOM U+FEFF are NOT whitespace to Java at all ({@code isBlank=false stripLen=1}), so a name made only of one
+     *  of them is NOT refused here and is stored as typed - the same reading Postgres' own {@code trim()} gives:
+     *  it removes spaces and does not remove those three either. What this row asserts is that NO input reaches
+     *  the "more than spaces" sentence. DELETING that sentence is a ruling about shipped code and is not this
+     *  act's to make: it is a defensive half that costs nothing to keep and is honest to pin where it stands.
+     */
+    @Test
+    void noInputThisFileCanBuildEverReachesTheSecondNameRefusalSentence() {
+        for (String unusable : new String[] { null, "", " ", "  ", "\t\n\f", "\u2028\u2029", "\u3000",
+                "\u2009\u0009" }) {
+            InvalidTagValueException refused = assertThrows(InvalidTagValueException.class,
+                    () -> TagService.requireName(unusable, "tag"));
+            assertFalse(refused.getMessage().contains("more than spaces"),
+                    "the sentence is written and is unreachable from this input too: " + refused.getMessage());
+        }
+
+        for (String nearSpace : new String[] { "\u00a0", "\u200b", "\ufeff" }) {
+            assertEquals(nearSpace, TagService.requireName(nearSpace, "create"),
+                    "a NON-BREAKING space, a ZERO-WIDTH space and a BOM are not whitespace to Java and not what"
+                            + " Postgres trim() removes, so a name made of one alone is a name this application"
+                            + " stores as typed rather than refuses - what sits INSIDE a name is nobody's ruling"
+                            + " today (docs/P8-PLAN.md section 40 open item 3)");
+        }
+    }
+
+    // --------------------------------------------------------------------------------------------- THE CREATION
+
+    /** "Open creation": type a name and the tag exists. What "exists" means is pinned field by field, because three of
+     *  these values are the ruling and one of them is the DATABASE's to write. */
+    @Test
+    void openCreationMakesTheCallerTheOwnerOfTheNameWithNoColourAndTheFlagTrue() {
+        stubSave();
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.empty());
+        when(tags.countActiveTagsOfCaller(CALLER)).thenReturn(3L);
+
+        Tag created = service.createTag("  urgent  ", CALLER);
+
+        ArgumentCaptor<Tag> written = ArgumentCaptor.forClass(Tag.class);
+        verify(tags, times(1)).save(written.capture());
+        assertEquals(CALLER, written.getValue().getOwnerId(), "the caller is the owner. The name is unique PER user and"
+                + " a row naming somebody else is the exact leak OwnershipGuard and the owner-filtered reads exist to"
+                + " refuse");
+        assertEquals("URGENT", written.getValue().getName());
+        assertEquals(Boolean.TRUE, written.getValue().getActive());
+        assertNull(written.getValue().getColorDay());
+        assertNull(written.getValue().getColorNight(), "a tag with no colour chosen is the plain outlined chip of the"
+                + " ruling - no default colour is invented here, and no pair list exists in this repository yet");
+        assertNull(created.getCreateDate(), "NAMED AND NOT CURED: the creation date is the table's own DEFAULT"
+                + " CURRENT_TIMESTAMP read back through @Generated, which a mocked suite cannot reach");
+    }
+
+    /** A write that would change nothing is refused nothing and writes nothing - and it is NOT a clash either: the
+     *  account typing a tag it already has gets the tag, not a 409. */
+    @Test
+    void typingANameTheAccountAlreadyHoldsActiveAnswersTheStoredRowAndWritesNothing() {
+        Tag held = tag("URGENT");
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(held));
+
+        Tag answered = service.createTag("urgent", CALLER);
+
+        assertSame(held, answered, "the stored row - not a copy, not a new row, not a 409");
+        verify(tags, never()).save(any(Tag.class));
+        // An already-held name is not a new name, so the name cap is not even asked about it.
+        verify(tags, never()).countActiveTagsOfCaller(CALLER);
+        verify(tagLinks, never()).save(any(NoteTag.class));
+    }
+
+    /** The answer {@code setup/sql/p8_30_tagsAndTheirLinks.SQL} writes into its own header instead of leaving it to be
+     *  discovered: a soft-deleted tag KEEPS its name, {@code UNIQUE (owner_id, name)} therefore refuses a second row of
+     *  it, and the honest answer is the old row back - its colours, its identifier and its history intact. */
+    @Test
+    void aMarkedNameBringsTheSameRowBackWithItsColourAndItsIdentifierAndInventsNoSecondTag() {
+        stubSave();
+        Tag marked = tag(TAG_ID, "URGENT", CALLER, Boolean.FALSE, "#AABBCC", "#112233");
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(marked));
+        when(tags.countActiveTagsOfCaller(CALLER)).thenReturn(4L);
+
+        Tag revived = service.createTag("URGENT", CALLER);
+
+        ArgumentCaptor<Tag> written = ArgumentCaptor.forClass(Tag.class);
+        verify(tags, times(1)).save(written.capture());
+        assertSame(marked, written.getValue(), "the SAME row, not a new one - a second tag of this name is what the"
+                + " applied UNIQUE (owner_id, name) refuses and what this ruling exists to avoid");
+        assertEquals(Boolean.TRUE, revived.getActive());
+        assertEquals(TAG_ID, revived.getId(), "the identifier is kept, which is what keeps every note that was labelled"
+                + " with it labelled with it");
+        assertEquals("#AABBCC", revived.getColorDay());
+        assertEquals("#112233", revived.getColorNight(), "the colour faces the owner set come back with the name");
+        assertEquals(CREATION, revived.getCreateDate());
+        verify(tagLinks, never()).save(any(NoteTag.class));
+        verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+    }
+
+    /** The bring-back puts a name back in front of the picker, so the cap is judged on it too. The cap counts ACTIVE
+     *  rows - the choice and its cost are written in {@code TagRepository}'s own header and pinned by
+     *  {@code repository/TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest}. */
+    @Test
+    void theNameCapRefusesBothANewNameAndABringBackAndRefusesBeforeEitherIsWritten() {
+        when(tags.countActiveTagsOfCaller(CALLER)).thenReturn((long) TagService.MAX_TAG_NAMES_PER_ACCOUNT);
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.empty());
+
+        TagCapExceededException fresh = assertThrows(TagCapExceededException.class,
+                () -> service.createTag("urgent", CALLER));
+        assertEquals(TagCapExceededException.NAME_CAP_SENTENCE, fresh.getMessage(), "50 is this application's number"
+                + " and this is its only Java home: docs/P8-PLAN.md section 43 records that the cap is nowhere in the"
+                + " database because 'about' cannot become a constraint");
+        verify(tags, never()).save(any(Tag.class));
+
+        Tag marked = tag(TAG_ID, "URGENT", CALLER, Boolean.FALSE, null, null);
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(marked));
+
+        assertThrows(TagCapExceededException.class, () -> service.createTag("URGENT", CALLER),
+                "a full account cannot revive a name either - the cap is judged on both answers that put a name back");
+        verify(tags, never()).save(any(Tag.class));
+        verify(tags, times(2)).countActiveTagsOfCaller(CALLER);
+    }
+
+    /** Every write of this application records who made it, so a caller the credentials do not name is refused (401)
+     *  before any tag is looked at or written. */
+    @Test
+    void aWriteThatCannotNameItsCallerIsRefusedBeforeAnythingIsLookedUp() {
+        assertThrows(UnauthorizedException.class, () -> service.createTag("urgent", null));
+        assertThrows(UnauthorizedException.class, () -> service.createTag("urgent", "   "));
+        assertThrows(UnauthorizedException.class, () -> service.renameTag(TAG_ID, "LATER", null));
+        assertThrows(UnauthorizedException.class, () -> service.recolourTag(TAG_ID, "#AABBCC", "#112233", null));
+        assertThrows(UnauthorizedException.class, () -> service.markTagInactive(TAG_ID, null));
+        assertThrows(UnauthorizedException.class, () -> service.addTagToNote(NOTE_ID, "URGENT", null));
+        assertThrows(UnauthorizedException.class, () -> service.removeTagFromNote(NOTE_ID, "URGENT", "  "));
+        verify(tags, never()).findTagOfCallerNamed(any(), any());
+        verify(tags, never()).findById(any());
+        verify(tags, never()).save(any(Tag.class));
+        verify(notes, never()).findById(any());
+    }
+
+    // --------------------------------------------------------------------------------------------- THE RENAME
+
+    /** A rename is the same row with a different word. What must NOT move is pinned one field at a time, because "the
+     *  tag is not re-made" is the whole reason a rename is a save of a loaded row and not a delete plus a create. */
+    @Test
+    void aRenameMovesTheNameAndNothingElseAndTouchesNoLinkRow() {
+        stubSave();
+        Tag held = tag(TAG_ID, "URGENT", CALLER, Boolean.TRUE, "#AABBCC", "#112233");
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(held));
+        when(tags.findTagOfCallerNamed(CALLER, "LATER")).thenReturn(Optional.empty());
+
+        Tag renamed = service.renameTag(TAG_ID, "  later  ", CALLER);
+
+        ArgumentCaptor<Tag> written = ArgumentCaptor.forClass(Tag.class);
+        verify(tags, times(1)).save(written.capture());
+        assertEquals("LATER", written.getValue().getName());
+        assertEquals(TAG_ID, renamed.getId());
+        assertEquals(CALLER, renamed.getOwnerId());
+        assertEquals("#AABBCC", renamed.getColorDay());
+        assertEquals("#112233", renamed.getColorNight());
+        assertEquals(CREATION, renamed.getCreateDate(), "a rename does not re-make the tag, so its creation date does"
+                + " not move - which is the fact a rename is FOR");
+        verify(tagLinks, never()).save(any(NoteTag.class));
+        verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+        verify(tagLinks, never()).countTagsOnNote(any());
+        verify(notes, never()).findById(any());
+    }
+
+    /** Renaming to the name the row already carries is a no-op, not a clash and not a write - including when it was
+     *  typed in another case, which normalises to the same word. */
+    @Test
+    void aRenameToTheNameTheRowAlreadyCarriesWritesNothingAndRefusesNothing() {
+        Tag held = tag(TAG_ID, "URGENT", CALLER, Boolean.TRUE, null, null);
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(held));
+
+        Tag answered = service.renameTag(TAG_ID, "  urgent  ", CALLER);
+
+        assertSame(held, answered);
+        assertEquals("URGENT", answered.getName());
+        verify(tags, never()).save(any(Tag.class));
+        // The clash question is never even asked: the name the row already carries is compared first.
+        verify(tags, never()).findTagOfCallerNamed(CALLER, "URGENT");
+    }
+
+    /** The clash is PER ACCOUNT - the {@code UNIQUE (owner_id, name)} of the applied file - and the clash read is
+     *  filtered by owner, so a name another account holds can be neither seen nor clashed with. */
+    @Test
+    void aRenameOntoANameThisAccountAlreadyHoldsOnAnotherRowIsRefusedAndWritesNothing() {
+        Tag held = tag(TAG_ID, "URGENT", CALLER, Boolean.TRUE, null, null);
+        Tag other = tag(OTHER_TAG_ID, "LATER", CALLER, Boolean.TRUE, null, null);
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(held));
+        when(tags.findTagOfCallerNamed(CALLER, "LATER")).thenReturn(Optional.of(other));
+
+        DuplicateTagNameException refused = assertThrows(DuplicateTagNameException.class,
+                () -> service.renameTag(TAG_ID, "later", CALLER));
+
+        assertTrue(refused.getMessage().contains("This account already has a tag called LATER"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("the rename was refused"), refused.getMessage());
+        assertFalse(refused.getMessage().contains("marked"), "this clash is with a row the picker DOES draw, so the"
+                + " second sentence about a hidden row is not said");
+        verify(tags, never()).save(any(Tag.class));
+    }
+
+    /** The second sentence, and why it is not a courtesy: a MARKED tag holds the name while the picker draws something
+     *  else, so without the sentence the refusal looks arbitrary. The same voice {@code service/TitleGuard} uses for a
+     *  title a marked note holds. */
+    @Test
+    void aClashWithANameAMarkedTagHoldsSaysOutLoudThatThePanelIsHidingIt() {
+        Tag held = tag(TAG_ID, "URGENT", CALLER, Boolean.TRUE, null, null);
+        Tag marked = tag(OTHER_TAG_ID, "LATER", CALLER, Boolean.FALSE, null, null);
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(held));
+        when(tags.findTagOfCallerNamed(CALLER, "LATER")).thenReturn(Optional.of(marked));
+
+        DuplicateTagNameException refused = assertThrows(DuplicateTagNameException.class,
+                () -> service.renameTag(TAG_ID, "LATER", CALLER));
+
+        assertTrue(refused.getMessage().contains("marked deleted: bring it back, or rename it"), refused.getMessage());
+        verify(tags, never()).save(any(Tag.class));
+    }
+
+    /** Ownership BEFORE the clash, in that order, for the reason {@code OwnershipGuard}'s header gives: a caller who
+     *  does not own the row is refused and learns nothing about it. A name under another account is never reached -
+     *  the name read filters the owner, and this path never gets that far. */
+    @Test
+    void aRenameIsRefusedAtTheTagFirstAndAForeignTagIsNeverComparedForAClash() {
+        Tag foreign = tag(TAG_ID, "URGENT", OTHER_ACCOUNT, Boolean.TRUE, null, null);
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(foreign));
+
+        ForeignRowException refused = assertThrows(ForeignRowException.class,
+                () -> service.renameTag(TAG_ID, "LATER", CALLER));
+        assertEquals("This tag belongs to another account: the rename was refused.", refused.getMessage(),
+                "the guard's own sentence, naming the ACTION and not the stored owner - a refusal must not be a way to"
+                        + " read somebody's login out of a row");
+        verify(tags, never()).findTagOfCallerNamed(CALLER, "LATER");
+        verify(tags, never()).save(any(Tag.class));
+    }
+
+    /** An identifier the database does not have keeps the 400 its own site writes, and keeps it BEFORE the ownership
+     *  question - there is no row to be the caller's. */
+    @Test
+    void aRenameOfATagTheDatabaseDoesNotHaveIsRefusedWithTheUnknownIdentifierSentence() {
+        when(tags.findById(TAG_ID)).thenReturn(Optional.empty());
+
+        UnknownIdentifierException refused = assertThrows(UnknownIdentifierException.class,
+                () -> service.renameTag(TAG_ID, "LATER", CALLER));
+        assertTrue(refused.getMessage().contains("a tag the database does not have")
+                && refused.getMessage().contains("the rename was refused"), refused.getMessage());
+        verify(tags, never()).save(any(Tag.class));
+    }
+
+    /** The rename is normalised BEFORE the clash is judged, which is what makes a rename onto the same word in another
+     *  case a no-op and a rename onto a held word a clash - one rule, one place. */
+    @Test
+    void aRenameIsJudgedInTheStoredSpellingAndNotInWhateverTheCallerTyped() {
+        stubSave();
+        Tag held = tag(TAG_ID, "URGENT", CALLER, Boolean.TRUE, null, null);
+        Tag other = tag(OTHER_TAG_ID, "LATER", CALLER, Boolean.TRUE, null, null);
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(held));
+        when(tags.findTagOfCallerNamed(CALLER, "LATER")).thenReturn(Optional.of(other));
+
+        assertThrows(DuplicateTagNameException.class, () -> service.renameTag(TAG_ID, "  lateR  ", CALLER));
+        verify(tags).findTagOfCallerNamed(CALLER, "LATER");
+    }
+
+    // --------------------------------------------------------------------------------------------- THE RECOLOUR
+
+    /** One decision, one write: the pair travels together, because the failure storing two colours opened is a row
+     *  carrying one ({@code ck_tag_colour_pair_is_whole} in the applied file). */
+    @Test
+    void aWholeColourPairTravelsInOneSaveAndOneSaveOnly() {
+        stubSave();
+        Tag held = tag(TAG_ID, "URGENT", CALLER, Boolean.TRUE, null, null);
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(held));
+
+        service.recolourTag(TAG_ID, "#aabbcc", "#112233", CALLER);
+
+        verify(tags, times(1)).save(any(Tag.class));
+        assertEquals("#AABBCC", held.getColorDay(), "stored in one spelling - see the row below");
+        assertEquals("#112233", held.getColorNight());
+        assertEquals("URGENT", held.getName(), "a recolour moves no name, no identifier, no owner and no flag");
+        assertEquals(Boolean.TRUE, held.getActive());
+        assertEquals(TAG_ID, held.getId());
+        verify(tagLinks, never()).save(any(NoteTag.class));
+        verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+    }
+
+    /** Half a pair is the one shape the ruling of two stored colours makes impossible. It is refused BEFORE a statement
+     *  is built, so it never reaches the CHECK and never reaches a row. */
+    @Test
+    void ahalfColourPairIsRefusedAndNeverReachesAStatement() {
+        Tag held = tag(TAG_ID, "URGENT", CALLER, Boolean.TRUE, null, null);
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(held));
+
+        InvalidTagValueException onlyDay = assertThrows(InvalidTagValueException.class,
+                () -> service.recolourTag(TAG_ID, "#AABBCC", null, CALLER));
+        assertTrue(onlyDay.getMessage().contains("a pair - the day face and the night face together"),
+                onlyDay.getMessage());
+        assertTrue(onlyDay.getMessage().contains("the recolour was refused"), onlyDay.getMessage());
+
+        assertThrows(InvalidTagValueException.class, () -> service.recolourTag(TAG_ID, null, "#112233", CALLER));
+        assertThrows(InvalidTagValueException.class, () -> service.recolourTag(TAG_ID, "#AABBCC", "   ", CALLER));
+        verify(tags, never()).save(any(Tag.class));
+        assertNull(held.getColorDay(), "the refused write left the row exactly as it was, in memory and in the database");
+    }
+
+    /** Four spellings a user can actually reach for, each named because "a colour is # plus six hex digits" is only
+     *  testable against the refusals a person meets. */
+    @Test
+    void aColourThatIsNotHashPlusSixHexDigitsIsRefusedWithTheSpellingSentence() {
+        Tag held = tag(TAG_ID, "URGENT", CALLER, Boolean.TRUE, null, null);
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(held));
+
+        for (String bad : new String[] { "red", "#FFF", "#GGGGGG", "#AABBCCDD", "AABBCC", "#12 345" }) {
+            InvalidTagValueException refused = assertThrows(InvalidTagValueException.class,
+                    () -> service.recolourTag(TAG_ID, bad, bad, CALLER), bad + " is not a colour this table can hold");
+            assertTrue(refused.getMessage().contains("# plus six hex digits")
+                    && refused.getMessage().contains("the recolour was refused"), bad + " -> " + refused.getMessage());
+        }
+        verify(tags, never()).save(any(Tag.class));
+    }
+
+    /** Clearing a colour is a whole decision and not a half write (both null is the plain outlined chip of the ruling),
+     *  and a recolour to the pair a tag already wears writes nothing - including when it was typed in lower case. */
+    @Test
+    void clearingAColourIsAWholePairAndWearingThePairYouAlreadyWearWritesNothing() {
+        stubSave();
+        Tag held = tag(TAG_ID, "URGENT", CALLER, Boolean.TRUE, "#AABBCC", "#112233");
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(held));
+
+        service.recolourTag(TAG_ID, null, null, CALLER);
+
+        assertNull(held.getColorDay());
+        assertNull(held.getColorNight());
+        verify(tags, times(1)).save(any(Tag.class));
+
+        Tag worn = tag(OTHER_TAG_ID, "LATER", CALLER, Boolean.TRUE, "#AABBCC", "#112233");
+        when(tags.findById(OTHER_TAG_ID)).thenReturn(Optional.of(worn));
+
+        service.recolourTag(OTHER_TAG_ID, "#aabbcc", "#112233", CALLER);
+
+        // The second recolour was to the pair the tag already wore, typed in another case: the same colour, so
+        // not a write - and the row it was asked of was never handed to a save.
+        verify(tags, times(1)).save(any(Tag.class));
+        verify(tags, never()).save(worn);
+    }
+
+    /** Both faces are stored in ONE spelling so a chip can compare them: {@code #aabbcc} and {@code #AABBCC} are the
+     *  same colour, the CHECKs accept both spellings, and this writing chose one. */
+    @Test
+    void bothFacesAreStoredInOneSpellingWhateverTheCallerTyped() {
+        stubSave();
+        Tag held = tag(TAG_ID, "URGENT", CALLER, Boolean.TRUE, null, null);
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(held));
+
+        service.recolourTag(TAG_ID, "#aAbBcC", "#001122", CALLER);
+        assertEquals("#AABBCC", held.getColorDay());
+        assertEquals("#001122", held.getColorNight());
+
+        Tag outer = tag(OTHER_TAG_ID, "LATER", CALLER, Boolean.TRUE, null, null);
+        when(tags.findById(OTHER_TAG_ID)).thenReturn(Optional.of(outer));
+        service.recolourTag(OTHER_TAG_ID, " #aabbcc ", " #112233 ", CALLER);
+        assertEquals("#AABBCC", outer.getColorDay(), "the faces are stripped before they are judged, so a colour pasted"
+                + " with padding is one colour and not a refusal");
+    }
+
+    /** THE COUPLING, read rather than claimed: the spelling this application accepts is the spelling the APPLIED file's
+     *  CHECK accepts, and the three name CHECKs are the table's second line of the rule this file converts on the way
+     *  in. Compared against the text of {@code p8_30} - the file the owner ran - so a drift is caught here and not at a
+     *  boot. NO connection, NO query, NO {@code psql}: this is the committed script read as text. */
+    @Test
+    void theRulesThisApplicationAppliesAreSpelledInTheAppliedScriptTheyPairWith() {
+        String applied = readApplied("setup/sql/p8_30_tagsAndTheirLinks.SQL");
+
+        assertTrue(applied.contains("ck_tag_colour_day_spelling") && applied.contains("'^#[0-9A-Fa-f]{6}$'"),
+                "the CHECK's own pattern, read out of the file that was applied");
+        assertTrue(applied.contains("ck_tag_name_is_uppercase") && applied.contains("name = upper(name)"));
+        assertTrue(applied.contains("ck_tag_name_is_trimmed") && applied.contains("name = trim(name)"));
+        assertTrue(applied.contains("ck_tag_name_is_not_blank") && applied.contains("length(trim(name)) > 0"));
+        assertTrue(applied.contains("UNIQUE (owner_id, name)"), "the per-account half of 'unique per user', which every"
+                + " name read in this suite is filtered by");
+        assertTrue(applied.contains("ck_tag_colour_pair_is_whole"));
+    }
+
+    // --------------------------------------------------------------------------------------------- THE SOFT DELETE
+
+    /** The flag, and nothing else: no link is deleted (a bring-back finds what was labelled where it was left) and no
+     *  row is removed (soft delete only, never purge - and the row keeps its NAME, which is what the bring-back above
+     *  exists to serve). */
+    @Test
+    void markingATagInactiveWritesTheFlagAloneAndLeavesEveryLinkWhereItIs() {
+        stubSave();
+        Tag held = tag(TAG_ID, "URGENT", CALLER, Boolean.TRUE, "#AABBCC", "#112233");
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(held));
+
+        service.markTagInactive(TAG_ID, CALLER);
+
+        verify(tags, times(1)).save(any(Tag.class));
+        assertEquals(Boolean.FALSE, held.getActive());
+        assertEquals(TAG_ID, held.getId());
+        assertEquals("URGENT", held.getName());
+        assertEquals("#AABBCC", held.getColorDay());
+        assertEquals(CREATION, held.getCreateDate());
+        verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+        verify(tagLinks, never()).save(any(NoteTag.class));
+        verify(tagLinks, never()).countTagsOnNote(any());
+    }
+
+    @Test
+    void markingAnAlreadyMarkedTagWritesNothing() {
+        Tag marked = tag(TAG_ID, "URGENT", CALLER, Boolean.FALSE, null, null);
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(marked));
+
+        Tag answered = service.markTagInactive(TAG_ID, CALLER);
+
+        assertSame(marked, answered);
+        assertEquals(Boolean.FALSE, answered.getActive());
+        verify(tags, never()).save(any(Tag.class));
+    }
+
+    @Test
+    void markingATagThatIsNotTheCallersIsRefusedBeforeTheFlagIsTouched() {
+        Tag foreign = tag(TAG_ID, "URGENT", OTHER_ACCOUNT, Boolean.TRUE, null, null);
+        when(tags.findById(TAG_ID)).thenReturn(Optional.of(foreign));
+
+        assertThrows(ForeignRowException.class, () -> service.markTagInactive(TAG_ID, CALLER));
+        assertEquals(Boolean.TRUE, foreign.getActive(), "the foreign row is not even changed in memory, let alone"
+                + " saved");
+        verify(tags, never()).save(any(Tag.class));
+    }
+
+    // ---------------------------------------------------------------------------------------- PUT A TAG ON A NOTE
+
+    /** The order IS the ruling, and this row is the one that pins it: the note is loaded before the tag is looked at,
+     *  the tag before the room is counted, and the room before anything is written. */
+    @Test
+    void theAddAsksTheNoteThenTheTagThenTheRoomAndOnlyThenWritesTheLink() {
+        stubSave();
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(tag("URGENT")));
+        when(tagLinks.countLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(0L);
+        when(tagLinks.countTagsOnNote(NOTE_ID)).thenReturn(2L);
+
+        TagService.TagLinkOutcome outcome = service.addTagToNote(NOTE_ID, "  urgent  ", CALLER);
+
+        InOrder order = inOrder(notes, tags, tagLinks);
+        order.verify(notes).findById(NOTE_ID);
+        order.verify(tags).findTagOfCallerNamed(CALLER, "URGENT");
+        order.verify(tagLinks).countLinkOfNoteAndTag(NOTE_ID, TAG_ID);
+        order.verify(tagLinks).countTagsOnNote(NOTE_ID);
+        order.verify(tagLinks).save(new NoteTag(NOTE_ID, TAG_ID));
+        verify(tags, never()).save(any(Tag.class));
+        assertFalse(outcome.alreadyCarried());
+        assertFalse(outcome.tagBroughtBack());
+        assertTrue(outcome.tag().equals(tag("URGENT")), "the tag answered is the tag that was already held, judged by"
+                + " the row equality model/Tag documents (every mapped field, the owner among them - because the owner"
+                + " IS half of what a tag is)");
+    }
+
+    /** A note the database does not have is refused before a tag is looked at, named or made. */
+    @Test
+    void aNoteTheDatabaseDoesNotHaveIsRefusedBeforeAnyTagIsTouched() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
+
+        UnknownIdentifierException refused = assertThrows(UnknownIdentifierException.class,
+                () -> service.addTagToNote(NOTE_ID, "URGENT", CALLER));
+        assertTrue(refused.getMessage().contains("a note the database does not have")
+                && refused.getMessage().contains("the tag was refused"), refused.getMessage());
+        verify(tags, never()).findTagOfCallerNamed(any(), any());
+        verify(tags, never()).save(any(Tag.class));
+        verify(tagLinks, never()).save(any(NoteTag.class));
+    }
+
+    /** A note that exists and is not the caller's is refused by the guard BEFORE any tag lookup - the order
+     *  {@code OwnershipGuard} spells for every table it guards, so a stranger learns nothing about the caller's tags
+     *  and the caller's account costs nothing. */
+    @Test
+    void aNoteThatIsNotTheCallersIsRefusedBeforeOneOfTheirTagsIsReached() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(OTHER_ACCOUNT)));
+
+        ForeignRowException refused = assertThrows(ForeignRowException.class,
+                () -> service.addTagToNote(NOTE_ID, "URGENT", CALLER));
+        assertTrue(refused.getMessage().contains("This note belongs to another account: the tag was refused."),
+                refused.getMessage());
+        verify(tags, never()).findTagOfCallerNamed(any(), any());
+        verify(tags, never()).save(any(Tag.class));
+        verify(tagLinks, never()).countTagsOnNote(any());
+    }
+
+    /** Re-choosing a tag the note already carries writes nothing - and it is NOT refused at the cap either, because
+     *  {@code p8_31}'s trigger counts a note's OTHER links so a no-op costs nothing, and the Java-side guard has to
+     *  answer the same way. */
+    @Test
+    void aTagTheNoteAlreadyCarriesWritesNothingEvenOnANoteThatIsFull() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(tag("URGENT")));
+        when(tagLinks.countLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(1L);
+
+        TagService.TagLinkOutcome outcome = service.addTagToNote(NOTE_ID, "urgent", CALLER);
+
+        assertTrue(outcome.alreadyCarried());
+        assertEquals(NOTE_ID, outcome.link().getNoteId());
+        assertEquals(TAG_ID, outcome.link().getTagId());
+        // The cap is not even asked about a write that writes nothing - which is why the already-carries check
+        // sits before the room check in TagService#addTagToNote.
+        verify(tagLinks, never()).countTagsOnNote(any());
+        verify(tagLinks, never()).save(any(NoteTag.class));
+        verify(tags, never()).save(any(Tag.class));
+    }
+
+    /** THE CAP LEAVES NOTHING BEHIND, which is the half a caller can act on: a note at five tags is refused with the
+     *  trigger's own sentence and does NOT first gain a tag row no note carries. That is why the room is judged before
+     *  the creation in {@code TagService#addTagToNote}. */
+    @Test
+    void aNoteAlreadyCarryingFiveTagsIsRefusedInTheTriggersOwnSentenceAndGainsNoTagRow() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.empty());
+        when(tagLinks.countTagsOnNote(NOTE_ID)).thenReturn((long) TagService.MAX_TAGS_PER_NOTE);
+
+        TagCapExceededException refused = assertThrows(TagCapExceededException.class,
+                () -> service.addTagToNote(NOTE_ID, "urgent", CALLER));
+        assertEquals(TagCapExceededException.NOTE_CAP_SENTENCE, refused.getMessage(),
+                "quoted byte for byte out of p8_31's own RAISE EXCEPTION line, so the refusal this application makes"
+                        + " before a write and the refusal the trigger makes whatever any path writes read the same in"
+                        + " two windows");
+        verify(tags, never()).save(any(Tag.class));
+        // A note with no room costs no name-cap read either: the room is judged first precisely so that a
+        // refused link cannot leave a tag row behind it.
+        verify(tags, never()).countActiveTagsOfCaller(CALLER);
+        verify(tagLinks, never()).save(any(NoteTag.class));
+    }
+
+    /** The same cap reached by a name the account already holds (marked, so putting it back needs a bring-back):
+     *  refused the same way, and the bring-back does not happen either. */
+    @Test
+    void aFullNoteDoesNotBringAMarkedTagBackEither() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(
+                Optional.of(tag(TAG_ID, "URGENT", CALLER, Boolean.FALSE, null, null)));
+        when(tagLinks.countLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(0L);
+        when(tagLinks.countTagsOnNote(NOTE_ID)).thenReturn((long) TagService.MAX_TAGS_PER_NOTE);
+
+        assertThrows(TagCapExceededException.class, () -> service.addTagToNote(NOTE_ID, "URGENT", CALLER));
+        verify(tags, never()).save(any(Tag.class));
+        verify(tagLinks, never()).save(any(NoteTag.class));
+    }
+
+    /** A name the account holds and this note does not yet carry: one link and no new tag row - a tag is shared by
+     *  every note of its owner that carries it, which {@code p8_30}'s own comment on {@code note_tag.tag_id} says. */
+    @Test
+    void aNameTheAccountAlreadyHoldsGainsTheLinkAndNotATagRow() {
+        stubSave();
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(tag("URGENT")));
+        when(tagLinks.countLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(0L);
+        // One short of the cap on purpose: the room check is a >=, so 4 carried tags lets the fifth through and
+        // 5 does not.
+        when(tagLinks.countTagsOnNote(NOTE_ID)).thenReturn(4L);
+
+        service.addTagToNote(NOTE_ID, "URGENT", CALLER);
+
+        verify(tags, never()).save(any(Tag.class));
+        verify(tagLinks, times(1)).save(new NoteTag(NOTE_ID, TAG_ID));
+        // The name already exists, so no name is being made and the name cap is not asked about.
+        verify(tags, never()).countActiveTagsOfCaller(CALLER);
+    }
+
+    /** Open creation reached through a note: a name nobody holds makes the tag AND the link, in that order, and the
+     *  account cap is judged before the name is made. */
+    @Test
+    void aNameNobodyHoldsMakesTheTagAndThenTheOneLinkThatNeededIt() {
+        stubSave();
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.empty());
+        when(tagLinks.countTagsOnNote(NOTE_ID)).thenReturn(0L);
+        when(tags.countActiveTagsOfCaller(CALLER)).thenReturn(11L);
+
+        TagService.TagLinkOutcome outcome = service.addTagToNote(NOTE_ID, "urgent", CALLER);
+
+        InOrder order = inOrder(tags, tagLinks);
+        order.verify(tagLinks).countTagsOnNote(NOTE_ID);
+        order.verify(tags).countActiveTagsOfCaller(CALLER);
+        order.verify(tags).save(any(Tag.class));
+        order.verify(tagLinks).save(any(NoteTag.class));
+        assertEquals(MINTED_ID, outcome.tag().getId(), "the identifier the save stub minted - a stand-in for the"
+                + " @GeneratedValue a boot does and a mock cannot (see this file's header)");
+        assertEquals(MINTED_ID, outcome.link().getTagId());
+        assertEquals(CALLER, outcome.tag().getOwnerId());
+        assertEquals("URGENT", outcome.tag().getName());
+        assertFalse(outcome.tagBroughtBack());
+    }
+
+    /** A MARKED tag put on a note again is brought back by the same ruling and the link follows: the name the screen had
+     *  stopped drawing is drawn again because the owner typed it. */
+    @Test
+    void puttingAMarkedTagsNameOnANoteBringsTheRowBackAndWritesTheLink() {
+        stubSave();
+        Tag marked = tag(TAG_ID, "URGENT", CALLER, Boolean.FALSE, "#AABBCC", "#112233");
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(marked));
+        when(tagLinks.countLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(0L);
+        when(tagLinks.countTagsOnNote(NOTE_ID)).thenReturn(1L);
+        when(tags.countActiveTagsOfCaller(CALLER)).thenReturn(7L);
+
+        TagService.TagLinkOutcome outcome = service.addTagToNote(NOTE_ID, "urgent", CALLER);
+
+        assertTrue(outcome.tagBroughtBack());
+        assertEquals(Boolean.TRUE, marked.getActive());
+        assertEquals("#AABBCC", marked.getColorDay(), "a bring-back is a flag write and nothing else - the colour the"
+                + " owner set is still the colour they set");
+        verify(tags, times(1)).save(any(Tag.class));
+        verify(tags, times(1)).countActiveTagsOfCaller(CALLER);
+        verify(tagLinks, times(1)).save(new NoteTag(NOTE_ID, TAG_ID));
+    }
+
+    // -------------------------------------------------------------------------------------- TAKE A TAG OFF A NOTE
+
+    /** The link goes and the tag stays: tags are shared, so removing one use of a word is not removing the word. Its
+     *  own soft delete is its own act ({@code markTagInactive}). */
+    @Test
+    void takingATagOffANoteDeletesTheLinkAndKeepsTheTagRow() {
+        Tag held = tag("URGENT");
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(held));
+        when(tagLinks.countLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(1L);
+
+        boolean removed = service.removeTagFromNote(NOTE_ID, "  urgent  ", CALLER);
+
+        assertTrue(removed);
+        verify(tagLinks, times(1)).deleteById(new NoteTagKey(NOTE_ID, TAG_ID));
+        verify(tags, never()).save(any(Tag.class));
+        verify(tagLinks, never()).save(any(NoteTag.class));
+        assertEquals(Boolean.TRUE, held.getActive());
+    }
+
+    /** The note is judged first here too: a caller who does not own it is refused before the tag is looked at. */
+    @Test
+    void takingATagOffANoteThatIsNotTheCallersIsRefusedBeforeTheTagIsLookedAt() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(OTHER_ACCOUNT)));
+
+        assertThrows(ForeignRowException.class, () -> service.removeTagFromNote(NOTE_ID, "URGENT", CALLER));
+        verify(tags, never()).findTagOfCallerNamed(any(), any());
+        verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+    }
+
+    /** A name this account holds no tag under, and a name it holds but this note does not carry, both answer "nothing
+     *  happened" and write nothing - the fail-closed shape every read of this application gives the same case. */
+    @Test
+    void removingANameNobodyHoldsOrANoteDoesNotCarryWritesNothing() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.empty());
+
+        assertFalse(service.removeTagFromNote(NOTE_ID, "URGENT", CALLER));
+
+        when(tags.findTagOfCallerNamed(CALLER, "LATER")).thenReturn(
+                Optional.of(tag(OTHER_TAG_ID, "LATER", CALLER, Boolean.TRUE, null, null)));
+        when(tagLinks.countLinkOfNoteAndTag(NOTE_ID, OTHER_TAG_ID)).thenReturn(0L);
+        assertFalse(service.removeTagFromNote(NOTE_ID, "later", CALLER));
+
+        verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+        verify(tags, never()).save(any(Tag.class));
+    }
+
+    /** A removal is a WRITE, so an unusable name is refused there and not answered with nothing - the read/write split
+     *  of {@code TagService#requireName} against {@code nameOrNull}, pinned at both of its halves. */
+    @Test
+    void removingANameThatIsNotANameIsRefusedRatherThanAnsweredWithNothing() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+
+        assertThrows(InvalidTagValueException.class, () -> service.removeTagFromNote(NOTE_ID, "   ", CALLER));
+        // An absent note keeps the 400 its own site writes, and keeps it BEFORE the name is looked up: the note
+        // is judged first, and it is asked with an identifier this suite never stubbed.
+        assertThrows(UnknownIdentifierException.class,
+                () -> service.removeTagFromNote(UUID.fromString("a1b2c3d4-0099-4000-8000-000000000099"),
+                        "URGENT", CALLER));
+        verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+    }
+
+    // --------------------------------------------------------------------------------------------- THE TWO READS
+
+    /** The picker's list carries the caller into its statement, and a caller the credentials name nobody is answered an
+     *  empty page WITHOUT a statement - the shape every list read of this application already answers. */
+    @Test
+    void thePickerListCarriesTheCallerAndAnswersAnEmptyPageForNoCallerWithoutAStatement() {
+        Pageable page = PageRequest.of(0, 50);
+        when(tags.findActiveTagsOfCaller(CALLER, page)).thenReturn(
+                new PageImpl<>(List.of(tag("URGENT")), page, 1));
+
+        Page<TagDTO> answer = service.findTagsOfCaller(page, CALLER);
+
+        verify(tags).findActiveTagsOfCaller(CALLER, page);
+        assertEquals(1, answer.getContent().size());
+        TagDTO row = answer.getContent().get(0);
+        assertEquals(TAG_ID, row.getId());
+        assertEquals("URGENT", row.getName());
+        assertEquals(Boolean.TRUE, row.getActive());
+        assertEquals(CREATION, row.getCreateDate(), "the DTO carries the model's value and invents nothing: in"
+                + " a mocked suite that value is whatever the fixture put in, which is exactly why create_date"
+                + " is named as a gap this suite cannot close (TagDTO's own header, and the same gap"
+                + " model/CreateDateComesFromTheDatabaseTest names for Note and NoteNode)");
+        assertEquals(List.of("active", "colorDay", "colorNight", "createDate", "id", "name"),
+                declaredFieldsOf(TagDTO.class), "the body names SIX values and NO owner column: the caller already"
+                        + " named themselves and the filter that answered this page filtered on it. That is the shape"
+                        + " of THIS answer (TagDTO's own header) and not a rule about every body of this API - Note"
+                        + " bodies name their owner and keep doing it");
+
+        Page<TagDTO> nameless = service.findTagsOfCaller(page, null);
+        assertTrue(nameless.isEmpty());
+        assertEquals(0, nameless.getTotalElements());
+        Page<TagDTO> blank = service.findTagsOfCaller(page, "   ");
+        assertTrue(blank.isEmpty());
+        verify(tags, never()).findActiveTagsOfCaller(null, page);
+        verify(tags, times(1)).findActiveTagsOfCaller(CALLER, page);
+    }
+
+    /** The named read answers NOTHING rather than refusing, for the cases a caller can produce. A filter is a read of a
+     *  set and not an ask for a row, and a MARKED tag hides from filtering by the applied file's own comment on the
+     *  flag - so a marked name answers no notes, which is also the answer that does not announce that the name means
+     *  something under somebody else's account. */
+    @Test
+    void theTaggedNoteReadAnswersAnEmptyPageWithoutAStatementWhenTheNameOrTheTagOrTheCallerIsAbsent() {
+        Pageable page = PageRequest.of(0, 50);
+
+        for (String unusable : new String[] { null, "", "   " }) {
+            Page<Note> answered = service.findNotesCarryingTagName(unusable, page, CALLER);
+            assertTrue(answered.isEmpty(), "a filter that was not filled answers no notes and not a refusal");
+            assertEquals(0, answered.getTotalElements());
+        }
+        verify(tags, never()).findTagOfCallerNamed(any(), any());
+        verify(tagLinks, never()).findNotesOfCallerCarryingTag(any(), any(), any());
+
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.empty());
+        assertTrue(service.findNotesCarryingTagName("urgent", page, CALLER).isEmpty(),
+                "a name this account holds no tag under answers NO notes and not a 404: the ask is 'which notes', the"
+                        + " honest answer is none, and a 404 would leak that the name means something elsewhere");
+
+        when(tags.findTagOfCallerNamed(CALLER, "LATER")).thenReturn(
+                Optional.of(tag(OTHER_TAG_ID, "LATER", CALLER, Boolean.FALSE, null, null)));
+        assertTrue(service.findNotesCarryingTagName("later", page, CALLER).isEmpty(),
+                "a MARKED tag hides from filtering - the read must not resurrect a tag the screen agreed to hide, and"
+                        + " bringing it back is its own act (createTag on that same name)");
+        verify(tagLinks, never()).findNotesOfCallerCarryingTag(any(), any(), any());
+
+        assertTrue(service.findNotesCarryingTagName("urgent", page, null).isEmpty());
+        assertTrue(service.findNotesCarryingTagName("  urgent  ", page, "   ").isEmpty());
+        // The name was normalised BEFORE the lookup, so 'urgent', 'URGENT' and ' Urgent ' all reach one tag row
+        // and the same notes.
+        verify(tags, times(1)).findTagOfCallerNamed(CALLER, "URGENT");
+    }
+
+    /** When the name is real, the statement is asked with the tag it FOUND and the caller it was GIVEN - and with the
+     *  page that was asked for, and never with the name itself. */
+    @Test
+    void theTaggedNoteReadIsAskedWithTheTagItFoundAndTheCallerItWasGiven() {
+        // THE FIXTURE IS SHAPED LIKE A FULL PAGE, and the shape was not free to choose: HarnessPageable measured
+        // on this stack's own Spring Data 4.1.1 that a page built with the three-argument constructor keeps the
+        // CONTENT's number when its content contradicts the number handed it. This file's first draft asked for
+        // a total of 7 under `page 2 size 20` and the run answered 41 - the offset 40 plus the one row that is
+        // really there - which is that measurement re-taken by accident. A FULL page is the case where the count
+        // does travel, and a full page is also what a repository of this application answers, because its own
+        // countQuery counts the SET and not the rows on the page.
+        Pageable page = PageRequest.of(0, 1);
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(tag("URGENT")));
+        when(tagLinks.findNotesOfCallerCarryingTag(TAG_ID, page, CALLER))
+                .thenReturn(new PageImpl<>(List.of(note(CALLER)), page, 7));
+
+        Page<Note> answer = service.findNotesCarryingTagName("  urgent  ", page, CALLER);
+
+        verify(tagLinks).findNotesOfCallerCarryingTag(TAG_ID, page, CALLER);
+        assertEquals(1, answer.getContent().size());
+        assertEquals(7, answer.getTotalElements(), "the total travels with a FULL page, which is what the read's"
+                + " own countQuery answers and what a picker's count badge reads");
+        assertEquals(7, answer.getTotalPages());
+        assertFalse(answer.isLast(), "one row of a set of seven, at a page size of one, is not the last page");
+        assertEquals(NOTE_ID, answer.getContent().get(0).getId());
+    }
+
+    // ------------------------------------------------------------------------------------------------- helpers
+
+    private static List<String> declaredFieldsOf(Class<?> type) {
+        List<String> names = new java.util.ArrayList<>();
+        for (Field field : type.getDeclaredFields()) {
+            if (!field.isSynthetic() && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                names.add(field.getName());
+            }
+        }
+        java.util.Collections.sort(names);
+        return names;
+    }
+
+    /** The applied script, read as TEXT by walking up from the directory the build runs in - the same reading {@code
+     *  model/TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest} takes, for the same reason: a rule this application
+     *  quotes has to be checkable against the text it quotes from, and a list typed into a test is the same drift this
+     *  row exists to catch. NO connection, NO query, NO {@code psql} (docs/P8-PLAN.md section 44). */
+    private static String readApplied(String label) {
+        Path relative = Path.of(label);
+        Path start = Path.of(System.getProperty("user.dir")).toAbsolutePath();
+        for (Path directory = start; directory != null; directory = directory.getParent()) {
+            Path candidate = directory.resolve(relative);
+            if (Files.isRegularFile(candidate)) {
+                try {
+                    return Files.readString(candidate, StandardCharsets.UTF_8);
+                } catch (IOException unreadable) {
+                    throw new AssertionError(label + " could not be read at " + candidate, unreadable);
+                }
+            }
+        }
+        throw new AssertionError(label + " was not found by walking up from " + start + " - this row compares the"
+                + " shipped rule against the applied script and refuses to guess what the script says");
+    }
+}

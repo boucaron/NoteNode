@@ -4,6 +4,7 @@ import com.notenode.backend.exception.ForeignRowException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.model.NoteAttachment;
 import com.notenode.backend.model.NoteNode;
+import com.notenode.backend.model.Tag;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -165,6 +166,51 @@ public final class OwnershipGuard {
             throw new ForeignRowException(refusal("file", action));
         }
         return row;
+    }
+
+    /**
+     * P8 line 899 stage 1 (2026-11-09, docs/P8-PLAN.md section 40's ruling "Tag names all in uppercase unique per
+     * user" and section 44's stage 1 list): THE TAG ROW the caller is allowed to rename, recolour or mark, or the
+     * refusal. The FOURTH table this file guards, on its own header's rule - one file, one rule, one method per table,
+     * because {@code Tag} is a fourth type with no shared supertype - and the same judgement, spelled once, asked by
+     * {@code service/TagService} after the row is loaded and before anything is written.
+     *
+     * WHY THE GUARD IS NEEDED AT ALL when a tag is usually found BY NAME under the caller's own filter: a tag
+     * IDENTIFIER is a uuidv4 a caller can type, and {@code TagRepository#findById} is an inherited read with no WHERE a
+     * filter could sit in. That is the exact half Q3 of docs/P5.1-PLAN.md section 3.7 wrote this file for - 27 of 54
+     * in-scope call sites into a repository are inherited methods - and a tag row is the newest member of that half.
+     *
+     * WHY THE REFUSAL IS ALSO THE ANSWER TO THE DATABASE'S OWN ONE. {@code
+     * setup/sql/p8_31_noteTagOwnerMatchAndTheFiveTagCap.SQL} raises SQLSTATE 23514 with a sentence that names BOTH
+     * accounts ("{@code <name> belongs to <tag owner> and <title> belongs to <note owner>}"), and this file's standing
+     * rule is that a refusal never names a stored owner, because a refusal must not be a way to read somebody's login
+     * out of a row. {@code web/ApiProblemAdvice} therefore answers that refusal with THE SENTENCE BELOW - the same
+     * words the guard uses before a write - and the database's own words stay in the log and in the exception, where
+     * they already stay for every other table refusal this class maps.
+     *
+     * @param row    the tag the service loaded, never null here - a tag identifier the database does not have keeps the
+     *               400 its own site writes ({@code TagService#requireTagOfCaller})
+     * @param caller the login {@link CallerLogin} read out of the credentials
+     * @param action "create", "rename", "recolour", "delete", "tag" or "untag" - the write being refused
+     * @return the row, when the caller owns it
+     * @throws ForeignRowException when the tag exists and is not the caller's (403)
+     */
+    public static Tag requiredTag(Tag row, String caller, String action) {
+        if (!owns(row == null ? null : row.getOwnerId(), caller, "tag", action)) {
+            throw new ForeignRowException(refusal("tag", action));
+        }
+        return row;
+    }
+
+    /**
+     * THE SENTENCE, exposed for the one refusal this file cannot be asked of directly: the refusal a TABLE makes.
+     * {@code web/ApiProblemAdvice} maps SQLSTATE 23514 raised by {@code refuse_note_tag_across_accounts}, whose own
+     * message names two logins this application does not put on the wire, and it maps it with THIS method's words so
+     * the guard's refusal and the table's refusal are one voice and not two sentences for one fact. Nothing about the
+     * guard above changes: the sentence is exposed, not altered.
+     */
+    public static String refusalFor(String subject, String action) {
+        return refusal(subject, action);
     }
 
     /** THE ONE JUDGEMENT, spelled once for all three tables. */

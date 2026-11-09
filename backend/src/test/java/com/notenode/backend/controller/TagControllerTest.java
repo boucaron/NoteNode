@@ -1,0 +1,478 @@
+package com.notenode.backend.controller;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.io.IOException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.notenode.backend.HarnessPageable;
+import com.notenode.backend.dto.TagDTO;
+import com.notenode.backend.model.Note;
+import com.notenode.backend.model.Tag;
+import com.notenode.backend.service.TagService;
+import com.notenode.backend.web.ApiProblemAdvice;
+
+/*
+ * P8 line 899 stage 1 (2026-11-09, docs/P8-PLAN.md section 45's third owed test path): the two TAG READS at the MVC
+ * layer - {@code GET /tags} (the picker's list) and {@code GET /tags/notes?tag=NAME} (the named read: every note of the
+ * caller that carries that tag, ANYWHERE in the tree). The real {@code TagController}, its service mocked, the shipped
+ * advice installed by hand and the page resolver put in by hand, in the harness every other list address of this
+ * application is tested with.
+ *
+ * WHAT THIS FILE PINS, one line each:
+ *  - PAGING, the ruled shape of P5.10 and nothing new: the default 50 and the ceiling 200 READ OUT OF the shipped
+ *    {@code application.yaml} through {@code HarnessPageable} rather than written down a second time here, and
+ *    {@code sort} refused - because every list of this application already carries an ORDER BY in the statement behind
+ *    it and {@code web/Paging#orderedByTheQuery} is the one place that says so.
+ *  - THE CALLER, read out of the credentials by {@code CallerLogin#loginOf} and handed to the service. Neither a body
+ *    nor a query string can name an owner, which is the standing ruling of docs/P5.1-PLAN.md section 3.7 Q1; this row
+ *    proves the tag reads obey it by naming a {@code caller=} query parameter and showing it changes nothing.
+ *  - THE TAG NAME IS PASSED TO THE SERVICE AS TYPED, spaces and case included, and normalised there. That split is what
+ *    makes {@code urgent}, {@code URGENT} and {@code " Urgent "} one filter, and the place it is decided is
+ *    {@code TagService}, not the controller.
+ *  - THE EMPTY ANSWER: {@code []} with {@code totalElements 0}, including for credentials that authenticate somebody and
+ *    name nobody, and for a {@code tag} parameter that was not filled.
+ *  - NO WRITE ADDRESS EXISTS YET, which is docs/P8-PLAN.md section 45's decision (5) and is counted here rather than
+ *    left to be inferred from a diff. What it costs is written beside it: {@code TagService}'s rules have unit tests and
+ *    no address, so the body / status / request shape of a tag write is stage 2's to name along with the picker.
+ *  - NO NEW PERMISSION RULE was written for these two addresses and no existing one was widened: {@code
+ *    config/SecurityConfig} still carries one {@code .anyRequest().hasAuthority(...)} rule and names no {@code /tags}
+ *    matcher of its own.
+ *
+ * WHAT THIS FILE CANNOT PROVE, said before any row below is read (G46):
+ *  - NO DATABASE, NO PERSISTENCE UNIT, NO SECURITY FILTER CHAIN. {@code MockMvcBuilders.standaloneSetup} runs no
+ *    {@code @SpringBootTest} (0 in this suite, 0 {@code @DataJpaTest}, 0 {@code jdbc:}), so the page/size resolver is
+ *    installed by hand here where Boot installs it in the shipped application, and the gate in front of these addresses
+ *    is NOT exercised by this file - its own behaviour is {@code config/SecurityFilterChainAnswers401And403Test}'s
+ *    reading, and whether an anonymous caller reaches {@code /tags} is a live reading on a restarted backend, which is
+ *    the owner's hand alone.
+ *  - THE STATEMENT BEHIND THE NAMED READ IS NEVER PARSED HERE. {@code NoteTagRepository#findNotesOfCallerCarryingTag} is
+ *    a JPQL statement with a subselect over an entity no association maps; nothing of this suite parses it. If its
+ *    grammar or the column behind it is wrong, the answer is a boot failure and not a red test (the standing limit
+ *    {@code repository/TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest} and {@code model/
+ *    TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest} both state, and docs/P8-PLAN.md section 45 names the owner's
+ *    first boot as the reading that closes it).
+ *  - Nothing was live at this stop: no request left this suite, no cookie was read, no login was entered, no browser was
+ *    opened and backend 8104 was not touched.
+ */
+class TagControllerTest {
+
+    /** A real account of this deployment, the one {@code NoteAttachmentListFilterTest} and
+     *  {@code NoteOwnershipAcceptanceTest} name - because these rows are about WHICH ACCOUNT a list answers, and a name
+     *  invented here would pin a shape the shipping code never meets. */
+    private static final String CALLER = "notenodeallowed";
+
+    private static final int DEFAULT_SIZE = HarnessPageable.SHIPPED_DEFAULT_PAGE_SIZE;
+    private static final int CEILING = HarnessPageable.SHIPPED_MAX_PAGE_SIZE;
+
+    private static final UUID TAG_ID = UUID.fromString("c07a0001-0000-4000-8000-000000000001");
+    private static final UUID NOTE_ID = UUID.fromString("c07a0002-0000-4000-8000-000000000002");
+    private static final UUID FOLDER_ID = UUID.fromString("c07a0003-0000-4000-8000-000000000003");
+
+    private final TagService service = mock(TagService.class);
+
+    // --------------------------------------------------------------------------------------------- the harness
+
+    private MockMvc mvc() {
+        TagController controller = new TagController();
+        ReflectionTestUtils.setField(controller, "tagService", service);
+
+        return MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new ApiProblemAdvice())
+                .setCustomArgumentResolvers(HarnessPageable.resolver())
+                .build();
+    }
+
+    /** A bearer principal, the shape {@code NoteControllerTest} and {@code NoteAttachmentListFilterTest} build: a
+     *  {@code JwtAuthenticationToken} whose principal IS the {@code Jwt}, which is the half docs/P6 measured for every
+     *  {@code JwtAuthenticationToken} this application can hold. */
+    private static JwtAuthenticationToken caller(String preferredUsername) {
+        Map<String, Object> claims = new LinkedHashMap<>();
+        claims.put("sub", "11111111-1111-1111-1111-111111111111");
+        if (preferredUsername != null) {
+            claims.put("preferred_username", preferredUsername);
+        }
+        return new JwtAuthenticationToken(new Jwt("signed-value-not-parsed-here",
+                Instant.parse("2026-11-09T07:00:00Z"), Instant.parse("2026-11-09T08:00:00Z"),
+                Map.of("alg", "RS256", "typ", "JWT"), claims), List.of());
+    }
+
+    /** Credentials that authenticate somebody and name nobody - what {@code CallerLogin} answers {@code null} for, and
+     *  what every read of this application answers with no rows. */
+    private static TestingAuthenticationToken noNameAtAll() {
+        return new TestingAuthenticationToken("no-claims-principal", "credentials-not-used", List.of());
+    }
+
+    private static Tag tag() {
+        Tag tag = new Tag();
+        tag.setId(TAG_ID);
+        tag.setOwnerId(CALLER);
+        tag.setName("URGENT");
+        tag.setColorDay("#AABBCC");
+        tag.setColorNight("#1d1d1d");
+        tag.setActive(Boolean.TRUE);
+        tag.setCreateDate(LocalDateTime.of(2026, 11, 9, 8, 30, 0, 0));
+        return tag;
+    }
+
+    private static Note note() {
+        Note note = new Note();
+        note.setId(NOTE_ID);
+        note.setTitle("a note carrying a tag");
+        note.setContent("its body");
+        note.setParentNotenodeId(FOLDER_ID);
+        note.setOwnerId(CALLER);
+        note.setActive(Boolean.TRUE);
+        note.setRevision(0L);
+        return note;
+    }
+
+    // ------------------------------------------------------------------------------------------------- paging
+
+    /** THE DEFAULT, read out of the file the running application reads. {@code HarnessPageable} exists because a
+     *  standalone harness does not run Boot's own auto-configuration, and 50 / 200 are read from the shipped
+     *  {@code application.yaml} so a change to that file cannot leave this row green while the application moved. */
+    @Test
+    void theShippedDefaultPageSizeAndCeilingAreWhatApplicationYamlSaysAndBothAddressesUseThem() throws Exception {
+        assertEquals(50, DEFAULT_SIZE, "read out of application.yaml, not written down a second time here");
+        assertEquals(200, CEILING);
+
+        when(service.findTagsOfCaller(any(), any())).thenReturn(HarnessPageable.measuredPage(
+                List.of(TagDTO.fromTag(tag())), 0, DEFAULT_SIZE, 1));
+        when(service.findNotesCarryingTagName(any(), any(), any())).thenReturn(HarnessPageable.measuredPage(
+                List.of(note()), 0, DEFAULT_SIZE, 1));
+
+        mvc().perform(get("/tags").principal(caller(CALLER))).andExpect(status().isOk());
+        mvc().perform(get("/tags/notes").param("tag", "URGENT").principal(caller(CALLER))).andExpect(status().isOk());
+
+        ArgumentCaptor<Pageable> tags = ArgumentCaptor.forClass(Pageable.class);
+        verify(service).findTagsOfCaller(tags.capture(), eq(CALLER));
+        assertEquals(DEFAULT_SIZE, tags.getValue().getPageSize());
+        assertEquals(0, tags.getValue().getPageNumber(), "page 0, the first page, which is what every list of this"
+                + " application answers when the caller asks for none");
+
+        ArgumentCaptor<Pageable> notes = ArgumentCaptor.forClass(Pageable.class);
+        verify(service).findNotesCarryingTagName(any(), notes.capture(), eq(CALLER));
+        assertEquals(DEFAULT_SIZE, notes.getValue().getPageSize());
+        assertEquals(0, notes.getValue().getPageNumber());
+    }
+
+    /** THE CEILING, honoured and not answered with an error: a caller who asks for ten thousand rows is answered at the
+     *  shipped cap, which is the standing P5.10 shape and not a new rule. */
+    @Test
+    void aRequestForMoreRowsThanTheCeilingIsAnsweredAtTheCeiling() throws Exception {
+        when(service.findTagsOfCaller(any(), any())).thenReturn(HarnessPageable.measuredPage(
+                List.of(TagDTO.fromTag(tag())), 0, CEILING, 900));
+
+        mvc().perform(get("/tags").param("size", "10000").principal(caller(CALLER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(CEILING));
+
+        ArgumentCaptor<Pageable> captured = ArgumentCaptor.forClass(Pageable.class);
+        verify(service).findTagsOfCaller(captured.capture(), eq(CALLER));
+        assertEquals(CEILING, captured.getValue().getPageSize(), "the cap is applied before the handler reaches the"
+                + " service, so the size a page of this application can carry has one ceiling for every list of it");
+    }
+
+    /** SORT IS REFUSED, and the refusal is the shipped one: {@code web/Paging#orderedByTheQuery} drops the ordering a
+     *  caller asked for, because every list of this application already has an ORDER BY in the statement behind it and
+     *  which columns a caller may re-order a tag list by is a decision no phase has made. Pinned on BOTH addresses. */
+    @Test
+    void aSortAskedForIsDroppedBecauseEveryTagListAlreadyCarriesItsOwnOrder() throws Exception {
+        when(service.findTagsOfCaller(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, 50, 0));
+        when(service.findNotesCarryingTagName(any(), any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, 50, 0));
+
+        mvc().perform(get("/tags").param("sort", "name").principal(caller(CALLER))).andExpect(status().isOk());
+        mvc().perform(get("/tags/notes").param("tag", "URGENT").param("sort", "createDate,desc")
+                .principal(caller(CALLER))).andExpect(status().isOk());
+
+        ArgumentCaptor<Pageable> tags = ArgumentCaptor.forClass(Pageable.class);
+        verify(service).findTagsOfCaller(tags.capture(), eq(CALLER));
+        assertTrue(tags.getValue().getSort().isUnsorted(), "the tag list's order is the one TagRepository writes"
+                + " (create_date DESC, then the identifier) - and a sort appended after that ORDER BY is at best a"
+                + " contradiction the database has to resolve and at worst a statement it cannot parse");
+
+        ArgumentCaptor<Pageable> notes = ArgumentCaptor.forClass(Pageable.class);
+        verify(service).findNotesCarryingTagName(any(), notes.capture(), eq(CALLER));
+        assertTrue(notes.getValue().getSort().isUnsorted(), "and the tagged-note list is newest note first for the same"
+                + " reason; whether a screen sorts its own chips another way is docs/P8-PLAN.md section 40 open item 2,"
+                + " which this read does not decide for it");
+    }
+
+    /** A page number IS honoured, which is what a paged list owes and what the refusal of {@code sort} does not extend
+     *  to: {@code page} and {@code size} are respected and only the ordering is dropped. */
+    @Test
+    void aPageNumberIsHonouredAndCarriesNoOrderWithIt() throws Exception {
+        when(service.findTagsOfCaller(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(3, 20, 60));
+
+        mvc().perform(get("/tags").param("page", "3").param("size", "20").principal(caller(CALLER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.number").value(3))
+                .andExpect(jsonPath("$.size").value(20));
+
+        ArgumentCaptor<Pageable> captured = ArgumentCaptor.forClass(Pageable.class);
+        verify(service).findTagsOfCaller(captured.capture(), eq(CALLER));
+        assertEquals(3, captured.getValue().getPageNumber());
+        assertEquals(20, captured.getValue().getPageSize());
+        assertEquals(PageRequest.of(3, 20), captured.getValue(), "the page handed to the repository is the page asked"
+                + " for, ordered by the query and nothing else");
+    }
+
+    // ------------------------------------------------------------------------------------------------- caller
+
+    /** THE CALLER comes from the credentials and from nowhere else. A {@code caller=} query parameter is named here on
+     *  purpose and shown to change nothing - the standing ruling of docs/P5.1-PLAN.md section 3.7 Q1 is that neither a
+     *  body nor a query string can name an owner, and the judgement itself lives in the statements behind the service. */
+    @Test
+    void theCallerIsReadOutOfTheCredentialsAndAQueryParameterNamingOneChangesNothing() throws Exception {
+        when(service.findTagsOfCaller(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, 50, 0));
+
+        mvc().perform(get("/tags").param("caller", "someone-else").principal(caller(CALLER)))
+                .andExpect(status().isOk());
+
+        verify(service).findTagsOfCaller(any(), eq(CALLER));
+    }
+
+    /** Credentials that name nobody are handed to the service as {@code null}, and the service answers them an empty
+     *  page - the shape every list read of this application has carried since P5.10, pinned here for the two new
+     *  addresses rather than assumed to carry over. */
+    @Test
+    void credentialsThatNameNobodyAreHandedOnAsNothingAndAnswerAnEmptyPage() throws Exception {
+        when(service.findTagsOfCaller(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, 50, 0));
+        when(service.findNotesCarryingTagName(any(), any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, 50, 0));
+
+        mvc().perform(get("/tags").principal(noNameAtAll()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        mvc().perform(get("/tags/notes").param("tag", "URGENT").principal(noNameAtAll()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        // Credentials that name nobody reach the service as a null caller, which is what the two reads
+        // answer with no rows and no statement (service/TagServiceTest pins that half).
+        verify(service).findTagsOfCaller(any(), isNull());
+        verify(service).findNotesCarryingTagName(eq("URGENT"), any(), isNull());
+    }
+
+    // ------------------------------------------------------------------------------------------------ the body
+
+    /** THE TAG BODY carries the six values a chip and a picker need and NO owner column, and the page around it carries
+     *  the eleven keys every page answer of this application carries. Both lists are pinned by name so the next change
+     *  to a list answer is seen as a change (the same reading PagedListsWiringTest pins for the note lists). */
+    @Test
+    void aTagPageAnswersTheElevenPageKeysAndSixTagFieldsAndNoOwnerColumn() throws Exception {
+        when(service.findTagsOfCaller(any(), any())).thenReturn(HarnessPageable.measuredPage(
+                List.of(TagDTO.fromTag(tag())), 0, 1, 7));
+
+        MvcResult result = mvc().perform(get("/tags").param("size", "1").principal(caller(CALLER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(7))
+                .andExpect(jsonPath("$.totalPages").value(7))
+                .andExpect(jsonPath("$.content[0].id").value(TAG_ID.toString()))
+                .andExpect(jsonPath("$.content[0].name").value("URGENT"))
+                .andExpect(jsonPath("$.content[0].active").value(true))
+                .andExpect(jsonPath("$.content[0].colorDay").value("#AABBCC"))
+                .andExpect(jsonPath("$.content[0].colorNight").value("#1d1d1d"))
+                .andReturn();
+
+        String body = result.getResponse().getContentAsString();
+        TreeSet<String> pageKeys = new TreeSet<>();
+        TreeSet<String> tagKeys = new TreeSet<>();
+        var root = new ObjectMapper().readTree(body);
+        root.fieldNames().forEachRemaining(pageKeys::add);
+        root.get("content").get(0).fieldNames().forEachRemaining(tagKeys::add);
+
+        assertEquals(new TreeSet<>(List.of("content", "empty", "first", "last", "number", "numberOfElements",
+                "pageable", "size", "sort", "totalElements", "totalPages")), pageKeys,
+                "the page shape P5.10 measured and PagedListsWiringTest pins - the tag list joins it and does not invent"
+                        + " a shape of its own");
+        assertEquals(new TreeSet<>(List.of("active", "colorDay", "colorNight", "createDate", "id", "name")), tagKeys,
+                "six values and no owner: the caller already named themselves and the filter that answered this page"
+                        + " filtered on owner_id (dto/TagDTO's own header - and NOT a rule that no body of this API"
+                        + " names an owner, because Note bodies do and keep doing it)");
+    }
+
+    /** The tag list is the DTO and the tagged-note list is the ENTITY, on purpose, and the difference is said rather
+     *  than left to look like an inconsistency: {@code GET /notes/parent/{id}} answers whole Note rows today and a
+     *  picker that filters notes needs those same rows. Pinned so the second list is not later "fixed" into a DTO
+     *  without a word. */
+    @Test
+    void theTaggedNoteReadAnswersWholeNoteRowsInTheShapeEveryNoteListOfThisApplicationAlreadyAnswers()
+            throws Exception {
+        when(service.findNotesCarryingTagName(any(), any(), any())).thenReturn(HarnessPageable.measuredPage(
+                List.of(note()), 0, 1, 3));
+
+        MvcResult result = mvc().perform(get("/tags/notes").param("tag", "URGENT").param("size", "1")
+                .principal(caller(CALLER))).andExpect(status().isOk()).andReturn();
+
+        TreeSet<String> noteKeys = new TreeSet<>();
+        new ObjectMapper().readTree(result.getResponse().getContentAsString()).get("content").get(0)
+                .fieldNames().forEachRemaining(noteKeys::add);
+
+        assertEquals(new TreeSet<>(List.of("active", "content", "createDate", "id", "lastChangedAt", "lastChangedBy",
+                "ownerId", "parentNotenodeId", "revision", "title")), noteKeys,
+                "the same body shape the notes panel already reads (model/Note as it maps), which is why the picker can"
+                        + " reuse what it already draws - and ownerId IS in this one, which is dto/TagDTO's paragraph"
+                        + " about the shape of THIS answer and not a rule about every answer");
+    }
+
+    /** THE NAME IS PASSED AS TYPED. Outer spaces, case, everything: the controller normalises nothing, because the one
+     *  place the name rule lives is {@code TagService#requireName} / {@code nameOrNull} and two places holding one rule
+     *  is how a rule drifts. */
+    @Test
+    void theTagNameReachesTheServiceExactlyAsTheCallerTypedIt() throws Exception {
+        when(service.findNotesCarryingTagName(any(), any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, 50, 0));
+
+        mvc().perform(get("/tags/notes").param("tag", "  Urgent ").principal(caller(CALLER)))
+                .andExpect(status().isOk());
+        mvc().perform(get("/tags/notes").param("tag", "").principal(caller(CALLER)))
+                .andExpect(status().isOk());
+        mvc().perform(get("/tags/notes").principal(caller(CALLER)))
+                .andExpect(status().isOk());
+
+        verify(service).findNotesCarryingTagName(eq("  Urgent "), any(), eq(CALLER));
+        verify(service).findNotesCarryingTagName(eq(""), any(), eq(CALLER));
+        // An absent `tag` parameter is not a refusal: it is the filter that was not filled, and the service answers it
+        // an empty page without asking any statement (TagService's own reading, pinned in service/TagServiceTest).
+        verify(service).findNotesCarryingTagName(eq(null), any(), eq(CALLER));
+    }
+
+    /** An UNFILLED filter is answered, not refused - 200 and an empty page, in the shape a search of this application
+     *  already answers for text with no searchable word. */
+    @Test
+    void aTagFilterThatWasNotFilledIsAnsweredAnEmptyPageAndNotARefusal() throws Exception {
+        when(service.findNotesCarryingTagName(any(), any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, 50, 0));
+
+        mvc().perform(get("/tags/notes").principal(caller(CALLER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0))
+                .andExpect(jsonPath("$.totalPages").value(0))
+                .andExpect(jsonPath("$.last").value(true));
+    }
+
+    // ------------------------------------------------------------------------------ no write address, yet
+
+    /** THE COUNT, taken rather than inferred from a diff: this controller opens TWO reads and NO write. That is docs/
+     *  P8-PLAN.md section 45's decision (5), and the cost of it is written in that section and beside this row - the
+     *  tag WRITES are ruled in {@code TagService} and tested there, and the body / status / request shape a write needs
+     *  belongs to stage 2's picker, which is where it will be named. Counting it here is what stops "the writes are
+     *  missing" from being a discovery and makes it a recorded state. */
+    @Test
+    void theTagControllerCarriesTwoReadAddressesAndNoWriteAddressOfAnyKind() {
+        int reads = 0;
+        int writes = 0;
+        for (Method method : TagController.class.getDeclaredMethods()) {
+            if (Modifier.isStatic(method.getModifiers())) {
+                continue;
+            }
+            if (method.isAnnotationPresent(GetMapping.class)) {
+                reads++;
+            }
+            if (method.isAnnotationPresent(PostMapping.class) || method.isAnnotationPresent(PutMapping.class)
+                    || method.isAnnotationPresent(PatchMapping.class) || method.isAnnotationPresent(DeleteMapping.class)) {
+                writes++;
+            }
+        }
+
+        assertEquals(2, reads, "GET /tags and GET /tags/notes - the picker's list and the named read docs/P8-PLAN.md"
+                + " section 44 put in stage 1");
+        assertEquals(0, writes, "no write address yet, and stage 2's picker is where a body, a status and a request"
+                + " shape would have to be named. Opening four write addresses now would invent an API shape no ruling"
+                + " of section 40 gives");
+    }
+
+    /** NO NEW PERMISSION RULE, read out of the shipped gate rather than claimed: {@code config/SecurityConfig} still
+     *  permits only {@code /login/**} and ends on one {@code .anyRequest().hasAuthority(...)} rule, and it names no
+     *  matcher for {@code /tags} - so the two new addresses ride the rule that already covers everything else and
+     *  nothing was widened to let them in. WHAT THIS ROW CANNOT PROVE is named, not implied: the filter chain's own
+     *  behaviour is {@code config/SecurityFilterChainAnswers401And403Test}'s reading, and what an anonymous caller
+     *  actually gets at {@code /tags} on the running stack is a live reading on a backend the owner has restarted - and
+     *  backend 8104 (pid 8104, the owner's) was not touched at this stop and loads no tag class yet. */
+    @Test
+    void theTwoNewAddressesRideTheOneGateThatAlreadyCoversEveryAddressOfThisServer() {
+        String gate = read("backend/src/main/java/com/notenode/backend/config/SecurityConfig.java");
+
+        assertTrue(gate.contains(".requestMatchers(\"/login/**\").permitAll()"), "the one open path, unchanged");
+        assertTrue(gate.contains(".anyRequest().hasAuthority("), "one rule for everything else, unchanged");
+        assertFalse(gate.contains("/tags"), "no matcher was written for the tag reads and no existing one was widened"
+                + " for them - which is the shape docs/P8-PLAN.md section 40's rulings and this act's stage both promise"
+                + " and which a later hand that opens a tag WRITE address will have to answer on its own word");
+    }
+
+    // --------------------------------------------------------------------------------------------- the helper
+
+    /** A shipped source file, read as TEXT by walking up from the directory the build runs in - the same reading {@code
+     *  model/TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest} takes for the applied script. A copy of a rule typed
+     *  into a test is the drift this row exists to catch, so the file itself is read and a missing file is an explicit
+     *  failure naming what it looked for. */
+    private static String read(String relative) {
+        Path target = Path.of(relative);
+        Path start = Path.of(System.getProperty("user.dir")).toAbsolutePath();
+        for (Path directory = start; directory != null; directory = directory.getParent()) {
+            Path candidate = directory.resolve(target);
+            if (Files.isRegularFile(candidate)) {
+                try {
+                    return Files.readString(candidate, StandardCharsets.UTF_8);
+                } catch (IOException unreadable) {
+                    throw new AssertionError(relative + " could not be read at " + candidate, unreadable);
+                }
+            }
+        }
+        throw new AssertionError(relative + " was not found by walking up from " + start
+                + " - this row reads the shipped file and refuses to guess what it says");
+    }
+
+    /** THE TWO NUMBERS the paging rows above stand on, said once instead of assumed: the default a list answers with
+     *  when nobody asks and the ceiling no answer may pass are two different numbers in the shipped file, and every
+     *  paging row in this file is only meaningful if they are. */
+    @Test
+    void theDefaultAndTheCeilingAreTwoDifferentNumbersAndBothComeFromTheShippedFile() {
+        assertTrue(DEFAULT_SIZE < CEILING, "50 and 200 as application.yaml writes them - read, not written here");
+        assertEquals(50, DEFAULT_SIZE);
+        assertEquals(200, CEILING);
+    }
+}
