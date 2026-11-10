@@ -73,3 +73,11 @@ dependency-check-*.xml
 # python dev-tool noise (scripts/osv-scan.py)
 __pycache__/
 *.pyc
+
+# --- Playwright e2e output (P6 row 6 option (c), docs/P6-E2E-PLAN.md) --------
+# Generated output only, never a source path and never committed. The .auth file
+# would hold the owner's session, so it is ignored by rule rather than by habit.
+test-results/
+playwright-report/
+blob-report/
+frontend/notenode-app/e2e/.auth/
