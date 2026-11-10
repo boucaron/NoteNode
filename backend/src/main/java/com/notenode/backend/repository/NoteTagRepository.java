@@ -65,6 +65,28 @@ import com.notenode.backend.model.NoteTagKey;
  * the new row's own 0, read back on the chip read afterwards - the same shape {@code TagService#createOrBringBack} and
  * {@code POST /tags} already hold on the tag table, and the shape section 62 named and the owner's "Follow
  * recommendation" accepted.
+ *
+ * THE ATTACH GAINED ITS HALF, AND THE PARAGRAPH ABOVE STANDS AS IT WAS WRITTEN FOR THE STAGE IT DESCRIBED (2026-11-10,
+ * `P8` STAGE E; the owner's words of docs/P8-PLAN.md section 67, verbatim "4. Align with notes/nodes", with {@code
+ * setup/sql/p8_34_activeFlagOnTagLinks.SQL} applied by his own hand). "A row that does not exist has no counter to name"
+ * is still true of the pair nobody has ever attached, and that case still answers a {@code save} of a new row at 0. WHAT
+ * MOVED is the other case, the one the finding was about: a pair this note detached before is NOT a row that does not
+ * exist - it is a row that is MARKED, and it has a counter. {@code reviveLinkOfNoteAndTag} is the statement for it, and
+ * it is a counter-guarded UPDATE and not an INSERT, so the re-attached pair keeps the counter it had and the hole
+ * {@code model/NoteTag}'s paragraph "WHAT THIS COUNTER CANNOT DO" named - a stale chip naming 0 answering "written" for
+ * a link that was hidden and restored in between - is closed. TWO bulk statements now live in this file, and
+ * {@code repository/TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest} and
+ * {@code repository/TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest} count them.
+ *
+ * THE FLAG, ON EVERY LINK READ OF THIS FILE, WHICH IS THE OTHER HALF OF THE SAME RULING. A row is no longer the answer to
+ * "is this tag on this note"; an ACTIVE row is. {@code countLinkOfNoteAndTag}, {@code countTagsOnNote}, {@code
+ * findNotesOfCallerCarryingTag} (in BOTH halves of its page) and {@code findLinksOfNotes} each carry {@code nt.active =
+ * TRUE}: a marked link draws no chip, hides no note from a tag filter, holds no slot of the five, and does not make an
+ * attach look like a no-op. {@code revisionOfLinkOfNoteAndTag} is the ONE link read that still sees a marked row, because
+ * it is not a screen read - it is the number the detach and the revive compare against, and a write guard that cannot see
+ * the state it is guarding is a guard that answers "written" for a row nobody is looking at. WHAT THE FLAG DOES NOT CHANGE
+ * is said in {@code countTagsOnNote}'s own paragraph below it and is still open: the cap counts, and never has closed two
+ * simultaneous writes of one note.
  */
 @Repository
 public interface NoteTagRepository extends JpaRepository<NoteTag, NoteTagKey> {
@@ -83,8 +105,16 @@ public interface NoteTagRepository extends JpaRepository<NoteTag, NoteTagKey> {
      * which works, but a count is the shape this suite can assert an argument against in a mock and the shape {@code
      * NoteRepository#countNotesOfCaller} already uses for the same question ("does this pair exist for this caller").
      * The comparison against zero lives in the service that asks it.
+     *
+     * THE FLAG JOINED THE PREDICATE, AND THE TWO REASONS ABOVE STAND EXACTLY AS THEY WERE WRITTEN (2026-11-10, `P8` STAGE
+     * E, docs/P8-PLAN.md section 67 item 4, "Align with notes/nodes"). {@code AND nt.active = TRUE} was added because a
+     * MARKED link is no longer "this note already carries this tag": it is "this note took that tag off". Without the
+     * filter, an attach of a detached pair would be answered {@code alreadyCarried} and would write nothing, which is the
+     * opposite of the ruling -- the pair is meant to come back, at its own counter. The cap reason above is untouched by
+     * it: this read is still asked FIRST, before the room and before any write, so an attach of a pair the note is
+     * carrying NOW still costs no cap read and still writes nothing.
      */
-    @Query("SELECT count(nt) FROM NoteTag nt WHERE nt.noteId = :noteId AND nt.tagId = :tagId")
+    @Query("SELECT count(nt) FROM NoteTag nt WHERE nt.noteId = :noteId AND nt.tagId = :tagId AND nt.active = TRUE")
     long countLinkOfNoteAndTag(@Param("noteId") UUID noteId, @Param("tagId") UUID tagId);
 
     /**
@@ -105,8 +135,18 @@ public interface NoteTagRepository extends JpaRepository<NoteTag, NoteTagKey> {
      * WHY NO {@code GROUP BY} and no "which notes are over the cap": nothing of this application asks that question
      * today, and a statement no caller has is a statement the boot still parses - the reading {@code
      * NoteAttachmentLinkRepository}'s header gives for the same choice.
+     *
+     * THE FLAG JOINED THE COUNT, WHICH IS A CHANGE TO WHAT THE CAP COUNTS AND NOT TO WHAT IT REFUSES (2026-11-10, `P8`
+     * STAGE E; the owner's word "4. Align with notes/nodes", landed at the database by {@code p8_34}'s own rewrite of
+     * {@code refuse_sixth_tag_per_note}, which counts the same ACTIVE links this statement now counts). A marked link
+     * holds no slot, so a note whose links are all marked has room for five again -- which is the answer a reader of the
+     * five-per-note ruling expects and which keeps the Java guard and the trigger saying one sentence instead of two. THE
+     * COST OF THE FLAG ON A CAP, said rather than left to be discovered: a note that was marked inactive kept its links,
+     * and those links are STILL ACTIVE rows, so a restored note can still come back carrying five tags and no room; what
+     * changed is that a DETACH now opens a slot, which is exactly what the owner's ruling asked it to do. What this count
+     * still cannot do is unchanged and still carried: it does not close two simultaneous writes of one note.
      */
-    @Query("SELECT count(nt) FROM NoteTag nt WHERE nt.noteId = :noteId")
+    @Query("SELECT count(nt) FROM NoteTag nt WHERE nt.noteId = :noteId AND nt.active = TRUE")
     long countTagsOnNote(@Param("noteId") UUID noteId);
 
     /**
@@ -146,12 +186,18 @@ public interface NoteTagRepository extends JpaRepository<NoteTag, NoteTagKey> {
      * {@code TagService} answers an empty page without ever reaching this statement. A predicate on a value nothing
      * matches is the fail-closed answer every other read of this application gives that case ({@code
      * NoteRepository#countNotesOfCaller}'s own header spells it for the same shape).
+     *
+     * THE SUBSELECT NOW FILTERS THE LINK FLAG, IN BOTH HALVES (2026-11-10, `P8` STAGE E, the owner's word "4. Align with
+     * notes/nodes"). A note whose tag was taken off is not a note carrying that tag, so it must not answer a tag filter -
+     * and a page and its total must still be counts of the SAME rows, which is why the word appears twice here and not
+     * once. THE NOTE'S OWN FLAG STAYS THE HALF IT ALWAYS WAS: a marked NOTE keeps its links, marked or detached, for the
+     * restore that may bring it back; what this filter changes is which LINKS count, not which notes are hidden.
      */
     @Query(value = "SELECT n FROM Note n WHERE n.ownerId = :caller AND n.active = TRUE "
-            + "AND n.id IN (SELECT nt.noteId FROM NoteTag nt WHERE nt.tagId = :tagId) "
+            + "AND n.id IN (SELECT nt.noteId FROM NoteTag nt WHERE nt.tagId = :tagId AND nt.active = TRUE) "
             + "ORDER BY n.createDate DESC, n.id",
             countQuery = "SELECT count(n) FROM Note n WHERE n.ownerId = :caller AND n.active = TRUE "
-                    + "AND n.id IN (SELECT nt.noteId FROM NoteTag nt WHERE nt.tagId = :tagId)")
+                    + "AND n.id IN (SELECT nt.noteId FROM NoteTag nt WHERE nt.tagId = :tagId AND nt.active = TRUE)")
     Page<Note> findNotesOfCallerCarryingTag(@Param("tagId") UUID tagId, Pageable pageable,
             @Param("caller") String caller);
 
@@ -185,8 +231,15 @@ public interface NoteTagRepository extends JpaRepository<NoteTag, NoteTagKey> {
      * own order, which is the one order this table truly owns. WHICH ORDER A NOTE'S CHIPS ARE DRAWN IN - newest first,
      * alphabetical - remains docs/P8-PLAN.md section 40's open item 2, unwritten and the owner's to rule; nothing here
      * rules it by the back door, and {@code TagService}'s header says so in its own words.
+     *
+     * THE FLAG JOINED THIS READ LAST, AND IT IS THE HALF THE SCREEN MEETS (2026-11-10, `P8` STAGE E, the owner's word "4.
+     * Align with notes/nodes"). A MARKED link draws no chip. That is the whole of what a detach looks like from the
+     * notes table: the word goes off the row, the row of {@code public.note_tag} stays, and the counter it carries is the
+     * number a later attach has to name to bring it back. {@code TagService#findTagLinksOfNotes} needed no change for it
+     * and its header says why: it already drops every link whose tag the caller does not hold ACTIVE, and a link the
+     * caller cannot see is dropped the same way at the link side.
      */
-    @Query("SELECT nt FROM NoteTag nt WHERE nt.noteId IN :noteIds ORDER BY nt.noteId, nt.tagId")
+    @Query("SELECT nt FROM NoteTag nt WHERE nt.noteId IN :noteIds AND nt.active = TRUE ORDER BY nt.noteId, nt.tagId")
     List<NoteTag> findLinksOfNotes(@Param("noteIds") Collection<UUID> noteIds);
 
     /**
@@ -212,6 +265,16 @@ public interface NoteTagRepository extends JpaRepository<NoteTag, NoteTagKey> {
     java.util.Optional<Long> revisionOfLinkOfNoteAndTag(@Param("noteId") UUID noteId, @Param("tagId") UUID tagId);
 
     /**
+     * THE COUNTER OF A MARKED LINK TOO, and the reason this ONE link read carries NO flag (2026-11-10, `P8` STAGE E, the
+     * owner's word "4. Align with notes/nodes"). It is asked by BOTH link writes now: the detach, for the number the
+     * caller's chip names a live link against, and the attach, for the number a MARKED link carries before it is revived.
+     * Filtering {@code active} here would make the revive blind to the only row it exists to find, and would answer the
+     * detach of a marked link "there is nothing to remove" when the honest answer is "the row you are looking at has moved
+     * since you saw it" - which is what {@code RevisionGuard#matches} against a marked row's higher counter says, and what
+     * the shipped {@code ... AND nt.active = TRUE} of the detach below then refuses as stale rather than writes.
+     */
+
+    /**
      * THE GUARDED DETACH (2026-11-10, `P8` STAGE D): take the pair off, ONLY IF it still carries the counter the caller
      * named. The twin of {@code NoteRepository#markNoteInactive} and of {@code TagRepository#markTagInactive}, with one
      * deliberate difference: a soft delete SETs a next counter on the row it keeps, and a removal has no row left to
@@ -234,9 +297,52 @@ public interface NoteTagRepository extends JpaRepository<NoteTag, NoteTagKey> {
      * {@link #revisionOfLinkOfNoteAndTag}) and {@code RevisionGuard} agreed with the number the caller named, so zero
      * rows can only mean the link moved between that read and this statement. It is refused as STALE and not as missing
      * ({@code RevisionGuard#wroteNothing}), the same ruling every guarded write of this application carries.
+     *
+     * THE STATEMENT IS AN UPDATE NOW, AND THE PARAGRAPH ABOVE STANDS FOR THE STAGE IT DESCRIBED (2026-11-10, `P8` STAGE
+     * E; the owner's word, verbatim: "4. Align with notes/nodes", with {@code p8_34} giving the table the flag this
+     * statement SETs). "A soft delete SETs a next counter on the row it keeps, and a removal has no row left to stamp" was
+     * the difference this file named, and it is the difference his ruling closed: a detach IS a soft delete of a link now,
+     * the fifth guarded write of this application and the shape {@code NoteRepository#markNoteInactive} and {@code
+     * TagRepository#markTagInactive} already have - flag to FALSE, counter raised, pair and claimed counter in the WHERE,
+     * {@code AND nt.active = TRUE} so a link already marked cannot be marked twice and cannot be answered "written".
+     * {@code model/NoteTag}'s paragraph "WHAT THIS COUNTER CANNOT DO" named the hole this closes, and {@code
+     * repository/TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest} pins the SET list it needed.
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("DELETE FROM NoteTag nt WHERE nt.noteId = :noteId AND nt.tagId = :tagId AND nt.revision = :expected")
+    @Query("UPDATE NoteTag nt SET nt.active = FALSE, nt.revision = :next"
+            + " WHERE nt.noteId = :noteId AND nt.tagId = :tagId AND nt.revision = :expected AND nt.active = TRUE")
     int detachLinkOfNoteAndTag(@Param("noteId") UUID noteId, @Param("tagId") UUID tagId,
-            @Param("expected") long expected);
+            @Param("expected") long expected, @Param("next") long next);
+
+    /**
+     * THE GUARDED REVIVE (2026-11-10, `P8` STAGE E): put the pair back on, ONLY IF the marked row is still at the counter
+     * the service read a moment ago - the twin of {@code TagRepository#restoreTag} and of {@code
+     * NoteRepository#restoreNoteRow}, and the half that closes the finding docs/P8-PLAN.md section 66 named. A pair this
+     * note detached before is a MARKED row and not an absent one, so an attach of it is a RESTORE and not an INSERT: the
+     * pair keeps its identifier, keeps the counter it raised when it was detached, and moves that counter by one on the
+     * way back. A window holding an old chip therefore cannot be answered "written" for a link it never saw - the number
+     * it names belongs to a state the row is no longer in.
+     *
+     * WHY THE COUNTER IT NAMES IS THE ONE THE SERVICE JUST READ, and not one the caller supplied. An attach is a create
+     * ask: {@code dto/TagNameRequest} carries a name, the screen holds no link row it is attaching, and the asymmetry the
+     * header of this file named is still true of a pair nobody has ever attached - a row that does not exist has no
+     * counter for anybody to name. So the guard here is a COMPARE-AND-SET against the stored number, which is the half
+     * that makes two simultaneous attaches answer one write and one zero-row answer instead of two rows a primary key
+     * cannot hold. {@code TagService#addTagToNote} reads the number, hands both halves to this statement, and reads a
+     * zero-row answer as the row having moved.
+     *
+     * WHY {@code AND nt.active = FALSE} IS IN THE WHERE, so that this statement and the detach above cannot be made to
+     * do each other's work: an attach of a pair the note is carrying NOW never reaches this statement at all (it is
+     * answered {@code alreadyCarried} before any write, by {@code countLinkOfNoteAndTag}), and a revive asked of a link
+     * that is already live answers ZERO rows rather than stamping a second counter onto a row nobody hid.
+     *
+     * WHY BOTH FLAGS TRAVEL IN THE SET LIST: a revive is not a revive if it moves only the counter. {@code active = TRUE}
+     * is what makes the chip drawn again, and {@code revision = :next} is what makes the next detach name a number that
+     * this write produced - the same pairing {@code restoreTag} spells for a tag row.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE NoteTag nt SET nt.active = TRUE, nt.revision = :next"
+            + " WHERE nt.noteId = :noteId AND nt.tagId = :tagId AND nt.revision = :expected AND nt.active = FALSE")
+    int reviveLinkOfNoteAndTag(@Param("noteId") UUID noteId, @Param("tagId") UUID tagId,
+            @Param("expected") long expected, @Param("next") long next);
 }

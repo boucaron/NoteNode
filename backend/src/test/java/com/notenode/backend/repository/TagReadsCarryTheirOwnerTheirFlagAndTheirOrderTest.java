@@ -45,6 +45,22 @@ import org.springframework.data.jpa.repository.Query;
  * gained in the same act, which this file COUNTS but does not guard: their counter, their owner predicate and their
  * clearing flags are pinned in {@code repository/TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest},
  * because the rule of this file is the shape of a READ.
+ *
+ * THE FLAG ARRIVED ON THE LINK SIDE TOO, AND IT ARRIVED AS A RULING AND NOT AS A CLEANUP (`P8` STAGE E, 2026-11-10,
+ * docs/P8-PLAN.md section 67; the owner's words, verbatim: "4. Align with notes/nodes", with
+ * {@code setup/sql/p8_34_activeFlagOnTagLinks.SQL} applied by his own hand). Four link reads of {@code
+ * NoteTagRepository} - {@code countLinkOfNoteAndTag}, {@code countTagsOnNote}, {@code findNotesOfCallerCarryingTag} in
+ * BOTH halves of its page, and {@code findLinksOfNotes} - now carry {@code nt.active = TRUE}, so a link that was detached
+ * draws no chip, hides no note from a tag filter, holds no slot of the five and does not make an attach look like a no-op.
+ * ONE link read is deliberately left WITHOUT the flag, {@code revisionOfLinkOfNoteAndTag}, and that absence is pinned
+ * below rather than left to look like an oversight: it is the number both link writes compare against, and a guard that
+ * cannot see a marked row cannot guard one. THE ROWS THAT MOVED BECAUSE THE RULING MOVED WHAT IS COUNTED are named in new
+ * text beside the old: {@code theNoteCapCountCountsActiveLinksAndFiltersNothingElse} (the row that stood here asserted the
+ * ABSENCE of the flag, and that assertion was the honest record of the stage it was written in - which is the very thing
+ * {@code p8_34}'s own header names as what it had to change) and
+ * {@code theAlreadyCarriesReadNamesBothHalvesOfThePairAndAnActiveLink}. A third moved in this act: the count of {@code
+ * @Modifying} statements on the link side, ONE -> TWO, in {@code
+ * theTagRepositoryDeclaresFourGuardedWritesAndTheLinkRepositoryDeclaresTwo}.
  */
 class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
 
@@ -117,6 +133,32 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
                 "the name lookup is the one tag read that must find a MARKED row too - filtering the flag here would"
                         + " send the application down the create path and let the table answer 23505 about a name the"
                         + " bring-back ruling exists to serve");
+
+        // THE LINK SIDE OF THE SAME RULING (2026-11-10, `P8` STAGE E, the owner's word "4. Align with notes/nodes"). The
+        // four reads a SCREEN drives filter the link flag; the one read a WRITE guard leans on does not. Each claim below
+        // is read out of the shipped statement, and the two halves of the paged read are asked together because a page and
+        // its total must be counts of the same rows.
+        assertTrue(valueOf(NoteTagRepository.class, "countLinkOfNoteAndTag").contains("nt.active = TRUE"),
+                "a detached link is not 'already carried': it is a pair this note took off, and an attach of it is meant"
+                        + " to bring it back: " + valueOf(NoteTagRepository.class, "countLinkOfNoteAndTag"));
+        assertTrue(valueOf(NoteTagRepository.class, "countTagsOnNote").contains("nt.active = TRUE"),
+                "the Java half of the cap counts the tags the note carries NOW, which is the same count `p8_34` put into"
+                        + " the trigger's body - one sentence, two guards: "
+                        + valueOf(NoteTagRepository.class, "countTagsOnNote"));
+        assertTrue(valueOf(NoteTagRepository.class, "findLinksOfNotes").contains("nt.active = TRUE"),
+                "a marked link draws no chip: " + valueOf(NoteTagRepository.class, "findLinksOfNotes"));
+        String taggedNotes = valueOf(NoteTagRepository.class, "findNotesOfCallerCarryingTag");
+        String taggedNotesCount = countQueryOf(NoteTagRepository.class, "findNotesOfCallerCarryingTag");
+        assertTrue(taggedNotes.contains("nt.tagId = :tagId AND nt.active = TRUE")
+                        && taggedNotesCount.contains("nt.tagId = :tagId AND nt.active = TRUE"),
+                "a note whose tag was taken off does not answer a tag filter, in its page AND in its total: "
+                        + taggedNotes + " / " + taggedNotesCount);
+        assertFalse(valueOf(NoteTagRepository.class, "revisionOfLinkOfNoteAndTag").contains("active"),
+                "THE ONE LINK READ WITH NO FLAG, pinned as a decision: it answers the counter of the PAIR, marked or not,"
+                        + " because it is asked by the detach AND by the revive - and a guard that answers NOTHING for a"
+                        + " marked row would tell an attach there is nothing to revive and tell a detach of a marked link"
+                        + " 'there is nothing to remove' when the honest answer is 'the row moved since you saw it': "
+                        + valueOf(NoteTagRepository.class, "revisionOfLinkOfNoteAndTag"));
     }
 
     /** THE TOTAL ORDER, in the page half of both paged reads, with the identifier as the second key - the tie-break
@@ -178,27 +220,49 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
                 + " which is the fact idx_note_tag_tag_id of p8_30 was created to make cheap: " + statement);
     }
 
-    /** THE LINK COUNT IS A COUNT OF LINKS - no flag, no folder, no tag filter. Pinned because the choice and its cost
-     *  are written in {@code NoteTagRepository}'s header: a marked note keeps its tag rows, so a note nobody can see a
-     *  tag on can already be carrying five, and a cap that read quietly is how a rule starts lying. */
+    /** THE LINK COUNT IS A COUNT OF LINKS - no folder, no tag filter. Pinned because the choice and its cost are written
+     *  in {@code NoteTagRepository}'s header: a marked note keeps its tag rows, so a note nobody can see a tag on can
+     *  already be carrying five, and a cap that read quietly is how a rule starts lying.
+     *
+     *  RE-POINTED 2026-11-10 BY `P8` STAGE E (docs/P8-PLAN.md section 67, the owner's word "4. Align with notes/nodes"),
+     *  and the row that stood here is named rather than erased: it read
+     *  {@code theNoteCapCountCountsLinksAndFiltersNothingElse}, its exact-match assertion named a statement with no flag
+     *  in it, and its {@code assertFalse(...contains("active"))} pinned the ABSENCE on purpose - the honest record of the
+     *  stage that wrote it, which is also the stage {@code p8_34}'s own header calls out as the thing it had to change.
+     *  WHAT DID NOT MOVE is the half that made this row worth writing: it is still a count of LINKS and not of visible
+     *  tags, a marked NOTE still keeps its links, and a count of links still closes nothing against two simultaneous
+     *  writes of one note. WHAT MOVED is that a DETACH now frees a slot, because the trigger's body and this statement
+     *  count the same ACTIVE links. */
     @Test
-    void theNoteCapCountCountsLinksAndFiltersNothingElse() {
+    void theNoteCapCountCountsActiveLinksAndFiltersNothingElse() {
         String statement = valueOf(NoteTagRepository.class, "countTagsOnNote");
 
-        assertEquals("SELECT count(nt) FROM NoteTag nt WHERE nt.noteId = :noteId", statement);
-        assertFalse(statement.contains("active"), "the cap counts what is LINKED and not what is drawn - named in the"
-                + " repository header and pinned here so the header and the statement cannot disagree");
+        assertEquals("SELECT count(nt) FROM NoteTag nt WHERE nt.noteId = :noteId AND nt.active = TRUE", statement);
+        assertTrue(statement.contains("nt.active = TRUE"), "the cap counts what the note carries and not what was ever"
+                + " linked - `p8_34`'s replacement of `refuse_sixth_tag_per_note` counts the same thing in the table, so"
+                        + " the Java guard and the trigger still say one sentence in two windows");
+        assertFalse(statement.contains("GROUP BY") || statement.contains("tagId"), "still a count of links, with no tag"
+                + " filter and no per-note sweep added by the back door: " + statement);
     }
 
     /** THE PAIR IS THE KEY, in the one statement that asks about one pair. Read off the statement and not from the
-     *  table, for the same reason the rest of this file reads statements: the pair IS the row. */
+     *  table, for the same reason the rest of this file reads statements: the pair IS the row.
+     *
+     *  RE-POINTED 2026-11-10 BY `P8` STAGE E, and the row's name moved with what it now measures
+     *  ({@code theAlreadyCarriesReadNamesBothHalvesOfThePairAndNotOneOfThem} stood here, and it measured the pair alone,
+     *  which was the whole of the claim at that stage): the same two halves are still required - one half alone answers
+     *  "does this note carry any tag", which is not the question - AND the read now asks for an ACTIVE link, because a
+     *  marked pair is not "already carried" and an attach of it is the revive, not a no-op. */
     @Test
-    void theAlreadyCarriesReadNamesBothHalvesOfThePairAndNotOneOfThem() {
+    void theAlreadyCarriesReadNamesBothHalvesOfThePairAndAnActiveLink() {
         String statement = valueOf(NoteTagRepository.class, "countLinkOfNoteAndTag");
 
         assertTrue(statement.contains("nt.noteId = :noteId") && statement.contains("nt.tagId = :tagId"),
                 "one half alone answers 'does this note carry any tag' or 'is this tag on any note', and neither is the"
                         + " question the idempotent add asks: " + statement);
+        assertTrue(statement.contains("nt.active = TRUE"),
+                "and it counts a LIVE link, so `TagService#addTagToNote` reaches its revive instead of answering"
+                        + " 'already carried' for a pair this note detached: " + statement);
     }
 
     /* RE-POINTED 2026-11-10 BY `P8` STAGE B (the owner's word, verbatim: "Restore yes, using the revision scheme too,
@@ -222,8 +286,17 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
      *  all five while {@code repository/GuardedWriteClearingTest} still guards its own eleven note and folder writes.
      *  THE ATTACH IS STILL A SAVE and no statement, and that half of the asymmetry is the ruling rather than a gap: an
      *  attach creates a row, and a row that does not exist has no counter to name. */
+    /** THE COUNT THAT OTHER TESTS DEPEND ON, taken rather than inherited. RE-POINTED A THIRD TIME 2026-11-10, by `P8`
+     *  STAGE E (docs/P8-PLAN.md section 67, the owner's word "4. Align with notes/nodes"), and the name that stood here is
+     *  named rather than erased: {@code ...AndTheLinkRepositoryDeclaresOne} measured ONE link statement, which was true
+     *  of the stage {@code p8_33} was written in. {@code p8_34} gave the table a flag, and the flag made a second link
+     *  write possible - the REVIVE of a pair this note detached before - so the link side answers TWO today and the tag side
+     *  stands at FOUR. THE SENTENCE ABOVE ABOUT THE ATTACH STILL HOLDS OF ONE OF ITS CASES and is not moved by this row: a
+     *  pair nobody has ever attached is a row that does not exist, has no counter to name, and is still written by a
+     *  {@code save()}. What changed is the other case, the pair that is MARKED and therefore has a counter - and that case
+     *  has a statement now. */
     @Test
-    void theTagRepositoryDeclaresFourGuardedWritesAndTheLinkRepositoryDeclaresOne() {
+    void theTagRepositoryDeclaresFourGuardedWritesAndTheLinkRepositoryDeclaresTwo() {
         List<String> tagBulkWrites = new ArrayList<>();
         for (Method method : TagRepository.class.getMethods()) {
             if (method.isAnnotationPresent(Modifying.class)) {
@@ -243,11 +316,12 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
                 "FOUR bulk writes, one per tag-ROW write - the rename, the recolour, the mark and the restore. The count"
                         + " is read off the shipped annotations so that 'the tag writes are guarded now' is a measured"
                         + " fact and not a header's claim about itself: " + tagBulkWrites);
-        assertEquals(List.of("detachLinkOfNoteAndTag"), linkBulkWrites,
-                "ONE bulk write on the link side, and it is the detach - the link write that has a row in front of it and"
-                        + " therefore a counter to name. The attach has no statement here, and `NoteTagRepository`'s own"
-                        + " header says why in the paragraph beside the one that used to say no @Modifying is used at all:"
-                        + " " + linkBulkWrites);
+        assertEquals(List.of("detachLinkOfNoteAndTag", "reviveLinkOfNoteAndTag"), linkBulkWrites,
+                "TWO bulk writes on the link side, both guarded, both counting the counter AND the flag in their own"
+                        + " WHERE: the detach marks and raises, the revive marks back and raises. The attach of a pair"
+                        + " nobody ever attached is still a `save()` and no statement here - `NoteTagRepository`'s own"
+                        + " header says why, in the paragraph beside the two that name what a detach used to be: "
+                        + linkBulkWrites);
 
         assertNotNull(valueOf(TagRepository.class, "findTagOfCallerNamed"));
     }
@@ -292,7 +366,14 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
      * to be said in its own place. */
 
     /** THE CHIP READ IS TWO STATEMENTS OVER TWO MAPPED ENTITIES, and the OWNER AND THE FLAG sit on the TAG side only.
-     *  This is the one read of this application whose owner predicate is not on the row it walks. */
+     *  This is the one read of this application whose owner predicate is not on the row it walks.
+     *
+     *  RE-POINTED 2026-11-10 BY `P8` STAGE E (docs/P8-PLAN.md section 67, the owner's word "4. Align with notes/nodes").
+     *  THE HALF OF THIS ROW'S NAME THAT SAYS NO OWNER SITS ON THE LINK SIDE still stands, for the reason this file has
+     *  always given: a {@code note_tag} row carries no {@code owner_id}. WHAT JOINED THE LINK SIDE IS THE FLAG and not an
+     *  owner - a pairing can be filtered by its own state without naming anybody - so the sentence a reader must not carry
+     *  away from this row is: the tag side still judges ownership, and the link side now judges whether the pairing is
+     *  still in force. */
     @Test
     void theChipReadFiltersOwnerAndFlagOnTheTagSideAndNamesNoOwnerOnTheLinkSide() {
         String links = valueOf(NoteTagRepository.class, "findLinksOfNotes");
@@ -317,6 +398,12 @@ class TagReadsCarryTheirOwnerTheirFlagAndTheirOrderTest {
                 + " `@IdClass` row of two ids with NO mapped relation to `Tag`, and a join across an unmapped pair is a"
                 + " shape this suite cannot prove offline - so the read is two statements and pays one extra round trip"
                 + " per notes page for being provable");
+
+        // THE FLAG ON THE LINK HALF (2026-11-10, `P8` STAGE E): a detached pairing draws no chip. `TagService
+        // #findTagLinksOfNotes` needed no change for that and its own header says why - it already dropped every link whose
+        // tag the caller does not hold ACTIVE; a link the caller cannot see is now dropped the same way at the link side.
+        assertTrue(links.contains("nt.active = TRUE"),
+                "the chip read walks only the links that are still in force: " + links);
     }
 
     /** THE LINK STATEMENT CARRIES AN ORDER, and the order it carries is the table's own key - which is a STABLE order,

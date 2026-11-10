@@ -78,6 +78,18 @@ import jakarta.persistence.Table;
  * made, because `ddl-auto: validate` reads the mapping against the live table. Which file contributed which column is
  * pinned by `theThirdNoteTagColumnArrivesFromTheFourthAppliedFileAndNotFromTheFirst`, and `p8_30`'s CREATE text is still
  * compared exactly as it was run.
+ *
+ * AND THE READING IS NOW OF FIVE FILES (2026-11-10, `P8` STAGE E, docs/P8-PLAN.md section 67; the owner's words, verbatim:
+ * "4. Align with notes/nodes", then his own hand running `setup/sql/p8_34_activeFlagOnTagLinks.SQL`). {@code
+ * public.note_tag} answers FOUR columns today - `p8_30`'s pair, `p8_33`'s counter and `p8_34`'s {@code active} (his own
+ * pasted verification answered {@code note_id, tag_id, revision, active}, 3 links and 0 marked links) - and {@code p8_34}
+ * is the first file of this schema that does TWO things in one run: it ALTERs a column onto a table it does not create,
+ * exactly as `p8_32` and `p8_33` did, AND it replaces the BODY of a function an earlier file created, without touching the
+ * trigger that already points at it. A NEW QUESTION THEREFORE ARRIVES in this file, and
+ * `theFifthAppliedFileReplacesTheCapGuardsBodyAndKeepsTheSentenceThisApplicationQuotes` is where it is asked: when the
+ * live body of the five-per-note guard no longer comes from the file this application quotes its refusal sentence from,
+ * that sentence still has to be found in the file that replaced it, byte for byte. `p8_30`, `p8_31`, `p8_32` and `p8_33`
+ * are read here exactly as they were run.
  */
 class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
 
@@ -92,6 +104,10 @@ class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
     // applied by the owner's hand and recorded in docs/P8-PLAN.md section 62 with his own pasted verification answer
     // (3 link rows, all at 0).
     private static final Path LINK_REVISION_SQL = Path.of("setup", "sql", "p8_33_revisionOnNoteTag.SQL");
+    // THE FIFTH APPLIED FILE (2026-11-10, `P8` STAGE E, the owner's word "4. Align with notes/nodes" of docs/P8-PLAN.md
+    // section 67, APPLIED BY HIS HAND - every live answer quoted from it below is his pasted output and not a reading this
+    // file took). Read the same way as the other four: as TEXT, from the working tree, by walking up to the root.
+    private static final Path LINK_ACTIVE_SQL = Path.of("setup", "sql", "p8_34_activeFlagOnTagLinks.SQL");
 
     private static String read(String label, Path relative) {
         Path start = Path.of(System.getProperty("user.dir")).toAbsolutePath();
@@ -206,6 +222,9 @@ class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
         Map<String, String> asApplied = new LinkedHashMap<>(
                 columnsOf(read("setup/sql/p8_30_tagsAndTheirLinks.SQL", TAG_SQL), "note_tag"));
         asApplied.putAll(addedColumnsOf(read("setup/sql/p8_33_revisionOnNoteTag.SQL", LINK_REVISION_SQL), "note_tag"));
+        // THE FIFTH APPLIED FILE JOINS THE SUM (2026-11-10, `P8` STAGE E), in the order he ran the files: pair, counter,
+        // flag. Read by the SAME reader that read `p8_32` and `p8_33`, so nothing in this sum is typed out by hand.
+        asApplied.putAll(addedColumnsOf(read("setup/sql/p8_34_activeFlagOnTagLinks.SQL", LINK_ACTIVE_SQL), "note_tag"));
         return asApplied;
     }
 
@@ -244,7 +263,14 @@ class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
 
     /** RE-POINTED 2026-11-10 BY `P8` STAGE D: the left-hand side is the APPLIED SUM of the link table (two columns from
      *  `p8_30` plus `revision` from `p8_33`) and not its CREATE block alone - the same move the row above records for
-     *  `public.tag`, arriving for the same reason. The assertion itself is the one this row has always made. */
+     *  `public.tag`, arriving for the same reason. The assertion itself is the one this row has always made.
+     *
+     *  RE-POINTED AGAIN 2026-11-10 BY `P8` STAGE E, and the assertion did not have to move for it: the applied sum now
+     *  carries {@code active} from `p8_34` as well, and `model/NoteTag` mapped that column before this file was run, so
+     *  both sides moved together. The count that DID move in this file is under
+     *  `theThirdNoteTagColumnArrivesFromTheFourthAppliedFileAndNotFromTheFirst` (three mapped columns -> four), and the
+     *  flag's own provenance is pinned by the new row `theFourthNoteTagColumnArrivesFromTheFifthAppliedFileAndNotFromThe
+     *  CounterFile` - so a drift between a script and a mapping is answered with the name of a file and not a guess. */
     @Test
     void noteTagMapsExactlyTheColumnsTheAppliedFileCreatedAndNothingElse() {
         Map<String, String> created = noteTagColumnsAsApplied();
@@ -498,7 +524,13 @@ class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
      *  table, and it is the fourth file of this schema to be read here. Every claim below is read out of those three
      *  texts and out of the mapping - no connection, no `psql`, no schema read (docs/P8-PLAN.md section 44), and what
      *  the live table answers today is the owner's own pasted verification of section 62: three columns, 3 rows, all at
-     *  0. */
+     *  0.
+     *
+     *  THE COUNT UNDER THIS PARAGRAPH MOVED IN `P8` STAGE E AND THE MOVE IS NAMED RATHER THAN SMOOTHED. It read "three"
+     *  and asserted 3, which was the true count of the stage it was written in. {@code p8_34} landed after it - his hand,
+     *  his verification answering FOUR columns - so the mapping this row compares against carries the pair, the counter
+     *  and the flag. The number below is read off the applied texts and the shipped mapping at this stop; the flag's own
+     *  provenance is pinned in the new row after this one, so neither file's claim is folded into the other's. */
     @Test
     void theThirdNoteTagColumnArrivesFromTheFourthAppliedFileAndNotFromTheFirst() {
         String createdFile = read("setup/sql/p8_30_tagsAndTheirLinks.SQL", TAG_SQL);
@@ -537,10 +569,100 @@ class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
                         + " public.tag this file reads above are untouched by it");
 
         Map<String, Field> mapped = mappedColumnsOf(NoteTag.class);
-        assertEquals(3, mapped.size(), "model/NoteTag maps three columns today, and the sum of the applied files for"
-                + " this table is three: " + mapped.keySet());
+        assertEquals(4, mapped.size(), "model/NoteTag maps four columns today, and the sum of the applied files for"
+                + " this table is four: " + mapped.keySet());
         assertTrue(mapped.containsKey("revision"), "the mapping names the column the fourth file added: "
                 + mapped.keySet());
+    }
+
+    /** THE LINK FLAG, AND WHICH FILE GAVE IT (`P8` STAGE E, 2026-11-10, docs/P8-PLAN.md section 67; the owner's words,
+     *  verbatim: "4. Align with notes/nodes", then his own hand running the file). THE SAME SHAPE AS THE TWO ROWS ABOVE,
+     *  asked of the newest applied text: {@code p8_30} created two columns and its own text still answers two, {@code
+     *  p8_33} added the counter and no flag, {@code p8_34} adds the flag and alters {@code public.note_tag} ONLY - the
+     *  half that keeps the eight columns of {@code public.tag} pinned above untouched by it. Every claim below is read out
+     *  of those texts and out of the shipped mapping: no connection, no `psql`, no schema read (docs/P8-PLAN.md section
+     *  44), and every live answer quoted is HIS OWN pasted verification of the apply - {@code active | boolean | not_null
+     *  t | default true}, {@code tables carrying an active flag 6}, {@code tables carrying a revision 4}, 3 links, 0
+     *  marked links, 2 guard functions, 2 row triggers on note_tag, 0 notes over the cap either way. */
+    @Test
+    void theFourthNoteTagColumnArrivesFromTheFifthAppliedFileAndNotFromTheCounterFile() {
+        String linkCounterFile = read("setup/sql/p8_33_revisionOnNoteTag.SQL", LINK_REVISION_SQL);
+        String linkFlagFile = read("setup/sql/p8_34_activeFlagOnTagLinks.SQL", LINK_ACTIVE_SQL);
+
+        assertFalse(addedColumnsOf(linkCounterFile, "note_tag").containsKey("active"),
+                "the fourth applied file added the counter and NOTHING else, so a comparison of model/NoteTag against"
+                        + " the first four files is the stale reading this row refuses: "
+                        + addedColumnsOf(linkCounterFile, "note_tag").keySet());
+
+        Map<String, String> added = addedColumnsOf(linkFlagFile, "note_tag");
+        assertEquals(java.util.List.of("active"), java.util.List.copyOf(added.keySet()),
+                "the fifth applied file adds ONE column to public.note_tag - the same shape `p8_32` and `p8_33` state for"
+                        + " their own tables, read out of the act and not out of a header: " + added.keySet());
+        assertTrue(added.get("active").startsWith("boolean"),
+                "a boolean column, the spelling public.note.active and public.notenode.active have carried since"
+                        + " createSchema.SQL, which is what 'align with notes/nodes' means at the column level: "
+                                + added.get("active"));
+        assertTrue(added.get("active").contains("not null") && added.get("active").contains("default true"),
+                "NOT NULL with a DEFAULT true - the pairing p5_22 made permanent for note.active, and the one that made"
+                        + " the three links this database already held come out ACTIVE with no row written and no table"
+                        + " rewritten: " + added.get("active"));
+        assertTrue(linkFlagFile.contains("ALTER TABLE IF EXISTS public.note_tag")
+                        && linkFlagFile.contains("ADD COLUMN IF NOT EXISTS active"),
+                "and it arrives by ALTER on a table it does not create, which is the order that keeps a boot honest under"
+                        + " `ddl-auto: validate` (docs/P8-PLAN.md section 60's measured reason) and the reason the code"
+                        + " half of this ruling could only be written AFTER his hand ran this file");
+        assertTrue(addedColumnsOf(linkFlagFile, "tag").isEmpty(),
+                "and it moves no other table: `p8_34` alters public.note_tag and nothing else, so the eight columns of"
+                        + " public.tag pinned above stand untouched by it");
+
+        Map<String, Field> mapped = mappedColumnsOf(NoteTag.class);
+        // RE-POINTED 2026-11-10 (`P8` STAGE E, the owner's word, verbatim: "Yes"), in the first act that could RUN this
+        // row at all. THE CLAIM OF THE PIN IS UNMOVED and still measures the order the applied files put the columns on
+        // the table - pair, counter, flag. WHAT MOVED is the SPELLING of its expected list: `mappedColumnsOf` keys its
+        // map on the MAPPED COLUMN NAME, lowercased - the same reading this file's own rows take for "the columns of
+        // public.note_tag" (`note_id`, `tag_id`) and for the eight of `public.tag` (`owner_id`, `color_day`,
+        // `create_date`) - and this row had typed JAVA FIELD names into a list of COLUMN names. The refusal it raised
+        // was this row's own typing and not a fact about the mapping: the shipped mapping answers
+        // [note_id, tag_id, revision, active], which is exactly what the row asserts.
+        assertEquals(java.util.List.of("note_id", "tag_id", "revision", "active"), java.util.List.copyOf(mapped.keySet()),
+                "the mapping in the order the applied files put the columns on the table - pair, counter, flag: "
+                        + mapped.keySet());
+    }
+
+    /** THE CAP GUARD'S NEW BODY, AND THE SENTENCE THIS APPLICATION QUOTES. {@code p8_34} created no guard, dropped no
+     *  trigger and re-created none: it replaced the BODY of `p8_31`'s {@code refuse_sixth_tag_per_note} under a trigger
+     *  that already points at it, and the body it put there counts {@code nt.active}. THE READING THIS FILE HAS TO MAKE
+     *  NOW, and had not had to make before this act: the sentence {@code TagCapExceededException} quotes is the sentence
+     *  of the LIVE guard, and the live body is now the fifth file's. Both texts are read, the cap number is read out of
+     *  the NEW body, and the original body stands quoted as the text it was - because this file reads applied scripts as
+     *  they were run and not as the newest file would have written them. */
+    @Test
+    void theFifthAppliedFileReplacesTheCapGuardsBodyAndKeepsTheSentenceThisApplicationQuotes() {
+        String originalGuard = read("setup/sql/p8_31_noteTagOwnerMatchAndTheFiveTagCap.SQL", GUARD_SQL);
+        String replacedGuard = read("setup/sql/p8_34_activeFlagOnTagLinks.SQL", LINK_ACTIVE_SQL);
+
+        assertTrue(replacedGuard.contains("CREATE OR REPLACE FUNCTION public.refuse_sixth_tag_per_note()"),
+                "the SAME function, replaced and not added - which is why no trigger is touched: a CREATE OR REPLACE"
+                        + " swaps a body under a trigger already pointing at it");
+        assertFalse(replacedGuard.contains("CREATE TRIGGER") || replacedGuard.contains("DROP TRIGGER"),
+                "no trigger is dropped and none is re-created by `p8_34`, which is the claim its own header makes and the"
+                        + " owner's verification answered as 2 row triggers on note_tag after his run");
+        assertTrue(replacedGuard.contains("AND nt.active"),
+                "THE AMENDMENT ITSELF, read out of the shipped body and not from a plan: a marked link holds no slot, so"
+                        + " a note whose links are all marked has room for five again");
+        assertTrue(replacedGuard.contains(">= 5"),
+                "and the cap NUMBER is unchanged, read out of the new body: the ruling this application quotes is five"
+                        + " tags, and only WHAT IS COUNTED moved");
+        assertTrue(replacedGuard.contains("'" + TagCapExceededException.NOTE_CAP_SENTENCE + "'"),
+                "AND THE SENTENCE TRAVELLED WITH THE BODY: TagCapExceededException quotes the guard's own words byte for"
+                        + " byte, and the file that now owns the live body raises those SAME words - otherwise the refusal"
+                        + " this application makes before a write and the refusal the table makes would read differently in"
+                        + " two windows: " + TagCapExceededException.NOTE_CAP_SENTENCE);
+        assertFalse(originalGuard.contains("nt.active"),
+                "the original body of `p8_31` counted EVERY link of the note, which is the fact `p8_34`'s own header names"
+                        + " as the one thing it had to change - and that text stands here as it was run, because the"
+                        + " comparison this file makes is against the scripts, all five of them, and not against a"
+                        + " summary of the newest");
     }
 
     /** THE LINK COUNTER'S OWN MAPPING, asked on its own for the same reason the tag counter's is asked on its own above:
@@ -578,6 +700,36 @@ class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
                 "exactly two @Id fields, so a later hand that made the counter a third half of the key would break here"
                         + " before it broke the boot (docs/P8-PLAN.md section 63: the pair IS the row's identity and the"
                         + " counter is a write guard)");
+    }
+
+    /** THE LINK FLAG'S OWN MAPPING, asked on its own for the same reason the two counters above are asked on their own
+     *  (`P8` STAGE E, 2026-11-10, docs/P8-PLAN.md section 67; the owner's word "4. Align with notes/nodes"): it is the
+     *  field a detach SETs and a revive SETs back, and the field every link READ of this application now filters on. A
+     *  `nullable` claim that slipped to true is a boot failure under `ddl-auto: validate` against a column the applied
+     *  ALTER wrote NOT NULL DEFAULT true; a flag that slipped INTO the identifier would break `NoteTagKey` at the boot;
+     *  and a flag that slipped into {@code NoteTag.equals} would make a detached link and a live link two rows of a table
+     *  whose primary key forbids two - which is the case
+     *  `model/TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest` pins from the other side. */
+    @Test
+    void theLinkFlagIsMappedNotNullAsATypeAndIsNotHalfOfTheIdentifier() throws NoSuchFieldException {
+        Column column = NoteTag.class.getDeclaredField("active").getAnnotation(Column.class);
+        assertNotNull(column, "model/NoteTag.active lost its @Column mapping, so nothing in this application claims the"
+                + " NOT NULL rule public.note_tag enforces any more");
+        assertEquals("active", column.name(), "the mapping names the column the applied ALTER named and does not rename"
+                + " it - the flag carries the SAME name note.active, notenode.active and tag.active use, which is the"
+                + " whole of 'align with notes/nodes' at the column level");
+        assertFalse(column.nullable(), "nullable = false, matching the column's own NOT NULL DEFAULT true");
+        assertEquals(Boolean.class, NoteTag.class.getDeclaredField("active").getType(),
+                "a boolean column answered by a Boolean field, the pair ddl-auto: validate reads - and a Boolean and not"
+                        + " a boolean, the way Tag.active, Note.active and NoteNode.active are spelled, so a row the"
+                        + " database does not have cannot answer a confident yes or no");
+        assertTrue(column.updatable(),
+                "the flag IS updatable, and it is one of the two fields of this row a write may name: a detach SETs it"
+                        + " FALSE and a revive SETs it TRUE, each in a guarded statement (docs/P8-PLAN.md section 67)");
+        assertFalse(NoteTag.class.getDeclaredField("active").isAnnotationPresent(Id.class),
+                "the flag is NOT half of the identifier, so @Id stands on the pair alone - the same rule the counter is"
+                        + " held to above, and the reason a marked link and a live link of one pair are still ONE row and"
+                        + " the revive can find the row it exists to bring back");
     }
 
     /** THE COUNTER'S OWN MAPPING, asked on its own because it is the only mapped tag field a GUARD reads. A `nullable`

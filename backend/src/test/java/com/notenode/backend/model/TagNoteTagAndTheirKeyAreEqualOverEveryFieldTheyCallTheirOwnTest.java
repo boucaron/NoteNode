@@ -63,6 +63,17 @@ import jakarta.persistence.Column;
  * at counter 3 and the same link at counter 0 are THE SAME ROW to `equals` and to `hashCode`, which is what
  * `NoteTagRepository#detachLinkOfNoteAndTag` and the `@IdClass` mapping both depend on. Every mutator and emptier list
  * below is UNCHANGED for that reason: adding `revision` to a mutator would assert the opposite of the ruling.
+ *
+ * AND THE SAME DISTINCTION RUNS A THIRD TIME (`P8` STAGE E, 2026-11-10, docs/P8-PLAN.md section 67; the owner's words,
+ * verbatim: "4. Align with notes/nodes", with `setup/sql/p8_34_activeFlagOnTagLinks.SQL` applied by his own hand).
+ * {@code public.note_tag} answers FOUR columns and `model/NoteTag` maps four - pair, counter, flag - while `model/
+ * NoteTagKey` still answers TWO. The row named `theEntityCarriesThreeFields...` below is re-named for the count it now
+ * measures, and a new row (`aLinksFlagIsNotHalfOfWhatTheLinkIsEitherAndThePairStillIs`) pins the flag on the same side of
+ * the line the counter was pinned to: a MARKED link and a LIVE link of one pair are THE SAME ROW to `equals`, to
+ * `hashCode` and to the pair-keyed lookup `@IdClass` performs. That is not a style choice - it is the whole reason a
+ * detach can mark a row and an attach can find it again, instead of a table whose primary key forbids two rows of one
+ * pair being forced to hold two. Every mutator and emptier list below stays exactly as it was, for the reason the counter
+ * paragraph above gives: adding `active` to a mutator would assert the opposite of the ruling.
  */
 class TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest {
 
@@ -549,9 +560,16 @@ class TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest {
      *  THREE fields and the key stayed at TWO - which is the ruling and not an oversight (see `model/NoteTag`'s header
      *  paragraph "THE THIRD COLUMN ARRIVES" and the row above this one). So the lists are pinned apart instead of equal,
      *  the shared identity of the two classes is pinned as the two @Id halves, and the hashing drift guard stands
-     *  unchanged: one pair, one hash, in both classes. */
+     *  unchanged: one pair, one hash, in both classes.
+     *
+     *  RE-NAMED AND RE-POINTED 2026-11-10 BY `P8` STAGE E, and the name that stood here -
+     *  `theEntityCarriesThreeFieldsItsKeyCarriesThePairAndTheyRefuseEachOtherAsObjects` - is named rather than erased: it
+     *  measured three, which was the true count of the stage `p8_33` was written in. `p8_34` put a flag on the same table
+     *  by the owner's own hand and `model/NoteTag` maps it, so the entity answers four today and the key is still the
+     *  pair. The lists are still pinned APART, the shared identity is still the two @Id halves, and the hashing drift
+     *  guard stands unchanged. The flag's own equality claim is the new row below this one. */
     @Test
-    void theEntityCarriesThreeFieldsItsKeyCarriesThePairAndTheyRefuseEachOtherAsObjects() {
+    void theEntityCarriesFourFieldsItsKeyCarriesThePairAndTheyRefuseEachOtherAsObjects() {
         assertFalse(key().equals(link()), "a key is not an entity row, and equals says so by class - which is the half"
                 + " that would otherwise let a Set mix them");
         assertFalse(link().equals(key()), "in the other order too");
@@ -562,10 +580,10 @@ class TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest {
                         + " entity's column list alone is not, and `aLinksCounterIsNotHalfOfWhatTheLinkIs...` is where"
                         + " that case is pinned instead)");
 
-        assertEquals(List.of("noteId", "tagId", "revision"), declaredFieldNamesOf(NoteTag.class),
-                "three columns mapped today, of which two are the identifier - `p8_30`'s pair and `p8_33`'s counter, in"
-                        + " the order the applied files put them on the table (the owner's own verification answered"
-                        + " `note_id, tag_id, revision`, the counter arriving last)");
+        assertEquals(List.of("noteId", "tagId", "revision", "active"), declaredFieldNamesOf(NoteTag.class),
+                "four columns mapped today, of which two are the identifier - `p8_30`'s pair, `p8_33`'s counter and"
+                        + " `p8_34`'s flag, in the order the applied files put them on the table (his own verification"
+                        + " after the apply answered `note_id, tag_id, revision, active`)");
         assertEquals(List.of("noteId", "tagId"), declaredFieldNamesOf(NoteTagKey.class),
                 "and the key is still the pair alone: a key class mirrors the @Id halves of its entity and nothing"
                         + " wider, which is the rule `noteTagKeyMirrorsNoteTagsOwnIdFieldsNameForName` below runs and"
@@ -573,6 +591,47 @@ class TagNoteTagAndTheirKeyAreEqualOverEveryFieldTheyCallTheirOwnTest {
         assertTrue(java.io.Serializable.class.isAssignableFrom(NoteTagKey.class),
                 "the key class is still Serializable - the requirement a JPA primary-key class carries and"
                         + " that a rewrite of this class can drop quietly");
+    }
+
+    /** THE FLAG IS NOT HALF OF WHAT A LINK IS, EITHER (2026-11-10, `P8` STAGE E, docs/P8-PLAN.md section 67; the owner's
+     *  words, verbatim: "4. Align with notes/nodes"). THE ROW ABOVE THIS ONE pinned that a counter is a write guard and
+     *  not a fact about WHICH link a note carries, and the same sentence now has to be said of a flag - with a sharper
+     *  edge, because a flag is the half a detach MOVES. If `active` joined `equals`, `hashCode` or `NoteTagKey`, a note
+     *  that took a tag off and put it back would name TWO rows of a table whose primary key `pk_note_tag (note_id,
+     *  tag_id)` forbids two, and the revive `NoteTagRepository#reviveLinkOfNoteAndTag` exists to perform would have no
+     *  row to find. A hidden pairing and a visible pairing of one note with one tag are ONE row, which is the shape
+     *  `public.note` and `public.notenode` have had since `createSchema.SQL`: the flag says whether anyone may see the
+     *  row, and the identifier says which row it is. */
+    @Test
+    void aLinksFlagIsNotHalfOfWhatTheLinkIsEitherAndThePairStillIs() {
+        NoteTag live = link();
+        NoteTag marked = link();
+        marked.setActive(Boolean.FALSE);
+
+        assertEquals(live, marked, "one pair at two STATES of the flag is the same link - `equals` compares the two halves"
+                + " and does not name the flag, which is what lets a detach mark a row and an attach find it");
+        assertEquals(marked, live, "in the other order too");
+        assertEquals(live.hashCode(), marked.hashCode(),
+                "and the hash agrees, which is what keeps a Set of links - and the pair-keyed lookup @IdClass performs -"
+                        + " from answering two rows for one pairing");
+        assertEquals(Boolean.TRUE, link().getActive(), "a link BUILT IN JAVA carries the mapping's own true, the number"
+                + " `p8_34`'s DEFAULT true handed every row of public.note_tag this database already held (his"
+                + " verification after the apply: 3 links, 0 of them marked) - a value the declaration states and not one"
+                + " an absent read invented");
+        Boolean nothingNamed = null;
+        marked.setActive(nothingNamed);
+        assertNull(marked.getActive(), "the flag CAN be nothing, because the field is a Boolean and not a boolean - the"
+                + " one spelling that keeps a row the database does not have from answering a confident yes or no, the way"
+                + " Tag.active, Note.active and NoteNode.active are spelled for the same reason");
+        assertEquals(live, marked, "and naming nothing in the flag does not make it a different link either: the flag is"
+                + " not half of the row's identity in either direction");
+
+        NoteTag otherHalf = link();
+        otherHalf.setActive(Boolean.FALSE);
+        otherHalf.setTagId(ID_B);
+        assertFalse(live.equals(otherHalf), "a different HALF OF THE PAIR is still a different link in either state of"
+                + " the flag, which is the case every mutator in this file has always measured and which the new field"
+                        + " does not soften");
     }
 
     /** The name-for-name rule of the pair, which `model/CompositeKeyClassesMirrorTheEntitysOwnIdFieldsTest` runs for the

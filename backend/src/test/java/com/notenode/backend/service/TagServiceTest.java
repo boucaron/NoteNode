@@ -197,7 +197,15 @@ class TagServiceTest {
         // NOT stubbed here on purpose: {@code tagLinks.revisionOfLinkOfNoteAndTag} answers the fact each detach test is
         // actually measuring (there / not there / at which number), and a helper that answered it for everybody would
         // hide the one case these rows exist to tell apart.
-        when(tagLinks.detachLinkOfNoteAndTag(any(), any(), anyLong())).thenReturn(1);
+        when(tagLinks.detachLinkOfNoteAndTag(any(), any(), anyLong(), anyLong())).thenReturn(1);
+        // THE SIXTH GUARDED STATEMENT (2026-11-10, `P8` STAGE E, the owner's word, verbatim: "4. Align with
+        // notes/nodes", {@code setup/sql/p8_34_activeFlagOnTagLinks.SQL} applied by his own hand): the link REVIVE
+        // joins the same trap for the very same reason - an unstubbed {@code int} answers 0, and 0 from a guarded write
+        // IS the 409, so an attach that forgot this stub would not be an attach test at all, it would be a staleness
+        // test wearing an attach's clothes, and it would go green. Stubbed HERE and not per test for that reason. Both
+        // link statements now take FOUR arguments because a mark and a revive each name the number they expect AND the
+        // number they write; the reason the LINK'S STORED COUNTER stays unstubbed above is unchanged by that.
+        when(tagLinks.reviveLinkOfNoteAndTag(any(), any(), anyLong(), anyLong())).thenReturn(1);
     }
 
     // --------------------------------------------------------------------------------------------- THE NAME RULE
@@ -993,19 +1001,26 @@ class TagServiceTest {
      *  database carries today, read from the owner's own verification of {@code p8_33}: 3 rows, all at 0) and the stub
      *  that answered "the link exists" is replaced by the stub that answers "the link exists AT THIS NUMBER". The
      *  {@code never()} on {@code deleteById} stays, because the shape it refuses is the one this act replaced: a whole-row
-     *  delete that can name no condition answers "gone" whether the link was there or somebody else removed it first. */
+     *  delete that can name no condition answers "gone" whether the link was there or somebody else removed it first.
+     *
+     *  RENAMED 2026-11-10 (`P8` STAGE E, the owner's word, verbatim: "4. Align with notes/nodes"), and the row stood
+     *  here as {@code takingATagOffANoteDeletesTheLinkAndKeepsTheTagRow}. WHAT THE ROW DOES NOW: the link row SURVIVES,
+     *  marked, with its counter raised in the same statement - so the name of this row is the name of what it measures,
+     *  and the tag row keeping its name, its pair and its other links is the half that never moved. The 0L below is the
+     *  counter every link row of this database carried at the stage that wrote it, and the row that follows this one
+     *  names 3L -> 4L so the numbers themselves are pinned and not inherited. */
     @Test
-    void takingATagOffANoteDeletesTheLinkAndKeepsTheTagRow() {
+    void takingATagOffANoteMarksTheLinkAndKeepsTheTagRow() {
         Tag held = tag("URGENT");
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
         when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(held));
         when(tagLinks.revisionOfLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(Optional.of(0L));
-        when(tagLinks.detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 0L)).thenReturn(1);
+        when(tagLinks.detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 0L, 1L)).thenReturn(1);
 
         boolean removed = service.removeTagFromNote(NOTE_ID, "  urgent  ", 0L, CALLER);
 
         assertTrue(removed);
-        verify(tagLinks, times(1)).detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 0L);
+        verify(tagLinks, times(1)).detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 0L, 1L);
         verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
         verify(tags, never()).save(any(Tag.class));
         verify(tagLinks, never()).save(any(NoteTag.class));
@@ -1024,7 +1039,7 @@ class TagServiceTest {
         verify(tags, never()).findTagOfCallerNamed(any(), any());
         verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
         verify(tagLinks, never()).revisionOfLinkOfNoteAndTag(any(), any());
-        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), anyLong());
+        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), anyLong(), anyLong());
     }
 
     /** A name this account holds no tag under, and a name it holds but this note does not carry, both answer "nothing
@@ -1046,7 +1061,7 @@ class TagServiceTest {
         assertFalse(service.removeTagFromNote(NOTE_ID, "later", 0L, CALLER));
 
         verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
-        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), anyLong());
+        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), anyLong(), anyLong());
         verify(tags, never()).save(any(Tag.class));
     }
 
@@ -1084,7 +1099,7 @@ class TagServiceTest {
         verify(notes, times(1)).findById(NOTE_ID);
         verify(tags, never()).findTagOfCallerNamed(any(), any());
         verify(tagLinks, never()).revisionOfLinkOfNoteAndTag(any(), any());
-        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), anyLong());
+        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), anyLong(), anyLong());
     }
 
     @Test
@@ -1102,7 +1117,7 @@ class TagServiceTest {
         assertEquals("This tag has been changed by someone else since it was last seen: the untag was refused.",
                 refused.getMessage(), "the one voice again ({@code RevisionGuard#stale}), with only the two words this"
                         + " application was fed changed - 'tag' and 'untag'");
-        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), anyLong());
+        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), anyLong(), anyLong());
         verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
     }
 
@@ -1113,12 +1128,149 @@ class TagServiceTest {
         when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(held));
         when(tagLinks.revisionOfLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(Optional.of(0L));
         // The counter matched, and the statement still found nothing: the link moved between the read and the DELETE.
-        when(tagLinks.detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 0L)).thenReturn(0);
+        when(tagLinks.detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 0L, 1L)).thenReturn(0);
 
         assertThrows(StaleRevisionException.class, () -> service.removeTagFromNote(NOTE_ID, "urgent", 0L, CALLER));
 
-        verify(tagLinks, times(1)).detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 0L);
+        verify(tagLinks, times(1)).detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 0L, 1L);
         verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+        verify(tags, never()).save(any(Tag.class));
+    }
+
+    // --------------------------------------------------------------------- THE MARK, AND THE REVIVE (P8 STAGE E)
+
+    /** THE MARK ITSELF, PINNED AT THE NUMBERS IT HANDS THE STATEMENT (2026-11-10, `P8` STAGE E; the owner's word,
+     *  verbatim: "4. Align with notes/nodes", docs/P8-PLAN.md section 67, landed at the database by his own hand on
+     *  {@code setup/sql/p8_34_activeFlagOnTagLinks.SQL}). The row above names {@code 0L -> 1L} because 0 is the counter
+     *  every link row of this database carried at the stage that row was written; this one names {@code 3L -> 4L} so
+     *  the number a write stores is read off a test and not inherited, and so a link that ALREADY moved is told apart
+     *  from a link that never was. WHAT THIS SUITE CANNOT ANSWER is named rather than dressed up: no mock writes a
+     *  flag, so what is pinned is the ARGUMENT PAIR the service hands the statement, the ABSENCE of a delete, the
+     *  ABSENCE of a save, and the ABSENCE of a revive on a detach - the flag itself, and the row that survives a
+     *  detach, are a live reading on a restarted backend, which is the owner's hand.
+     *
+     *  THE PIN {@code never() ... (any(), any(), eq(3L), eq(3L))} is the half a reader is most likely to skip and the
+     *  reason it is here: a statement handed the same number twice would set the counter to the value it just compared
+     *  against, which raises nothing and leaves the next write naming a number the previous one did not produce.
+     *  {@code model/NoteTag}'s paragraph "WHAT THIS COUNTER CANNOT DO" named that hole; this row pins it closed. */
+    @Test
+    void aDetachMarksTheLinkAndHandsTheStatementItsCounterRaisedByOne() {
+        Tag held = tag("URGENT");
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(held));
+        // 3 is what a link of this database answers after three guarded writes of it, read from the row itself.
+        when(tagLinks.revisionOfLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(Optional.of(3L));
+        when(tagLinks.detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 3L, 4L)).thenReturn(1);
+
+        assertTrue(service.removeTagFromNote(NOTE_ID, "urgent", 3L, CALLER));
+
+        verify(tagLinks, times(1)).detachLinkOfNoteAndTag(NOTE_ID, TAG_ID, 3L, 4L);
+        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), eq(3L), eq(3L));
+        verify(tagLinks, never()).reviveLinkOfNoteAndTag(any(), any(), anyLong(), anyLong());
+        verify(tagLinks, never()).deleteById(any(NoteTagKey.class));
+        verify(tagLinks, never()).save(any(NoteTag.class));
+        verify(tags, never()).save(any(Tag.class));
+        assertEquals(Boolean.TRUE, held.getActive(),
+                "the TAG row is not marked by a link write - a detach marks the link and the tag keeps every other link"
+                        + " it carries, which is the ruling {@code p8_30}'s own comment on {@code note_tag.tag_id} gives");
+    }
+
+    /** THE ANSWER THE CODE HALF EXISTS TO PIN: an attach of a pair this note DETACHED before is a REVIVE of the row that
+     *  is still there, marked, and not an INSERT of a fresh one (2026-11-10, `P8` STAGE E, the owner's word, verbatim:
+     *  "4. Align with notes/nodes"). The pair keeps its identifier AND the counter its detach raised, so the hole
+     *  docs/P8-PLAN.md section 66 named - a re-attached pair starting again at 0, which let a stale chip naming 0 be
+     *  answered "written" for a link that window never saw - is closed here at the service and in the statement
+     *  {@code repository/TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest} reads.
+     *
+     *  THREE FIXTURES CARRY THE THREE FACTS THIS ROW SEPARATES, and each is why it is stubbed that way: the TAG row is
+     *  ACTIVE (only the LINK is marked - a MARKED tag named here is the refusal the row above this section pins, not
+     *  this one); {@code countLinkOfNoteAndTag} answers 0 because that read now counts ACTIVE links, which is the half
+     *  that makes a marked pair "not carried" and therefore attachable instead of "already carried" and answered with a
+     *  no-op; and {@code revisionOfLinkOfNoteAndTag} answers 4L because that read is the ONE link read that still sees
+     *  a marked row - the number the guard needs to guard it. */
+    @Test
+    void anAttachOfAMarkedPairRevivesItAtTheCounterThatLinkAlreadyCarries() {
+        stubSave();
+        stubGuardedWrites();
+        Tag held = tag("URGENT");
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(held));
+        when(tagLinks.countLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(0L);
+        when(tagLinks.countTagsOnNote(NOTE_ID)).thenReturn(1L);
+        when(tagLinks.revisionOfLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(Optional.of(4L));
+        when(tagLinks.reviveLinkOfNoteAndTag(NOTE_ID, TAG_ID, 4L, 5L)).thenReturn(1);
+
+        TagService.TagLinkOutcome outcome = service.addTagToNote(NOTE_ID, "urgent", CALLER);
+
+        assertFalse(outcome.alreadyCarried(),
+                "the answer is a WRITE and not a no-op: this note was not carrying the tag when the ask arrived");
+        verify(tagLinks, times(1)).reviveLinkOfNoteAndTag(NOTE_ID, TAG_ID, 4L, 5L);
+        verify(tagLinks, never()).save(any(NoteTag.class));
+        verify(tags, never()).save(any(Tag.class));
+        verify(tags, never()).countActiveTagsOfCaller(CALLER);
+        verify(tagLinks, never()).detachLinkOfNoteAndTag(any(), any(), anyLong(), anyLong());
+        assertEquals(NOTE_ID, outcome.link().getNoteId(), "the SAME pair, reached by the identity the table owns - no"
+                + " new pair and no new tag row");
+        assertEquals(TAG_ID, outcome.link().getTagId());
+        assertEquals(5L, outcome.link().getRevision().longValue(),
+                "the counter the row already carried, raised by the one the SERVICE computed - 4 read, 5 written, and"
+                        + " nothing restarted at 0");
+        assertEquals(Boolean.TRUE, outcome.link().getActive(),
+                "and the link is live again, which is what draws the chip again on the notes table");
+    }
+
+    /** THE CAP JUDGES A REVIVAL THE SAME WAY IT JUDGES A NEW LINK, because the order of {@code TagService#addTagToNote}
+     *  is its ruling and a revive did not move it (2026-11-10, `P8` STAGE E). The room is read BEFORE the marked row is
+     *  looked at, so a note carrying five ACTIVE tags is refused for being full and the marked link stays marked: the
+     *  row that stood here for the closed bring-back ({@code aFullNoteDoesNotBringAMarkedTagBackEither}) measured a
+     *  refusal this method no longer makes, and this row measures the one it now makes in the same place - a cap, with
+     *  the link marked and nothing written. THE SENTENCE IS THE TRIGGER'S OWN, byte for byte, and it is the same
+     *  sentence whether the slot the note has no room for was asked for by a new pair or by an old one. */
+    @Test
+    void aNoteWithNoRoomRefusesTheRevivalOfAMarkedLinkAndRevivesNothing() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(tag("URGENT")));
+        when(tagLinks.countLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(0L);
+        when(tagLinks.countTagsOnNote(NOTE_ID)).thenReturn((long) TagService.MAX_TAGS_PER_NOTE);
+
+        TagCapExceededException refused = assertThrows(TagCapExceededException.class,
+                () -> service.addTagToNote(NOTE_ID, "URGENT", CALLER));
+        assertEquals(TagCapExceededException.NOTE_CAP_SENTENCE, refused.getMessage());
+
+        verify(tagLinks, never()).reviveLinkOfNoteAndTag(any(), any(), anyLong(), anyLong());
+        verify(tagLinks, never()).revisionOfLinkOfNoteAndTag(any(), any());
+        verify(tagLinks, never()).save(any(NoteTag.class));
+        verify(tags, never()).save(any(Tag.class));
+    }
+
+    /** A REVIVE THAT ANSWERS ZERO ROWS IS THE SAME REFUSAL AS A STALE DETACH, and it is refused as STALE and not as
+     *  absent (2026-11-10, `P8` STAGE E): the row was read a moment ago, its number matched, and the statement still
+     *  found nothing - which can only mean the marked link moved in between, and {@code RevisionGuard#wroteNothing} is
+     *  the one voice this application has for that. THE SENTENCE NOW CARRIES THE WORD "attach", which is the word the
+     *  HTTP layer of this address already used for every other refusal it makes, and the proof the finding closed is in
+     *  the {@code never()} on the save: a window holding an old chip is refused instead of being answered "written" for
+     *  a link it never saw. */
+    @Test
+    void aReviveThatAnswersZeroRowsIsRefusedAsStaleAndNotAsAbsent() {
+        Tag held = tag("URGENT");
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note(CALLER)));
+        when(tags.findTagOfCallerNamed(CALLER, "URGENT")).thenReturn(Optional.of(held));
+        when(tagLinks.countLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(0L);
+        when(tagLinks.countTagsOnNote(NOTE_ID)).thenReturn(1L);
+        when(tagLinks.revisionOfLinkOfNoteAndTag(NOTE_ID, TAG_ID)).thenReturn(Optional.of(4L));
+        // The counter matched, and the statement still found nothing: the marked link moved between the read and the
+        // UPDATE.
+        when(tagLinks.reviveLinkOfNoteAndTag(NOTE_ID, TAG_ID, 4L, 5L)).thenReturn(0);
+
+        StaleRevisionException refused = assertThrows(StaleRevisionException.class,
+                () -> service.addTagToNote(NOTE_ID, "urgent", CALLER));
+
+        assertEquals("This tag has been changed by someone else since it was last seen: the attach was refused.",
+                refused.getMessage(), "the one voice again ({@code RevisionGuard#stale}), reached through"
+                        + " {@code wroteNothing}, with only the two words this application was fed changed - 'tag' and"
+                        + " 'attach'");
+        verify(tagLinks, times(1)).reviveLinkOfNoteAndTag(NOTE_ID, TAG_ID, 4L, 5L);
+        verify(tagLinks, never()).save(any(NoteTag.class));
         verify(tags, never()).save(any(Tag.class));
     }
 

@@ -84,6 +84,34 @@ import java.util.UUID;
  * reading this repository can take is the name-for-name comparison of the key against the entity's own {@code @Id}
  * fields, and the column-for-column comparison against the SQL text the owner applied - both in
  * {@code model/TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest}.
+ *
+ * THE FOURTH COLUMN, AND THE ONE SENTENCE IT RETIRES (2026-11-10, `P8` STAGE E; the owner's words of docs/P8-PLAN.md
+ * section 67, verbatim: "4. Align with notes/nodes", with {@code setup/sql/p8_34_activeFlagOnTagLinks.SQL} applied by his
+ * own hand at the stop ledger block `p6_r848` records). {@code public.note_tag} answers FOUR columns today: {@code
+ * p8_30}'s pair, {@code p8_33}'s counter and {@code p8_34}'s {@code active boolean NOT NULL DEFAULT true}. THE SENTENCE
+ * THAT MOVES is in the {@code revision} field's own comment below, and it is named here rather than edited there: it ends
+ * "the shipped detach statement never moves it - a DELETE carries no SET list", which was the truth of the stage it was
+ * written for. The detach is now an UPDATE that SETs this flag AND raises the counter in the same statement, so a link's
+ * counter survives the act that hid it. Everything else that field says stands, and so does the paragraph above named
+ * "WHY BOTH FIELDS ARE {@code updatable = false}": a link row is still never edited in the sense that paragraph rules -
+ * WHICH note or WHICH tag a pair names is still changed by marking one link and reviving another, never by rewriting
+ * either half of the key, and both halves stay {@code updatable = false} for that reason.
+ *
+ * WHY A MARKED LINK AND AN ACTIVE LINK OF ONE PAIR ARE THE SAME ROW, which is the fact the whole revive half leans on and
+ * is pinned by {@code aLinksFlagIsNotHalfOfWhatTheLinkIsEitherAndThePairStillIs}. {@code equals}, {@code hashCode} and
+ * {@link NoteTagKey} stay the two halves. The flag is a STATE the pair is in, not a second answer to "which link": if it
+ * joined the comparison, a note that detached a tag and attached it again would be two rows of a table whose primary key
+ * says it cannot hold two, and the revive could not find the row it exists to bring back. This is the shape {@code
+ * public.note} and {@code public.notenode} have had since `createSchema.SQL`: one row, one identifier, a flag that says
+ * whether anyone can see it, and a guarded write to turn it back.
+ *
+ * WHAT THE FLAG CHANGES ABOUT THE CAP, because a flag that changes a count is the kind of change a later reader must not
+ * have to discover. {@code setup/sql/p8_31_noteTagOwnerMatchAndTheFiveTagCap.SQL} counted a note's LINKS; {@code p8_34}
+ * replaced that function's body so it counts a note's ACTIVE links, and the Java-side guard of the same cap ({@code
+ * NoteTagRepository#countTagsOnNote}) gained the same filter, so a note whose links are all marked has room for five
+ * again - the answer a reader of the five-per-note ruling expects, and the reason the two guards still say one sentence.
+ * What neither guard does is unchanged and still carried open: the cap does not close two simultaneous writes of one note
+ * (docs/P8-PLAN.md section 40's item, named in {@code p8_31}'s own header).
  */
 @Entity
 @Table(name = "note_tag")
@@ -114,6 +142,24 @@ public class NoteTag {
      *  the shipped detach statement never moves it - a DELETE carries no SET list. */
     @Column(name = "revision", nullable = false)
     private Long revision = 0L;
+
+    /** THE MARKED HALF OF A LINK ROW, the column {@code setup/sql/p8_34_activeFlagOnTagLinks.SQL} added to this table (the
+     *  owner's ruling "4. Align with notes/nodes" of docs/P8-PLAN.md section 67, applied by his own hand) and mapped here
+     *  as its fourth column. {@code nullable = false} because the applied ALTER wrote {@code NOT NULL}, and the {@code
+     *  true} this declaration carries is the number that same column's own {@code DEFAULT true} handed every link row the
+     *  database already held: his own verification after the apply answered 3 links and 0 marked links.
+     *
+     *  WHY {@code Boolean} AND NOT {@code boolean}, the way {@code Tag.active}, {@code Note.active} and {@code
+     *  NoteNode.active} are spelled: the reads of this application ask "is it active" of a row the database may not have,
+     *  and a wrapper is the spelling that keeps an absent row from answering a confident yes or no. The initialisation to
+     *  {@code true} stays for the same reason {@code revision}'s {@code 0L} does: an attach builds this row in Java before
+     *  the INSERT runs, and a {@code NOT NULL} column may not be handed a null by the mapping that claims it.
+     *
+     *  NOT {@code updatable = false}, and NOT half of {@code equals}, {@code hashCode} or {@link NoteTagKey}: this is the
+     *  field a write of this row is allowed to move, and it is not half of what the row IS. The two header paragraphs
+     *  above it carry both halves of that claim and the sentence of {@code revision}'s own comment this column retires. */
+    @Column(name = "active", nullable = false)
+    private Boolean active = true;
 
     public NoteTag() {
         // default constructor required by JPA
@@ -146,6 +192,14 @@ public class NoteTag {
 
     public void setRevision(Long revision) {
         this.revision = revision;
+    }
+
+    public Boolean getActive() {
+        return active;
+    }
+
+    public void setActive(Boolean active) {
+        this.active = active;
     }
 
     /** {@code equals} / {@code hashCode} over the TWO halves, UNCHANGED by the third column and deliberately so: see the

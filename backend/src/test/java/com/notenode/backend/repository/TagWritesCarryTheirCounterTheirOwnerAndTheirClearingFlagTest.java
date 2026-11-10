@@ -60,6 +60,17 @@ import com.notenode.backend.model.NoteTag;
  * package - and it is still not a purge of a tag row, which is the half of that claim the ruling never touched), and the
  * count of FOUR tag-side guarded statements, which is now FIVE. The four UPDATE statements this file was written for are
  * read exactly as they were: this act added one DELETE to the LINK repository and moved none of theirs.
+ *
+ * WHAT MOVED IN THIS FILE A SECOND TIME, IN THE SAME DAY AND ON A DIFFERENT RULING (`P8` STAGE E, 2026-11-10, the
+ * owner's word, verbatim: "4. Align with notes/nodes" of docs/P8-PLAN.md section 67, landed at the database by his own
+ * hand on `setup/sql/p8_34_activeFlagOnTagLinks.SQL`). The link stopped being a row a detach removes: `public.note_tag`
+ * gained its `active` flag and the detach became a MARK - an UPDATE that sets the flag FALSE and raises the counter in
+ * the same statement - so the two pins this file was written for on that write ("a DELETE and not an UPDATE" and "no SET
+ * list") now measure their opposite. THE ATTACH GAINED ITS HALF TOO: a pair this note detached before is a MARKED row
+ * and not an absent one, so `NoteTagRepository` now declares a SECOND guarded statement, `reviveLinkOfNoteAndTag`, and
+ * it is the twin of `TagRepository#restoreTag`. THE FOUR TAG-ROW WRITES THIS FILE WAS WRITTEN FOR ARE READ EXACTLY AS
+ * THEY WERE BOTH TIMES, and the count this file keeps of the two families moved from 11 + 5 to 11 + 6 for that one new
+ * statement - no more, no less.
  */
 class TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest {
 
@@ -300,12 +311,16 @@ class TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest {
                 }
             }
         }
-        assertEquals(11 + 5, bulkWritesInPackages, "eleven note and folder writes, FIVE tag-side writes (four over"
-                + " public.tag, one over public.note_tag), NINE repository interfaces in this package and SIXTEEN guarded"
-                + " bulk statements across them - read off the shipped annotations, so neither family can gain a"
+        assertEquals(11 + 6, bulkWritesInPackages, "eleven note and folder writes, SIX tag-side writes (four over"
+                + " public.tag, two over public.note_tag), NINE repository interfaces in this package and SEVENTEEN"
+                + " guarded bulk statements across them - read off the shipped annotations, so neither family can gain a"
                 + " statement in the other's file unnoticed. RE-POINTED 2026-11-10 (`P8` STAGE D): the tag side moved from"
                 + " four to five when the guarded detach of docs/P8-PLAN.md section 63 landed, and the note and folder"
-                + " side did not move at all");
+                + " side did not move at all. RE-POINTED AGAIN THE SAME DAY (`P8` STAGE E, the owner's word verbatim:"
+                + " \"4. Align with notes/nodes\"): the link repository gained its SECOND guarded statement"
+                + " `reviveLinkOfNoteAndTag`, so the tag side moved from five to six and the eleven of the note and"
+                + " folder family moved by none of it - which is the whole reason this row exists and reads the"
+                + " annotations instead of trusting either family's header");
     }
 
     /** THE LINK TABLE CARRIES ITS COUNTER NOW, AND ITS DETACH IS GUARDED WHILE ITS ATTACH IS NOT (RE-POINTED 2026-11-10
@@ -316,18 +331,31 @@ class TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest {
      *  docs/P8-PLAN.md section 62 named, closed the half that row named as open. WHAT IS PINNED BELOW is the shipped
      *  shape read off annotations and out of the applied texts, and WHAT IS NOT is said after it: the attach is still a
      *  {@code save}, because a row that does not exist has no counter to name, and that asymmetry is the ruling and not an
-     *  omission waiting to be fixed.) */
+     *  omission waiting to be fixed.)
+     *
+     *  THE NAME OF THIS ROW STANDS AS IT WAS COMMITTED, AND THE HALF ITS TITLE CLAIMS IS STILL TRUE OF THE CASE IT WAS
+     *  WRITTEN FOR: an attach of a pair nobody has EVER attached is still a `save`, because a row that does not exist
+     *  has no counter for anybody to name. WHAT JOINED IT (`P8` STAGE E) is the other case - a pair this note detached
+     *  before is a MARKED row, and a marked row has a counter - and that attach is now guarded by `reviveLinkOfNoteAndTag`.
+     *  So the row's title reads as the ruling on the FIRST attach and its body now pins TWO statements, and the name was
+     *  kept rather than re-cut because the asymmetry it names (create vs. restore) is still the shipped shape. THE TWO
+     *  PINS THAT NAMED THE DETACH A DELETE are re-pointed below and the sentences they carried stand beside them as the
+     *  record of the stage they were true in.) */
     @Test
-    void theLinkTableCarriesACounterNowAndItsDetachIsGuardedWhileItsAttachIsNot() throws NoSuchFieldException {
+    void theLinkTableCarriesACounterNowAndItsDetachIsGuardedWhileItsAttachIsNot() throws NoSuchMethodException, NoSuchFieldException {
         List<String> linkColumns = new ArrayList<>();
         for (java.lang.reflect.Field field : NoteTag.class.getDeclaredFields()) {
             if (!field.isSynthetic() && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                 linkColumns.add(field.getName());
             }
         }
-        assertEquals(List.of("noteId", "tagId", "revision"), linkColumns,
+        assertEquals(List.of("noteId", "tagId", "revision", "active"), linkColumns,
                 "the pair IS the row and the counter is the field a write names - which is why GET /tags/ofNotes answers"
-                        + " a number a screen can name back and why a detach can be refused for its view of the link");
+                        + " a number a screen can name back and why a detach can be refused for its view of the link."
+                        + " RE-POINTED 2026-11-10 (`P8` STAGE E): the list gained a FOURTH field, the flag the same"
+                        + " ruling gave the other four tables of this application - and it is the FOURTH field of the"
+                        + " row and NOT half of its identity, which `model/TagNoteTagAndTheirKeyAreEqual...` pins on the"
+                        + " other side of this suite and this row pins by ORDER: " + linkColumns);
 
         List<String> linkBulkWrites = new ArrayList<>();
         for (Method method : NoteTagRepository.class.getMethods()) {
@@ -335,9 +363,17 @@ class TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest {
                 linkBulkWrites.add(method.getName());
             }
         }
-        assertEquals(List.of("detachLinkOfNoteAndTag"), linkBulkWrites,
+        // THE SORT IS NEW BECAUSE THE LIST IS: one element sorted itself by accident, two do not, and an order this row
+        // did not ask for is an order a later hand could change without moving a number.
+        java.util.Collections.sort(linkBulkWrites);
+        assertEquals(List.of("detachLinkOfNoteAndTag", "reviveLinkOfNoteAndTag"), linkBulkWrites,
                 "ONE guarded statement, and it is the detach: the link write that has a row in front of it. The attach"
-                        + " is still a save, and the repository declares no second statement for it");
+                        + " is still a save, and the repository declares no second statement for it -- THE SENTENCE"
+                        + " ABOVE STANDS AS THE RECORD OF THE STAGE IT WAS WRITTEN IN (`P8` STAGE D). STAGE E ADDED THE"
+                        + " SECOND STATEMENT THIS SENTENCE SAID WOULD NOT BE THERE: a MARKED link is a row in front of"
+                        + " an attach, and `reviveLinkOfNoteAndTag` is that attach's guarded write, so this list is TWO"
+                        + " and the attach of a pair nobody ever attached is still the half that stays a save: "
+                        + linkBulkWrites);
 
         String detach = null;
         for (Method method : NoteTagRepository.class.getMethods()) {
@@ -349,18 +385,33 @@ class TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest {
             }
         }
         assertNotNull(detach, "the guarded detach is not a declared method of NoteTagRepository");
-        assertTrue(detach.toUpperCase(Locale.ROOT).startsWith("DELETE"),
-                "a DELETE and not an UPDATE - the only guarded write of this application that removes a row, because a"
-                        + " link row is not soft-deleted, it is undone: " + detach);
+        // THE SENTENCE THIS PIN CARRIED, KEPT HERE AS THE RECORD OF ITS STAGE and no longer asserted: "a DELETE and not
+        // an UPDATE - the only guarded write of this application that removes a row, because a link row is not
+        // soft-deleted, it is undone". It was true of the statement `P8` STAGE D shipped, and the owner's word "4. Align
+        // with notes/nodes" is what closed the difference it named.
+        assertTrue(detach.toUpperCase(Locale.ROOT).startsWith("UPDATE"),
+                "an UPDATE and not a DELETE, which makes this the FIFTH guarded write of this application and the twin"
+                        + " of `NoteRepository#markNoteInactive` and `TagRepository#markTagInactive` rather than the odd"
+                        + " one out: a detach is the soft delete of a link now, and the row it marks is the row a later"
+                        + " attach has to revive: " + detach);
         assertTrue(detach.contains("nt.noteId = :noteId") && detach.contains("nt.tagId = :tagId"),
                 "both halves of the pair in its WHERE, because the pair is the primary key the row is reached by: "
                         + detach);
         assertTrue(detach.contains("nt.revision = :expected"),
                 "and the counter the caller named, spelled the same way `TagRepository`'s four and `NoteRepository`'s"
                         + " eleven spell it: " + detach);
-        assertFalse(detach.toUpperCase(Locale.ROOT).contains("SET"),
-                "no SET list, which is the difference from every other guarded write here and the reason a link's"
-                        + " counter cannot outlive its row: " + detach);
+        // THE SENTENCE THIS PIN CARRIED, KEPT HERE AS THE RECORD OF ITS STAGE and no longer asserted: "no SET list,
+        // which is the difference from every other guarded write here and the reason a link's counter cannot outlive
+        // its row". That difference was the finding docs/P8-PLAN.md sections 63 and 66 named, and `model/NoteTag`'s
+        // paragraph "WHAT THIS COUNTER CANNOT DO" spelled the hole it left. Stage E gave this write a row to stamp.
+        assertTrue(detach.contains("SET nt.active = FALSE, nt.revision = :next"),
+                "the flag to FALSE AND the counter raised in the SAME statement, spelled the way `markTagInactive` and"
+                        + " `markNoteInactive` spell it - which is the half that lets a detached pair KEEP the number its"
+                        + " next write has to name, instead of losing it with the row: " + detach);
+        assertTrue(detach.contains("nt.active = TRUE"),
+                "AND the link is still live, so a link somebody else marked first is answered ZERO rows and refused as"
+                        + " stale rather than answered a second \"written\" for a link somebody else already took off: "
+                        + detach);
         assertFalse(detach.contains(":caller"),
                 "no owner predicate, and that is the shipped ruling rather than a gap: a `note_tag` row carries no"
                         + " owner_id, so the ownership of a detach is judged in the service from the note and the tag it"
@@ -378,6 +429,70 @@ class TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest {
                 + " for this one");
         assertTrue(flags.clearAutomatically(), "clearAutomatically, so no stale managed copy of a removed link survives"
                 + " the write - the reason an attach afterwards can hand back a freshly built NoteTag");
+
+        // THE REVIVE GETS ITS OWN PINS, because a second guarded statement that is not pinned is exactly the drift this
+        // file was written to catch (2026-11-10, `P8` STAGE E).
+        String revive = null;
+        Method reviveMethod = null;
+        for (Method method : NoteTagRepository.class.getMethods()) {
+            if (method.getName().equals("reviveLinkOfNoteAndTag")) {
+                Query query = method.getAnnotation(Query.class);
+                assertTrue(query != null, "the revive must be a declared @Query, the way every guarded write of this"
+                        + " application is");
+                revive = query.value();
+                reviveMethod = method;
+            }
+        }
+        assertNotNull(revive, "the guarded revive is not a declared method of NoteTagRepository");
+        assertTrue(revive.toUpperCase(Locale.ROOT).startsWith("UPDATE"),
+                "a REVIVE IS A RESTORE AND NOT AN INSERT: the twin of `TagRepository#restoreTag` and of"
+                        + " `NoteRepository#restoreNoteRow`, which is what his word \"4. Align with notes/nodes\" asked"
+                        + " for and what closes the finding section 66 named - a re-attached pair keeps the counter it"
+                        + " raised when it was detached: " + revive);
+        assertTrue(revive.contains("SET nt.active = TRUE, nt.revision = :next"),
+                "BOTH halves travel in the SET list: the flag is what draws the chip again and the counter is what makes"
+                        + " the next detach name a number this write produced - the same pairing `restoreTag` spells for"
+                        + " a tag row: " + revive);
+        assertTrue(revive.contains("nt.noteId = :noteId") && revive.contains("nt.tagId = :tagId"),
+                "the pair in its WHERE, reached by the identity the table owns: " + revive);
+        assertTrue(revive.contains("nt.revision = :expected"),
+                "and the counter the SERVICE read a moment ago - not one the caller supplied, because an attach is a"
+                        + " create ask and `dto/TagNameRequest` names no number: " + revive);
+        assertTrue(revive.contains("nt.active = FALSE"),
+                "AND the link is MARKED, which is what keeps this statement and the detach above from being made to do"
+                        + " each other's work: a revive asked of a live link answers ZERO rows instead of stamping a"
+                        + " second counter onto a row nobody hid: " + revive);
+        assertFalse(revive.contains(":caller"),
+                "no owner predicate, the same shipped ruling the detach above carries: a `note_tag` row carries no"
+                        + " owner_id, and the ownership of a revive is judged in the service from the note and the tag it"
+                        + " joins: " + revive);
+        assertFalse(revive.contains("revision + 1") || revive.contains("revision+1"),
+                "no SQL-side arithmetic: the next number arrives named from Java, `TagService#addTagToNote` computing"
+                        + " `expected + 1` where a test can read it: " + revive);
+
+        assertEquals(int.class, reviveMethod.getReturnType(),
+                "it answers the ROW COUNT and not the row, which is the only honest thing a bulk statement can answer -"
+                        + " zero rows is `RevisionGuard#wroteNothing`, and `service/TagServiceTest` pins the refusal"
+                        + " that reads it");
+        Class<?>[] reviveParameters = reviveMethod.getParameterTypes();
+        int reviveLongs = 0;
+        for (Class<?> parameter : reviveParameters) {
+            if (parameter == long.class) {
+                reviveLongs++;
+            }
+        }
+        assertEquals(2, reviveLongs,
+                "the number it expects and the number it writes, both as Java longs, the same shape as the detach above"
+                        + " and the four tag-row writes this file was written for: "
+                        + java.util.Arrays.toString(reviveParameters));
+        assertNotNull(reviveMethod.getAnnotation(Modifying.class),
+                "the revive is a write and must be declared @Modifying");
+        assertTrue(reviveMethod.getAnnotation(Modifying.class).flushAutomatically(),
+                "flushAutomatically, the standing ruling on every @Modifying statement of this application since"
+                        + " 2026-10-31, now pinned for SIX tag-side statements and not for five");
+        assertTrue(reviveMethod.getAnnotation(Modifying.class).clearAutomatically(),
+                "clearAutomatically, so the read-back that follows a successful revive cannot answer the marked row as"
+                        + " it was BEFORE the write");
 
         String tagCounter = read("setup/sql/p8_32_revisionOnTags.SQL");
         assertTrue(tagCounter.contains("ALTER TABLE IF EXISTS public.tag")

@@ -119,6 +119,17 @@ import com.notenode.backend.repository.TagRepository;
  * public.note_tag} and a new version of {@code p8_31}'s counting trigger - SQL, which is his hand ({@code ASK 3}, the
  * standing ruling) - so it is written beside this act and not merged into it.
  *
+ * THE SQL LANDED, AND THE LINK HALF OF ITEM 4 LANDED WITH IT (2026-11-10, `P8` STAGE E; his hand applied {@code
+ * setup/sql/p8_34_activeFlagOnTagLinks.SQL} and his word of that stop let this act write the code half the file names).
+ * {@code public.note_tag} now answers {@code active boolean NOT NULL DEFAULT true} beside its pair and its counter, and a
+ * detach is a MARK and not a removal: {@code NoteTagRepository#detachLinkOfNoteAndTag} SETs the flag FALSE and raises the
+ * counter in one guarded statement, and {@code NoteTagRepository#reviveLinkOfNoteAndTag} is the restore half - an attach
+ * of a pair this note carried before REVIVES that row at the counter it had instead of making a new one at 0. The four
+ * link reads of this class gained the flag on the link side, so a marked link draws no chip, answers no tag filter and
+ * holds no slot of the five. WHAT DID NOT MOVE: the order of every write below (note, then counter, then tag, then link),
+ * the four answers of {@link #addTagToNote} and {@link #removeTagFromNote}, {@code dto/TagNoteLinkDTO}'s six fields, and
+ * the carried fact that no guard of either kind closes two simultaneous writes of one note.
+ *
  * WHY THE OWNERSHIP GUARD IS ASKED OF EVERY LOADED TAG AND OF THE NOTE A LINK IS MADE ONTO. A tag identifier is a
  * uuidv4 a caller can name, so "which row" is not a permission test; {@code service/OwnershipGuard} is, and it is asked
  * after the load and before any write, which is the order row 5 commit 5 chose for every table it guards - a caller who
@@ -586,6 +597,13 @@ public class TagService {
      * {@link #restoreTag} - the guarded restore the manager's Restore button asks. The answers of this method are now: the
      * link of a name already held ACTIVE, a refusal for a name held MARKED, a refusal for a note with no room, and the
      * link of a name nobody holds plus the tag row it needed.
+     *
+     * THE FIFTH ANSWER, AND IT IS THE SAME RULING SPOKEN OF THE LINK (2026-11-10, `P8` STAGE E, his word verbatim: "4.
+     * Align with notes/nodes"): the link of a name this note DETACHED before, REVIVED at the counter that link already
+     * carries and written by no INSERT. The order above is not moved for it - the room is still judged before any write,
+     * so a note carrying five ACTIVE tags refuses even the revival of a marked link instead of taking one slot back past
+     * the cap - and "the answers of this method are now TWO" in the paragraph above stands as the answer of the stage it
+     * described: this method now reaches one of FIVE outcomes, and the fifth is a marked link restored.
      */
     @Transactional
     public TagLinkOutcome addTagToNote(UUID noteId, String rawName, String caller) {
@@ -618,6 +636,32 @@ public class TagService {
             // being full.
             if (!Boolean.TRUE.equals(tag.getActive())) {
                 throw refusalForTakenName(name, tag, "attach");
+            }
+
+            // THE PAIR COMES BACK AT ITS OWN COUNTER (2026-11-10, `P8` STAGE E, his word verbatim: "4. Align with
+            // notes/nodes"; {@code p8_34} applied by his hand). `countLinkOfNoteAndTag` above now counts ACTIVE links, so
+            // a link this note detached before is NOT "already carried" - it is a MARKED row, and a marked row is the one
+            // link row that has a counter in front of it. The attach therefore REVIVES it, counter-guarded, before any
+            // INSERT: the number compared is the one this method read a moment ago from the row itself (an attach is a
+            // create ask and `dto/TagNameRequest` names no number), the pair keeps its identifier and the counter it raised
+            // when it was detached, and a zero-row answer means the row moved between the read and the write. That is the
+            // close of the finding `model/NoteTag` names "WHAT THIS COUNTER CANNOT DO": a re-attached pair no longer
+            // starts at 0, so a stale chip naming an older number cannot be answered "written".
+            Optional<Long> markedLinkAt = tagLinks.revisionOfLinkOfNoteAndTag(noteId, tag.getId());
+            if (markedLinkAt.isPresent()) {
+                long expected = markedLinkAt.get();
+                long next = expected + 1;
+
+                if (tagLinks.reviveLinkOfNoteAndTag(noteId, tag.getId(), expected, next) == 0) {
+                    throw RevisionGuard.wroteNothing("tag", "attach");
+                }
+
+                NoteTag revived = new NoteTag(noteId, tag.getId());
+                revived.setActive(Boolean.TRUE);
+                revived.setRevision(next);
+                LOGGER.info("Revived the link of tag {} on note {} for account {}: the same row, its counter moved {} ->"
+                        + " {}, no new pair and no new tag row.", tag.getId(), noteId, caller, expected, next);
+                return new TagLinkOutcome(tag, revived, false);
             }
 
             return new TagLinkOutcome(tag, tagLinks.save(new NoteTag(noteId, tag.getId())), false);
@@ -667,10 +711,18 @@ public class TagService {
      * number a detach must name is the {@code revision} of THE LINK, which {@code GET /tags/ofNotes} answers on each chip
      * ({@code dto/TagNoteLinkDTO#revision}). The tag row's own counter - {@code TagDTO#revision}, from {@code p8_32} -
      * belongs to the tag writes and does not move when one link of many is removed.
+     *
+     * WHAT THE WRITE DOES TO THE ROW HAS CHANGED, AND THE ORDER ABOVE STANDS EXACTLY AS IT WAS WRITTEN (2026-11-10, `P8`
+     * STAGE E; his word verbatim: "4. Align with notes/nodes", {@code p8_34} applied by his own hand). THE LINK IS NOT
+     * REMOVED ANY MORE: it is MARKED, its counter raised in the same statement, and its identifier is still the pair - so
+     * "nothing to remove" and "already removed" are now the same answer ({@code false}, nothing written) only for a link
+     * that never existed, while a link detached by someone else since this window read it is refused STALE, which is what
+     * an old chip deserves and what the row `aGuardedDetachOfAStaleChipIsRefusedAsStaleAndNotAsAbsent` measures. The
+     * {@code expected + 1} this method hands the statement is the same Java-side arithmetic every tag-row write of this
+     * class uses: the next number is computed where a test can read it, not invented inside SQL.
      */
     @Transactional
-    public boolean removeTagFromNote(UUID noteId, String rawName, Long claimedRevision, String caller) {
-        String name = requireName(rawName, "untag");
+    public boolean removeTagFromNote(UUID noteId, String rawName, Long claimedRevision, String caller) {        String name = requireName(rawName, "untag");
         CallerLogin.requireName(caller, "note", "untag");
 
         Note note = notes.findById(noteId)
@@ -695,12 +747,13 @@ public class TagService {
 
         RevisionGuard.matches(expected, stored.get(), "tag", "untag");
 
-        int written = tagLinks.detachLinkOfNoteAndTag(noteId, tag.getId(), expected);
+        int written = tagLinks.detachLinkOfNoteAndTag(noteId, tag.getId(), expected, expected + 1);
         if (written == 0) {
             throw RevisionGuard.wroteNothing("tag", "untag");
         }
-        LOGGER.info("Detached tag {} from note {} for account {}: the tag row keeps its name, its pair and every other"
-                + " link it carries.", tag.getId(), noteId, caller);
+        LOGGER.info("Detached tag {} from note {} for account {}: the link row stays, marked, its counter moved {} ->"
+                + " {}, and the tag row keeps its name, its pair and every other link it carries.", tag.getId(), noteId,
+                caller, expected, expected + 1);
         return true;
     }
 
