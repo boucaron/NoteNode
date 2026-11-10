@@ -10,3 +10,4 @@ src/api/generated/**
 # format:check run from faulting on a report it did not ask for.
 playwright-report
 test-results
+e2e/.auth/
