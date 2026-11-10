@@ -1,4 +1,4 @@
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Dark, useQuasar } from 'quasar';
 
 import { msg } from '../../i18n/messages';
@@ -324,14 +324,39 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
      one owner, one route, and the store, Quasar's `Dark`, the `my-app-dark` class and the editor all move
      as they move for a press. THE CONSEQUENCE OF REUSING IT, said rather than hidden: `nightMode`'s own
      `console.log('nightMode')` (`:308`) now answers once at boot for a dark-OS visitor, beside the
-     log a press gives -- a committed line of a committed handler, left as it is. */
-  if (!bootColourSchemeTaken) {
-    bootColourSchemeTaken = true;
+     log a press gives -- a committed line of a committed handler, left as it is.
 
-    if (prefersDarkAtBoot(() => window.matchMedia(PREFERS_DARK_QUERY))) {
-      nightMode();
+     WHY IT IS DEFERRED TO `onMounted` AND NOT RUN INLINE -- A FAULT THIS HAND PUT IN AND THE OWNER CAUGHT AT
+     THE SCREEN, HIS WORDS VERBATIM: "Uncaught (in promise) ReferenceError: can't access lexical declaration
+     'setEditorTheme' before initialization", his console's chain reading `setEditorTheme
+     useBrowseComposition.ts:90` <- `nightMode useLayoutPanels.ts:318` <- `useLayoutPanels
+     useLayoutPanels.ts:332` <- `useBrowseComposition useBrowseComposition.ts:89` <- `setup BrowseView.vue:126`.
+     THE MECHANISM, read off the committed composition and not guessed: `../browse/useBrowseComposition.ts:89-91`
+     hands this composable the thunk `setEditorTheme: (theme) => setEditorTheme(theme)`, and the name that arrow
+     reads is the `const` destructured from `useMarkdownEditor(...)` THREE LINES LATER at `:96`. A thunk is only a
+     promise to look; the look happens when it is CALLED. Until this act nothing ever called it during setup --
+     only a menu press did, long after the composition was built -- so the trap was never stepped in. Running
+     `nightMode()` INLINE here calls that thunk while its target is still in its own temporal dead zone, and the
+     whole `/browse` setup throws before it returns: ON A DARK-REPORTING MACHINE THE APP DOES NOT MOUNT AT ALL.
+     DEFERRING TO `onMounted` IS THE FIX, AND IT IS THE VUE-SHAPED ONE: a mounted hook runs after the setup body
+     has finished, so `setEditorTheme` is initialised by the time the thunk is called. THE SECOND FACT THAT MAKES
+     IT SAFE, read off `./useMarkdownEditor.ts:143-145`: `setEditorTheme` is `vditorInstance.value?.setTheme(theme)`
+     -- and a mounted hook registered HERE (this call site, `../browse/useBrowseComposition.ts:89`) runs BEFORE the
+     one `useMarkdownEditor` registers at `:186` to build the instance, so at this moment the instance is null and
+     the optional chain is a NO-OP and not a call on a half-built editor. THE THEME STILL LANDS: `isDark` is
+     already true when that later hook builds Vditor, so `editorTheme(isDark.value)` answers `'dark'` at mount, as
+     section 74 records. THE PINS BELOW ARE A NEGATIVE AND AN ORDER, so a later hand cannot move this call back
+     inline and re-open the same trap: the Vue hook import carries `onMounted`, the composable registers exactly
+     ONE mounted hook, and the boot act's own line must sit AFTER that hook in the source text. */
+  onMounted(() => {
+    if (!bootColourSchemeTaken) {
+      bootColourSchemeTaken = true;
+
+      if (prefersDarkAtBoot(() => window.matchMedia(PREFERS_DARK_QUERY))) {
+        nightMode();
+      }
     }
-  }
+  });
 
   return {
     mobileMenuOpen,

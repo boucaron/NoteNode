@@ -427,6 +427,35 @@ describe('NIGHT AT BOOT: the wiring in useLayoutPanels, pinned as source shape',
     expect(count(layoutPanelsSource, 'if (!bootColourSchemeTaken)')).toBe(1);
   });
 
+  /* THE FAULT THIS ACT PUT IN AND THE OWNER CAUGHT AT THE SCREEN, 2026-11-10, HIS WORDS VERBATIM: "Something is
+     broken in the front end fix it / Uncaught (in promise) ReferenceError: can't access lexical declaration
+     'setEditorTheme' before initialization", his console's chain reading `setEditorTheme
+     useBrowseComposition.ts:90` <- `nightMode useLayoutPanels.ts:318` <- `useLayoutPanels
+     useLayoutPanels.ts:332` <- `useBrowseComposition useBrowseComposition.ts:89` <- `setup BrowseView.vue:126`.
+     THE SHAPE OF IT: `useBrowseComposition.ts:89-91` hands this composable a THUNK whose body reads a name that
+     is destructured from `useMarkdownEditor(...)` at `:96`, three lines below the call that hands it over. A
+     thunk is a promise to look, and the look happens when it is CALLED -- so calling `nightMode()` INLINE in
+     this composable called it inside its own temporal dead zone, and `/browse` never mounted on a
+     dark-reporting machine. THE FIX IS A MOUNTED HOOK, and these rows are the negative and the ORDER that keep a
+     later hand from moving the call back inline and re-opening the same trap. */
+  it('the boot act is DEFERRED to one mounted hook, and the hook stands before it in the source', () => {
+    expect(layoutPanelsSource).toContain("import { computed, onMounted, onUnmounted, ref } from 'vue';");
+    expect(count(layoutPanelsSource, 'onMounted(')).toBe(1); // the hook itself; comments never spell it
+    const hookAt = layoutPanelsSource.indexOf('onMounted(() => {');
+    const bootAt = layoutPanelsSource.indexOf('bootColourSchemeTaken = true;');
+    expect(hookAt).toBeGreaterThan(-1);
+    expect(bootAt).toBeGreaterThan(hookAt);
+  });
+
+  it('the composition that sets the trap is pinned as committed: this composable is built FIRST, the editor name later', () => {
+    expect(count(compositionSource, 'setEditorTheme: (theme) => setEditorTheme(theme),')).toBe(1);
+    expect(count(compositionSource, 'useLayoutPanels({')).toBe(1);
+    expect(count(compositionSource, 'useMarkdownEditor({')).toBe(1);
+    expect(compositionSource.indexOf('} = useLayoutPanels({')).toBeLessThan(
+      compositionSource.indexOf('const { currentNote, editor'),
+    );
+  });
+
   it("Quasar's live-following mode was NOT taken, so `uiStore.isDark` stays the one owner of the fact", () => {
     // `Dark.set('auto')` (`Dark.js:22-33`) would let Quasar move `body--dark` on an OS change while the flag the
     // dialogs and the editor read stayed where it was -- two owners of one fact, the exact shape uiStore.ts ends.
