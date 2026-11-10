@@ -115,7 +115,36 @@ describe('src/components/TagPickerBar.vue (P8 line 899 STAGE 2, 2026-11-09) - so
     expect(count(tagPickerSource, 'onFilter=')).toBe(0);
     expect(count(pickerMarkup, '@filter')).toBe(0);
     expect(count(pickerMarkup, '@new-value')).toBe(1);
-    expect(count(pickerMarkup, '@update:model-value')).toBe(1);
+    /* RE-POINTED 2026-11-10 (`P8` working session 46, the owner's words verbatim: "Fix the issues !" then "Case: I select a
+       note, adding a tag does not work at all !"): the count this row answered was 1, the number it answers now is 2. The
+       second is the ATTACH's own route into the write (see the new block below): Quasar's Enter handler takes the
+       highlighted-option branch (`node_modules/quasar/src/components/select/QSelect.js:995-1009`) BEFORE the
+       `newValueModeValid` branch that emits `newValue` (`:1010-1035`), and this control's options ARE this account's own tags,
+       so typing a name the account already has selected the option and never reached `@new-value` at all -- measured live in
+       the owner's tab, where his typed word `TEST1` was still standing in a control that was NOT disabled and no write had
+       been asked. The filter's handler stands where it was; the attach gained one. */
+    expect(count(pickerMarkup, '@update:model-value')).toBe(2);
+  });
+
+  /* THE ATTACH'S ONE ROUTE, AND THE ORDER FAULT PINED AS AN ABSENCE, 2026-11-10 (`P8` working session 46). The live measure is
+     `C:/msys64/tmp/p8_r1004_read_firefox_state.mjs` + `_expr.mjs` (a DOM and computed-style read of HIS tab: 0 click, 0 key,
+     0 `input.*` command, 0 fetch, 0 write, 0 cookie read, his tab neither navigated nor closed) and it answers: attach not
+     disabled (`aria-disabled` null, no `disabled` class), `inputValue "TEST1"`, 1 row drawn carrying class `selected`, chips
+     COMICS and TEST2, pager `1-1 of 1` -- the word typed, the pick held, and NOTHING written. WHAT THE FIX IS: the model is now
+     the single way in, so a word Quasar CREATED (new) and a word Quasar MATCHED to an existing option both land on ONE handler
+     that clears the model and asks the write once; and the value Quasar hands to `done` is the typed word, with `add-unique` in
+     the MODE slot Quasar reads it from (`:1011-1035`, `mode` defaulting to `props.newValueMode` at `:1016`, the first argument
+     going to `add(opt, unique)` at `:578-588`). WHAT IT DOES NOT ADD: no request, no address, no prop, no dictionary row in any
+     of the nine locales, no second owner of the write. */
+  it('the attach hands Quasar the typed VALUE in the value slot and routes every model change through one handler', () => {
+    // The mis-call, pinned as a number that must stay 0. THE SEMICOLON IS PART OF THE NEEDLE on purpose (gotcha G50): the
+    // component's own new comment names the fault it corrects and spells `done('add-unique')` without one, and a needle
+    // without the semicolon would count the sentence that confesses the bug as if it were the bug.
+    expect(count(tagPickerSource, "done('add-unique');"), 'a mode in the value slot').toBe(0);
+    expect(count(tagPickerSource, ", 'add-unique');")).toBe(1);
+    expect(count(tagPickerSource, 'tagPanel.attachToSelectedNote('), 'the one route to the write').toBe(1);
+    expect(count(pickerMarkup, '@update:model-value="onAttachModel"')).toBe(1);
+    expect(count(pickerMarkup, '@new-value="onNewAttachName"')).toBe(1);
   });
 
   it('the attach is DISABLED until the notes table is picking a row, and its hint says why', () => {

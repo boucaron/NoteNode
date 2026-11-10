@@ -123,6 +123,7 @@
           :disable="selectedNoteId === null"
           class="full-width"
           @new-value="onNewAttachName"
+          @update:model-value="onAttachModel"
         >
           <template v-slot:prepend>
             <q-icon size="xs" name="sell" />
@@ -215,9 +216,47 @@ export default defineComponent({
      *  the typed word enters its model: the model is cleared by this file either way (`attachName.value = null`), so the
      *  box never keeps a word whose write was refused. A refusal - the 5-per-note cap, the 50-name cap, a name clash, a
      *  blank name - is printed by `useTagPanel` from the backend's own `detail` and writes nothing. */
-    const onNewAttachName = async (typed: string, done: (mode?: string) => void) => {
+    /* THE ORDER WAS WRONG AND IT IS HALF OF WHY THE ATTACH DID NOTHING, 2026-11-10 (`P8` working session 46, the owner's
+     * words verbatim: "Fix the issues !" then "Case: I select a note, adding a tag does not work at all !"). The block above
+     * spells Quasar's callback `done(mode)`; that sentence stands as written and is WRONG, and the correction is here in new
+     * text beside it. Quasar 2.35.2 spells it `done(val, mode)` -- `node_modules/quasar/src/components/select/QSelect.js:
+     * 1011-1035`, where `mode` falls back to `props.newValueMode` at `:1016` and the FIRST argument goes to `add(opt, unique)`
+     * at `:578-588`, which emits `update:modelValue` with it -- so `done('add-unique')` handed the MODE where the VALUE belongs
+     * and put the literal word `add-unique` into the model. Measured cost of that fault alone: 0 request, 0 write. */
+    const onNewAttachName = (
+      typed: string,
+      // The callback's type is spelled the way the installed Quasar spells it (`quasar/dist/types/index.d.ts`, the `doneFn` of
+      // the `newValue` handler: `item?: any` and a MODE that is one of `'toggle' | 'add' | 'add-unique'`). A wider `string` here
+      // is REFUSED by `npm run typecheck` (measured at this stop: TS2322 on this line) -- said because the first draft of this
+      // handler wrote `mode?: string` and paid for it with a red run of this hand's own.
+      done: (item?: string | null, mode?: 'toggle' | 'add' | 'add-unique') => void,
+    ) => {
       const name = typeof typed === 'string' ? typed.trim() : '';
-      done('add-unique');
+
+      // Value first, mode second -- the order the installed Quasar reads. A blank word hands Quasar nothing, which is its
+      // own `val === void 0 || val === null` return at `:1019` and asks nothing here.
+      done(name === '' ? null : name, 'add-unique');
+    };
+
+    /* THE OTHER HALF, AND THE ONE ROUTE THIS ROW NOW HAS: THE MODEL. Measured in HIS OWN TAB with
+     * `C:/msys64/tmp/p8_r1004_read_firefox_state.mjs` + `_expr.mjs` (a DOM and computed-style read only -- 0 click, 0 key,
+     * 0 `input.*` command, 0 fetch, 0 cookie read, his tab neither navigated nor closed): the attach stood NOT disabled
+     * (`aria-disabled` null, no `disabled` class, 624 x 40), his table drew its 1 row with the note row carrying class
+     * `selected`, the chips on it were COMICS and TEST2, the pager read `1-1 of 1` -- AND THE ATTACH BOX WAS STILL HOLDING
+     * THE WORD HE HAD TYPED: `inputValue "TEST1"`. Nothing had been written. WHY, read off the same installed Quasar: its
+     * Enter handler tries the HIGHLIGHTED OPTION FIRST (`:995-1009`, `optionIndex.value !== -1 && optionIndex.value <
+     * optionsLength`, exempted only by `!(newValueModeValid && userInputValue && optionIndexFromModel)`, and
+     * `optionIndexFromModel` means the highlight mirrors the MODEL -- not a word the user typed), and only AFTER that does it
+     * reach the `newValueModeValid` branch that emits `newValue` (`:1010-1035`). THE ATTACH'S OPTIONS ARE HIS OWN TAGS
+     * (`:options="tagOptions"`), so a name the account ALREADY HAS takes the FIRST branch: the option is chosen, `@new-value`
+     * NEVER FIRES, and no write was ever asked -- which is the ruled bring-back ("type the same word again") failing on the
+     * one name he had just detached. WHAT CHANGES: the model is now the single route. Whatever lands in it -- an option picked
+     * from the list, a typed word that matches one, or a word Quasar created because it is new -- reaches ONE handler, which
+     * clears the model (the model stays an action and never a state, as the block above already claims) and asks the write
+     * ONCE. WHAT DOES NOT CHANGE: no address, no request, no prop, no dictionary row in any of the nine locales. */
+    const onAttachModel = async (value: string | null) => {
+      const name = typeof value === 'string' ? value.trim() : '';
+
       attachName.value = null;
 
       if (name === '') {
@@ -270,6 +309,7 @@ export default defineComponent({
       attachName,
       onFilterPick,
       onNewAttachName,
+      onAttachModel,
       openTagManager: tagPanel.openTagManager,
     };
   },

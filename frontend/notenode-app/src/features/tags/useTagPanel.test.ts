@@ -328,6 +328,15 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
 
     notesStore.selectRow(noteRow('note-1'));
     tagServiceMock.addTagToNote.mockResolvedValue(tagRow('tag-1', 'URGENT'));
+    /* RE-POINTED 2026-11-10 (`P8` working session 46, the owner's report verbatim: "I take a note and select it, add a tag
+       [OK], then I remove the tag and an error is shown" and his word on the shape, verbatim: "A"): the attach now READS the
+       chip it just made, through the address `loadChipsFor` already owns. The mock had to answer, because an unanswered
+       `vi.fn()` answers `undefined` and a chip read that cannot answer draws no chip -- so the chip this row now carries is
+       the one the read answered, at a counter of `4`, and not the `0` the write path used to invent for a link it had never
+       seen. THE OLD SHAPE put 0 here and it is what made his X refuse. */
+    tagServiceMock.getChipsOfNotes.mockResolvedValue([
+      { noteId: 'note-1', tagId: 'tag-1', name: 'URGENT', colorDay: '#1F6FEB', colorNight: '#79AFFF', revision: 4 },
+    ]);
 
     const link = await panel.attachToSelectedNote('urgent');
 
@@ -336,7 +345,53 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     expect(link).toMatchObject({ noteId: 'note-1', tagId: 'tag-1', name: 'URGENT' });
     expect(tagsStore.tags.map((row) => row.name)).toEqual(['URGENT']);
     expect(tagsStore.chipsFor('note-1').map((chip) => chip.tagId)).toEqual(['tag-1']);
+    // THE ONE EXTRA ROUND TRIP HIS WORD "A" BUYS, pinned as exactly one call for exactly one row.
+    expect(tagServiceMock.getChipsOfNotes).toHaveBeenCalledTimes(1);
+    expect(tagServiceMock.getChipsOfNotes).toHaveBeenCalledWith(['note-1']);
     expect(notifyCreate).not.toHaveBeenCalled();
+  });
+
+  /* THE CASE HIS ERROR IS, pinned end to end: attach a word that REVIVES a marked link, then take it off again. The row of
+     `public.note_tag` is ONE row whose counter his own log moved `2 -> 3` at 14:24:47 and his own attach moved on at 15:41:04
+     (a revive moves the counter one step, measured live in ledger block `p6_r851`: `1 -> 2`), so the number the X must name is
+     4 and the number the old code handed it was 0 -- which is the 409 and the sentence he saw. THE GUARD STANDS UNTOUCHED: this
+     row does not relax `p8_34`, it stops lying to it. */
+  it('an attach that revives a link READS the chip, so the X names 4 and not an invented 0', async () => {
+    const { panel, notesStore } = build();
+
+    notesStore.selectRow(noteRow('note-1'));
+    tagServiceMock.addTagToNote.mockResolvedValue(tagRow('tag-1', 'URGENT'));
+    tagServiceMock.getChipsOfNotes.mockResolvedValue([
+      { noteId: 'note-1', tagId: 'tag-1', name: 'URGENT', colorDay: null, colorNight: null, revision: 4 },
+    ]);
+
+    const attached = await panel.attachToSelectedNote('URGENT');
+
+    expect(attached?.revision).toBe(4);
+
+    tagServiceMock.removeTagFromNote.mockResolvedValue(undefined);
+    await panel.detachFromNote('note-1', 'tag-1', 'URGENT', attached?.revision ?? 0);
+
+    expect(tagServiceMock.removeTagFromNote).toHaveBeenCalledWith('note-1', 'URGENT', 4);
+    expect(notifyCreate).not.toHaveBeenCalled();
+  });
+
+  /* THE HONEST HALF OF THE SAME FIX: a chip read that FAILS after a write that LANDED draws NO chip for that row and prints
+     the backend's own sentence -- the rule `loadChipsFor` already carries, one screen over. It is pinned because the
+     alternative is the lie this act exists to close: a row wearing a chip whose number nobody read. */
+  it('a chip read that fails after a landed attach leaves NO chip and prints the read refusal', async () => {
+    const { panel, tagsStore, notesStore } = build();
+
+    notesStore.selectRow(noteRow('note-1'));
+    tagServiceMock.addTagToNote.mockResolvedValue(tagRow('tag-1', 'URGENT'));
+    tagServiceMock.getChipsOfNotes.mockRejectedValue(refusal(500, 'The chip read failed.'));
+
+    const attached = await panel.attachToSelectedNote('URGENT');
+
+    expect(tagsStore.chipsFor('note-1')).toEqual([]);
+    expect(attached?.tagId).toBe('tag-1');
+    expect(notifyCreate).toHaveBeenCalledTimes(1);
+    expect(notifyCreate.mock.calls[0]?.[0]).toMatchObject({ type: 'negative', message: 'The chip read failed.' });
   });
 
   it('a refusal on an attach adds NO chip and NO tag row - a write that wrote nothing cannot show a result', async () => {
@@ -350,6 +405,8 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     expect(link).toBeNull();
     expect(tagsStore.tags).toEqual([]);
     expect(tagsStore.chipsFor('note-1')).toEqual([]);
+    // A write that wrote nothing asks no chip read: the re-read sits AFTER a landed attach, not before it.
+    expect(tagServiceMock.getChipsOfNotes).not.toHaveBeenCalled();
     expect(notifyCreate.mock.calls[0]?.[0]).toMatchObject({
       type: 'negative',
       message: 'That tag belongs to one account.',

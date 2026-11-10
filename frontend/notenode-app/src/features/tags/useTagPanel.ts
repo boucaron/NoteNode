@@ -206,7 +206,31 @@ export function useTagPanel(deps: TagPanelDeps) {
 
       tagsStore.applyTagWrite(tag);
       tagsStore.addChip(link);
-      return link;
+
+      /* THE NUMBER ON THE CHIP IS READ FROM HERE ON, AND IT IS NOT THE ZERO THE BLOCK ABOVE ARGUES FOR (2026-11-10, `P8`
+       * working session 46, the owner's report verbatim: "I take a note and select it, add a tag [OK], then I remove the tag
+       * and an error is shown" and his word on this shape, verbatim: "A"). WHAT WAS MEASURED, both sides of the wire: HIS
+       * `logs/backend.log` reads `14:24:47 Detached tag bf52723d-... from note 1f5c5d2c-... its counter moved 2 -> 3` and then
+       * `15:41:04 Revived the link of tag bf52723d-... on note 1f5c5d2c-...` -- his attach, through the control this session
+       * just fixed -- and NO `Detached` line follows it, because `TagService` logs a detach only when one completes (`:754`):
+       * the remove he pressed was REFUSED. And his live tab, read with `C:/msys64/tmp/p8_r1004_read_firefox_state.mjs` (DOM
+       * only, 0 press, 0 fetch), answered 3 chips and 3 remove controls on the selected row with the attach box empty. THE
+       * CAUSE IS THE `revision: 0` NAMED ABOVE: an attach that REVIVES a marked link -- which is the ruled bring-back, "type
+       * the same word again" -- puts a chip on the screen carrying 0 while the row in `public.note_tag` stands at 3 + 1 = 4
+       * (a revive moves the counter one step, measured live in ledger block `p6_r851`: 1 -> 2). Pressing the X then asks
+       * `DELETE /tags/notes/{id}` naming 0, `p8_34`'s `RevisionGuard` refuses 409, and `showRefusal` prints the staleness
+       * sentence. THE GUARD IS RIGHT AND THE CHIP WAS WRONG, and the decline named in the block above is what the error costs:
+       * one more request per tag typed is the price of a chip that carries a number this application actually read. WHAT
+       * `loadChipsFor` DOES ON A FAILURE still stands and is not softened here: a chip read that fails draws NO chip for that
+       * row and prints the backend's own sentence -- and after a write that landed, that is the honest face, because the
+       * alternative is a chip holding the invented 0 again. THE RETURNED LINK IS THE READ ONE when the read answered, so the
+       * lie is not handed back to the caller through the return value. WHAT DID NOT CHANGE: the address, the DTO, the guard,
+       * the `TagNoteLink` model, the nine locales, and the fact that an attach answers the TAG row and not the link. */
+      await loadChipsFor([noteId]);
+
+      const readChip = tagsStore.chipsFor(noteId).find((chip) => chip.tagId === tag.id);
+
+      return readChip ?? link;
     } catch (error) {
       showRefusal(error);
       return null;
