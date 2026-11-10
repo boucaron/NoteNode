@@ -146,7 +146,7 @@ import com.notenode.backend.repository.TagRepository;
  *
  * WHAT IS NOT HERE, said so stage 2 is not guessed at: NO HTTP ADDRESS of its own (the reads land on {@code
  * controller/TagController}; the write addresses are the picker's half of section 44's stage 2 and are not built by
- * this act), NO saved filter (deferred by the owner's word, "For filters we can see after i think no ?"), NO icon
+ * this act), NO saved filter (NOT SAVED, PERIOD -- ditched by the owner on 2026-11-10, his word "Filters are not saved period."; P8-PLAN sec 87), NO icon
  * (ruled NOT DOING in the first version), NO export of tags into the {@code R8.2} ZIP (section 40's open item 6), and
  * NO statement that touches {@code notenode} - "Tags on notes only".
  */
