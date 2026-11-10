@@ -233,3 +233,142 @@ test("the same file uploaded a second time answers the app's own duplicate copy 
   // THE CENSUS, named and not hidden: 2 upload posts, 0 anything else.
   expect(writes).toEqual(['POST /api/attachments/upload', 'POST /api/attachments/upload']);
 });
+
+/**
+ * STEP 15'S LAST CLAIM -- "... Markdown `![name](/api/attachments/download/<sha>)` inserted, **image renders**" --
+ * ADDED AT THE OWNER'S NEXT WORD. `ASK 136` (2026-11-11) asked whether the "image renders" half of `docs/baseline/smoke-ui.md`
+ * row 15 should open next, recommending it because it is the last harness gap the plans name IN WORDS
+ * (`docs/P6-E2E-PLAN.md` section 4 writes flow 3 as "upload -> markdown insert -> **image renders**" and section 17 line 195
+ * records that **0 assertion reads a rendered `<img>`**) and because it costs the owner's database 0 row. His word,
+ * verbatim: **"Ok follow the recommendation"**.
+ *
+ * MEASURED FIRST, THREE PROBES, ALL IN SCRATCH, ALL READ `C:/msys64/tmp/p8_r1107_probe_out*.txt`. (1) The route this
+ * row names -- the app's OWN Upload control -- answers 201 with `isDuplicated: true`, and the editor then carries the
+ * markdown text **and** `1` `<img>` inside `.vditor-ir` with `naturalWidth 128`, `naturalHeight 128`, `complete true`
+ * (probe 3, `p8_r1107_probe_out3.txt`): the uploaded image IS rendered inline, in IR mode, after the app's own upload
+ * insert. (2) The app's OWN Preview control -- `preview`, an item of Vditor's `more` group in
+ * `src/features/editor/vditorConfig.ts`'s `desktopToolbar` -- is **0 visible until `more` is opened** and **1 visible
+ * after**, carries no `aria-label` (an icon-only button), and when pressed leaves the button `class="
+ * vditor-menu--current"`, the `.vditor-preview` panel `display: block` at 936 x 246 (probe 2, whose editor held a
+ * different line, answered 936 x 280), `.vditor-ir` `display: none`, and
+ * **1 `<img>` inside the panel**, same src, same 128 x 128, `complete true`, fetched once at **`GET 200
+ * /api/attachments/download/<sha>`** (probes 2 and 3). (3) `WRITES_SEEN` for the render probes: **0 non-`GET`** in the
+ * Preview-only probe and **1 `POST /api/attachments/upload`** in the one that used the Upload control.
+ *
+ * A FINDING, NAMED AND NOT EXPLAINED. Pressing **Insert** in the `List Attachments` dialog (row 17, `e2e/uiRead.spec.ts`)
+ * leaves the editor with the markdown text and **0 `<img>`**, while the app's OWN upload insert leaves the same markdown
+ * text **and** a rendered, loaded `<img>` -- although both end at `useMarkdownEditor.ts`'s `insertValue`, one with the
+ * flag the dialog passed and one with Vditor's own default (`render = true`, read at
+ * `public/vditor/dist/index.js:16024-16026`). This file asserts what each route answers; it draws **0 conclusion** about
+ * why the two differ, and 0 line of the app was changed to make this test pass.
+ */
+const DOWNLOAD_SRC = /^\/api\/attachments\/download\/[0-9a-f]{64}$/;
+
+/** The DOM read the probes used, asked of one `<img>`: did the browser DECODE it, or is it a broken tag? The e2e project
+ *  (`tsconfig.node.json`, `lib: ["ES2023"]`) types **0 DOM global** -- measured as TS2304 on `HTMLImageElement` at this
+ *  stop, the same wall that refused `URL` -- so the browser's own object is named here by the three numbers this test
+ *  asks of it, and by nothing else. */
+type RenderedImage = { naturalWidth: number; naturalHeight: number; complete: boolean };
+
+const readRenderedImage = (element: RenderedImage) => ({
+  width: element.naturalWidth,
+  height: element.naturalHeight,
+  complete: element.complete,
+});
+
+test('the app renders the uploaded image in its own editor and again in its own Preview panel, and the render is a loaded image', async ({
+  page,
+}) => {
+  // The census of the step-16 test above, same shape: method + path, 0 query, 0 body, 0 header, 0 cookie.
+  const writes: string[] = [];
+
+  page.on('request', (request) => {
+    if (request.method() !== 'GET' && request.url().includes('/api/')) {
+      writes.push(`${request.method()} ${(request.url().split('?')[0] ?? '').replace(/^[a-z]+:\/\/[^/]+/, '')}`);
+    }
+  });
+
+  await openSignedIn(page);
+
+  const editor = page.locator('#vditor .vditor-ir .vditor-reset');
+
+  await expect(editor).toBeVisible();
+
+  const uploadInput = page.locator('#vditor input[type="file"]').first();
+
+  await expect(uploadInput).toBeVisible();
+
+  // THE APP'S OWN UPLOAD -- the control row 15 names. One post, and 0 new row: this file's own step-16 test measured
+  // the duplicate branch, and `C:/msys64/tmp/p8_r1107_row_count_check.cjs` re-reads the store through the app's dialog.
+  const uploaded = waitForWrite(page, 'POST', '/api/attachments/upload');
+
+  // THE IMAGE FETCH THE RENDER NEEDS, waited for BEFORE the press that causes it. The browser asks for the download
+  // address once (measured: 1 `GET ... 200` for the whole walk, the panel's own `<img>` reusing it), so this wait is
+  // registered here and read after the upload answer.
+  const imageFetch = page.waitForResponse((response) => response.url().includes('/api/attachments/download/'));
+
+  await uploadInput.setInputFiles(UPLOAD_FILE);
+
+  const answer = await uploaded;
+
+  await expect(answer.status()).toBe(201);
+
+  const body = (await answer.json()) as UploadAnswer;
+
+  expect(body.isDuplicated).toBe(true);
+
+  // THE MARKDOWN, as `markdownLinkFor` builds it for an `image/*` upload.
+  await expect(editor).toContainText('![logo.png]');
+  await expect(editor).toContainText('/api/attachments/download/');
+
+  // THE FETCH, asserted as the app's own answer to its own address: 200, read the way this file already reads an answer
+  // -- status only, 0 header, 0 cookie, 0 body.
+  const imageAnswer = await imageFetch;
+
+  await expect(imageAnswer.status()).toBe(200);
+
+  // "IMAGE RENDERS", THE EDITOR HALF -- asserted as a DECODED image, not as a tag: `naturalWidth` and `naturalHeight`
+  // are what the browser reports after it has fetched and decoded the bytes, and 128 x 128 is what this harness's own
+  // file measures through the app (the same 2,050 bytes this file pins at `c6d5040`).
+  const editorImg = page.locator('#vditor .vditor-ir img');
+
+  await expect(editorImg).toHaveCount(1);
+  await expect(editorImg).toHaveAttribute('src', DOWNLOAD_SRC);
+
+  const editorDecoded = await editorImg.evaluate(readRenderedImage);
+
+  expect(editorDecoded.width).toBe(128);
+  expect(editorDecoded.height).toBe(128);
+  expect(editorDecoded.complete).toBe(true);
+
+  // THE APP'S OWN PREVIEW CONTROL. It is not on the bar until the bar's own `more` group is opened -- measured 0 visible
+  // before and 1 after -- and it carries 0 word to match on, so it is pressed by the `data-type` Vditor gives it.
+  const moreButton = page.locator('#vditor .vditor-toolbar button[data-type="more"]').first();
+  const previewButton = page.locator('#vditor .vditor-toolbar button[data-type="preview"]');
+
+  await expect(previewButton).toBeHidden();
+
+  await moreButton.click();
+
+  await expect(previewButton).toBeVisible();
+
+  await previewButton.click();
+
+  const panel = page.locator('#vditor .vditor-preview');
+
+  await expect(panel).toBeVisible();
+
+  const panelImg = panel.locator('img');
+
+  await expect(panelImg).toHaveCount(1);
+  await expect(panelImg).toHaveAttribute('src', DOWNLOAD_SRC);
+
+  const panelDecoded = await panelImg.evaluate(readRenderedImage);
+
+  expect(panelDecoded.width).toBe(128);
+  expect(panelDecoded.height).toBe(128);
+  expect(panelDecoded.complete).toBe(true);
+
+  // THE CENSUS: 1 upload post -- the row 15 route -- and 0 anything else. Rendering the image is a `GET`.
+  expect(writes).toEqual(['POST /api/attachments/upload']);
+});
