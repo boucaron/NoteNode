@@ -96,6 +96,56 @@ describe("applyLoadedNotes: onNodeSelect's tail, as one action", () => {
 
     expect(store.rows.map((row) => row.id)).toEqual(['n-2']);
     expect(store.selected).toEqual([]);
+    // RE-POINTED 2026-11-10 (`P8` working session 46): the row gained its reason read, because the CLEAR is the half this row
+    // pins and the reason is the half the panel prints. A LIVE row that left is still the silent clear `P4.3b` decided.
+    expect(store.selectionClearedReason).toBe('');
+  });
+
+  /* THE PICK OUTLIVING A RE-ASK OF THE SAME LIST, 2026-11-10 (`P8` working session 46, the owner's report verbatim:
+     "actually, I cannot add a tag now to a selected note !" then "Case: I select a note, adding a tag does not work at all !"
+     and his word on this shape, verbatim: "Ok do it"). THE MEASURED CASE, read out of his own tab (`C:/msys64/tmp/p8_r1012_*`,
+     DOM only, nothing pressed): the row stood WITHOUT `selected`, the bottom line without `1 record selected`, and the attach
+     `disabled: true` -- every load path wiped a pick the new answer still held, and `TagPickerBar.vue` gates the attach on
+     `selectedNoteId === null`. THE SHAPE HE RULED: same id in the rows about to be shown means the pick stays, and it stays
+     as the NEW object, because `QTable` mutates `selected` in place and re-emits the reference (`P4.fix-1` / D-2), so a stale
+     copy would be a selection the table is not rendering. THE OLD CASE ABOVE STANDS UNTOUCHED beside this one. */
+  it('KEEPS the pick when the rows about to be shown carry the same id, and hands it the NEW object', () => {
+    const first = note('n-1');
+    store.applyLoadedNotes([first, note('n-2')]);
+    store.selectRow(first);
+
+    const reRead = note('n-1', { revision: 4 });
+    store.applyLoadedNotes([reRead, note('n-2')]);
+
+    expect(store.selected).toHaveLength(1);
+    expect(store.selected[0]?.id).toBe('n-1');
+    /* THE IDENTITY THAT MATTERS IS THE ONE THE TABLE SEES, and this row was wrong about it at first: `toBe(reRead)` FAILED
+       (`Expected: { id: 'n-1', ... } / Received: serializes to the same string`), because Pinia puts the object it is handed
+       into a reactive proxy, so a raw fixture and the state's own copy are never the same reference. The claim this row is
+       actually about -- and the one `P4.fix-1` / D-2 depends on -- is that the selection names THE ROW THE TABLE IS RENDERING,
+       which is the object sitting in `rows`, so that is what it now asks. */
+    expect(store.selected[0]).toBe(store.rows[0]);
+    expect(store.selectionClearedReason).toBe('');
+  });
+
+  it('a pick whose row LEFT is still cleared, marked or not, and the marked case still names its reason', () => {
+    const gone = note('n-1');
+    store.applyLoadedNotes([gone]);
+    store.selectRow(gone);
+
+    store.applyLoadedNotes([note('n-2')]);
+
+    expect(store.selected).toEqual([]);
+    expect(store.selectionClearedReason).toBe('');
+
+    const marked = note('n-3', { active: false });
+    store.applyLoadedNotes([marked]);
+    store.selectRow(marked);
+
+    store.applyLoadedNotes([note('n-2')]);
+
+    expect(store.selected).toEqual([]);
+    expect(store.selectionClearedReason).toBe('hidden');
   });
 
   it('an empty load empties both (the onNodeSelect(null) path: nothing open, nothing selected)', () => {

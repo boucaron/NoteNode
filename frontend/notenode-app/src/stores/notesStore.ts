@@ -86,8 +86,27 @@ export const useNotesStore = defineStore('notes', {
          that left with the list is the silent clear `P4.3b` made load-bearing and it is still silent. */
       const hidden = noteSelectionIsHidden(this.selected[0], rows);
 
+      /* THE PICK NOW OUTLIVES A RE-ASK OF THE SAME LIST (2026-11-10, `P8` working session 46, the owner's report verbatim:
+       * "actually, I cannot add a tag now to a selected note !" and his word on this shape, verbatim: "Ok do it"). WHAT WAS
+       * MEASURED LIVE, not inferred: read out of his own tab with `C:/msys64/tmp/p8_r1012_read_after_commit.mjs` (DOM only --
+       * 0 click, 0 key, 0 fetch, 0 write, 0 cookie read) the notes row stood `class="cursor-pointer"` with NO `selected`, the
+       * table's own bottom line read `1-1 of 1` with no `1 record selected`, and the tag attach read `disabled: true` -- the
+       * table held no pick, and `src/components/TagPickerBar.vue` gates the attach on `:disable="selectedNoteId === null"`. A
+       * load, a folder re-pick, a filter pick, a tick, a pager press or a jump all reach this action, and until now EVERY one
+       * of them wiped a pick that the new answer still contained. WHAT CHANGES: the pick is kept when the rows about to be
+       * shown hold a row with the SAME ID, and it is kept as the NEW object, not the old one -- row identity is load-bearing
+       * here (`patchRow` above, `P4.fix-1` / D-2: `QTable` mutates `selected` in place and re-emits the same reference, and
+       * `HistoryDialog.vue`'s `{ deep: true }` watcher leans on it), so the selection now names a row the table is rendering.
+       * WHAT DOES NOT CHANGE, and it is the half the owner ruled on 2026-10-27 and 2026-11-02: a pick whose row genuinely LEFT
+       * the list is still cleared, `noteSelectionIsHidden` still answers the marked case, `selectionClearedReason` still says
+       * `hidden` for it and stays silent for a live row that left (`P4.3b`'s D-8 stands exactly as decided), and `removeRow` /
+       * `markingClearsThePick` are untouched. NO new name, NO request, NO `/api` literal, NO new state field: `selected` is
+       * written by the same four actions that already own it (D26 rule 2). */
+      const stillOnShow =
+        this.selected[0] === undefined ? undefined : rows.find((row) => row.id === this.selected[0]?.id);
+
       this.rows = rows;
-      this.selected = [];
+      this.selected = stillOnShow === undefined ? [] : [stillOnShow];
       this.totalRows = totalRows;
       this.pageNumber = pageNumber;
 
