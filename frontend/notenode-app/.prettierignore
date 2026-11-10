@@ -4,3 +4,9 @@ node_modules
 patches
 *.patch
 src/api/generated/**
+
+# P6 row 6 option (c): the Playwright harness's own generated output. Nothing here is a file
+# this project edits, and prettier does not read .gitignore -- this file is what keeps the gate's
+# format:check run from faulting on a report it did not ask for.
+playwright-report
+test-results

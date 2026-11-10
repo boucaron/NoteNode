@@ -13,7 +13,9 @@
     "format:check": "prettier --check .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:report": "playwright show-report"
   },
   "dependencies": {
     "@quasar/extras": "2.1.0",
@@ -25,6 +27,7 @@
     "vue-router": "5.4.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.0",
     "@quasar/vite-plugin": "2.0.2",
     "@typescript/native": "npm:typescript@7.0.2",
     "@vitejs/plugin-vue": "6.0.10",
