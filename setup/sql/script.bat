@@ -64,5 +64,71 @@ it names what changes in Java afterwards, including the pin that has to be re-ty
 nullable reading this file removes.
 psql -U postgres -h localhost -p 5432 -d notenode -f p5_22_activeBecomesNotNull.SQL
 
+REM ---------------------------------------------------------------------------
+REM APPENDED 2026-11-10, `p8` working session 47. The standing word is the owner's, verbatim, recorded at
+REM docs/P8-PLAN.md sections 67 / 71 / 74 / 80: "5 update it full". The word for THIS write is his "Commit" of
+REM 2026-11-10, given AFTER the order below was reported to him in chat and before a line was written.
+REM EVERY LINE ADDED BELOW IS TEXT ONLY: the hand that wrote it ran nothing, ran no psql, touched no database,
+REM and running this script stays the owner's hand. The order is quoted from those files' OWN HEADERS and is
+REM not this hand's invention.
+REM
+REM WHAT IS DELIBERATELY NOT ADDED, AND WHY - four files of setup/sql stay out of this bootstrap:
+REM   * p5_13_historyChainOneTarget.SQL and p5_15_historyCarriesItsRowsOwnActive.SQL are ALREADY IN THIS BUILD.
+REM     Measured 2026-11-10 on createSchema.SQL (685 lines): lines 98-289 carry all six history trigger bodies
+REM     WITH p5_15's tie rule "ORDER BY candidate.create_date DESC, candidate.id DESC", lines 523-563 carry the
+REM     six triggers, and both history tables already carry active (line 351) and version_id (22 hits). That
+REM     file's own header says the six bodies were hand-edited in on 2026-10-25, and p5_13's own header says
+REM     running it again "changes nothing - it replaces each body with the same text".
+REM   * p5_14_fileOrphanNotesUnderTheRoot.SQL and p5_16_purgeOrphanedHistory.SQL repair ROWS a freshly built
+REM     database does not have: 0 orphan notes, 0 orphaned history rows. p5_16 is a DELETE purge and its own
+REM     header says it "is applied, or not, on a separate word after this file has been read". A purge has no
+REM     place in a build-a-database script, and this repository's rule is soft delete only.
+REM
+REM p5_17 adds the revision counter to public.note and public.notenode. It IS needed here: createSchema.SQL
+REM answers 0 hits for "revision" (grep -c, measured 2026-11-10), so the column exists only when this runs.
+REM It alters tables owned by postgres, so it needs the postgres hand, exactly as its header line 39 says.
+psql -U postgres -h localhost -p 5432 -d notenode -f p5_17_revisionOnNoteAndNode.SQL
+
+REM p5_23 adds owner_id (the login string, varchar(255)) to public.note and public.notenode. Its own header
+REM lines 49-50 rule that the NOT NULL belongs in a LATER file: "The NOT NULL belongs in a later file, `p5_24`,
+REM written after the write paths set an owner and proved it". So 23 stands before 24.
+psql -U postgres -h localhost -p 5432 -d notenode -f p5_23_ownerIsTheLogin.SQL
+
+REM The order of the next three is RULED IN THEIR OWN WORDS, p5_27_lastChangedAtBecomesNotNull.SQL lines 64-66:
+REM "It is ordered last, not by necessity but by ruling: `p5_26` first (0.6 ruling 1 (iii)), `p5_24` next, this
+REM one last because it is the only one of the three whose safety depends on proved application behaviour rather
+REM than on the data as it stands. Any order runs; this is the one 0.6 ruled." Re-stated at p5_24:77-78 ("0.6
+REM ruling 1 (iii) ruled that `p5_26` is applied before `p5_24` and `p5_25` even though it carries the higher
+REM number") and at p5_26:95-97 ("THE NUMBER 26 STAYS ... this file is APPLIED BEFORE BOTH of them").
+psql -U postgres -h localhost -p 5432 -d notenode -f p5_26_createDateBecomesNotNull.SQL
+psql -U postgres -h localhost -p 5432 -d notenode -f p5_24_ownerIdBecomesNotNull.SQL
+psql -U postgres -h localhost -p 5432 -d notenode -f p5_27_lastChangedAtBecomesNotNull.SQL
+
+REM p5_28 builds the per-owner root and the unique key notenode (id, owner_id), then re-points both parent keys.
+REM Its own header line 32 states the preconditions this script now honours, quoted: "every row has an owner
+REM (p5_23, p5_24) and this database now has TWO active roots, one per account"; and lines 63-64 say "Run it as the schema
+REM owner (`postgres`), the way `p5_22` to `p5_27` were run".
+psql -U postgres -h localhost -p 5432 -d notenode -f p5_28_perOwnerRoot.SQL
+
+REM p5_29 gives every attachment row its own owner and re-keys the table. Its own header lines 109-110 name the
+REM rule for the whole group: "no line to `setup/sql/script.bat`, because `p5_23` to `p5_28` were not added to it
+REM either: every one of these files is applied by the owner's hand, in order, against a stack whose backend has
+REM to be restarted afterwards". Its header lines 8-9 also carry the measured order of its own two halves: the
+REM foreign key is dropped FIRST and the table re-keyed second, because a first apply attempt proved the other
+REM order aborts. It runs as postgres.
+psql -U postgres -h localhost -p 5432 -d notenode -f p5_29_attachmentOwner.SQL
+
+REM THE TAG CHAIN, in the order its own files spell it. p8_31:12-15 "Apply this AFTER
+REM p8_30_tagsAndTheirLinks.SQL, which after createSchema.SQL, user.SQL, p5_23 and p5_24"; p8_32:33-35 and
+REM p8_33:27-30 both put themselves after 30, 31 and (for 33) 32; p8_34:30-33 spells the whole chain
+REM "p8_30 -> p8_31 -> p8_32 -> p8_33 -> p8_34" and p8_34 replaces the body of p8_31's cap function, so it
+REM cannot run before it. p8_32:29-31 and p8_33:19-21 both name this script as "known-stale and stops at
+REM p5_22" - that sentence is what this append answers. All five need the postgres hand.
+psql -U postgres -h localhost -p 5432 -d notenode -f p8_30_tagsAndTheirLinks.SQL
+psql -U postgres -h localhost -p 5432 -d notenode -f p8_31_noteTagOwnerMatchAndTheFiveTagCap.SQL
+psql -U postgres -h localhost -p 5432 -d notenode -f p8_32_revisionOnTags.SQL
+psql -U postgres -h localhost -p 5432 -d notenode -f p8_33_revisionOnNoteTag.SQL
+psql -U postgres -h localhost -p 5432 -d notenode -f p8_34_activeFlagOnTagLinks.SQL
+
 REM Finally connect with the correct user on the database
 psql -U notenode -h localhost -p 5432 -d notenode
