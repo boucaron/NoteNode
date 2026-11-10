@@ -261,6 +261,86 @@ readings, and a sign-off that still owes its tag
   (`MASTER_PLAN` lines 991 / 993 / 994, line 98 "autosave", and `dist_read` stale in gate record
   `20261106-141605`).
 
+## v0.7.0-p8-signoff -- 2026-11-08 -- `2a3848c` (+91)
+
+- **This entry is written late**, on the owner's word of 2026-11-10, because this file's own
+  rule says an entry belongs at each sign-off tag and this one had never been written. The tag
+  object is `2662357`, annotated, pointing at `2a3848c` (which is why the plans say the tag
+  "stands on `2a3848c`": `git rev-parse` of an annotated tag names the tag object, not the
+  commit). Its annotation is the record of the phase and is not repeated here in full.
+- `P8`'s three landed rows at that tag: `R8.1` the history `Diff` view (**line 901**), `R8.2`
+  the markdown export and the folder subtree streaming out as one ZIP (**line 898**), `R8.3`
+  i18n landed with **no dependency** (`grep -c "vue-i18n"` over `package.json` answers **0**)
+  and then opened four further times by the owner's own word for four further languages
+  (**line 902**). **Line 900** (auto-save and drafts) **ditched**; **903 / 904 / 905**
+  deferred; 898's import half and italian **NOT DOING**.
+- The flag mechanism was **chosen rather than inherited**: `src/flags.ts` plus
+  `src/flags.test.ts`, one read per feature.
+- Its gate, read out of the record that tag names: `logs/gate/20261108-225940` -- backend
+  **760 tests / 0 failures / 0 errors / 0 skipped** and `verify` BUILD SUCCESS, frontend
+  **57 files / 1,138 tests**, dist **538** files with `sha256sum -c` **538 OK**. **No gate run
+  was taken for the sign-off act and none was owed**: its two commits carry docs paths only.
+
+## Since v0.7.0-p8-signoff -- 2026-11-09 to 2026-11-10 -- 39 commits, HEAD `087c998` when this file was written
+
+- **THE TAGS FEATURE IS CLOSED BY THE OWNER'S OWN WORD, verbatim "Writes are working ok, the
+  tag feature is closed, commit".** SQL applied by HIS hand in HIS order: `p8_30` tags and
+  their links -> `p8_31` owner match and the five-tag cap -> `p8_32` revision on tags ->
+  `p8_33` revision on `note_tag` -> `p8_34` the active flag on tag links, both guard triggers
+  `UPDATE/INSERT FOR EACH ROW`. Backend: **12** tag classes, **11** tag operations, **7** tag
+  test classes. Frontend: `TagPickerBar.vue` **317**, `TagManageDialog.vue` **404** (rename,
+  recolour, the eight swatches plus the ABSENCE of a pair, mark-inactive -- **no purge control
+  anywhere**), `features/tags/useTagPanel.ts` **481** as the one route to every tag write,
+  `stores/tagsStore.ts` **314**, `components/NotesPanel.vue` **460** with removable chips,
+  `stores/notesStore.ts` **200**, `features/tags/tagColourPairs.ts` **73** holding eight
+  day/night pairs pinned as `TAG_COLOUR_PAIR_COUNT = 8`. Suite at this entry: backend **907
+  tests / 0 / 0 / 0**, frontend **65 files / 1,283 tests**, census **196**, dist **538**.
+- **Four faults the owner caught at his own screen, each closed and gated**: `/browse` failing
+  to mount on a dark-reporting machine (a thunk called inside its own temporal dead zone, now
+  deferred to the composable's one `onMounted` hook); the attach that asked for NOTHING when
+  the typed word was a name the account already had (Quasar 2.35.2 takes the highlighted option
+  before it emits `newValue` -- `@update:model-value` became the one route to the write); the
+  chip whose invented `0` provoked the database's own revision guard into a 409 (the counter is
+  now READ from `GET /tags/ofNotes`); and the table's pick being wiped by every load path.
+- **Night at boot**: the app now opens in the face the operating system reports, through its
+  own `nightMode`, with Quasar's live-following `set('auto')` declined so `uiStore.isDark`
+  stays the one owner of that fact. Closed by his eye, not by a measurement: **"Mobile layout
+  ok, dark ok"**.
+- **`docs/api/openapi.json` and `src/api/generated/api-types.ts` refreshed together** from the
+  spec the owner saved himself from his own logged-in tab: **26 -> 36 paths**, **22 -> 27
+  schemas**, **0 dropped** -- the nine `/tags` addresses and **`/notenodes/{nodeId}/export`**
+  named for the first time, the types file **1,381 -> 1,880** lines, produced by
+  `npx openapi-typescript@7.13.0` with **no dependency installed** and `package.json`,
+  `package-lock.json` and `node_modules` unmoved. `R8.2`'s export half now has an address in
+  the types and still **no frontend half**.
+- **`setup/sql/script.bat` brought up to date, then repaired.** Its `psql -f` chain now runs
+  `createSchema` / `user` / `attachmentsSchema` / `p5_18` - `p5_22` / `p5_17` / `p5_23` /
+  `p5_26` / `p5_24` / `p5_27` / `p5_28` / `p5_29` / `p8_30` -> `p8_34`, each order line quoted
+  from those files' own headers, **139** lines and **22** `psql` lines; then its pre-existing
+  broken comment block (five continuation lines that had lost their `REM`, so `cmd` would have
+  run `answers`, `validate`, `trigger`, `it` and `nullable` as commands, and one `U+2026`
+  inside the owner's own quoted sentence) was repaired on his word, verbatim **"1. Fix it"**.
+  **The file stands as a whole text and has never been run by this plan's hand -- running it
+  stays the owner's act.**
+- **THE SAVED-FILTER HALF OF `MASTER_PLAN` LINE 899 IS DITCHED**, verbatim **"I don't really
+  care about saved-filter, ditch this feature."** It cost **0 file, 0 run and 0 gate run** and
+  deleted **nothing**: `grep -rniE "saved.?filter"` over `frontend/notenode-app/src`,
+  `backend/src` and `package.json` answers **one hit, and it is a comment** -- no code, test,
+  flag key, SQL file, address, locale word or database row ever existed. **Line 899 is now
+  closed on both of its halves.**
+- Newest gate of this stretch, read out of its own record: **`logs/gate/20261110-175124`**,
+  **GATE GREEN, 7 exits 0**, census `120 + 65 + 11 = 196 OK`, dist 538 files / `sha256sum -c`
+  538 OK, list hash `47f928b8...` -- **the dist list did not move across the types refresh,
+  because 0 files import `api-types.ts` and it ships TypeScript types only**.
+- **STILL OPEN AT THIS ENTRY, NAMED SO NO LATER HAND CLOSES IT BY ACCIDENT.** Two findings:
+  `TagService.java:149` still spells a saved filter "deferred" where the owner has ditched it,
+  and `VITE_FEATURE_TAGS` stands at its committed default ON (this hand's reading: keep it).
+  Carried unchanged: `BrowseChrome.vue:57`'s 260 px drawer, the unread `showAssistant` prop,
+  the doubled table row, `MASTER_PLAN` lines 98 / 991 / 993 / 994, `dist_read` stale in gate
+  record `20261106-141605`, and the split question, LEFT and never owed. **Any further `P8`
+  sign-off act, landing word or tag is the owner's alone**: **21** tags stand, newest
+  `v0.7.0-p8-signoff` on `2a3848c`, **0** remotes, nothing pushed.
+
 ## The six unversioned tags, named rather than described
 
 `BasicFrontEnd` (2024-12-18), `BasicFrontEndWithBackend` (2024-12-23),
