@@ -107,6 +107,76 @@ export function decreaseFontSize(current: number): number {
 }
 
 /* ------------------------------------------------------------------ *
+ * NIGHT AT BOOT -- the decision, pure. 2026-11-10, `P8` working session 45, the owner's word
+ * "4 ok do it" plus his shape ruling "Do the recommendation", which is option (B) of
+ * `docs/P8-PLAN.md` section 74's four: FOLLOW `prefers-color-scheme` AT BOOT.
+ *
+ * WHAT WAS MEASURED BEFORE THIS LINE WAS WRITTEN, because the plan's own sentence about the night panel
+ * was stale and this hand corrected it in measurement and not in editing. The night mode ALREADY EXISTS
+ * and it already turns Quasar's dark mode on: `nightMode` below (this file, `:307-320` at this act's close) does `ui.setDark(true)`, `Dark.set(true)`, the `my-app-dark` document class and the
+ * Vditor `'dark'` theme; `dayMode` is its mirror; and both are reached from the View menu
+ * (`../ui/menuGroupsScreenAndSession.ts:131-140`, `menu.view.dayMode.label` / `menu.view.nightMode.label`),
+ * which `MenuList.vue` renders in BOTH variants -- `variant="bar"` at `:12` and `variant="drawer"` at
+ * `:101`. What no run had ever done was PRESS it, which is why `p8_r982` measured `body--light` and why
+ * `src/style.css:152` (`body.body--dark .tag-chip`) had nothing to paint against. So this act builds no
+ * night panel and no toggle: it makes the mode the app can already be put into happen ONCE, AT BOOT, when
+ * the operating system asks for it.
+ *
+ * WHY THE DECISION IS A PURE FUNCTION HERE AND NOT AN INLINE `window.matchMedia` CALL: the harness has no
+ * DOM (`vitest.config.ts` runs `environment: 'node'`), which is the same reason `nextMobileMode`,
+ * `clampSidebarWidth`, `increaseFontSize` and `decreaseFontSize` above are pure. A test can answer YES, NO,
+ * NOTHING and BROKEN without a browser.
+ *
+ * WHY QUASAR'S OWN `set("auto")` MODE IS NOT USED, although the pinned Quasar offers it (`node_modules/quasar/
+ * src/plugins/dark/Dark.js:17-33` -- the auto branch reads `window.matchMedia` for this very query AND attaches
+ * a listener so the page follows the OS live): it would put the `body--dark` fact in Quasar's hands while
+ * `stores/uiStore.ts`'s `isDark` -- what the dialogs read at `components/BrowseOtherDialogs.vue:90` and
+ * what the editor builds from (`../editor/useMarkdownEditor.ts:59-60`, `:106`) -- stayed where it was.
+ * Two owners of one fact is the exact shape `uiStore.ts` was written to end. THE RULING THIS ACT KEEPS,
+ * therefore: follow the OS at BOOT ONLY, through the app's OWN `nightMode`, so the store, Quasar, the
+ * document class and the live editor all move together. THE HONEST HALF: an OS that flips from light to
+ * dark MID-SESSION is NOT followed -- a reload or the View menu is what moves it. That is a limit of this
+ * shape and not an oversight to discover later.
+ *
+ * WHY THE NIGHT SIDE ONLY: the shipped default IS the day face (`uiStore.ts` initialises `isDark: false`).
+ * Answering NO would call `dayMode`, which also re-themes a live editor to `'classic'` -- a behaviour
+ * change for a user whose OS says light and who is already seeing what he sees today. This act changes the
+ * boot state of dark-OS users and leaves light-OS users exactly as they are.
+ * ------------------------------------------------------------------ */
+
+/** The query Quasar's own Dark plugin asks. Copied as a VALUE, not reached through a framework call:
+ *  `node_modules/quasar/src/plugins/dark/Dark.js:24` spells `'(prefers-color-scheme: dark)'`. */
+export const PREFERS_DARK_QUERY = '(prefers-color-scheme: dark)';
+
+/** A reader for that query, handed in so a test can answer YES, NO, NOTHING or BROKEN. In the browser the
+ *  composable below hands it the one call `window` offers for this query. */
+export type PreferredDarkReader = () => { matches: boolean };
+
+/** TRUE only when a reader exists, answers, and its `matches` is exactly `true`. Everything else -- no
+ *  reader (this harness, a node run, an SSR pass), a reader that throws, an answer with no `matches` --
+ *  answers FALSE, which is the face the app ships in today. A boot act that touches the editor theme and
+ *  the document classes fails SAFE to the state every earlier session has already seen. */
+export function prefersDarkAtBoot(readPreferredDark?: PreferredDarkReader): boolean {
+  if (typeof readPreferredDark !== 'function') {
+    return false;
+  }
+
+  try {
+    return readPreferredDark().matches === true;
+  } catch {
+    return false;
+  }
+}
+
+/** ONE BOOT ACT PER PAGE LOAD, and not one per mount. `useLayoutPanels()` has exactly ONE call site
+ *  (`../browse/useBrowseComposition.ts:89`) and that composition is built when `BrowseView.vue` mounts, so
+ *  a route change away from `/browse` and back would re-run the composable and re-apply the OS's face on
+ *  top of a mode the owner had already chosen from the View menu. A page reload resets it, because a
+ *  reload is where a new OS preference is meant to be picked up. Module-level on purpose: it is the page's
+ *  state and not a component's. */
+let bootColourSchemeTaken = false;
+
+/* ------------------------------------------------------------------ *
  * The composable: state + DOM side effects. Must be called from `setup()` (it uses `useQuasar` and
  * `onUnmounted`).
  * ------------------------------------------------------------------ */
@@ -247,6 +317,21 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
     // Vditor theme
     options.setEditorTheme?.('dark');
   };
+
+  /* NIGHT AT BOOT, THE WIRING -- the ruling is above, in `prefersDarkAtBoot`. It asks the browser the one
+     question, and when the answer is YES it runs `nightMode` -- THE SAME FUNCTION the View menu's
+     "Night Mode" entry runs (`../ui/menuGroupsScreenAndSession.ts:137-140`), which is the whole point:
+     one owner, one route, and the store, Quasar's `Dark`, the `my-app-dark` class and the editor all move
+     as they move for a press. THE CONSEQUENCE OF REUSING IT, said rather than hidden: `nightMode`'s own
+     `console.log('nightMode')` (`:308`) now answers once at boot for a dark-OS visitor, beside the
+     log a press gives -- a committed line of a committed handler, left as it is. */
+  if (!bootColourSchemeTaken) {
+    bootColourSchemeTaken = true;
+
+    if (prefersDarkAtBoot(() => window.matchMedia(PREFERS_DARK_QUERY))) {
+      nightMode();
+    }
+  }
 
   return {
     mobileMenuOpen,

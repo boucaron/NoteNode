@@ -11,7 +11,10 @@ import {
   clampSidebarWidth,
   increaseFontSize,
   decreaseFontSize,
+  PREFERS_DARK_QUERY,
+  prefersDarkAtBoot,
   type MobileMode,
+  type PreferredDarkReader,
 } from './useLayoutPanels';
 // Vite `?raw` imports (same pattern src/api/client.test.ts established in P4.0e): the source text of
 // the file P4.2 emptied and the file that now owns the flag IS the evidence. No `node:fs` - this
@@ -27,6 +30,10 @@ import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 import uiStoreSource from '../../stores/uiStore?raw';
 import historyDialogSource from '../../features/history/HistoryDialog.vue?raw';
 import layoutPanelsSource from './useLayoutPanels?raw';
+// NEW 2026-11-10 (`P8` working session 45, NIGHT AT BOOT): the startup file is read here because the act had to be
+// pinned as NOT being there -- `main.ts` keeps no `matchMedia`, no boot call and one Quasar import line, and the
+// stale sentence its own comment carries is corrected in NEW text beside it rather than edited.
+import mainSource from '../../main?raw';
 // Re-pointed by P4.6: the file that now owns the `watch(isMobileLayout, …)` pinned below.
 import markdownEditorSource from '../editor/useMarkdownEditor?raw';
 // Re-pointed by P4.collapse-2c (decision D25 shape B): the chrome markup - the mode chip, the two toggle buttons,
@@ -345,5 +352,108 @@ describe('the shape of the move (what a gate cannot see)', () => {
     expect(historyDialogSource).not.toContain('useUiStore');
     // and the P4.fix-1 watcher that closed D-2 is still there
     expect(historyDialogSource).toContain('{ deep: true }');
+  });
+});
+
+/* --------------------------------------------------------------------------------------------- *
+ * NIGHT AT BOOT -- 2026-11-10, `P8` working session 45, the owner's word "4 ok do it" and his shape ruling
+ * "Do the recommendation", option (B) of `docs/P8-PLAN.md` section 74's four: FOLLOW `prefers-color-scheme` AT
+ * BOOT. The rows below are the harness this project has (no mount harness, G50): the DECISION is pinned as data
+ * through a pure function, and the WIRING is pinned as source shape. What they CANNOT prove is said here and not
+ * left for a browser: no row of this suite can put a `prefers-color-scheme` on a machine, put `body--dark` on a
+ * `<body>`, or show one of the eight tag pairs wearing its night face. Those are a live reading and his eye.
+ * --------------------------------------------------------------------------------------------- */
+describe('NIGHT AT BOOT: the pure decision (follow prefers-color-scheme at boot, and nothing else)', () => {
+  it('a machine that reports dark is answered YES', () => {
+    expect(prefersDarkAtBoot(() => ({ matches: true }))).toBe(true);
+  });
+
+  it('a machine that reports light is answered NO -- and NO means the shipped day face, unchanged', () => {
+    expect(prefersDarkAtBoot(() => ({ matches: false }))).toBe(false);
+  });
+
+  it('NO reader is answered NO, which is this harness, a node run and an SSR pass', () => {
+    // The three answers below are the whole reason the decision is a function and not an inline call on the
+    // browser object: `vitest.config.ts` runs `environment: 'node'`, so `window` does not exist in this harness.
+    expect(prefersDarkAtBoot()).toBe(false);
+    expect(prefersDarkAtBoot(undefined)).toBe(false);
+    // and a value that is NOT a function (a caller handing the wrong shape) is answered NO and never called
+    expect(prefersDarkAtBoot('auto' as unknown as PreferredDarkReader)).toBe(false);
+  });
+
+  it(
+    'a reader that THROWS is answered NO -- a boot act that touches the store, Quasar, the document classes and ' +
+      'the editor theme fails SAFE to the face every earlier session already saw',
+    () => {
+      expect(
+        prefersDarkAtBoot(() => {
+          throw new Error('matchMedia is not a function on this platform');
+        }),
+      ).toBe(false);
+    },
+  );
+
+  it('an answer with no `matches` is answered NO -- `matches === true` is the only YES this function takes', () => {
+    expect(prefersDarkAtBoot(() => ({}) as { matches: boolean })).toBe(false);
+    expect(prefersDarkAtBoot(() => ({ matches: undefined }) as unknown as { matches: boolean })).toBe(false);
+    expect(prefersDarkAtBoot(() => ({ matches: 'dark' }) as unknown as { matches: boolean })).toBe(false);
+  });
+
+  it('the query is spelled ONCE, and it is the query Quasar asks with its own Dark plugin', () => {
+    // `node_modules/quasar/src/plugins/dark/Dark.js:24` spells `window.matchMedia('(prefers-color-scheme: dark)')`.
+    // The VALUE is copied and named; this act does NOT call Quasar's `set('auto')` -- pinned below.
+    expect(PREFERS_DARK_QUERY).toBe('(prefers-color-scheme: dark)');
+  });
+});
+
+describe('NIGHT AT BOOT: the wiring in useLayoutPanels, pinned as source shape', () => {
+  // The same helper the describe above this one defines locally (it is not exported; two describes, two copies).
+  const count = (source: string, needle: string) => source.split(needle).length - 1;
+
+  it('the boot act asks the browser exactly once, through the pure decision', () => {
+    expect(count(layoutPanelsSource, 'window.matchMedia(PREFERS_DARK_QUERY)')).toBe(1);
+    expect(count(layoutPanelsSource, 'prefersDarkAtBoot(')).toBe(2); // the export + the one call site
+  });
+
+  it('it runs `nightMode` -- THE SAME handler the View menu runs -- and it is the only call site in this file', () => {
+    expect(count(layoutPanelsSource, 'nightMode();')).toBe(1);
+    // THE NIGHT SIDE ONLY: the shipped default IS day, so a light machine must not be re-themed behind anyone's back.
+    expect(count(layoutPanelsSource, 'dayMode();')).toBe(0);
+  });
+
+  it('ONE BOOT ACT PER PAGE LOAD, declared once as page state and not as a ref of a component', () => {
+    expect(count(layoutPanelsSource, 'let bootColourSchemeTaken = false;')).toBe(1);
+    expect(count(layoutPanelsSource, 'bootColourSchemeTaken = true;')).toBe(1);
+    expect(count(layoutPanelsSource, 'if (!bootColourSchemeTaken)')).toBe(1);
+  });
+
+  it("Quasar's live-following mode was NOT taken, so `uiStore.isDark` stays the one owner of the fact", () => {
+    // `Dark.set('auto')` (`Dark.js:22-33`) would let Quasar move `body--dark` on an OS change while the flag the
+    // dialogs and the editor read stayed where it was -- two owners of one fact, the exact shape uiStore.ts ends.
+    expect(count(layoutPanelsSource, "Dark.set('auto')")).toBe(0);
+    expect(layoutPanelsSource).toContain('Dark.set(true)'); // reached through nightMode, as a press reaches it
+  });
+
+  it('the act is in the composable and NOWHERE ELSE -- main.ts keeps no `matchMedia`, no store import and no request', () => {
+    expect(count(mainSource, 'matchMedia')).toBe(0);
+    expect(count(mainSource, 'prefersDarkAtBoot')).toBe(0);
+    expect(count(mainSource, "from 'quasar'")).toBe(1); // the one Quasar import line, unchanged in its plugin list
+    expect(count(layoutPanelsSource, 'fetch(')).toBe(0);
+    expect(count(layoutPanelsSource, 'axios')).toBe(0);
+  });
+
+  it('the two stale sentences this act corrected are corrected in NEW TEXT, and the old lines stand', () => {
+    // `main.ts`'s "Dark is NOT imported here: Browse.vue and HistoryDialog.vue import and drive it directly"
+    // and `uiStore.ts`'s "through `setDayMode` / `setNightMode`" are quoted as they were committed, beside them.
+    expect(mainSource).toContain('Browse.vue and HistoryDialog.vue import and drive it directly');
+    expect(mainSource).toContain('CORRECTION IN NEW TEXT');
+    expect(uiStoreSource).toContain('setDayMode');
+    expect(uiStoreSource).toContain('CORRECTION IN NEW TEXT');
+    // and the two names that stale text offers do not exist anywhere in this file's own wiring
+    expect(count(layoutPanelsSource, 'setDayMode')).toBe(0);
+    expect(count(layoutPanelsSource, 'setNightMode')).toBe(0);
+    // while the store's own shape is untouched: still one flag, still one writer's action
+    expect(uiStoreSource).toContain('isDark: false');
+    expect(uiStoreSource).toContain('this.isDark = value');
   });
 });

@@ -3130,8 +3130,21 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        NUMBERS and is left where it was written rather than retyped: the Spanish act keyed no sentence either, but it did
        move the dictionary it sits in -- 281 keys became 283, the 124 / 39 / 118 suffixes became 125 / 40 / 118, and
        `messages.ts` 1,294 lines became 1,639. The live numbers are pinned in their own rows above. */
+    /* RE-POINTED 2026-11-10 (`P8` working session 45, NIGHT AT BOOT -- the owner's "4 ok do it" and his shape ruling
+       "Do the recommendation", option (B) of `docs/P8-PLAN.md` section 74). ONLY THIS TABLE'S FIRST ROW MOVED, and it
+       moved for a COMMENT and not for behaviour: `useMarkdownEditor.ts` 383 became 394 (144 OVER the 250 aim, 106 short
+       of the 500 redesign line) because this act wrote ELEVEN lines of NEW text beside the line that picks the editor's
+       Vditor theme -- that line's own trailing sentence and `vditorConfig.ts:34`'s "never at mount" both became
+       conditional once `features/navigation/useLayoutPanels.ts` started running the night handler at boot on a
+       dark-reporting machine, and a correction belongs beside the sentence it qualifies. `git diff --numstat` at this
+       stop reads 11 / 0 for that path. THE SIBLING PIN OF THIS SAME NUMBER STANDS IN `features/editor/
+       useMarkdownEditor.test.ts` and it was re-pointed in the same act to the same 394 -- the two pins of one file are
+       re-pointed TOGETHER, which is the lesson section 57 wrote down after the run that answered RED at one of them.
+       THE OTHER ROWS OF THIS TABLE DID NOT MOVE (260, 53, 112 and every other file this table owns), `messages.ts` did
+       not move (4,127 lines, no row keyed, no word added, `.label` still 130 and `.tip` still 45 -- this act adds NO
+       dictionary row and NO locale), and NO new file joined the over-aim list: 23 files stand over it. */
     const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 383, 133],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 394, 144],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260, 10],

@@ -160,6 +160,17 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
       // spelled here any more. Absent the key the answer is the English spelling this line used to hold, and Vditor loads
       // its language file from the `cdn` above -- `/vditor/dist/js/i18n/`, 12 files measured this stop, both names covered.
       lang: vditorLang(),
+      /* NIGHT AT BOOT CHANGES THE CONDITION OF THIS LINE, 2026-11-10 (`P8` working session 45, option (B) of
+         `docs/P8-PLAN.md` section 74). THE TRAILING SENTENCE STANDS AS COMMITTED and it was true until this act:
+         `./vditorConfig.ts:34` states the day/night flag is never true at mount, and it was so because only a menu
+         press could set the flag. The composable that owns the flag now runs the night handler ONCE at boot on a
+         dark-reporting machine (`prefersDarkAtBoot`, `../navigation/useLayoutPanels.ts`) and it is built at
+         `../browse/useBrowseComposition.ts:89` -- BEFORE this call and before the `onMounted` below -- so on such a
+         machine the theme answered HERE is `'dark'` AT MOUNT: the face the P7 contrast fix in `src/style.css` was
+         written for, and not a colour bug. A light-reporting machine answers `'classic'` exactly as it did
+         yesterday, because the boot act takes the night side only. NOT PROVEN HERE (G50: this suite mounts
+         nothing): the dark-at-mount editor is a live reading for the owner's eye, and IF HE RULES IT UNWANTED the
+         change is one line -- a ruling for a later act, and not this hand's to take. */
       theme: editorTheme(isDark.value), // always 'classic' at mount: isDark can only be true after a re-init
       toolbarConfig: { hide: false, pin: true },
       toolbar: isMobile ? mobileToolbar(toolbarHandlers) : desktopToolbar(toolbarHandlers),

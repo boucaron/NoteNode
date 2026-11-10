@@ -19,6 +19,25 @@ import { defineStore } from 'pinia';
  * layout composable that had them before - `features/navigation/useLayoutPanels.ts` - because the
  * editor instance is P4.6's to own. Keeping them here would put an editor dependency in a store.
  */
+/* CORRECTION IN NEW TEXT, 2026-11-10 (`P8` working session 45, the owner's "Do the recommendation" on option
+   (B) of `docs/P8-PLAN.md` section 74). THE BLOCK ABOVE STANDS AS COMMITTED, AND TWO THINGS IN IT ARE STALE
+   IN THEIR NAMES, which is worth writing down because the block's own subject is "one source, one writer":
+   (1) it names the writers `setDayMode` / `setNightMode`; those two names do not exist anywhere in `src`
+   (measured: a grep for both names over `src` answers only this comment), and the real writers are
+   `features/navigation/useLayoutPanels.ts`'s `dayMode` (`:221-232`) and `nightMode` (`:238-249` of the version
+   this act opened), reached from the View menu (`features/ui/menuGroupsScreenAndSession.ts:131-140`) in BOTH
+   `MenuList` variants; (2) it names `Browse.vue`'s template, which is `views/BrowseView.vue` and
+   `components/BrowseChrome.vue` now. WHAT IS STILL TRUE EXACTLY AS WRITTEN, and this act keeps it true: this
+   store is the ONE source of the day/night fact, `useLayoutPanels.ts` is its only writer, and the store holds
+   STATE only -- the side effects (Quasar's `Dark`, the `my-app-dark` / `my-app-day` document classes, the live
+   Vditor theme) stay in that composable. THE ONE BEHAVIOUR THIS ACT ADDS, because the shape was ruled as
+   "follow `prefers-color-scheme` at boot": `useLayoutPanels` runs `nightMode()` ONCE per page load when the
+   operating system reports a dark preference (`prefersDarkAtBoot`, same file). `isDark` therefore no longer
+   starts `false` on such a machine -- it starts `true`, moved by that one writer, and it is still `false` for
+   everyone whose OS reports light. THE HONEST HALF: the initial value below is still typed `false`, because a
+   store cannot read a browser preference at module definition time, and the boot act is what moves it after
+   the composable exists. A mid-session OS flip is NOT followed -- see the ruling in `useLayoutPanels.ts`. */
+
 export interface UiState {
   /** App-wide day/night flag. `false` = day mode, exactly as `Browse.vue` initialised it. */
   isDark: boolean;

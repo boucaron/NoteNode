@@ -6,6 +6,17 @@ import { createPinia } from 'pinia';
 // Quasar setup
 // Dark is NOT imported here: Browse.vue and HistoryDialog.vue import and drive it directly
 // (main.ts never used it - TS6133).
+// CORRECTION IN NEW TEXT, 2026-11-10 (`P8` working session 45, the owner's "Do the recommendation" on
+// option (B) of `docs/P8-PLAN.md` section 74), THE TWO SENTENCES ABOVE STAND AS COMMITTED AND ARE STALE IN
+// THEIR NAMES: `Browse.vue` no longer exists on this tree (it is `views/BrowseView.vue` + `features/navigation/
+// useLayoutPanels.ts` + `components/BrowseChrome.vue` since the P4 collapse), and `features/history/
+// HistoryDialog.vue` imports NO `Dark` -- measured by a grep over `src` for `Dark`: the ONLY `Dark` import in
+// this application is `features/navigation/useLayoutPanels.ts:2`. "Dark is NOT imported here" is TRUE and still
+// true after this act: what changed is that this file now has a NIGHT AT BOOT to describe -- the OS preference
+// is read and applied in `useLayoutPanels.ts`, not here, because that composable is the only writer of
+// `stores/uiStore.ts`'s `isDark` and the only place a theme change is pushed out to Quasar, the document
+// classes and the live editor. Registering Quasar's `Dark` plugin in the `plugins` block below was NOT done
+// and is NOT needed: `useLayoutPanels.ts` calls the plugin object directly, as it has since P4.2.
 import { Quasar, Dialog, Notify } from 'quasar';
 import quasarIconSet from 'quasar/icon-set/material-icons';
 // P8 row `R8.3` (2026-11-07, ruled "(B)" -- hand-rolled, no dependency fetched): the ONE locale read this file

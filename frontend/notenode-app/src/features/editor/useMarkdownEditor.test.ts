@@ -644,7 +644,7 @@ describe('the save path ADOPTS the counter the answer carries (P5.7, the load-be
 });
 
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 349 (99 OVER the aim - measured, not softened), vditorConfig.ts 260 (10 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 112 (inside the aim, 138 lines of room) (RE-POINTED 2026-11-07 BY THE R8.3 GROUP D LEFTOVER ACT: 349 became 354, 104 OVER the aim - the 349 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-08 BY THE R8.3 STAGE D REBUILD ACT: 354 became 383, 133 OVER the aim - the 354 above stands as the measurement of the tree it was written on)', () => {
+  it('useMarkdownEditor.ts 349 (99 OVER the aim - measured, not softened), vditorConfig.ts 260 (10 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 112 (inside the aim, 138 lines of room) (RE-POINTED 2026-11-07 BY THE R8.3 GROUP D LEFTOVER ACT: 349 became 354, 104 OVER the aim - the 349 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-08 BY THE R8.3 STAGE D REBUILD ACT: 354 became 383, 133 OVER the aim - the 354 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-10 BY `P8` WORKING SESSION 45, NIGHT AT BOOT, ON THE WORD "Do the recommendation" FOR OPTION (B) OF docs/P8-PLAN.md SECTION 74: 383 became 394, 144 OVER the aim - the 383 above stands as the measurement of the tree it was written on)', () => {
     /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
        shed. The user's ruling of the same day stands ("250 lines is not an absolute limit", recorded in
        `useBrowseComposition.test.ts`), and the two ways to pay it back are OWED AS QUESTIONS, not taken here: (a) shed
@@ -745,7 +745,19 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        line at this stop. THE FILE NOW STANDS 133 OVER the 250 aim and 117 short of the 500 redesign line -- named and
        not shaved, and `scripts/gate.sh` already named it on its over-aim list (D18), so no NEW file joined that list:
        23 files stand over the aim, measured here as at the stop before. */
-    expect(lines(markdownEditorSource)).toBe(383);
+    /* RE-POINTED 2026-11-10 (`P8` working session 45, NIGHT AT BOOT -- the owner's "4 ok do it" and his shape
+       ruling "Do the recommendation", option (B) of `docs/P8-PLAN.md` section 74). THE COMMENT ABOVE IT STANDS AS
+       WRITTEN and every number in it is the measurement of the tree it was written on. THE NUMBER THIS ROW PINS
+       MOVED BECAUSE OF A CORRECTION IN NEW TEXT AND NOT BECAUSE OF BEHAVIOUR: this act wrote ONE block comment,
+       ELEVEN lines, beside `theme: editorTheme(isDark.value)` in `useMarkdownEditor.ts` -- the line's own trailing
+       sentence ("`isDark` can only be true after a re-init") and `vditorConfig.ts:34`'s ("never at mount") both
+       became conditional the moment the layout composable started running the night handler at boot, and the
+       correction belongs beside the line it qualifies. `git diff --numstat` at this stop reads 11 / 0 for that path.
+       THE FILE NOW STANDS 144 OVER the 250 aim and 106 short of the 500 redesign line -- named, not shaved, and it
+       was already 133 over before this hand put a pen near it. `vditorConfig.ts` (260), `editorStore.ts` (53) and
+       `noteReadOnly.ts` (112) carry no diff line at this stop and no number moved. NO code of this file's own moved:
+       no row of `useMarkdownEditor.test.ts` changed shape and the editor's behaviour is untouched by this act. */
+    expect(lines(markdownEditorSource)).toBe(394);
     expect(lines(vditorConfigSource)).toBe(260);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(112);
