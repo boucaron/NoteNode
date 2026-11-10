@@ -26,6 +26,12 @@ import tagsStoreSource from './tagsStore?raw';
  *    docs/P8-PLAN.md section 45's named decision 2), so the number on the screen has to follow a mark or the picker would be
  *    honest about a number the cap does not use.
  *
+ * THE FIFTH RULE JOINED THE FOUR ABOVE 2026-11-10, ON THE OWNER'S WORD, VERBATIM: "Do A", on the bug he reported, verbatim:
+ *  - `applyTagWrite` also RE-PAINTS every CHIP of the tag it wrote. A chip is a COPY of the row `GET /tags/ofNotes` answered
+ *    (`models/Tag.ts` gives `TagNoteLink` its own `name` / `colorDay` / `colorNight`) and `src/components/NotesPanel.vue`
+ *    paints from that copy, so a write that stopped at the row moved the picker and left the notes table wearing the old
+ *    pair and the old word. The list above names FOUR rules and this one is named beside it, not folded into it.
+ *
  * WHAT THIS FILE DOES NOT DO: no request is stubbed because the store issues none; no axios enters; no backend, browser,
  * login or SQL is touched (docs/P8-PLAN.md section 5). The asking lives in `../features/tags/useTagPanel.ts` and is pinned in
  * that file's own test.
@@ -175,6 +181,78 @@ describe('src/stores/tagsStore.ts (P8 line 899 STAGE 2, 2026-11-09)', () => {
 
     expect(store.tags.map((row) => row.name)).toEqual(['FRESH', 'URGENT']);
     expect(store.tagTotal).toBe(2);
+  });
+
+  /* THE CHIP HALF OF A TAG-ROW WRITE, 2026-11-10, the owner's word verbatim "Do A" on the bug he reported, verbatim:
+     "when the user change the colors of a given tag, it does not update the ui for the notes". THE ONE SENTENCE THAT
+     EXPLAINS IT: a chip is a COPY - `models/Tag.ts` gives `TagNoteLink` its own `name` / `colorDay` / `colorNight` out of
+     `GET /tags/ofNotes`, and `src/components/NotesPanel.vue` paints from THAT copy and never looks the tag row up. So the
+     action that lands the row has to repaint the copies, or the picker moves and the notes table does not. `dropTag` already
+     reached the chips for a mark; these rows pin that `applyTagWrite` reaches them for a recolour and for a rename, and that
+     the chip's OWN counter is left alone while it does. */
+  it('applyTagWrite re-paints every chip of the tag it wrote - a recolour reaches the notes table, not only the picker', () => {
+    const store = useTagsStore();
+
+    store.applyTags([tag('tag-1', 'URGENT', { colorDay: '#1F6FEB', colorNight: '#79AFFF' })], 1);
+    store.applyChips(
+      [link('note-1', 'tag-1', 'URGENT'), link('note-1', 'tag-2', 'LATER'), link('note-2', 'tag-1', 'URGENT')],
+      ['note-1', 'note-2'],
+    );
+
+    store.applyTagWrite(tag('tag-1', 'URGENT', { colorDay: '#B02A24', colorNight: '#FF6B61' }));
+
+    // The row this write answered (pinned above) AND the copies of it a page is holding.
+    expect(store.tags[0]?.colorDay).toBe('#B02A24');
+    expect(store.chipsFor('note-1').map((chip) => chip.tagId)).toEqual(['tag-1', 'tag-2']);
+    expect(store.chipsFor('note-1').map((chip) => chip.colorDay)).toEqual(['#B02A24', '#1F6FEB']);
+    expect(store.chipsFor('note-1').map((chip) => chip.colorNight)).toEqual(['#FF6B61', '#79AFFF']);
+    // EVERY row carrying it, not only the first one the write happened to touch.
+    expect(store.chipsFor('note-2').map((chip) => chip.colorDay)).toEqual(['#B02A24']);
+    // The chip of a DIFFERENT tag on the same row is left exactly as its own read answered it.
+    expect(store.chipsFor('note-1')[1]?.colorNight).toBe('#79AFFF');
+  });
+
+  it("applyTagWrite moves the WORD of a chip with the rename, and moves no chip's own counter", () => {
+    const store = useTagsStore();
+
+    store.applyTags([tag('tag-1', 'URGENT')], 1);
+    store.applyChips(
+      [
+        { ...link('note-1', 'tag-1', 'URGENT'), revision: 4 },
+        { ...link('note-2', 'tag-1', 'URGENT'), revision: 0 },
+      ],
+      ['note-1', 'note-2'],
+    );
+
+    store.applyTagWrite(tag('tag-1', 'ASAP', { revision: 7 }));
+
+    expect(store.tags[0]?.name).toBe('ASAP');
+    expect(store.chipsFor('note-1').map((chip) => chip.name)).toEqual(['ASAP']);
+    expect(store.chipsFor('note-2').map((chip) => chip.name)).toEqual(['ASAP']);
+    /* THE COUNTER STAYS THE LINK'S OWN, and this is the half a quick fix would break. The tag row this write landed carries
+       `revision 7`; the chips carry 4 and 0, which are the numbers `GET /tags/ofNotes` answered for two DIFFERENT links. A
+       rename or a recolour writes `public.tag` and moves no row of `public.note_tag`, and the guarded detach a chip asks
+       names the LINK's number - stamping 7 onto a chip would make the next detach of that chip name a number the link has
+       never held and refuse a link that had not moved. */
+    expect(store.tags[0]?.revision).toBe(7);
+    expect(store.chipsFor('note-1')[0]?.revision).toBe(4);
+    expect(store.chipsFor('note-2')[0]?.revision).toBe(0);
+  });
+
+  it('applyTagWrite of a tag no row carries writes no chip, adds no empty key and leaves the map alone', () => {
+    const store = useTagsStore();
+
+    store.applyTags([tag('tag-1', 'URGENT')], 1);
+    store.applyChips([link('note-1', 'tag-9', 'KEEP')], ['note-1']);
+
+    store.applyTagWrite(tag('tag-1', 'URGENT', { colorDay: '#000000', colorNight: '#FFFFFF' }));
+
+    // The row moves; the one chip on screen belongs to another tag and is not touched, and no empty bucket is invented
+    // for a note this write was never about.
+    expect(store.tags[0]?.colorNight).toBe('#FFFFFF');
+    expect(store.chipsFor('note-1').map((chip) => chip.tagId)).toEqual(['tag-9']);
+    expect(store.chipsFor('note-1')[0]?.colorDay).toBe('#1F6FEB');
+    expect(Object.keys(store.$state.chipsByNoteId)).toEqual(['note-1']);
   });
 
   /* THE MARK LEAVES EVERYTHING THE SCREEN DRAWS, in one action: the picker, every chip of every row, and the count the cap

@@ -49,6 +49,24 @@ import type { Tag, TagNoteLink } from '../models/Tag';
  * (docs/P5-PLAN.md section 0 item 27, "I want a dialog with the message") and the reason `RestoreRefusalDialog` is mounted
  * in `BrowseOtherDialogs.vue` instead of under a panel. It holds the backend's sentence verbatim, is written by
  * `useTagPanel.ts` alone, and is read by that dialog alone.
+ *
+ * THE CHIP HALF OF A TAG-ROW WRITE, ADDED 2026-11-10 ON THE OWNER'S WORD, VERBATIM: "Do A", on the bug he reported in his
+ * own words, verbatim: "when the user change the colors of a given tag, it does not update the ui for the notes" (docs/
+ * P8-PLAN.md section 69's open list). WHY THE MANAGER MOVED AND THE CHIPS DID NOT, in one sentence: a CHIP IS A COPY -
+ * `models/Tag.ts` gives `TagNoteLink` its own `name`, `colorDay` and `colorNight`, filled by `GET /tags/ofNotes` (or by the
+ * attach answer), and `applyTagWrite` wrote `tags` and stopped, so a recolour or a rename reached the picker's options and
+ * the manager's rows while every chip already drawn on a note row went on wearing the pair and the word its own read had
+ * carried. `src/components/NotesPanel.vue` paints from the CHIP (`chipColourVars`, `--tag-day` / `--tag-night`) and never
+ * looks a tag row up, and the only thing that re-reads chips is a notes page load (`src/features/browse/
+ * useBrowseTreeWiring.ts` -> `loadChipsFor`), which is why the screen looked right again after a folder re-pick and wrong
+ * right after the colour click. WHAT THIS STORE DOES NOW is what `dropTag` already did for a mark: the action that lands a
+ * tag row also re-paints every held chip of that tag, with the same `Object.keys` / `bucket` idiom `addChip`, `dropChip`
+ * and `dropTag` use. WHAT IT DOES NOT TOUCH IS A CHIP'S `revision`, and that is a rule and not an oversight: a rename or a
+ * recolour writes the TAG row and moves no link's counter - `TagService#recolourTag` and `TagRepository`'s four guarded
+ * writes say so at the backend, and `TagNoteLink`'s own comment above says it here - and the guarded detach a chip can ask
+ * depends on those two numbers staying apart. WHAT THIS FIX DOES NOT CLAIM is named too: it makes this screen consistent
+ * with the writes THIS screen made. A change made in another window, another device or another tab is still answered only
+ * by the next chip read, exactly as a link that moved under a chip is answered by the 409 and not by the store.
  */
 export interface TagsState {
   /** The caller's ACTIVE tags, last answer wins. The picker draws this; the cap sentences name it. */
@@ -163,8 +181,37 @@ export const useTagsStore = defineStore('tags', {
 
     /** A write that answered a tag row replaces that row, wherever it came from: a rename answers the renamed row, a
      *  recolour answers the recoloured pair, and the bring-back of a marked name answers the revived row - which is how
-     *  a tag the picker had dropped comes back into it. */
+     *  a tag the picker had dropped comes back into it.
+     *
+     *  THE CHIP HALF JOINED IT 2026-11-10 (the owner's word, verbatim: "Do A"; the bug he reported, verbatim: "when the
+     *  user change the colors of a given tag, it does not update the ui for the notes"), and the reason it belongs HERE
+     *  and not in a component is this file's own rule: the chips have one owner, so the write that changed what a tag IS
+     *  is the write that must change what a chip of that tag LOOKS like. `NotesPanel.vue` paints from the chip's copy of
+     *  `name` / `colorDay` / `colorNight`, so replacing only the row left the notes table drawing a pair and a word the
+     *  backend had already stopped answering. THREE FIELDS MOVE, ONE FIELD DOES NOT: `name`, `colorDay` and
+     *  `colorNight` follow the row; `revision` stays the number the CHIP read out of `GET /tags/ofNotes`, because a tag
+     *  row's counter and a link's counter are two different numbers and the guarded detach names the second one -
+     *  stamping the tag's new counter onto a chip would make the next detach refuse a link that had not moved. A NEW row
+     *  cannot hold chips of its own (a tag this screen never held cannot already be on a row this screen holds chips
+     *  for), and the loop is run the same way for both branches anyway, because a rule written for one shape is a rule
+     *  that drifts on the other. */
     applyTagWrite(tag: Tag) {
+      for (const noteId of Object.keys(this.chipsByNoteId)) {
+        const bucket = this.chipsByNoteId[noteId];
+        if (!bucket || !bucket.some((held) => held.tagId === tag.id)) {
+          continue;
+        }
+
+        // A NEW array of NEW chip objects, the same shape `dropTag`'s `filter` hands back: the map keeps its key, the
+        // chips the write is not about keep their own objects, and Pinia sees one assignment instead of a field-by-field
+        // edit of an object a row may still be holding a reference to.
+        this.chipsByNoteId[noteId] = bucket.map((held) =>
+          held.tagId === tag.id
+            ? { ...held, name: tag.name, colorDay: tag.colorDay, colorNight: tag.colorNight }
+            : held,
+        );
+      }
+
       const index = this.tags.findIndex((held) => held.id === tag.id);
       if (index >= 0) {
         this.tags[index] = tag;

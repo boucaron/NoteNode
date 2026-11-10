@@ -560,6 +560,40 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     expect(tagsStore.tags[0]?.colorNight).toBe(null);
   });
 
+  /* THE BUG THE OWNER REPORTED, IN HIS OWN WORDS, VERBATIM: "when the user change the colors of a given tag, it does not
+     update the ui for the notes", and his word on the shape of the fix, verbatim: "Do A" (2026-11-10). THE SENTENCE THE
+     RENAME ROW ABOVE THIS ONE CARRIES IN ITS COMMENT -- "every chip already drawn on a note move on the same store write" --
+     is the CLAIM this row exists to answer, because no row of this suite had answered it: the recolour rows beside this one
+     pin `tagsStore.tags` and nothing else, and the notes table paints from the CHIP's own copy of the pair. WHAT THIS ROW
+     ASKS IS THE WHOLE PATH, from this panel's asking into the store's chip map and back out to the two fields
+     `NotesPanel.vue` hands CSS as `--tag-day` / `--tag-night`. */
+  it("a recolour through the panel re-paints the chip on the note row and leaves that chip's link counter alone", async () => {
+    const { panel, tagsStore } = build();
+
+    tagsStore.applyTags([tagRow('tag-1', 'URGENT', { colorDay: '#1F6FEB', colorNight: '#79AFFF' })], 1);
+    tagsStore.applyChips(
+      [
+        { noteId: 'note-1', tagId: 'tag-1', name: 'URGENT', colorDay: '#1F6FEB', colorNight: '#79AFFF', revision: 3 },
+        { noteId: 'note-1', tagId: 'tag-2', name: 'LATER', colorDay: null, colorNight: null, revision: 0 },
+      ],
+      ['note-1'],
+    );
+    tagServiceMock.recolourTag.mockResolvedValue(
+      tagRow('tag-1', 'URGENT', { colorDay: '#B02A24', colorNight: '#FF6B61', revision: 1 }),
+    );
+
+    await panel.recolourTag('tag-1', '#B02A24', '#FF6B61');
+
+    expect(tagServiceMock.recolourTag).toHaveBeenCalledWith('tag-1', '#B02A24', '#FF6B61', 0);
+    expect(tagsStore.chipsFor('note-1').map((chip) => chip.colorDay)).toEqual(['#B02A24', null]);
+    expect(tagsStore.chipsFor('note-1').map((chip) => chip.colorNight)).toEqual(['#FF6B61', null]);
+    // The chip's counter is the LINK's, read from `GET /tags/ofNotes`: 3. The tag row this write answered moved to 1, and
+    // the next detach of this chip has to name 3 - a link that did not move cannot be refused for a number it never held.
+    expect(tagsStore.chipsFor('note-1')[0]?.revision).toBe(3);
+    // And the fix asks NOTHING: no chip re-read, no second request, no round trip behind a colour click.
+    expect(tagServiceMock.getChipsOfNotes).not.toHaveBeenCalled();
+  });
+
   it('a half pair the backend refuses lands as the backend sentence and writes no face', async () => {
     const { panel, tagsStore } = build();
 
