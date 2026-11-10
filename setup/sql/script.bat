@@ -54,14 +54,19 @@ REM history counts it leaves behind. Read its header before running it: it is th
 REM what item 10 ruled should stay empty.
 psql -U postgres -h localhost -p 5432 -d notenode -f p5_21_stampTheRowsNobodyEverStamped.SQL
 
-REM P5 ask of 2026-11-01 ~13:2x ("this is an incomplete migration of the db … put active as non null"): the four `active`
+REM P5 ask of 2026-11-01 ~13:2x ("this is an incomplete migration of the db ... put active as non null"): the four `active`
 REM columns become NOT NULL in the database, which is what `model/Note.java` and `model/NoteNode.java` have claimed since
 REM the beginning and `createSchema.SQL` never made true. It writes no row - every `active` in all four tables already
-answers true or false (measured 0 NULL rows, C:/msys64/tmp/p5_r284_ask_active_data_and_schema_out.txt) - so the four ALTERs
-validate existing data and touch nothing; it adds no column, changes no DEFAULT, edits no trigger, fires no history
-trigger (an ALTER is not an UPDATE). It ALTERs, so it needs the owner's hand like p5_15 to p5_20. Read its header first:
-it names what changes in Java afterwards, including the pin that has to be re-typed because its message quotes the live
-nullable reading this file removes.
+REM answers true or false (measured 0 NULL rows, C:/msys64/tmp/p5_r284_ask_active_data_and_schema_out.txt) - so the four ALTERs
+REM validate existing data and touch nothing; it adds no column, changes no DEFAULT, edits no trigger, fires no history
+REM trigger (an ALTER is not an UPDATE). It ALTERs, so it needs the owner's hand like p5_15 to p5_20. Read its header first:
+REM it names what changes in Java afterwards, including the pin that has to be re-typed because its message quotes the live
+REM nullable reading this file removes.
+REM REPAIRED 2026-11-10, `p8` working session 48, ON THE OWNER'S WORD, VERBATIM "1. Fix it": the five lines
+REM above were committed WITHOUT their REM, so cmd would have tried to run "answers", "validate", "trigger",
+REM "it" and "nullable" as commands; and the quoted sentence five lines above carried one character outside
+REM plain ASCII (U+2026), replaced here by three plain dots. Nothing else in this file moved, and running it
+REM stays the owner's hand.
 psql -U postgres -h localhost -p 5432 -d notenode -f p5_22_activeBecomesNotNull.SQL
 
 REM ---------------------------------------------------------------------------
