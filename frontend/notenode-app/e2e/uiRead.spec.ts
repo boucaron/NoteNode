@@ -445,3 +445,121 @@ test('History opens nothing with no folder picked, and lists the saved versions 
   await expect(page.locator('.q-dialog:visible')).toHaveCount(0);
   expect(writes).toEqual([]);
 });
+
+/**
+ * STEP 17, ADDED AT THE OWNER'S NEXT WORD -- `ASK 134` ("which write row next?", recommendation: this one only) and his
+ * answer verbatim **"Ok"** (2026-11-11).
+ *
+ * THE HEADER ABOVE THIS LINE IS STALE ON PURPOSE AND IS LEFT AS COMMITTED. `docs/P8-PLAN.md`-style rule, applied to this
+ * file: the file header committed at `65c261b` lists step 17 among the rows this file does NOT touch, and that text is
+ * committed text -- it is named here as overtaken instead of rewritten. The row it named is now covered.
+ *
+ * WHY THIS ROW WAS THE RECOMMENDATION, in one line: it is the only one of the seven write rows of the walk that closes a
+ * gap the plans already name out loud -- "the `List Attachments` dialog's Insert button is covered by 0 e2e file" -- and it
+ * does it without writing anything to the owner's database: the dialog LISTS an attachment the owner already ruled to
+ * leave standing (`logo.png`, LIVE), and the app's own Insert puts a line of Markdown into the editor's UNSAVED text.
+ * 0 save, 0 upload, 0 new row, 0 rename, 0 delete, and the census at the end of this test proves it in code.
+ */
+test('the List Attachments dialog lists what the app owns and its Insert button puts the markdown the app builds into the editor', async ({
+  page,
+}) => {
+  const writes = writeCensus(page);
+
+  await openSignedIn(page);
+
+  // THE EDITOR, asserted before anything is pressed against it -- the measured rule `e2e/uploadInsert.spec.ts` carries:
+  // at `domcontentloaded` the editor is not there yet, because `useMarkdownEditor.ts` builds Vditor in `onMounted`.
+  // 0 note is open in this test, so the editor carries the app's own placeholder word.
+  const editor = page.locator('#vditor .vditor-ir .vditor-reset');
+
+  await expect(editor).toBeVisible();
+  await expect(editor).toContainText('Loading');
+
+  // THE BUTTON THAT OPENS THE DIALOG, named from what Vditor builds for it. `vditorConfig.ts`'s `attachmentsEntry` is a
+  // CUSTOM toolbar item whose `name` is `'sponsor'`, and `MenuItem.ts` writes that name into `data-type` on the button it
+  // creates, with the item's `tip` as the `aria-label` -- `editor.toolbar.attachments.tip`, en: "List Attachments". The
+  // icon itself is an inline SVG this app declares, so it carries no word to match on.
+  const listAttachments = page.locator('#vditor button[data-type="sponsor"]');
+
+  await expect(listAttachments).toBeVisible();
+
+  // THE LIST, waited for and read as the app's own answer. `showAttachmentDialog` LOADS FIRST and opens only after the
+  // answer -- and with 0 note open the scope is `'none'`, which is the whole list (`useAttachments.ts`, P5.11), so a file
+  // this harness already owns stands in it. 0 claim is made about HOW MANY rows carry that name.
+  const listRead = page.waitForResponse((response) => response.url().includes('/api/attachments/list'));
+
+  await listAttachments.click();
+
+  const listAnswer = await listRead;
+
+  await expect(listAnswer.status()).toBe(200);
+
+  const dialog = openDialog(page);
+
+  await expect(dialog.getByText('Attachments and Uploads', { exact: true }).first()).toBeVisible();
+
+  const row = dialog.getByRole('row').filter({ hasText: 'logo.png' }).first();
+
+  await expect(row).toBeVisible();
+
+  // THE PICK, AND IT IS A PRESS ON THE SELECTION CONTROL AND NOT ON THE ROW BODY. This is the measured reason the first
+  // draft of this test was RED (probe `C:/msys64/tmp/p8_r1105_attach_pick_probe.cjs`, output
+  // `C:/msys64/tmp/p8_r1105_probe_out.txt`, re-read at this stop; the earlier `p8_r1104` run is what named the failure).
+  // Measured on the live dialog, in order:
+  //   1. the row's FIRST cell is `td.q-table--col-auto-width` (`data-th` null -- the earlier probe's `td[data-th]` read
+  //      answered `null` because that attribute belongs to Quasar's grid mode, not to this table, and it said nothing
+  //      about the app); it holds ONE `div.q-checkbox` -- `role="checkbox"`, `aria-label="Select row"` -- and 0 radio;
+  //      the header holds one blank `th.q-table--col-auto-width`. So `selection="single"` is drawn with a CHECKBOX in
+  //      this Quasar version, which is what its own markup says (`quasar@2.35.2`,
+  //      `src/components/table/QTable.js`: the `body-selection` default is `QCheckbox`, and the single-selection header
+  //      is the empty `th`).
+  //   2. before the press the row answers `class="cursor-pointer"` -- 0 `selected` -- and its checkbox answers
+  //      `aria-checked="false"`.
+  //   3. the row body is NOT a selector in this Quasar version. Same `QTable.js`: when `onRowClick` is bound, the row's
+  //      own click handler does nothing but `emit('rowClick', ...)`; the ONLY path that calls `updateSelection` (and so
+  //      `emit('update:selected')`) is that checkbox. `AttachmentDialog.vue` binds `@row-click`, and
+  //      `useAttachments.ts`'s `onRowAttachmentClick` logs the row and selects nothing -- so a press on the row body
+  //      leaves `selectedAttachment` an EMPTY array, `insertDialogAttachment`'s loop runs 0 times, and the app answers
+  //      "nothing", exactly as the `p8_r1104` run measured.
+  // Candidate cause (b) of section 99 -- open the dialog WITH a note on screen -- is SETTLED WITHOUT OPENING A NOTE:
+  // the press below lands the markdown while 0 note is open, in the editor the browse page mounts for itself
+  // (`useMarkdownEditor.ts`, `initialValue: msg('history.preview.loading.copy')`, the `"# Loading"` read above; the same
+  // measured choice `e2e/uploadInsert.spec.ts` carries). 0 note row is opened, read or touched here.
+  const pick = row.locator('.q-checkbox');
+
+  await expect(pick).toHaveAttribute('aria-checked', 'false');
+
+  await pick.click();
+
+  // THE PICK STICKS, asserted in the app's own markup: `QTable` marks the chosen row `selected` and Quasar marks the
+  // checkbox truthy.
+  await expect(row).toHaveClass(/(^|\s)selected(\s|$)/);
+  await expect(row.locator('.q-checkbox__inner--truthy')).toHaveCount(1);
+
+  // THE PRESS. `AttachmentDialog.vue`'s Insert button (`common.button.insert.label`, en: "Insert") EMITS `insert` AND
+  // closes the dialog itself (`onInsert` emits `update:modelValue` false); `BrowseOtherDialogs.vue:135` hands that emit
+  // to `useAttachments.ts`'s `insertDialogAttachment`, which iterates the SELECTION ref -- the shipped quirk its own
+  // comment names -- and chooses image versus link on `mimeType` alone. `logo.png` is `image/png`, so the app builds the
+  // IMAGE form and hands it to the editor through `insertValue`.
+  await dialog.getByRole('button', { name: 'Insert', exact: true }).click();
+
+  // WHAT LANDS, read off the live run and not off the source: the editor answers
+  // `![logo.png](/api/attachments/download/<sha>) # Loading` -- the markdown the app built, IN FRONT of the mount text.
+  // The digest is deliberately NOT asserted: this test reads the row it can see, it issues 0 read of the attachment
+  // store behind the app's back, and pinning one owner row's 64 hex digits would make the file depend on a row this
+  // harness does not own.
+  await expect(editor).toContainText('![logo.png]');
+  await expect(editor).toContainText('/api/attachments/download/');
+
+  // THE NAMED GAP STAYS NAMED, AND IT IS SAID AND NOT ASSERTED. Measured at this stop: **0 `<img>` appeared under
+  // `#vditor`** after this press (probe: `imgCountUnderVditor 0`), because IR mode keeps the markdown SOURCE text in
+  // that element. So this test proves row 17 -- the dialog lists what the app owns and Insert puts the app's own
+  // markdown into the editor -- and 0 assertion here reads a rendered image. `docs/P6-E2E-PLAN.md` section 4's "image
+  // renders" half of flow 3 is row 15, it is still unopened, and it needs its own word from the owner.
+  //
+  // CLOSED BY THE APP ITSELF, not by a Close press -- the measured `dialogStillOpen false` above is `onInsert`'s own
+  // `update:modelValue` false, so the drafted Close press is not what this dialog does. The inserted line is left
+  // UNSAVED on purpose and this file never presses Save: that is the whole reason the row could be walked with 0 write.
+  await expect(page.locator('.q-dialog:visible')).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
