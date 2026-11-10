@@ -477,8 +477,17 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN): the NINTH language label, 한국어, spelled in its own language in
       // every locale exactly as the eight above it are.
       'menu.view.langKorean.label',
-      'common.button.diff.label',
+      // RE-POINTED 2026-11-10 (`ASK 124` ANSWERED "A", THE `src/i18n/messages.ts` SPLIT): THE ORDER of this list moved, and
+      // the reason is said rather than smoothed. This list is "the order the dictionary holds it" -- the Portuguese comment
+      // above it says so -- and the dictionary's order moved with the split: the composer assembles the table module by
+      // module, so every `common.*` row now answers after every `dialog.*` row. `common.button.diff.label` therefore sits
+      // where the composed table holds it, AFTER `dialog.networkError.urlEqual.copy`. THE 13 NAMES DID NOT MOVE and no key
+      // joined or left: 307 rows stand on both sides of the cut and `expect(sameAsEnglish.length).toBe(13)` above this list
+      // stands. `docs/P8-PLAN.md` section 95 read "no test pins the ORDER of `MESSAGE_KEYS`" -- that read was WRONG, and this
+      // assertion is the ONE place in this file where the order is pinned (it is a `toEqual` over a list mapped off
+      // `MESSAGE_KEYS`, which a `grep` for `toStrictEqual` missed). Named here, in new text, rather than left in a diff.
       'dialog.networkError.urlEqual.copy',
+      'common.button.diff.label',
       'layout.mode.editor.label',
       'chrome.brand.label',
     ]);
@@ -630,10 +639,18 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       'menu.help.documentation.label',
       'dialog.networkError.urlEqual.copy',
       'help.table.action.label',
-      'attachment.table.type.label',
+      // RE-POINTED 2026-11-10 (`ASK 124` ANSWERED "A", THE `src/i18n/messages.ts` SPLIT): the LAST FOUR names of this list
+      // moved ORDER and nothing else. The list is "in the order the dictionary holds it" -- said twice in the comments above
+      // it -- and the dictionary's order moved with the split, because `src/i18n/messages.ts` is now the COMPOSER and assembles
+      // the table module by module: `notes.panel.title.label` and `layout.assistant.title.label` answer before
+      // `attachment.table.type.label` and `chrome.brand.label` now. THE 18 NAMES STAND, in the same 18 groups, and 0 key joined
+      // or left this list; the number above (`shared.length` at 18) is unmoved. `docs/P8-PLAN.md` section 95 read that no test
+      // pins the ORDER of `MESSAGE_KEYS` -- that read was WRONG, and this array plus the Portuguese list above this file are the
+      // TWO places in it the order is pinned. Both are named in new text, and committed text is not rewritten anywhere else.
       'notes.panel.title.label',
-      'chrome.brand.label',
       'layout.assistant.title.label',
+      'attachment.table.type.label',
+      'chrome.brand.label',
     ]);
   });
 
@@ -1814,7 +1831,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        eight new rows of eleven lines each (88) and one new header paragraph of 27 lines, written as a NEW group beside the
        five rows `9674fac` landed, so no row this file already held moved (115 / 0 read off `git diff --numstat` at this stop
        and re-taken from the run behind it). */
-    expect(lines(messagesFileSource)).toBe(4127);
+    expect(lines(messagesFileSource)).toBe(466);
     /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags): 4,096 -> 4,127, and the move is 40 lines added and 9
        removed -- a NET of 31, and the 9 removals are named rather than left in a diff: they are the NINE old VALUES of one
        existing key (`tags.manage.markInactive.copy`), re-worded on the owner's word, its key line and its braces untouched. THE
@@ -1822,6 +1839,26 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        written as a NEW block beside this group's committed paragraph (15) and above the new row (5), and the 9 new VALUES of the
        re-worded key. NO other row this file already held moved a character. The file's own line count is a census and not a limit (his word, on record in the row above: "Dictionary can be
        big as needed"). Read off `git diff --numstat` at this stop and re-taken from the run. */
+    /* RE-POINTED 2026-11-10 (`ASK 124` ANSWERED "A" -- `src/i18n/messages.ts` SPLIT AT ITS NAMESPACE SEAM, so this
+       `?raw` read now reads a COMPOSER): 4,127 -> 466. THE DICTIONARY DID NOT SHRINK; ITS FILE DID. Measured off
+       `git show HEAD:` and off the written file, never inherited: the header `1-336` stands BYTE FOR BYTE; a NEW comment
+       block `337-354` names the split and the owner's word; `355-382` are 28 imports (the `MessageRow` type and the 27
+       namespace modules); `384-412` assemble `const MESSAGES = { ...menuGroup, ... } satisfies Record<string, MessageRow>;`;
+       and `414-466` are the helpers -- `MessageKey`, `MESSAGE_KEYS`, `MESSAGE_LOCALE_FIELDS`, `msg()` -- byte for byte from
+       `:4075`-`:4127`. WHAT LEFT THE FILE: the ONE statement this file held at `:337`-`:4073` (3,737 lines, its body
+       `:338`-`:4059` at 3,722) is now 27 modules under `./messages/` (4,219 lines with their own headers) plus
+       `./messages/row.ts` (17), and the move is CHECKED rather than trusted -- of the 307 keys, 0 answer a row text that
+       differs from `git show HEAD:` for the same key; the body's 310 comment lines and 43 blank lines arrive as the same
+       multiset (43 blanks became 27, which is what `npx prettier --write` did to the 16 files it NAMED: it took one blank
+       line out of each between the file's own header comment and its import, and touched no row); and the 18,112 non-ASCII
+       characters of the file answer 18,112 on the far side (171 in the composer + 17,941 in the modules). TWO SECOND-LEVEL
+       CUTS WERE OWED, per the plan's "re-group any module over about 260 lines": `menuViewLanguage` stood 307 lines and
+       divided at the seam its OWN comments draw -- the submenu's words and the three entries it was built with (2026-11-07,
+       9 rows) against the six locales that arrived after them (2026-11-08, 12 rows) -- and `common.button.*` came out of
+       `common`, which stood 262. So the board answers 27 modules and NOT the 25 the generator printed at the namespace
+       seam alone, and the largest module now stands 243 (`tagsWords`), inside the gate's 250 aim. THE DICTIONARY'S OWN
+       NUMBERS ARE UNMOVED AND THIS PIN NEVER READS THEM: 307 / 130 / 46 / 131 are counted off `MESSAGE_KEYS` at RUNTIME,
+       and the test beside this one pins the split itself. */
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -3361,5 +3398,93 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       expect(lines(source), name).toBe(linesNow);
       expect(500 - lines(source), name).toBe(500 - linesNow);
     }
+  });
+
+  it('THE 2026-11-10 SPLIT OF `src/i18n/messages.ts` (`ASK 124` ANSWERED "A"): 27 modules under `./messages/`, every key of `MESSAGE_KEYS` in EXACTLY ONE of them, and the entry point still answering `msg` / `MessageKey` / `MESSAGE_KEYS` with 0 caller moved', () => {
+    /* WHY THIS TEST EXISTS (2026-11-10, the owner's letter "A" to `docs/P8-PLAN.md` ASK 124, on his ruling of the day
+       before -- "split question: we split when we can and when it makes sense,"). The line-count pin above is a CENSUS of
+       the entry file and it says nothing about the SPLIT: a file could shrink by losing rows and this test would still
+       pass. So the purpose of the act is pinned directly -- the rows moved OUT into namespace modules, EVERY key lives in
+       EXACTLY ONE of them (not two, not none), each module keeps the `satisfies` refusal on the ONE row shape `row.ts`
+       owns, the entry point still exports the three names every caller asks, and NO caller of this dictionary moved.
+       EVERY NUMBER BELOW IS RE-READ FROM THE TREE AT RUN TIME (the `?raw` glob is the house pattern, `src/api/client.test.ts`
+       line 100 and `src/i18n/locale.test.ts` line 32), and the shape of the board -- 27 modules -- is the number the split
+       ANSWERED after the plan's own re-grouping rule, not the 25 it printed at the namespace seam. TWO PINS ELSEWHERE IN
+       THIS TREE HAD TO BE RE-POINTED BECAUSE OF THIS ACT, and both say so beside their number: `src/api/client.test.ts`'s sweep
+       length (120 became 148, the 28 files this split added under `src/i18n/messages/`) and the Portuguese "same word as
+       English" list above this file (its 13 NAMES stand, but their ORDER follows the dictionary, and the dictionary is now
+       assembled module by module). ONE FAULT OF THIS HAND IS KEPT HERE TOO: the sweep regex below first read `'(\.\./)+'`, a
+       raw slash inside a group, which is an unterminated group in a JavaScript regular-expression LITERAL -- it typechecked
+       into three TS syntax errors and is written now with the slash escaped. */
+    const moduleSources = import.meta.glob('./messages/*.ts', {
+      eager: true,
+      query: '?raw',
+      import: 'default',
+    }) as Record<string, string>;
+    const paths = Object.keys(moduleSources).sort();
+    const modules = paths.filter((path) => !path.endsWith('/row.ts'));
+
+    // 1. THE BOARD: 27 namespace modules beside the ONE row shape they all share.
+    expect(paths, 'the row shape sits with the modules that use it').toEqual([...modules, './messages/row.ts'].sort());
+    expect(modules.length, `the split wrote ${modules.length} modules: ${modules.join(', ')}`).toBe(27);
+
+    // 2. EVERY KEY LIVES IN EXACTLY ONE MODULE -- the claim the split exists for, taken key by key off the key list.
+    const holdersOf = (key: string) => modules.filter((path) => (moduleSources[path] ?? '').includes(`  '${key}': {`));
+    for (const key of MESSAGE_KEYS) {
+      const holders = holdersOf(key);
+      expect(holders.length, `${key} lives in ${holders.join(', ')}`).toBe(1);
+    }
+
+    // 3. AND THE OTHER DIRECTION: the modules hold no row the entry point does not answer, and no module invented one.
+    const rowsOf = (path: string) => (moduleSources[path] ?? '').match(/^  '[A-Za-z0-9.\-]+': \{/gm)?.length ?? 0;
+    const rowsTotal = modules.reduce((sum, path) => sum + rowsOf(path), 0);
+    expect(MESSAGE_KEYS.length, 'MESSAGE_KEYS is the dictionary').toBe(307);
+    expect(new Set(MESSAGE_KEYS).size, 'and it is 307 UNIQUE keys').toBe(307);
+    expect(rowsTotal, `the 27 modules hold ${modules.map((p) => rowsOf(p)).join(' + ')} rows`).toBe(307);
+
+    // 4. EVERY MODULE KEEPS THE REFUSAL: the nine-field shape is owned ONCE, and each module `satisfies` it.
+    for (const path of modules) {
+      const source = moduleSources[path] ?? '';
+      expect(source.includes("import type { MessageRow } from './row';"), `${path} imports the row shape`).toBe(true);
+      expect(source.trimEnd().endsWith('} satisfies Record<string, MessageRow>;'), `${path} satisfies it`).toBe(true);
+    }
+    const rowSource = moduleSources['./messages/row.ts'] ?? '';
+    expect(rowSource.includes('export type MessageRow = {'), 'row.ts exports the shape once').toBe(true);
+
+    // 5. THE ENTRY POINT STILL ANSWERS THE THREE NAMES, and `msg` still takes a `MessageKey`.
+    for (const line of [
+      'export type MessageKey = keyof typeof MESSAGES;',
+      'export const MESSAGE_KEYS = Object.keys(MESSAGES) as MessageKey[];',
+      'export function msg(key: MessageKey): string {',
+    ]) {
+      expect(messagesFileSource.includes(line), `${line} still stands at src/i18n/messages.ts`).toBe(true);
+    }
+    const keys: Parameters<typeof msg>[0][] = MESSAGE_KEYS;
+    expect(keys.length, 'MessageKey still accepts every key of the dictionary').toBe(307);
+    expect(typeof msg('home.welcome.title.label')).toBe('string');
+
+    // 6. NO CALLER MOVED: the entry file is the ONLY path in `src` that names a module under `./messages/`, and every
+    //    caller still asks `../i18n/messages` -- the sweep is the house one (`!../**/*.test.ts` keeps the siblings out).
+    const sweep = import.meta.glob(['../**/*.ts', '../**/*.vue', '!../**/*.test.ts'], {
+      eager: true,
+      query: '?raw',
+      import: 'default',
+    }) as Record<string, string>;
+    const sweepPaths = Object.keys(sweep).sort();
+    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(159);
+    expect(sweepPaths.includes('./messages.ts'), 'the composer itself sits in the sweep, spelled `./messages.ts`').toBe(
+      true,
+    );
+    // MEASURED AT THIS STOP, NOT INFERRED: a file that sits IN the folder of the file doing the reading is handed back under
+    // a `./` spelling, not a `../` one -- asking this sweep for `../messages.ts` or for `../i18n/messages.ts` both answer
+    // false, while `./messages.ts` answers true. The 27 modules this split wrote sit under it as `./messages/<name>.ts`.
+    // Out-of-band the same sweep answers 159 (`find src` for `.ts` and `.vue`, minus the test siblings), which is every
+    // non-test source file in `src`. So a caller that had MOVED to a module path would show up here or nowhere.
+    const namingAModule = sweepPaths.filter(
+      (path) => path !== './messages.ts' && /from '[^']*messages\/[^']*'/.test(sweep[path] ?? ''),
+    );
+    expect(namingAModule, `files that name a module path: ${namingAModule.join(', ')}`).toEqual([]);
+    const askingTheEntry = sweepPaths.filter((path) => /from '(\.\.\/)+i18n\/messages'/.test(sweep[path] ?? ''));
+    expect(askingTheEntry.length, `callers still asking the entry point: ${askingTheEntry.join(', ')}`).toBe(58);
   });
 });

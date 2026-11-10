@@ -1003,7 +1003,20 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        already names is still swept, and that is what this sweep is for. Their test siblings (`tagColourPairs.test.ts`,
        `TagManageDialog.test.ts`) are excluded by the second negative like every other test file. Re-taken out-of-band the
        same way every re-point above did it, through the same two exclusions: 120. */
-    expect(paths).toHaveLength(120);
+    // RE-POINTED 2026-11-10 (`ASK 124` ANSWERED "A" -- `src/i18n/messages.ts` SPLIT AT ITS NAMESPACE SEAM, the act this plan
+    // priced as MOVING `src` CONTENT): 120 -> 148, TWENTY-EIGHT files, and NOT ONE of them issues a request. Twenty-seven are
+    // the namespace modules the split wrote under `src/i18n/messages/` (`menuGroup.ts` through `treeHomeBrowseSearch.ts`, 307
+    // rows moved out of the dictionary byte for byte) and the twenty-eighth is `src/i18n/messages/row.ts`, the nine-field
+    // `MessageRow` shape every one of them satisfies. NOT ONE of the 28 imports `axios` or the shared client, not one carries
+    // an `/api` literal or a URL string, so the axios gate below still answers the empty list, the ONE file still reaching the
+    // shared client is still `../router/index.ts`, and the SEVEN named literal files with their 8 occurrences are UNCHANGED.
+    // They join this count because the glob reads every `.ts` and `.vue` under `src` with only its two exclusions (the `api`
+    // folder and every test sibling) and a NEW FOLDER under `src` cannot hide from it -- which is what this sweep exists to
+    // make impossible. Written in `//` lines on purpose (G47, the note beside the glob above): the exclusion patterns contain
+    // an asterisk-slash and would close a `/* */` header at the first one. Re-taken out-of-band the same way every re-point
+    // above did it, through the same two exclusions: `find src` for `.ts` and `.vue`, minus the `src/api/` folder, minus every
+    // test sibling, answers 148 on 2026-11-10.
+    expect(paths).toHaveLength(148);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.
