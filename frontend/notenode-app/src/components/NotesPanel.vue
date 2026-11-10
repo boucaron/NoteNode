@@ -101,16 +101,36 @@
                  chips plus a title do to a narrow panel or to the mobile drawer is docs/P8-PLAN.md section 40's open item 3, still
                  unmeasured, and the NIGHT face of a pair has nothing to paint against while `main.ts` turns no dark mode on
                  (section 47's finding 1). Named, not smoothed over. -->
+
+            <!-- WHICH CONTROL THIS CHIP ACTUALLY HAS, MEASURED AND NOT ASSUMED (2026-11-10, `P8` STAGE F, the owner's
+                 word, verbatim: "2. ok do it"; docs/P8-PLAN.md section 73). The paragraph above it stands as committed and
+                 it is wrong on one point, so the correction is this paragraph and not an edit of that one: the control it
+                 calls "the little x" WAS NEVER DRAWN. The Quasar this application pins (`package.json:22` = 2.35.2)
+                 declares NO `closable` prop and NO `hide` event on its chip -- `node_modules/quasar/src/components/chip/
+                 QChip.js:37-85` lists `removable`, `iconRemove` and `removeAriaLabel` and spells its emits as
+                 `update:modelValue` / `update:selected` / `remove` -- and the class every earlier live needle of this phase
+                 looked for (`q-chip__close`) occurs ZERO times anywhere in the installed package. No press could ever have
+                 reached the panel's detach, and docs/P8-PLAN.md section 67's `closableIcon:false` answer was a TRUE answer
+                 about a missing control and not a reader's fault. WHAT LANDS HERE: `closable` -> `removable`, and the
+                 binding below moves to the chip's own `@remove` -- the control this framework really draws is
+                 `QChip.js:222-232`, a glyph of class `q-chip__icon q-chip__icon--remove cursor-pointer`, named `cancel` by
+                 `node_modules/quasar/icon-set/material-icons.js:36`, carrying its `aria-label` from Quasar's OWN language
+                 pack (`QChip.js:145-152`) and not from this app's dictionary, and answering Enter and Space through
+                 `onKeyup` (`:229-230`) which is a route the keyboard has and a dispatched click chain does not. NOTHING
+                 ELSE MOVED: the stored colour pair, the CSS half that chooses a face, the counter the chip carries, and
+                 everything behind the panel. WHAT NO SUITE HERE CAN PROVE, said rather than left for a browser to find:
+                 this project mounts no component (G50), so the control is pinned below as a SHAPE of the source, and its
+                 live appearance is a read this phase took separately. -->
             <q-chip
               v-for="chip in chipsOf(props.row.id)"
               :key="chip.tagId"
               dense
               size="sm"
               outline
-              closable
+              removable
               class="tag-chip q-ml-xs vertical-middle"
               :style="chipColourVars(chip)"
-              @hide="onChipHide(props.row.id, chip)"
+              @remove="onChipRemove(props.row.id, chip)"
             >
               {{ chip.name }}
             </q-chip>
@@ -331,8 +351,22 @@ export default defineComponent({
      *  buy, named in the same breath: a link's counter dies with its row, so a pair that was detached and attached again
      *  starts at 0 and a stale chip naming 0 can still remove a link this screen never saw. That limit is written in
      *  `../features/tags/useTagPanel.ts` and in the backend's own `model/NoteTag`, and it is the honest half of "uniform
-     *  technique" for a table whose rows are made and undone instead of edited. */
-    const onChipHide = async (noteId: string, chip: TagNoteLink) => {
+     *  technique" for a table whose rows are made and undone instead of edited.
+     *
+     *  NEW HERE 2026-11-10 (`P8` STAGE F, the owner's word, verbatim: "2. ok do it"; docs/P8-PLAN.md section 73), in new
+     *  text and nothing above it touched. (1) THE EVENT IS NOT `hide`. This handler now answers the chip's own `@remove`,
+     *  because `remove` is the emit the pinned Quasar actually has and `hide` is not -- the markup comment above the chip
+     *  carries the measured proof, file and line by file and line -- and the handler is RENAMED `onChipHide` ->
+     *  `onChipRemove` for the same reason, its old name written here so a reader searching for it lands somewhere. (2) THE
+     *  SENTENCE ABOVE ABOUT A COUNTER DYING WITH ITS ROW IS NO LONGER TRUE OF THIS BUILD, and it is left standing as the
+     *  honest record of the stage it was written in: `setup/sql/p8_34_activeFlagOnTagLinks.SQL` (applied by the owner's own
+     *  hand) plus `../api/endpoints/tagService.ts`'s guarded detach mean a detached pair KEEPS the number it raised, and it
+     *  was measured on his own data the same day -- the detach answered 204 and moved one link 0 -> 1, the attach that
+     *  followed answered 200 and brought THE SAME ROW back at 2 rather than at 0, so a stale chip naming 0 is refused 409
+     *  instead of obeyed. WHAT THIS HANDLER STILL DOES NOT DO: it issues no request of its own, it holds no copy of the
+     *  refusal sentence, and it re-reads nothing -- the chip leaves the screen because the store drops it, and a refused
+     *  write leaves the chip exactly where it stood. */
+    const onChipRemove = async (noteId: string, chip: TagNoteLink) => {
       await detachFromNote(noteId, chip.tagId, chip.name, chip.revision);
     };
 
@@ -404,7 +438,7 @@ export default defineComponent({
       onNoteSelected,
       chipsOf,
       chipColourVars,
-      onChipHide,
+      onChipRemove,
       onRowClick,
       handleHistory,
       TABLE_PAGE_SIZE,

@@ -214,8 +214,20 @@ describe('src/components/TagPickerBar.vue (P8 line 899 STAGE 2, 2026-11-09) - so
     expect(count(panelMarkup, '<q-chip')).toBe(1);
     expect(count(panelMarkup, 'class="tag-chip q-ml-xs vertical-middle"')).toBe(1);
     expect(count(panelMarkup, ':style="chipColourVars(chip)"')).toBe(1);
-    expect(count(panelMarkup, '@hide="onChipHide(props.row.id, chip)"')).toBe(1);
-    expect(count(panelMarkup, 'closable')).toBe(1);
+    // RE-POINTED 2026-11-10 (`P8` STAGE F, the owner's word, verbatim: "2. ok do it"; docs/P8-PLAN.md section 72 finding 1,
+    // landed by section 73). THE TWO STRINGS THESE PINS COUNTED WERE NEVER THIS FRAMEWORK'S CHIP API: the pinned Quasar
+    // 2.35.2 declares `removable` and emits `remove`, `closable` / `hide` are not among them, and `q-chip__close` occurs 0
+    // times in the installed package -- so the x those two counts implied was never drawn and no press could reach the
+    // detach. THE OLD PAIR IS NAMED HERE INSTEAD OF DELETED: `@hide="onChipHide(props.row.id, chip)"` counted 1 and
+    // `closable` counted 1. What is counted now is the control the framework actually renders, plus the ABSENCE of the two
+    // strings that never worked -- a shape pin cannot prove a control paints (G50, no mount harness), and the live
+    // appearance of the glyph is a separate browser read named in docs/P8-PLAN.md section 73.
+    expect(count(panelMarkup, '@remove="onChipRemove(props.row.id, chip)"')).toBe(1);
+    expect(count(panelMarkup, 'removable')).toBe(1);
+    expect(count(panelMarkup, 'closable')).toBe(0);
+    expect(count(panelMarkup, '@hide')).toBe(0);
+    expect(count(notesPanelSource, 'onChipRemove')).toBe(4);
+    expect(count(notesPanelSource, 'onChipHide')).toBe(1);
     // The two faces leave this file as the inline custom properties `src/style.css` reads - and this file names NEITHER face,
     // which is the ruling: JS does not ask which mode the screen is in.
     expect(count(notesPanelSource, "{ '--tag-day': chip.colorDay, '--tag-night': chip.colorNight }")).toBe(1);
