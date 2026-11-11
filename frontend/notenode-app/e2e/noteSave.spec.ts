@@ -627,3 +627,386 @@ test('row 10: a note is renamed through the app and renamed back, and the table 
   expect(renameWrites).toHaveLength(2);
   expect(contentSaves).toEqual([]);
 });
+
+/* ------------------------------------------------------------------ *
+ * ROW 11 -- ADDED AT THE OWNER'S NEXT WORD. `ASK 143` ("which one do I open next: row 11 (move a note) or row 12 (the
+ * unsaved-changes guard on both paths)?", recommendation: ROW 11, because it is next in the walk order and because it can
+ * be walked as one move out and one move back on rows he already ruled scratch) and his answer, verbatim: "ok do it"
+ * (2026-11-11). The row it walks is `docs/baseline/smoke-ui.md` line 36: "**Move note** (menu Note -> Move) | second tree
+ * opens; picking a node moves the note, selection follows (`findAndSelectNode`). **Known defect D-1: that tree is a second
+ * copy the node CRUD never patches -- use `Node -> Refresh` first (fixed for real by P4.4's `treeStore`)**".
+ *
+ * `ASK 144` HAD TO BE PUT FIRST, AND IT IS THE HONEST ORDER OF THIS HAND. The first `e2e/auth.spec.ts` run of this stop
+ * answered 2 FAILED with the browser navigated to `localhost:8081/realms/notenode/protocol/openid-connect/auth` while the
+ * stack was alive (vite 200, `GET /check-auth` anonymous 401, keycloak 11784 up): the kept session had died a SECOND time
+ * today (`Nov 11 08:14` -> made at 10:03 -> dead by 12:34). Only HE can re-run it, so it was put as `ASK 144` ("will you
+ * run the login again?"), he answered "yes I can login again", this hand launched the window his own harness names
+ * (`CAPTURE_COMMAND`, backgrounded, launcher pid left alive on purpose so HIS window close is what writes the file), he
+ * logged in, closed it, and `e2e/.auth/state.json` moved **`Nov 11 10:03` -> `Nov 11 13:03`** (1,839 -> 1,838 bytes; NAME
+ * and TIMESTAMP read by `ls -l` only, 0 byte of content opened / printed / hashed / rewritten). `auth.spec.ts` then
+ * answered **2 PASSED in 2.2 s**. **`requireSignedIn` is still the open harness finding -- fourth stop running, 0 line
+ * changed.**
+ *
+ * THE MEASUREMENT, FOUR PROBES AND 0 ASSERTION IN ANY OF THEM (`C:/msys64/tmp/p8_r1116_move_probe.cjs` ->
+ * `p8_r1116_probe_out.txt`, `move_probe2.cjs` -> `probe_out2.txt`, `move_probe3.cjs` -> `probe_out3.txt`,
+ * `move_probe4.cjs` -> `probe_out4.txt`; the last three each carry their own `_err` capture and 1 of them carries its own
+ * death). 1. `Note -> Move` opens `src/features/note/MoveNoteDialog.vue` headed "Move Note" with the copy "Please select
+ * the Node where you want to move this note." and its Cancel / Confirm pair. Over a LIVE note the `Move` entry is NOT
+ * greyed -- the only dark entry of the `Note` group then is `Restore`; over a DELETE-MARKED note `Rename` / `Move` /
+ * `Save` / `Delete` are all dark and `New` / `History` / `Restore` / `Properties` are live. That is `menuGroups.ts`'s claim
+ * about the dark entry read off the running app, not inherited from its prose. 2. THE DIALOG'S TREE IS THE SIDEBAR'S OWN
+ * TREE, AND IT ARRIVES COLLAPSED (D-1 read as the app now is, not as this baseline row's warning says it was): at open the
+ * dialog answers TWO rows -- the sidebar's two roots `ZZ E2E` and `NoteNode Documentation`, both `aria-expanded="false"`,
+ * 180 px wide -- and the harness's own `ZZ E2E Child` is NOT in that dialog at all, because `MoveNoteDialog.vue` binds
+ * `:nodes`, `node-key` and `:selected` and NO `:expanded`, and QTree renders a row's children only under a parent that is
+ * open THERE. Expanding the parent inside the dialog adds `ZZ E2E Child` (147 px) and nothing else; the pick then marks
+ * that row `aria-selected="true"` and logs `onMoveNoteSelect key: <uuid>`. 0 `Node -> Refresh` was pressed anywhere in
+ * this walk, and a folder this harness made itself was offered -- which is the half D-1 used to need the workaround for.
+ * 3. THE MOVE ITSELF: Confirm answers `PATCH /api/notes/<id>/move/<newParentId>` at 200 carrying the row back, then the
+ * app logs `Moving currentNote id = ... --> to moveNoteNodeSelected = <uuid>`, `Move success:`, `findAndSelectNode node:
+ * <uuid> note: <id>` and `onNodeSelect key: <uuid>`. The SIDEBAR's own marking then sits on `ZZ E2E Child`
+ * (`aria-selected="true"` on its header, the `ZZ E2E` header answering `false`) and the notes table holds the moved note as
+ * its own selected row (`tr.selected`, 286 px, 1 visible copy). 4. THE ANSWER WITH NOTHING TO WRITE: picking the folder the
+ * note is ALREADY under answers 204, the app logs "Nothing written: this note is already under the folder that was
+ * picked.", `findAndSelectNode` runs 0 times, the selection does not move, and the request address is the SAME one the
+ * previous 200 used. Picking NOTHING and pressing Confirm answers a native alert "Please select a node on which to move
+ * !" with 0 request and the dialog closed, and pressing `Move` when NO note is open answers NOTHING at all -- 0 dialog, 0
+ * request, 0 alert, because `handleMoveNote` asks `editor.openNote()` before it opens anything (that last one learned the
+ * hard way: this test first put its no-pick step below its own reload and answered 0 dialog there). Census of the
+ * measurement run: `move/<child>` 200, `move/<parent>` 200, the same
+ * address 204, `move/<child>` 200, `move/<parent>` 200, `DELETE /api/notes/<id>` 200 -- 0 content save, 0 create, and the
+ * note left DELETE-MARKED under `ZZ E2E` with its ruled title.
+ *
+ * WHAT THIS TEST WRITES, AND WHAT IT LEAVES. 3 `move/` requests on ONE note he already ruled (`ZZ E2E Note`, the note
+ * `docs/P6-E2E-PLAN.md` section 7 names and he ruled DELETE-MARKED -- "Yes it is ok, leave it"), 1 of them answering 204
+ * with nothing behind it; 0 new note row, 0 new title, 0 new folder, 0 new attachment row. The destination is the harness's
+ * own `ZZ E2E Child` (the row `e2e/treeCrud.spec.ts` makes, marks and restores), never one of the owner's folders -- the
+ * app's other root `NoteNode Documentation` is READ by this walk and written by nothing in it. The note is put back
+ * DELETE-MARKED by the app's own `Delete` and its own Confirm, as the two tests above it do. 0 `psql`, 0 SQL, 0 purge, 0
+ * `git rm`, 0 disk delete, 0 response body read -- method, path and STATUS only.
+ * ------------------------------------------------------------------ */
+
+/** The words the app itself uses for this act, read from `src/i18n/messages.ts` (en side): `menu.note.move.label`,
+ *  `dialog.note.move.label`, `dialog.note.moveTarget.copy`. */
+const MOVE = 'Move';
+const MOVE_HEADING = 'Move Note';
+const MOVE_COPY = 'Please select the Node where you want to move this note.';
+const MOVE_NO_TARGET_ALERT = 'alert Please select a node on which to move !';
+const MOVE_NOTHING_WRITTEN = 'log Nothing written: this note is already under the folder that was picked.';
+
+/** The anchored row-name pattern `helpers/scratch.ts` uses for its own tree rows. Its `wholeLabel` is PRIVATE to that
+ *  file, so the pattern is restated here rather than opened up: a tree row's accessible name is its label plus, when the
+ *  delete has marked it, one `Deleted` badge -- and nothing else. A bare substring match would let `ZZ E2E` answer for
+ *  `ZZ E2E Child`, which is the same trap `wholeLabel` was written to close. */
+function treeName(name: string): RegExp {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  return new RegExp(`^${escaped}( ${WORD.deletedBadge})?$`);
+}
+
+/** One row of the Move dialog's OWN tree. The dialog renders a second tree WHILE the sidebar's is still on the page -- the
+ *  same array, a second `q-tree` over it -- so every dialog act is scoped to the dialog that is visible. Measured: with the
+ *  dialog open the page answers 5 tree rows, the sidebar's 3 and the dialog's 2. Typed off `openDialog` rather than by
+ *  importing `Locator` into this file, because this block is APPENDED and 0 committed line of this file's import list is
+ *  moved by it. */
+function dialogTreeRow(dialog: ReturnType<typeof openDialog>, name: string) {
+  return dialog.getByRole('treeitem', { name: treeName(name) }).first();
+}
+
+/** Open a row's children INSIDE the dialog. Idempotent, the same way `helpers/scratch.ts`'s own `expandTreeRow` is,
+ *  because a QTree keeps its expansion while it stays mounted and a second open in the same page load may already hold it
+ *  -- which is why the "it was collapsed" assertion below is asked ONCE, on the first open of a fresh page, where it was
+ *  measured, and not on every open. */
+async function expandDialogRow(dialog: ReturnType<typeof openDialog>, name: string): Promise<void> {
+  const arrow = dialogTreeRow(dialog, name).locator('.q-tree__arrow');
+
+  if ((await arrow.count()) === 0) {
+    return;
+  }
+
+  const klass = (await arrow.getAttribute('class')) ?? '';
+
+  if (!klass.includes('q-tree__arrow--rotate')) {
+    await arrow.click();
+  }
+}
+
+/**
+ * Is one entry of the `Note` group greyed out RIGHT NOW? Asked of the running app, because this row's whole act depends on
+ * the answer and because it differs between a live note and a delete-marked one: `menuGroups.ts` says `Move` has no other
+ * opener -- no keystroke, no second route -- so the dark entry IS the whole refusal for it. Quasar marks a dark entry with
+ * `q-item--disabled` on the `q-item`, measured in `p8_r1116_move_probe4.cjs`. THE GROUP IS `Note` AND NOT `Node`: the
+ * `Node` group carries its own `Move` entry (item 26's folder move), and reading the wrong one is this hand's own second
+ * red.
+ */
+async function noteEntryIsDark(page: Page, entry: string): Promise<boolean> {
+  await groupButton(page, WORD.groupNote).click();
+
+  const item = page.locator('.q-menu:visible .q-item').filter({ hasText: entry }).first();
+  const klass = (await item.getAttribute('class')) ?? '';
+
+  await page.keyboard.press('Escape');
+
+  return klass.includes('disabled');
+}
+
+/**
+ * THE ACT THIS ROW NAMES, opened and confirmed through the app. THE WAIT FOR THE WRITE IS REGISTERED BEFORE THE PRESS, as
+ * every write in these specs is waited for. It hands back the ANSWER's status and its path, because this walk has to show
+ * that its two writes went to TWO DIFFERENT folders and that the "already there" answer carries the SAME address as the
+ * write that put the note there -- and 0 uuid is read from anywhere but the request the app itself made.
+ */
+async function moveNoteTo(
+  page: Page,
+  expandUnder: string | null,
+  target: string,
+  startsCollapsed = false,
+): Promise<{ status: number; path: string }> {
+  const dialog = openDialog(page);
+
+  await menuCommand(page, WORD.groupNote, MOVE);
+
+  await expect(dialog.locator('.text-h6')).toHaveText(MOVE_HEADING);
+  await expect(dialog.locator('p').first()).toHaveText(MOVE_COPY);
+
+  if (expandUnder !== null) {
+    if (startsCollapsed) {
+      await expect(dialogTreeRow(dialog, target)).toHaveCount(0);
+    }
+
+    await expandDialogRow(dialog, expandUnder);
+  }
+
+  const targetRow = dialogTreeRow(dialog, target);
+
+  await expect(targetRow).toHaveCount(1);
+
+  const write = waitForWrite(page, 'PATCH', '/move/');
+
+  await targetRow.click();
+  await confirmDialog(page);
+
+  const answer = await write;
+
+  await expect(page.locator('.q-dialog:visible')).toHaveCount(0);
+
+  return {
+    status: answer.status(),
+    path: (answer.url().split('?')[0] ?? '').replace(/^[a-z]+:\/\/[^/]+/, ''),
+  };
+}
+
+test("row 11: a note is moved into the harness's own child folder and back, the Move dialog reads the sidebar's own tree, and the selection follows the write with 0 Refresh press", async ({
+  page,
+}) => {
+  const moveRequests: string[] = [];
+  const moveStatuses: number[] = [];
+  const contentSaves: string[] = [];
+  const creates: string[] = [];
+  const logs: string[] = [];
+  const alerts: string[] = [];
+
+  page.on('request', (request) => {
+    if (request.method() !== 'GET' && request.url().includes('/api/')) {
+      const path = (request.url().split('?')[0] ?? '').replace(/^[a-z]+:\/\/[^/]+/, '');
+      const entry = `${request.method()} ${path}`;
+
+      if (request.method() === 'PATCH' && path.includes('/move/')) {
+        moveRequests.push(entry);
+      } else if (request.method() === 'POST') {
+        creates.push(entry);
+      } else if (
+        request.method() === 'PATCH' &&
+        path.includes('/api/notes/') &&
+        !path.endsWith('/restore') &&
+        !path.endsWith('/rename') &&
+        !path.includes('/move/')
+      ) {
+        // The classifier row 10 grew after its own red, and it keeps learning the same lesson: a CONTENT save is
+        // `PATCH /api/notes/{id}` with nothing after the identifier, so the setup's `/restore` and this row's
+        // `/move/<uuid>` name themselves out instead of being subtracted later.
+        contentSaves.push(entry);
+      }
+    }
+  });
+
+  page.on('response', (response) => {
+    if (response.request().method() === 'PATCH' && response.url().includes('/move/')) {
+      moveStatuses.push(response.status());
+    }
+  });
+
+  page.on('console', (message) => {
+    logs.push(`${message.type()} ${message.text()}`);
+  });
+
+  page.on('dialog', async (dialog) => {
+    alerts.push(`${dialog.type()} ${dialog.message()}`);
+    await dialog.dismiss();
+  });
+
+  await openSignedIn(page);
+  await ensureScratchFolder(page);
+
+  // THE DESTINATION, READ AND NOT ASSUMED. `ensureScratchChild` makes the row when it is missing and RESTORES it when a run
+  // that died halfway left it delete-marked; against the state he ruled (`ZZ E2E Child` LIVE) it writes nothing. It is the
+  // folder this harness made in `e2e/treeCrud.spec.ts`, and it is the only destination this walk is entitled to use.
+  await ensureScratchChild(page);
+
+  await selectTreeRow(page, SCRATCH_FOLDER);
+  await showMarkedNotes(page);
+
+  const rowIsThere = await notesRowPresent(page, SCRATCH_NOTE);
+  const rowIsMarked = rowIsThere && (await notesRowIsMarked(page, SCRATCH_NOTE));
+
+  if (rowIsMarked) {
+    await markedNotesRow(page, SCRATCH_NOTE).click();
+
+    const restored = waitForWrite(page, 'PATCH', '/restore');
+
+    await menuCommand(page, WORD.groupNote, WORD.restore);
+
+    const restoredAnswer = await restored;
+
+    if (!restoredAnswer.ok()) {
+      throw new Error(
+        `Note -> Restore answered ${restoredAnswer.status()} for ${SCRATCH_NOTE}: ` + `${await refusalWords(page)}`,
+      );
+    }
+  }
+
+  if (!rowIsThere) {
+    throw new Error(
+      `Row 11 has no subject: no ${SCRATCH_NOTE} row was found on the notes table of ${SCRATCH_FOLDER}. ` +
+        'The tests above are the ones that make that note; this file was run against an empty scratch.',
+    );
+  }
+
+  const note = notesRow(page, SCRATCH_NOTE);
+
+  await expect(note).toBeVisible();
+
+  // THE NOTE IS OPENED, not merely picked: `handleMoveNote` runs inside the shared unsaved-changes guard and opens 0 dialog
+  // unless `editor.openNote()` answers a note.
+  await note.click();
+
+  await expect(page.locator('#vditor .vditor-ir .vditor-reset')).toBeVisible();
+
+  // THE DOOR OF THIS ROW IS OPEN OVER A LIVE NOTE -- measured, not inherited from `menuGroups.ts`'s prose.
+  expect(await noteEntryIsDark(page, MOVE)).toBe(false);
+
+  // MOVE 1 -- OUT TO THE CHILD, and with it the shape of the dialog's tree asked where it was measured: a fresh page, two
+  // roots, the child ABSENT until its parent is opened inside the dialog.
+  const movedOut = await moveNoteTo(page, SCRATCH_FOLDER, SCRATCH_CHILD, true);
+
+  expect(movedOut.status).toBe(200);
+  expect(moveStatuses).toEqual([200]);
+
+  // SELECTION FOLLOWS THE WRITE, and it follows it through the app's own jump: `findAndSelectNode` ran, and the SIDEBAR's
+  // own row marking moved -- 0 `Node -> Refresh` press, which is what D-1's workaround used to demand.
+  expect(logs.filter((line) => line.startsWith('log findAndSelectNode node:'))).toHaveLength(1);
+  await expect(treeRow(page, SCRATCH_CHILD)).toHaveAttribute('aria-selected', 'true');
+  await expect(treeRow(page, SCRATCH_FOLDER)).toHaveAttribute('aria-selected', 'false');
+  await expect(page.locator('tr:visible').filter({ hasText: SCRATCH_NOTE })).toHaveCount(1);
+  await expect(page.locator('tr:visible').filter({ hasText: SCRATCH_NOTE })).toHaveClass(/selected/);
+
+  // THE SAME PICK, ONE MORE TIME -- the answer with NOTHING to write: the same address, 204, 0 jump, the selection not
+  // moving, and the app's own sentence about why nothing happened.
+  const alreadyThere = await moveNoteTo(page, SCRATCH_FOLDER, SCRATCH_CHILD);
+
+  expect(alreadyThere.status).toBe(204);
+  expect(alreadyThere.path).toBe(movedOut.path);
+  expect(moveStatuses).toEqual([200, 204]);
+  expect(logs.filter((line) => line === MOVE_NOTHING_WRITTEN)).toHaveLength(1);
+  expect(logs.filter((line) => line.startsWith('log findAndSelectNode node:'))).toHaveLength(1);
+  await expect(treeRow(page, SCRATCH_CHILD)).toHaveAttribute('aria-selected', 'true');
+
+  // AND BACK -- a DIFFERENT `move/` address, the same 200, and the selection returning the way it left.
+  const movedBack = await moveNoteTo(page, null, SCRATCH_FOLDER);
+
+  expect(movedBack.status).toBe(200);
+  expect(movedBack.path).not.toBe(movedOut.path);
+  expect(moveRequests).toHaveLength(3);
+  expect(moveRequests.every((entry) => entry.startsWith('PATCH '))).toBe(true);
+  expect(moveStatuses).toEqual([200, 204, 200]);
+  expect(logs.filter((line) => line.startsWith('log findAndSelectNode node:'))).toHaveLength(2);
+  await expect(treeRow(page, SCRATCH_FOLDER)).toHaveAttribute('aria-selected', 'true');
+  await expect(treeRow(page, SCRATCH_CHILD)).toHaveAttribute('aria-selected', 'false');
+
+  // NO PICK, NO WRITE: the dialog opens holding nothing (`handleMoveNote` clears the target before it opens anything), and
+  // Confirm answers the app's own alert and 0 request. Asked HERE, while a note is still open -- this step sat below the
+  // reload read at its first writing and answered 0 dialog painted, which is the app's own refusal in `handleMoveNote`:
+  // 0 note open means 0 Move dialog and 0 request, and that is now asserted below instead of being tripped over.
+  const movesBeforeRefusal = moveRequests.length;
+
+  await menuCommand(page, WORD.groupNote, MOVE);
+
+  const emptyMoveDialog = openDialog(page);
+
+  await expect(emptyMoveDialog.locator('.text-h6')).toHaveText(MOVE_HEADING);
+  await confirmDialog(page);
+
+  expect(alerts).toEqual([MOVE_NO_TARGET_ALERT]);
+  expect(moveRequests).toHaveLength(movesBeforeRefusal);
+  await expect(page.locator('.q-dialog:visible')).toHaveCount(0);
+
+  // THE NOTE IS IN THE FOLDER THE SERVER SAYS IT IS IN: the harness's own reload helper asks a fresh folder read, the note
+  // row answers LIVE under `ZZ E2E`, and it carries no delete marking -- so the folder it is filed under is the backend's
+  // answer and not this client's copy.
+  await reloadOntoScratchNotes(page);
+
+  expect(await notesRowPresent(page, SCRATCH_NOTE)).toBe(true);
+
+  await showMarkedNotes(page);
+
+  await expect(markedNotesRows(page, SCRATCH_NOTE)).toHaveCount(0);
+
+  // AND THE OTHER HALF OF THAT REFUSAL, measured the hard way at this stop: a reload ends the editor's note, and
+  // `handleMoveNote` opens NOTHING when `editor.openNote()` answers nothing -- no dialog, no request, no alert.
+  const movesBeforeReloadRefusal = moveRequests.length;
+
+  await menuCommand(page, WORD.groupNote, MOVE);
+
+  await expect(page.locator('.q-dialog:visible')).toHaveCount(0);
+  expect(moveRequests).toHaveLength(movesBeforeReloadRefusal);
+  expect(alerts).toEqual([MOVE_NO_TARGET_ALERT]);
+
+  // BACK TO THE STATE HE RULED: DELETE-MARKED, by the app's own `Delete` and its own Confirm, under `ZZ E2E`, wearing its
+  // ruled title -- and the `Move` entry then DARK over it, which is the whole refusal this app has for a marked note.
+  await notesRow(page, SCRATCH_NOTE).click();
+
+  const removed = waitForWrite(page, 'DELETE', '/api/notes/');
+
+  await menuCommand(page, WORD.groupNote, WORD.del);
+  await confirmDialog(page);
+  await removed;
+
+  await expect(page.locator('tr.note-deleted:visible').filter({ hasText: SCRATCH_NOTE })).toHaveCount(1);
+
+  // AND THE MARKED ROW IS PICKED AGAIN BEFORE THE ENTRY IS READ -- the way it was measured. Asked at this hand's own red:
+  // straight after the app's own Delete the row still DRESSES as deleted (`tr.note-deleted`, its `Deleted` status cell,
+  // the table's own tick) but the app's own account of the pick -- `notesStore.selected[0]` paired with
+  // `editorStore.currentNote` in `src/features/trash/deletedSelection.ts`'s `noteActionIsBlocked` -- no longer names it,
+  // and the entry stays live. Clicking the marked row is what puts it back in that account, and `Move` then answers dark.
+  await markedNotesRow(page, SCRATCH_NOTE).click();
+
+  expect(await noteEntryIsDark(page, MOVE)).toBe(true);
+
+  // THE CENSUS: 3 `move/` requests on ONE note he already ruled, answering 200 / 204 / 200; 0 content save, 0 create, 0
+  // notification; the app's own opener logged five times (3 writes, 1 no-pick Confirm, 1 open that opened nothing) and its
+  // own jump exactly twice -- once per write that wrote something.
+  expect(contentSaves).toEqual([]);
+  expect(creates).toEqual([]);
+  expect(logs.filter((line) => line === 'log Move action triggered!')).toHaveLength(5);
+  expect(logs.filter((line) => line === 'log ConfirmMoveNote triggered !')).toHaveLength(4);
+  expect(logs.filter((line) => line.startsWith('log onMoveNoteSelect key:'))).toHaveLength(3);
+  await expect(page.locator('.q-notification')).toHaveCount(0);
+});
+
+// THE TWO NAMES THIS BLOCK ASKS `helpers/scratch.ts` FOR THAT ITS OWN IMPORT LIST DOES NOT CARRY -- `SCRATCH_CHILD` and
+// `ensureScratchChild` (the destination, and the read that proves it is there and live) and `treeRow` / `groupButton` (the
+// sidebar row whose marking this row asserts, and the menu button the grey-out is read from). They are added HERE, as an
+// APPEND, because this file's rule at this stop is APPEND ONLY and 0 committed line of it is moved: an import declaration
+// is legal at module top level anywhere in the module, and prettier / eslint / vue-tsc were all run against this shape
+// before it was committed.
+import { SCRATCH_CHILD, ensureScratchChild, groupButton, treeRow } from './helpers/scratch';
