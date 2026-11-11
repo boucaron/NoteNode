@@ -39,6 +39,19 @@ import org.springframework.data.jpa.repository.Modifying;
  * fact about Hibernate and a live stack, and it is read live - `C:/msys64/tmp/p5_r118_renameanswer.py`, reported in
  * section 0 of docs/P5-PLAN.md. A green row here plus a stale answer on the wire would mean the guard is reading the
  * wrong thing, and the live reading is what would say so.
+ *
+ * WHAT MOVED IN THIS FILE ON THE ACT OF 2026-11-11 (WP-DB-2 of docs/DB-SECURITY-PLAN.md, the owner's word `T1` and his
+ * count ruling TWELVE), said in NEW text while every sentence above stands as the claim of the stage it was written in.
+ * `NoteAttachmentLinkRepository` no longer declares the one bulk DELETE this file counted for it: the marked form of
+ * `public.note_attachment` marks the note's links instead of removing them, so that statement left and TWO bulk UPDATEs
+ * arrived (`deactivateAllForNote`, `reactivateNamedForNote`), both carrying both flags, and the family of guarded writes
+ * became TWELVE. The width this header pins at ELEVEN is therefore the width of 2026-10-31, and the constant below
+ * carries the day it was re-read - which is the mechanism this file was written for: a wider family has to move a named
+ * number on purpose, and it did. The row named `theGuardedWriteFamilyIsElevenStatementsWide` KEEPS its name for the same
+ * reason `repository/TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest` keeps its own row names: the row still
+ * pins the width, only the width moved. And this number lives in TWO files - one as a value, once as TEXT in that other
+ * file's row - so the act that moves it moves both, which is said here because a hand that moves one and not the other
+ * reads a red row about tags and finds a changed link repository.
  */
 class GuardedWriteClearingTest {
 
@@ -47,6 +60,13 @@ class GuardedWriteClearingTest {
      * a guarded bulk write (`NoteRepository` 6 - rename, whole-row edit, version restore, marking delete, un-marking
      * restore, parent move; `NoteNodeRepository` 4 - rename, marking delete, un-marking restore, parent move;
      * `NoteAttachmentLinkRepository` 1 - the link wipe a note's own save does). The other four declare none.
+     *
+     * WHAT THAT COUNT BECAME ON 2026-11-11, in NEW text while the numbers above stand as the claim of their own stage:
+     * the link repository declares TWO guarded statements since the marked sync of docs/DB-SECURITY-PLAN.md - the blanket
+     * mark of one note's whole link set, and the revive of the pairs its text still names - so its 1 became 2 and the
+     * family became TWELVE. "SEVEN repository interfaces exist in this package" is still exactly true of the SEVEN named
+     * below and stale about the package, which has held NINE since the two tag repositories joined it on 2026-11-09; that
+     * is recorded in the sibling file's own words and this file has never counted them, so the two families stay apart.
      */
     private static final Class<?>[] REPOSITORIES = {
         NoteRepository.class,
@@ -58,7 +78,16 @@ class GuardedWriteClearingTest {
         NoteRestoreRepository.class,
     };
 
-    private static final int GUARDED_WRITES_MEASURED_2026_10_31 = 11;
+    /**
+     * THE WIDTH, AND THE DAY IT WAS READ. It read `GUARDED_WRITES_MEASURED_2026_10_31 = 11` until 2026-11-11 and the
+     * name carried its own measurement date on purpose: a guard's number is a dated reading, not a taste, so the honest
+     * move when the reading changes is a NEW name with a NEW date and the arithmetic written where a later hand cannot
+     * miss it. This act made it: 11 - 1 (the link repository's one bulk DELETE left) + 2 (the mark and the revive
+     * arrived) = 12, and the insert stayed `saveAll` over a computed remainder, which adds no guarded statement at all.
+     * The sibling row in `repository/TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest` reads THIS line as
+     * text and moved in the same act, on the owner's word.
+     */
+    private static final int GUARDED_WRITES_MEASURED_2026_11_11 = 12;
 
     private static List<Method> modifyingMethods() {
         List<Method> found = new ArrayList<>();
@@ -92,11 +121,14 @@ class GuardedWriteClearingTest {
     }
 
     /** THE WIDTH, pinned so that the family cannot grow sideways. A twelfth guarded write must move this number on
-     *  purpose, and moving it means reading what the new statement does to the row it writes. */
+     *  purpose, and moving it means reading what the new statement does to the row it writes. SINCE 2026-11-11 the
+     *  twelfth HAS moved it, and what this row now refuses is a THIRTEENTH statement arriving unnamed: the width it
+     *  answers against is the dated constant above, and this row's name keeps the ELEVEN of the stage that wrote it. */
     @Test
     void theGuardedWriteFamilyIsElevenStatementsWide() {
-        assertEquals(GUARDED_WRITES_MEASURED_2026_10_31, modifyingMethods().size(),
-                "the family of @Modifying statements moved - re-read what each one loads before it writes");
+        assertEquals(GUARDED_WRITES_MEASURED_2026_11_11, modifyingMethods().size(),
+                "the family of @Modifying statements moved - re-read what each one loads before it writes, and read the"
+                        + " dated constant above (TWELVE since 2026-11-11, ELEVEN before it)");
     }
 
     /** THE STATEMENT THIS FIX REACHED, named and not inferred. `renameNoteTitle` is the note rename whose 200 the
