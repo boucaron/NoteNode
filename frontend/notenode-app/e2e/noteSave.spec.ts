@@ -431,3 +431,199 @@ test('row 9: the same note saved twice -- the second save is stopped inside the 
   // names the marking it must wear.
   await expect(page.locator('tr.note-deleted:visible').filter({ hasText: SCRATCH_NOTE })).toHaveCount(1);
 });
+
+/**
+ * ROW 10 -- ADDED AT THE OWNER'S NEXT WORD. `ASK 141` ("what do I open next: row 10 (rename a note), row 11 (move a
+ * note), row 12 (the unsaved guard on both paths), or door 3 (shape A / B / C)?", recommendation: **row 10, walked as a
+ * rename-and-rename-back on `ZZ E2E Note` so it costs 0 new row and 0 new title**) and his answer, verbatim: **"Ok do it"**
+ * (2026-11-11). The row it walks is `docs/baseline/smoke-ui.md` line 35: "**Rename note** (Alt+R or F2) | title updates in
+ * table and editor expansion header".
+ *
+ * WHY THE WINDOW HAD TO BE OPENED FIRST, said plainly because it is the honest order of this hand. The first probe written
+ * at this stop died before it touched a control (`C:/msys64/tmp/p8_r1113_rename_probe.cjs`, `p8_r1113_probe_out.txt` --
+ * `Timeout 30000ms` waiting for the `Note` menu button), and `e2e/auth.spec.ts` answered **2 FAILED** with the browser
+ * navigated to `localhost:8081/realms/notenode/protocol/openid-connect/auth`: the kept session was dead, the stack was not
+ * (vite answered 200, `GET /check-auth` anonymous answered 401, Keycloak pid 11784 was up). That is HIS act, so it was put
+ * as `ASK 142`, he logged in and closed the window himself, and `e2e/.auth/state.json` moved from `Nov 11 08:14` to
+ * **`Nov 11 10:03`** (its NAME and TIMESTAMP read by `ls -l` only -- 0 byte of its content opened, printed, hashed or
+ * rewritten here) and `auth.spec.ts` then answered **2 PASSED in 1.9 s**. Only then was the measurement taken.
+ *
+ * WHAT THE MEASUREMENT ANSWERED (the same probe re-run against the live session: `C:/msys64/tmp/p8_r1113_rename_probe.cjs`,
+ * output `p8_r1113_probe_out2.txt`, stderr `p8_r1113_probe_err2.txt` EMPTY). `Note -> Rename` opens
+ * `src/features/note/RenameNoteDialog.vue` headed **"Rename Note"** with its `New Title` input **prefilled with the title
+ * the app is holding** (the first press prefilled `ZZ E2E Note`; after the rename, the second press prefilled the stamped
+ * name -- so the input reads the row, not a copy). Confirm answers **`PATCH /api/notes/<id>/rename` at 200**, both times.
+ * The two surfaces row 10 names both follow: the notes-table row's text went ` ZZ E2E Note` -> ` ZZ E2E Note renamed
+ * 1794387834089` -> ` ZZ E2E Note` (286 px -> 309 px -> 286 px wide), and the editor's expansion header --
+ * `src/components/DesktopLayout.vue` line 71, `<q-expansion-item ... :label="currentNote?.title">` -- answered the title at
+ * **815 x 17** and followed the same three steps, with its 0 x 0 twin (the layout copy this page also mounts) carrying the
+ * same text. 0 notification was painted; the app logged `Rename action triggered!` twice, `Rename confirmed: <title>`
+ * twice and `Success` twice. The whole census was 4 writes on the ONE note he already ruled -- `.../restore` 200,
+ * `.../rename` 200, `.../rename` 200, `DELETE` 200 -- **0 content save, 0 create, and the row was left DELETE-MARKED with
+ * its ruled title**, which is the state he named.
+ *
+ * THE STAMPED NAME IS DELIBERATE, and so is its wording: `ZZ E2E Renamed <stamp>` CONTAINS `ZZ E2E` but NOT `ZZ E2E Note`,
+ * so "the old title is gone from both surfaces" and "the new title is on both surfaces" are two different questions with
+ * two different answers, instead of a substring matching itself. It is also a name this harness renames BACK before it
+ * ends; if the run dies between the two renames, the scratch note is left under a name the owner never named, and that is
+ * written here rather than left as a surprise.
+ */
+
+const RENAME = 'Rename';
+const RENAME_HEADING = 'Rename Note';
+const NEW_TITLE_INPUT = 'New Title';
+const RENAMED_PREFIX = 'ZZ E2E Renamed';
+const RENAMED_TITLE = `${RENAMED_PREFIX} ${Date.now()}`;
+
+/**
+ * THE TWO SURFACES ROW 10 NAMES, asked only of what is VISIBLE, for the reason row 9 already learned the hard way: this
+ * page mounts a SECOND copy of the notes table and a second copy of the editor chrome, and a count that ignores visibility
+ * answered `2` for a row that a user sees once (`C:/msys64/tmp/p8_r1112_row9_probe4.cjs`: `all_marked=2 filtered=2
+ * visible_marked=1`, ROW 0 `286 x 29`, ROW 1 `0 x 0`). Here the editor's label is the same shape: `815 x 17` and a `0 x 0`
+ * twin. `absentTitle` is asked in the same breath because a title that is supposed to be GONE is half of the claim.
+ */
+async function expectTitleOnScreen(page: Page, title: string, absentTitle: string): Promise<void> {
+  const header = (name: string) => page.locator('.q-expansion-item .q-item__label:visible').filter({ hasText: name });
+
+  await expect(page.locator('tr:visible').filter({ hasText: title })).toHaveCount(1);
+  await expect(header(title)).toHaveCount(1);
+  await expect(page.locator('tr:visible').filter({ hasText: absentTitle })).toHaveCount(0);
+  await expect(header(absentTitle)).toHaveCount(0);
+}
+
+/** Open the app's own Rename dialog, prove what it says when it opens, and press its Confirm. THE WAIT FOR THE WRITE IS
+ *  REGISTERED BEFORE THE PRESS, as every write in these specs is waited for. */
+async function renameThroughTheApp(page: Page, newTitle: string): Promise<{ prefill: string; status: number }> {
+  await menuCommand(page, WORD.groupNote, RENAME);
+
+  const dialog = openDialog(page);
+
+  await expect(dialog.locator('.text-h6')).toHaveText(RENAME_HEADING);
+
+  const input = dialog.getByLabel(NEW_TITLE_INPUT, { exact: true });
+  const prefill = await input.inputValue();
+  const write = waitForWrite(page, 'PATCH', '/rename');
+
+  await input.fill(newTitle);
+  await confirmDialog(page);
+
+  const answer = await write;
+
+  await expect(page.locator('.q-dialog:visible')).toHaveCount(0);
+
+  return { prefill, status: answer.status() };
+}
+
+test('row 10: a note is renamed through the app and renamed back, and the table cell and the editor header both follow the title', async ({
+  page,
+}) => {
+  const renameWrites: string[] = [];
+  const contentSaves: string[] = [];
+  const creates: string[] = [];
+  const logs: string[] = [];
+
+  page.on('request', (request) => {
+    if (request.method() !== 'GET' && request.url().includes('/api/')) {
+      const path = (request.url().split('?')[0] ?? '').replace(/^[a-z]+:\/\/[^/]+/, '');
+      const entry = `${request.method()} ${path}`;
+
+      if (request.method() === 'PATCH' && path.endsWith('/rename')) {
+        renameWrites.push(entry);
+      } else if (request.method() === 'POST') {
+        creates.push(entry);
+      } else if (request.method() === 'PATCH' && path.includes('/api/notes/') && !path.endsWith('/restore')) {
+        // A CONTENT save is `PATCH /api/notes/{id}` with nothing after the identifier. Both writes this row makes
+        // (`/rename`) and the write the setup may need (`/restore`, `noteService.ts`) name themselves, so neither is
+        // counted here and 0 subtraction happens later.
+        contentSaves.push(entry);
+      }
+    }
+  });
+
+  page.on('console', (message) => {
+    logs.push(`${message.type()} ${message.text()}`);
+  });
+
+  await openSignedIn(page);
+  await ensureScratchFolder(page);
+  await selectTreeRow(page, SCRATCH_FOLDER);
+
+  await showMarkedNotes(page);
+
+  const rowIsThere = await notesRowPresent(page, SCRATCH_NOTE);
+  const rowIsMarked = rowIsThere && (await notesRowIsMarked(page, SCRATCH_NOTE));
+
+  if (rowIsMarked) {
+    await markedNotesRow(page, SCRATCH_NOTE).click();
+
+    const restored = waitForWrite(page, 'PATCH', '/restore');
+
+    await menuCommand(page, WORD.groupNote, WORD.restore);
+
+    const restoredAnswer = await restored;
+
+    if (!restoredAnswer.ok()) {
+      throw new Error(
+        `Note -> Restore answered ${restoredAnswer.status()} for ${SCRATCH_NOTE}: ` + `${await refusalWords(page)}`,
+      );
+    }
+  }
+
+  if (!rowIsThere) {
+    throw new Error(
+      `Row 10 has no subject: no ${SCRATCH_NOTE} row was found on the notes table of ${SCRATCH_FOLDER}. ` +
+        'The tests above are the ones that make that note; this file was run against an empty scratch.',
+    );
+  }
+
+  const note = notesRow(page, SCRATCH_NOTE);
+
+  await expect(note).toBeVisible();
+
+  // THE NOTE IS OPENED, not merely picked: `handleRenameNote` asks `editor.openNote()` and opens 0 dialog when nothing is
+  // open, and the expansion header this row asserts is the EDITOR panel's header.
+  await note.click();
+
+  await expect(page.locator('#vditor .vditor-ir .vditor-reset')).toBeVisible();
+
+  // BOTH SURFACES, BEFORE ANYTHING IS WRITTEN.
+  await expectTitleOnScreen(page, SCRATCH_NOTE, RENAMED_PREFIX);
+
+  // RENAME 1 -- the dialog must arrive holding the title the app already has.
+  const firstRename = await renameThroughTheApp(page, RENAMED_TITLE);
+
+  expect(firstRename.prefill).toBe(SCRATCH_NOTE);
+  expect(firstRename.status).toBe(200);
+  expect(renameWrites).toHaveLength(1);
+
+  await expectTitleOnScreen(page, RENAMED_TITLE, SCRATCH_NOTE);
+
+  // RENAME 2 -- back to the name he named. The prefill of THIS dialog is the proof the app reads the row it is holding:
+  // it must arrive holding the stamped name, not the one it started with.
+  const secondRename = await renameThroughTheApp(page, SCRATCH_NOTE);
+
+  expect(secondRename.prefill).toBe(RENAMED_TITLE);
+  expect(secondRename.status).toBe(200);
+  expect(renameWrites).toHaveLength(2);
+  expect(creates).toEqual([]);
+  expect(contentSaves).toEqual([]);
+  expect(logs.filter((line) => line === 'log Rename action triggered!')).toHaveLength(2);
+  expect(logs.filter((line) => line === 'log Success')).toHaveLength(2);
+  await expect(page.locator('.q-notification')).toHaveCount(0);
+
+  await expectTitleOnScreen(page, SCRATCH_NOTE, RENAMED_PREFIX);
+
+  // BACK TO THE STATE HE RULED: delete-marked, by the app's own `Delete` and its own Confirm, wearing its ruled title.
+  await note.click();
+
+  const removed = waitForWrite(page, 'DELETE', '/api/notes/');
+
+  await menuCommand(page, WORD.groupNote, WORD.del);
+  await confirmDialog(page);
+  await removed;
+
+  await expect(page.locator('tr.note-deleted:visible').filter({ hasText: SCRATCH_NOTE })).toHaveCount(1);
+  await expect(page.locator('tr.note-deleted:visible').filter({ hasText: RENAMED_PREFIX })).toHaveCount(0);
+  expect(renameWrites).toHaveLength(2);
+  expect(contentSaves).toEqual([]);
+});
