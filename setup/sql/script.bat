@@ -166,5 +166,24 @@ if "%NOTENODE_APP_DB_PASSWORD%"=="" (
 )
 psql -U postgres -h localhost -p 5432 -d notenode -v notenode_app_password="%NOTENODE_APP_DB_PASSWORD%" -f appRole.SQL
 
+REM ---------------------------------------------------------------------------
+REM APPENDED 2026-11-11, ON THE OWNER'S WORD ("1. yes" of the batch asked at the stop after a235bbe). WP-DB-2 SCHEMA HALF
+REM of docs/DB-SECURITY-PLAN.md: attachmentActiveFlag.SQL gives public.note_attachment its fourth column,
+REM `active boolean NOT NULL DEFAULT true`, and writes in the table's own comment that inactive pairs are the DESIGN
+REM (his word "T1" - accepted forever, no purge opened, no reverse read written). Read its header before running it.
+REM
+REM ITS ONLY PRECONDITION IS p5_18, WHICH SITS FAR ABOVE IT IN THIS SCRIPT: the column is added to a table that file
+REM creates. It is placed after appRole.SQL and before the final connect purely to keep this script's own chronology -
+REM newest declaration last, the way p8_30 -> p8_34 were appended.
+REM
+REM THE ORDER MATTERS FOR THE CODE THAT FOLLOWS, NOT FOR THIS FILE: application.yaml:70 is ddl-auto: validate, which
+REM refuses a MAPPED column the database does not have and says nothing about a column the entity does not map. The
+REM column first, the Java mapping after - which is why this line is in the build script and the code half is not.
+REM
+REM ON A DATABASE THAT ALREADY EXISTS, RUN IT ONCE ON ITS OWN (it is idempotent, but a live ALTER is applied
+REM deliberately and not by re-running a whole build script): the command is written in
+REM C:\msys64\home\admin\github\boucaron\NoteNode\logs\wp_db_run_order_20261111.md, STEP 3.
+psql -U postgres -h localhost -p 5432 -d notenode -f attachmentActiveFlag.SQL
+
 REM Finally connect with the correct user on the database
 psql -U notenode -h localhost -p 5432 -d notenode
