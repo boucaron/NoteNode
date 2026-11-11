@@ -135,5 +135,36 @@ psql -U postgres -h localhost -p 5432 -d notenode -f p8_32_revisionOnTags.SQL
 psql -U postgres -h localhost -p 5432 -d notenode -f p8_33_revisionOnNoteTag.SQL
 psql -U postgres -h localhost -p 5432 -d notenode -f p8_34_activeFlagOnTagLinks.SQL
 
+REM ---------------------------------------------------------------------------
+REM APPENDED 2026-11-11, ON THE OWNER'S WORD ("yes" to the script.bat ask of this stop, at the stop
+REM after 9907834). WP-DB-1 of docs/DB-SECURITY-PLAN.md: appRole.SQL creates the SECOND runtime role,
+REM notenode_app - CONNECT plus schema USAGE, SELECT INSERT UPDATE on the nine tables of this
+REM application, DELETE held on public.note_attachment ONLY as the one exception that WP-DB-2 removes,
+REM USAGE plus SELECT on sequences, and ALTER DEFAULT PRIVILEGES FOR ROLE postgres WITHOUT DELETE so a
+REM table built next month cannot re-widen a role that was never meant to hold it. Read its own header
+REM before running it: it says plainly that it is the STEP and not the target.
+REM
+REM IT IS LAST IN THE SQL CHAIN, AND THE ORDER IS NOT A PREFERENCE: appRole.SQL grants table by table,
+REM so all nine tables must already exist - that means after createSchema.SQL, attachmentsSchema.SQL,
+REM p5_18, p5_19 and the whole p8_30 -> p8_34 chain. It is inserted here, after p8_34 and before the
+REM final connect, and no line above this block was moved.
+REM
+REM ON A DATABASE THAT ALREADY EXISTS THIS LINE IS THE WRONG TOOL, AND IT SAYS SO: the ALTER ROLE ...
+REM PASSWORD line turns a second run into a PASSWORD ROTATION. To apply WP-DB-1 to the live database,
+REM run appRole.SQL once on its own, by your hand, with the command written in
+REM C:\msys64\home\admin\github\boucaron\NoteNode\logs\appRole_run_cmd_20261111.md.
+REM
+REM A SECOND SECRET IS BORN HERE, AND docs/SECRETS.md (86 lines today) IS YOUR PEN. Like the guard at the
+REM top of this file, the block below refuses with a named reason when its variable is missing, so no
+REM default credential can leak, no role is created with a forgotten password, and no password value is
+REM ever printed or stored in this repository.
+if "%NOTENODE_APP_DB_PASSWORD%"=="" (
+    echo ERROR: NOTENODE_APP_DB_PASSWORD is not set.
+    echo        set NOTENODE_APP_DB_PASSWORD=your-strong-password   and run this script again.
+    echo        appRole.SQL creates the notenode_app role; with no variable, nothing is created.
+    exit /b 1
+)
+psql -U postgres -h localhost -p 5432 -d notenode -v notenode_app_password="%NOTENODE_APP_DB_PASSWORD%" -f appRole.SQL
+
 REM Finally connect with the correct user on the database
 psql -U notenode -h localhost -p 5432 -d notenode
