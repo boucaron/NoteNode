@@ -124,9 +124,18 @@ SELECT 'inactive links (must be 0 after this file alone)' AS what, COUNT(*) FROM
 
 -- 3d. THE GROWTH LINE `T1` ACCEPTS, and the measurement that re-opens `T2` if it ever gets big enough to matter
 --     (`docs/DB-SECURITY-PLAN.md` section 5). Expected today: 0 inactive, and no note carrying more inactive pairs than active.
+--
+-- CORRECTED 2026-11-11, ON THE OWNER'S WORD "1. ok fix it", and the correction is written here rather than carried quietly.
+--     The third count below read `count(*) FILTER (active)`, which Postgres rejects -- `ERROR: syntax error at or near
+--     "active"`, reported at file line 130 -- and it is what stopped the FIRST RUN of this file at 20:14 on 2026-11-11, when
+--     that run carried `-v ON_ERROR_STOP=1`. Censuses 3d, 3e and 3f were then run by the owner's hand as separate queries
+--     (answers 2 indexes, 0 triggers, 9 grant rows, DELETE grant 1 -- written in
+--     C:\msys64\home\admin\github\boucaron\NoteNode\logs\wp_db_run_order_20261111.md). `FILTER (WHERE ...)` is the shape
+--     every other census in `setup/sql` already uses (`p5_17:57, 61`, `p5_28:308`, `p8_32:94, 98, 101`, `p8_33:100, 104, 107,
+--     110`); this line was the only one in the whole tree that did not.
 SELECT count(*) AS total_pairs,
        count(*) FILTER (WHERE NOT active) AS inactive_pairs,
-       count(*) FILTER (active) AS active_pairs
+       count(*) FILTER (WHERE active) AS active_pairs
   FROM public.note_attachment;
 
 SELECT note_id,
