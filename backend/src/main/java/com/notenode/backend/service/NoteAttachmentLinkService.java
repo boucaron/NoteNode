@@ -2,8 +2,10 @@ package com.notenode.backend.service;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -169,6 +171,26 @@ public class NoteAttachmentLinkService {
      * same fact, and a note whose owner column disagrees with the credentials that wrote it is a bug this method would
      * then hide rather than show.
      *
+     * WHAT THE MARKED SYNC OF 2026-11-11 CHANGED HERE, and WHAT IT DID NOT, said in new text while every sentence above
+     * stands as the claim of the stage it was written in. The shipped sync was TWO statements -- `deleteAllForNote` here,
+     * then `saveAll` over everything the text names. It is now THREE: read the note's own row set, mark all of it, then
+     * revive the pairs the text still names and insert only the pairs that are new. The owner's ruling it implements is
+     * `T1` (a pairing that stops is MARKED and KEPT, never removed) and the count ruling is TWELVE (two bulk UPDATEs
+     * arrive, the one bulk DELETE leaves, the insert stays `saveAll` over a computed remainder and adds no `@Modifying`
+     * statement). WHAT DID NOT MOVE: the order of this method inside the note's write, the warn-and-skip behaviour for a
+     * hash the caller's own account cannot name, the "note saved anyway" promise, and both bulk flags on both statements.
+     *
+     * THE THREE NUMBERS OF `SyncResult` KEEP THEIR NAMES AND CHANGE THEIR MEANING, which is said here because a name that
+     * survives a redefinition is how a later hand is misled. `removed` is now the links this note WAS carrying actively and
+     * is not any more -- computed from the read of the note's own rows, not taken from a statement's row count. `written`
+     * is the pairs the table had to CHANGE to make this note's text true: newly written pairs PLUS pairs REVIVED from a
+     * mark -- and a pair that was already active and stays active counts as neither, because "written" that counts
+     * unchanged rows is a number no test can use. `skipped` is unchanged. WHY `removed` COULD BE A STATEMENT'S COUNT
+     * BEFORE AND CANNOT BE NOW: with 0 marked rows in the table, "delete this note's links" reported exactly the links it
+     * took off; under `T1` the table keeps marked rows forever, so a blanket mark reports rows it TOUCHED -- old marks
+     * included -- and a count of touched rows would tell a caller that this save removed links it removed three saves ago.
+     * The honest number comes from what the note actually held and which of those rows were active when this method began.
+     *
      * @param noteId  the note whose links are being rewritten - the row the caller has just written
      * @param content the content that note now carries, whole
      * @param caller  the login the credentials named, the same one the note row was written with
@@ -176,35 +198,79 @@ public class NoteAttachmentLinkService {
      */
     @Transactional
     public SyncResult syncNote(UUID noteId, String content, String caller) {
-        int removed = linkRepository.deleteAllForNote(noteId);
+        // 1. WHAT THIS NOTE'S ROW SET ALREADY HOLDS, and which half of it is live. Read ONCE, BEFORE any bulk statement,
+        //    and held as plain Java values rather than as entities: both UPDATEs below carry `clearAutomatically`, which
+        //    empties the persistence context, and a `List<NoteAttachmentLink>` kept past that point is exactly the copy of
+        //    the past `repository/NoteAttachmentLinkRepository` warns about. Signatures and booleans survive a clear.
+        Map<String, Boolean> held = new HashMap<>();
+        for (NoteAttachmentLink link : linkRepository.findByNoteId(noteId)) {
+            held.put(link.getSha256Signature(), link.isActive());
+        }
+        int heldActive = 0;
+        for (Boolean active : held.values()) {
+            if (active) {
+                heldActive++;
+            }
+        }
+
+        // 2. MARK EVERY LINK OF THIS NOTE. The marked twin of the DELETE this act replaces -- it KEEPS every row.
+        int marked = linkRepository.deactivateAllForNote(noteId);
 
         Set<String> named = signaturesOf(content);
         if (named.isEmpty()) {
-            if (removed > 0) {
-                LOGGER.info("Note {} no longer links any attachment; {} link row(s) removed.", noteId, removed);
+            if (heldActive > 0) {
+                LOGGER.info("Note {} no longer links any attachment; {} link row(s) taken off ({} row(s) marked in total, "
+                        + "the rest already inactive).", noteId, heldActive, marked);
             }
-            return new SyncResult(removed, 0, 0);
+            return new SyncResult(heldActive, 0, 0);
         }
 
+        // 3. SPLIT THE NAMED SET: a pair the table already has goes to REVIVE, a pair it has never had goes to WRITE. A
+        //    pair the table HAS cannot be inserted again -- `PRIMARY KEY (note_id, sha256_signature)` (`p5_18:91`) already
+        //    names it -- which is the fact the shipped sync never had to face, because it removed every row of this note
+        //    first. The warn-and-skip half is untouched: a hash the caller's own account holds no row for is skipped,
+        //    counted, and the note is saved anyway.
         Set<String> exists = attachmentService.findExistingSignatures(named, caller);
-        List<NoteAttachmentLink> rows = new ArrayList<>();
+        Set<String> revive = new LinkedHashSet<>();
+        List<NoteAttachmentLink> fresh = new ArrayList<>();
+        int skipped = 0;
         for (String signature : named) {
             if (!exists.contains(signature)) {
                 LOGGER.warn("Note {} links a file its own account holds no row for: {}; the link is skipped and the note "
                         + "is saved anyway.", noteId, signature);
+                skipped++;
                 continue;
             }
-            rows.add(new NoteAttachmentLink(noteId, signature, OffsetDateTime.now()));
+            if (held.containsKey(signature)) {
+                revive.add(signature);
+            } else {
+                fresh.add(new NoteAttachmentLink(noteId, signature, OffsetDateTime.now()));
+            }
         }
 
-        if (rows.isEmpty()) {
-            return new SyncResult(removed, 0, named.size());
+        // 4. REVIVE, THEN WRITE. The order is the ruling of the two statements and not a preference: the re-activation
+        //    answers "this pairing is still used", and only then does a new pair arrive.
+        int reactivated = revive.isEmpty() ? 0 : linkRepository.reactivateNamedForNote(noteId, revive);
+        if (!fresh.isEmpty()) {
+            linkRepository.saveAll(fresh);
         }
 
-        linkRepository.saveAll(rows);
-        LOGGER.debug("Note {} links {} attachment(s); {} old link row(s) removed, {} skipped as unknown.",
-                noteId, rows.size(), removed, named.size() - rows.size());
+        // 5. THE THREE NUMBERS. `stayingActive` names the pairs this note held actively AND still names -- the ones that
+        //    changed nothing, and therefore count as neither removed nor written. Everything it held actively and does not
+        //    name any more is what this save took off.
+        int stayingActive = 0;
+        for (String signature : revive) {
+            if (Boolean.TRUE.equals(held.get(signature))) {
+                stayingActive++;
+            }
+        }
+        int removed = heldActive - stayingActive;
+        int written = reactivated - stayingActive + fresh.size();
 
-        return new SyncResult(removed, rows.size(), named.size() - rows.size());
+        LOGGER.debug("Note {} links {} attachment(s); {} revived from a mark, {} written new, {} taken off, {} row(s) "
+                        + "marked, {} skipped as unknown.",
+                noteId, named.size() - skipped, reactivated, fresh.size(), removed, marked, skipped);
+
+        return new SyncResult(removed, written, skipped);
     }
 }
