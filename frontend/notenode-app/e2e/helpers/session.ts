@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test';
+import { type Page, type Response } from '@playwright/test';
 
 /**
  * P6 row 6 option (c) -- stage B of `docs/P6-E2E-PLAN.md` section 9, opened by the owner's word "Go for 2": his
@@ -71,20 +71,71 @@ const KEYCLOAK_AUTHORIZE = /localhost:8081\/realms\/notenode\/protocol\/openid-c
 export const SIGNED_IN_USE = { storageState: AUTH_STATE_PATH };
 
 /**
+ * The two signals `requireSignedIn` now waits on, and the ceiling on that wait. MEASURED at this stop, both ways:
+ * `C:/msys64/tmp/p8_r1132_session_timeline_probe.cjs` (the URL timeline) and
+ * `C:/msys64/tmp/p8_r1133_chrome_paint_probe.cjs` (the app's own reads and chrome, polled every 50 ms for 4 s).
+ * With NO usable session the browser stands on `localhost:5173/browse` at `domcontentloaded` (220-252 ms), the app asks
+ * `GET /api/check-auth` at ~264 ms, and the hop to Keycloak lands at ~304-316 ms -- which is exactly why a single read
+ * of `page.url()` at `domcontentloaded` passes a dead session. With the kept session the app answers `check-auth` at
+ * ~207 ms, goes on to its own signed-in reads, and 0 hop arrives in 6 s. The menu chrome is deliberately NOT one of the
+ * signals: the same probe looked for `button.q-btn` in BOTH cases and read `null` in both, so a chrome-paint race would
+ * decide nothing.
+ */
+const SESSION_SIGNAL_WINDOW_MS = 4_000;
+
+/**
+ * The app's own folder read -- the tree read `src/api/endpoints/nodeService.ts` makes for `/browse`, which only a
+ * SIGNED-IN app makes. A 200 here is the app saying it is holding a session; a refusal here is the app refusing to.
+ */
+function isAppFolderRead(response: Response): boolean {
+  return response.url().includes('/api/notenodes/');
+}
+
+/**
  * The guard a signed-in spec runs AFTER it navigates and BEFORE it asserts anything about the app.
  *
  * WHY A GUARD AT ALL: without it, a missing or expired state answers a confusing red -- the spec asks for a tree, a
  * folder or a note the app never painted, because the browser was handed to Keycloak instead. This says the real
- * thing, in one sentence, and names the command that fixes it. It reads the URL the browser ended on and nothing
- * else -- 0 cookie, 0 header, 0 token, 0 storage-state content.
+ * thing, in one sentence, and names the command that fixes it.
+ *
+ * WHAT IT READS: the URL the browser stands on, whether that browser HOPPED to Keycloak's authorize address inside the
+ * window, and the STATUS CODE of the app's own folder read. 0 cookie, 0 header, 0 token, 0 storage-state content, 0
+ * response body.
+ *
+ * THE FINDING THIS GUARD EXISTS TO ANSWER, OPEN SINCE STAGE C AND MEASURED FOUR TIMES IN TWO DAYS: the app hands the
+ * browser to Keycloak a HANDFUL OF MILLISECONDS AFTER `domcontentloaded`, so reading the URL once at that instant let a
+ * dead session through and the red arrived later as a 5 s `toBeVisible` or a 30 s `waitForResponse` timeout -- with the
+ * cause named nowhere (`p8_r1113_run_auth.txt`, `p8_r1118_run_auth.txt`). It now waits for which of the two signals
+ * answers FIRST: the app serving its own folder read (signed in), or the hop (not signed in).
+ *
+ * THE RESIDUAL, SAID RATHER THAN HIDDEN: a session the backend still accepts at this instant and refuses later in the
+ * same run is NOT caught here -- it would fail mid-test, as it does today. What this guard closes is the case where the
+ * session is dead WHEN THE PAGE OPENS, which is the case that has cost the owner four login re-runs.
  */
 export async function requireSignedIn(page: Page): Promise<void> {
   await page.waitForLoadState('domcontentloaded');
+
+  const folderRead = page
+    .waitForResponse(isAppFolderRead, { timeout: SESSION_SIGNAL_WINDOW_MS })
+    .then((response) => ({
+      answer: `the app served its own folder read at ${response.status()}`,
+      signedIn: response.status() === 200,
+    }))
+    .catch(() => null);
+
+  const hop = page
+    .waitForURL(KEYCLOAK_AUTHORIZE, { timeout: SESSION_SIGNAL_WINDOW_MS })
+    .then(() => ({ answer: 'the browser hopped to Keycloak', signedIn: false }))
+    .catch(() => null);
+
+  const first = await Promise.race([folderRead, hop]);
   const landed = page.url();
-  const handedToKeycloak = KEYCLOAK_AUTHORIZE.test(landed) || landed.includes('/oauth2/authorization/keycloak');
-  if (handedToKeycloak || !landed.includes('localhost:5173')) {
+  const standsOnKeycloak = KEYCLOAK_AUTHORIZE.test(landed) || landed.includes('/oauth2/authorization/keycloak');
+
+  if (first === null ? standsOnKeycloak || !landed.includes('localhost:5173') : !first.signedIn) {
+    const why = first === null ? `neither signal answered in ${SESSION_SIGNAL_WINDOW_MS} ms` : first.answer;
     throw new Error(
-      `No usable Playwright session in ${AUTH_STATE_PATH}: the app handed this browser to ${landed}. ` +
+      `No usable Playwright session in ${AUTH_STATE_PATH}: ${why}, and the browser stands on ${landed}. ` +
         `The owner logs it in himself, in frontend/notenode-app, with: ${CAPTURE_COMMAND}`,
     );
   }
