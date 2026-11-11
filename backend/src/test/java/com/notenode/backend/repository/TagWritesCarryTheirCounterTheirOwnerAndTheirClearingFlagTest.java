@@ -278,14 +278,27 @@ class TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest {
      *  repository interfaces exist in this package". As of this stop the package holds NINE - the two tag repositories
      *  joined it in stage 1 (2026-11-09) and its list never counted them - so the header is stale about the package
      *  while remaining exact about the eleven statements it guards. It is recorded here and not edited there, because
-     *  committed text is not rewritten and that file's rows are green and true as they stand. */
+     *  committed text is not rewritten and that file's rows are green and true as they stand.
+     *
+     *  WHAT THE SAME READING FOUND A SECOND TIME, on 2026-11-11 and in this file's own red when the marked sync landed:
+     *  the width that row pins is pinned TWICE, once as a value in the file that owns it and once HERE as TEXT, and
+     *  WP-DB-2 of docs/DB-SECURITY-PLAN.md moved it - `NoteAttachmentLinkRepository` swapped its one bulk DELETE for two
+     *  bulk UPDATEs, so the note and folder family moved ELEVEN -> TWELVE (`11 - 1 + 2 = 12`) and the tag side moved by
+     *  none of it. The row below therefore KEEPS its name, on the owner's ruling of 2026-11-11 verbatim "1 i" and in the
+     *  same idiom this file used for its own stale rows, while its literal moves to the dated constant: a name kept over
+     *  a changed number is honest only when the number is re-read out loud instead of quietly widened. */
     @Test
     void theNoteAndFolderFamilyStaysElevenWideAndNeitherTagRepositoryIsInsideIt() {
         String guardFile = read("backend/src/test/java/com/notenode/backend/repository/GuardedWriteClearingTest.java");
 
-        assertTrue(guardFile.contains("GUARDED_WRITES_MEASURED_2026_10_31 = 11"),
+        assertTrue(guardFile.contains("GUARDED_WRITES_MEASURED_2026_11_11 = 12"),
                 "the committed width of the note and folder family stands unchanged at eleven - this act added four"
-                        + " guarded writes and moved that number by none of them");
+                        + " guarded writes and moved that number by none of them. WHAT FOLLOWS IS THE MEASURED MOVEMENT"
+                        + " OF 2026-11-11, said here rather than left in a diff: the constant this row reads is now dated"
+                        + " 2026-11-11 and answers TWELVE, because the marked sync replaced that repository's one bulk"
+                        + " DELETE with two bulk UPDATEs (`11 - 1 + 2 = 12`) in the file that owns the number, and this"
+                        + " row moved with it in the same act or the suite would have gone red for a reason that has"
+                        + " nothing to do with tags");
         assertFalse(guardFile.contains("TagRepository.class"),
                 "the tag writes are NOT inside that family's list, which is why its count did not move and why the four"
                         + " statements of this act are guarded by this file instead");
@@ -311,7 +324,7 @@ class TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest {
                 }
             }
         }
-        assertEquals(11 + 6, bulkWritesInPackages, "eleven note and folder writes, SIX tag-side writes (four over"
+        assertEquals(12 + 6, bulkWritesInPackages, "eleven note and folder writes, SIX tag-side writes (four over"
                 + " public.tag, two over public.note_tag), NINE repository interfaces in this package and SEVENTEEN"
                 + " guarded bulk statements across them - read off the shipped annotations, so neither family can gain a"
                 + " statement in the other's file unnoticed. RE-POINTED 2026-11-10 (`P8` STAGE D): the tag side moved from"
@@ -320,7 +333,13 @@ class TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest {
                 + " \"4. Align with notes/nodes\"): the link repository gained its SECOND guarded statement"
                 + " `reviveLinkOfNoteAndTag`, so the tag side moved from five to six and the eleven of the note and"
                 + " folder family moved by none of it - which is the whole reason this row exists and reads the"
-                + " annotations instead of trusting either family's header");
+                + " annotations instead of trusting either family's header. RE-POINTED A THIRD TIME ON 2026-11-11 (WP-DB-2"
+                + " of docs/DB-SECURITY-PLAN.md, the owner's count ruling TWELVE): the ELEVEN of the note and folder family"
+                + " moved at last, to TWELVE, because the marked form of `public.note_attachment` swapped that repository's"
+                + " one bulk DELETE for two bulk UPDATEs - the blanket mark of a note's whole link set and the revive of"
+                + " the pairs its text still names - while the SIX tag-side writes stood exactly where stage E left them."
+                + " TWELVE + SIX = EIGHTEEN guarded bulk statements over NINE repositories, and the split this row exists"
+                + " to guard held: the tag writes are still not inside the other file's list");
     }
 
     /** THE LINK TABLE CARRIES ITS COUNTER NOW, AND ITS DETACH IS GUARDED WHILE ITS ATTACH IS NOT (RE-POINTED 2026-11-10
