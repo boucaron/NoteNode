@@ -1,15 +1,15 @@
 package com.notenode.backend.model;
 
+import static com.notenode.backend.AppliedSqlColumns.addedColumnsOf;
+import static com.notenode.backend.AppliedSqlColumns.columnsOf;
+import static com.notenode.backend.AppliedSqlColumns.read;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -90,6 +90,18 @@ import jakarta.persistence.Table;
  * live body of the five-per-note guard no longer comes from the file this application quotes its refusal sentence from,
  * that sentence still has to be found in the file that replaced it, byte for byte. `p8_30`, `p8_31`, `p8_32` and `p8_33`
  * are read here exactly as they were run.
+ *
+ * WHAT MOVED OUT OF THIS FILE ON 2026-11-11 (WP-DB-2 of docs/DB-SECURITY-PLAN.md, the owner's answer `A` to `ASK 158` of
+ * docs/P8-PLAN.md section 109), said in NEW text while every paragraph above stands as the claim of the stage it was
+ * written in. The three methods that READ the applied SQL -- the walk-up-to-the-file `read`, `columnsOf` of a CREATE
+ * block, `addedColumnsOf` of an `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` block -- are no longer private to this file:
+ * they moved VERBATIM, 92 LINES, to `com.notenode.backend.AppliedSqlColumns`, the package this suite already uses for a
+ * shared test helper (`HarnessPageable.java` is that precedent, and its own header is the reason this house does not
+ * write one decision twice: a test that keeps passing after the file it reads has changed is "the kind of green that
+ * lies"). WHAT DID NOT MOVE IS THE POINT: every `@Test` row of this file, every assertion, and every claim about WHICH
+ * applied file contributed WHICH column to `public.tag` or `public.note_tag` stands where it was -- those are this
+ * file's own conclusions, and pulling one into a helper would put a test's conclusion in the shared tool. 0 byte of any
+ * `setup/sql` text this file reads was touched by the move, and 0 assertion was rewritten to make it.
  */
 class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
 
@@ -109,98 +121,18 @@ class TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest {
     // file took). Read the same way as the other four: as TEXT, from the working tree, by walking up to the root.
     private static final Path LINK_ACTIVE_SQL = Path.of("setup", "sql", "p8_34_activeFlagOnTagLinks.SQL");
 
-    private static String read(String label, Path relative) {
-        Path start = Path.of(System.getProperty("user.dir")).toAbsolutePath();
-        for (Path directory = start; directory != null; directory = directory.getParent()) {
-            Path candidate = directory.resolve(relative);
-            if (Files.isRegularFile(candidate)) {
-                try {
-                    return Files.readString(candidate, StandardCharsets.UTF_8);
-                } catch (IOException unreadable) {
-                    throw new AssertionError(label + " could not be read at " + candidate, unreadable);
-                }
-            }
-        }
-        throw new AssertionError(label + " was not found by walking up from " + start + " looking for " + relative
-                + " - this test reads the applied script as TEXT and refuses to guess its contents");
-    }
-
-    /** The column list of one `CREATE TABLE IF NOT EXISTS public.<name> (` block, in the order the file writes it, as
-     *  NAME -> TYPE TEXT. Constraint lines are skipped because they are not columns; nothing else is interpreted. */
-    private static Map<String, String> columnsOf(String sql, String tableName) {
-        String opener = "CREATE TABLE IF NOT EXISTS public." + tableName + " (";
-        int start = sql.indexOf(opener);
-        assertTrue(start >= 0, "the applied script carries no 'CREATE TABLE IF NOT EXISTS public." + tableName
-                + "' block to compare against - the file was read and this is what it holds: "
-                + (sql.isEmpty() ? "nothing" : sql.substring(0, Math.min(120, sql.length()))));
-
-        int end = sql.indexOf("\n);", start);
-        assertTrue(end > start, "the public." + tableName + " block is not closed where the reader expected it");
-
-        // WHAT THE READER DOES, and why it was changed at this file's FIRST RUN (2026-11-09). docs/P8-PLAN.md section 45
-        // records that only `./mvnw -o -q compile` was ever run for this act - main sources only - so these rows ran for
-        // the first time when the four owed test paths were finished, and five of them went red ON THEIR OWN
-        // ASSERTIONS, not on the shipping code. The applied file writes each column as NAME TYPE [NOT NULL] [DEFAULT
-        // ...] on its own line and then a CONSTRAINT block whose lines WRAP: `fk_note_tag_note` runs over three lines,
-        // the second starting "FOREIGN KEY" and the third "ON UPDATE NO ACTION ON DELETE CASCADE". Skipping only lines
-        // that START with CONSTRAINT therefore read "foreign" and "on" as columns of public.note_tag; and taking the
-        // WHOLE line as the column's type made "owner_id varchar(255) not null," fail an assertion that asked for
-        // "varchar(255)". Both readings are fixed here: the column list is read UP TO the first constraint line, and
-        // what is stored is the text the file writes AFTER the column name - which is where the type, the NOT NULL claim
-        // and the DEFAULT live, and the three of them are what `ddl-auto: validate` reads at the boot.
-        Map<String, String> columns = new LinkedHashMap<>();
-        for (String raw : sql.substring(start + opener.length(), end).split("\n")) {
-            String line = raw.trim();
-            if (line.isEmpty() || line.startsWith("--")) {
-                continue;
-            }
-            String upper = line.toUpperCase(Locale.ROOT);
-            if (upper.startsWith("CONSTRAINT") || upper.startsWith("PRIMARY KEY") || upper.startsWith("UNIQUE")
-                    || upper.startsWith("FOREIGN KEY") || upper.startsWith("REFERENCES") || upper.startsWith("CHECK")
-                    || upper.startsWith("ON ")) {
-                break;
-            }
-            String[] parts = line.split("\\s+");
-            String after = String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length))
-                    .toLowerCase(Locale.ROOT).trim();
-            columns.put(parts[0].toLowerCase(Locale.ROOT),
-                    after.endsWith(",") ? after.substring(0, after.length() - 1).trim() : after);
-        }
-        assertFalse(columns.isEmpty(), "no column of public." + tableName + " was read out of the script");
-        return columns;
-    }
-
-    /** THE COLUMNS A LATER APPLIED FILE ADDS to a table an earlier file created, NAME -> TYPE TEXT, read the same way as
-     *  the created list - out of the script's own text and not typed out here. What it looks for is the shipped shape:
-     *  an `ALTER TABLE ... public.<table>` line that names the table, followed by `ADD COLUMN IF NOT EXISTS NAME TYPE
-     *  ...` lines. The target is remembered per ALTER block so a file that alters two tables cannot hand this reader
-     *  the wrong table's columns, and a table no ALTER touches answers an EMPTY map rather than being skipped quietly -
-     *  which is the half that pins `public.note_tag` gaining no counter in `p8_32`. */
-    private static Map<String, String> addedColumnsOf(String sql, String tableName) {
-        Map<String, String> added = new LinkedHashMap<>();
-        String alterNamesThisTable = null;
-        for (String raw : sql.split("\n")) {
-            String line = raw.trim();
-            if (line.isEmpty() || line.startsWith("--")) {
-                continue;
-            }
-            String lower = line.toLowerCase(Locale.ROOT);
-            if (lower.startsWith("alter table")) {
-                alterNamesThisTable = lower.contains("public." + tableName.toLowerCase(Locale.ROOT))
-                        ? tableName : null;
-                continue;
-            }
-            if (alterNamesThisTable == null || !lower.startsWith("add column if not exists ")) {
-                continue;
-            }
-            String[] parts = line.substring("ADD COLUMN IF NOT EXISTS ".length()).split("\\s+");
-            String after = String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length))
-                    .toLowerCase(Locale.ROOT).trim();
-            added.put(parts[0].toLowerCase(Locale.ROOT),
-                    after.endsWith(";") ? after.substring(0, after.length() - 1).trim() : after);
-        }
-        return added;
-    }
+    // THE THREE READER METHODS THAT STOOD HERE -- the walk-up-to-the-file `read`, the `columnsOf` reading of one CREATE
+    // block, and the `addedColumnsOf` reading of an `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` block, 92 LINES of the
+    // file as it stood and named 28 times below -- MOVED ON 2026-11-11 to `com.notenode.backend.AppliedSqlColumns`, the
+    // SHARED reader the owner ruled verbatim `A` at `ASK 158` of docs/P8-PLAN.md section 109. The reason is this file's
+    // own: it exists to catch the drift between the script the owner applied and the columns an entity maps, and
+    // `model/AttachmentLinkColumnsMatchTheSqlFilesThatWereAppliedTest` needs the same three readings for
+    // `public.note_attachment`. A reader copied into a second file is that drift held in the TOOL instead of in the
+    // schema: a script shape neither file has met yet would be fixed twice and only one copy would go red. The reading
+    // history of 2026-11-09 (the wrapped CONSTRAINT block that read "foreign" and "on" as columns of `public.note_tag`,
+    // the whole-line type that made "owner_id varchar(255) not null," fail an assertion asking for "varchar(255)")
+    // travels WITH them, unedited. 0 assertion of this file moved with them, and every call site below keeps its exact
+    // spelling -- the three names are static imports now, not a qualified call.
 
     /** THE COLUMN LIST public.tag ANSWERS TODAY, which is not the CREATE TABLE of the day the table was made. A table a
      *  later applied file alters has a column list that is the sum of the files, in the order they were run - the same
