@@ -6,12 +6,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -49,6 +52,20 @@ import com.notenode.backend.repository.NoteAttachmentLinkRepository;
  * the database "does not have" that file, and since the read asks "does THIS account hold a row" the true sentence is
  * that the note's own account holds no row for it - which covers another account's file too, and is why the row below
  * renamed itself instead of quietly keeping a narrower name.
+ *
+ * WHAT THE MARKED SYNC OF 2026-11-11 (WP-DB-2, the owner's word `T1` and his count ruling TWELVE) ADDS HERE, in NEW
+ * text while every sentence above it stands as the claim of the stage it was written in. The sync these rows drive is no
+ * longer TWO statements (`deleteAllForNote`, then `saveAll` over everything the text names) but THREE: read this note's
+ * own row set, mark all of it, revive the pairs the text still names, insert only the pairs that are new. THE SENTENCE
+ * ABOVE THAT PINS "the whole set costs ONE read of the attachment table" STILL HOLDS EXACTLY - the attachment table is
+ * still read once - and the sentence did not foresee that the sync would need a second read of a DIFFERENT table, its
+ * own link rows, which is what a marked set requires and what `findByNoteId` is for. THE ROW NAMES THAT SPOKE OF
+ * REMOVING now speak of MARKING, and they keep their names for the same reason the row above kept its own: the name
+ * `aLinkTheTextDroppedIsRemovedAndNotRewritten` is still the claim it pins (the pair is not rewritten and no new row
+ * arrives), only the verb has changed its meaning - removed from the note's active set, not removed from the table. That
+ * is written here rather than left for a later hand to guess, because a name that survives a redefinition is how a
+ * reader is misled. And `SyncResult`'s three numbers changed meaning under the same names, which is why each row below
+ * re-reads its own three.
  */
 class NoteAttachmentLinkServiceTest {
 
@@ -60,6 +77,14 @@ class NoteAttachmentLinkServiceTest {
             "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     private static final String SHA_B =
             "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
+
+    /**
+     * THE THIRD SIGNATURE, added by the marked sync of 2026-11-11 (WP-DB-2, `docs/DB-SECURITY-PLAN.md`). The harness
+     * needs a pair a note HELD and its new text does NOT name, to tell "taken off" apart from "touched by a blanket
+     * mark". It is derived from `SHA_A` on purpose: 64 characters, lower-case hex, one digit away from a hash this file
+     * already uses, and never named by any content string below - so a row that holds it is a row the text dropped.
+     */
+    private static final String SHA_C = SHA_A.substring(0, 63) + "1";
 
     /**
      * P5.1 ASK 10 COMMIT 5 (2026-11-02, your ruling "It should be I have this file"): THE SYNC IS ASKED FOR AN ACCOUNT,
@@ -81,6 +106,20 @@ class NoteAttachmentLinkServiceTest {
 
     private static String linkOf(String signature) {
         return "![picture](/api/attachments/download/" + signature + ")";
+    }
+
+    /**
+     * A ROW of the link table as this harness stands for it - the shape `findByNoteId` answers with, which the shipped
+     * sync never needed because it had no read. `active` is the fourth field of 2026-11-11 and the one field a link row
+     * may change; `true` means this note carries this file, `false` means its text stopped naming it and the pair is
+     * kept (the owner's word `T1`). It is built here through the entity's own constructor and its own setter, because
+     * the constructor of `NoteAttachmentLink` initialises the flag to `true` and a harness that wants a MARKED row has
+     * to say so out loud.
+     */
+    private static NoteAttachmentLink linkRow(String signature, boolean active) {
+        NoteAttachmentLink held = new NoteAttachmentLink(NOTE_ID, signature, OffsetDateTime.now());
+        held.setActive(active);
+        return held;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -164,7 +203,11 @@ class NoteAttachmentLinkServiceTest {
      *  `setup/sql/p5_18_attachmentLinksOnNotes.SQL` writes: 7 pairs over 3 notes, 7 distinct files. */
     @Test
     void aSaveRemovesTheOldLinksOfThisNoteAndWritesTheLinksItsTextNowCarries() {
-        when(links.deleteAllForNote(NOTE_ID)).thenReturn(1);
+        // THE MARKED FORM OF 2026-11-11: this note HELD one active pair (`SHA_C`) that its new text does not name, and it
+        // names two pairs (`SHA_A`, `SHA_B`) this table has never held for it. So one pair is taken off and two are
+        // written new - and the pair taken off is KEPT, marked, not deleted (`T1`).
+        when(links.findByNoteId(NOTE_ID)).thenReturn(List.of(linkRow(SHA_C, true)));
+        when(links.deactivateAllForNote(NOTE_ID)).thenReturn(1);
         when(attachments.findExistingSignatures(any(), eq(CALLER))).thenReturn(Set.of(SHA_A, SHA_B));
 
         NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, linkOf(SHA_A) + linkOf(SHA_B), CALLER);
@@ -173,7 +216,9 @@ class NoteAttachmentLinkServiceTest {
         assertEquals(2, result.written());
         assertEquals(0, result.skipped());
 
-        verify(links).deleteAllForNote(NOTE_ID);
+        verify(links).findByNoteId(NOTE_ID);
+        verify(links).deactivateAllForNote(NOTE_ID);
+        verify(links, never()).reactivateNamedForNote(eq(NOTE_ID), any());
         ArgumentCaptor<List<NoteAttachmentLink>> rows = ArgumentCaptor.forClass(List.class);
         verify(links).saveAll(rows.capture());
 
@@ -190,14 +235,20 @@ class NoteAttachmentLinkServiceTest {
      *  the user can see is gone from their note. */
     @Test
     void aLinkTheTextDroppedIsRemovedAndNotRewritten() {
-        when(links.deleteAllForNote(NOTE_ID)).thenReturn(3);
+        // The note held THREE active pairs and its new text names none of them. `removed` is the three it WAS carrying
+        // actively - NOT the row count of the blanket mark, which under `T1` counts rows that were already marked and is
+        // therefore no longer an honest answer to "how many links did this save take off".
+        when(links.findByNoteId(NOTE_ID)).thenReturn(List.of(linkRow(SHA_A, true), linkRow(SHA_B, true),
+                linkRow(SHA_C, true)));
+        when(links.deactivateAllForNote(NOTE_ID)).thenReturn(3);
 
         NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, "a plain note with no picture at all", CALLER);
 
-        assertEquals(3, result.removed(), "the three links this note had are gone with the text that named them");
+        assertEquals(3, result.removed(), "the three links this note carried actively are taken off by the text that stopped naming them");
         assertEquals(0, result.written());
         assertEquals(0, result.skipped());
         verify(links, never()).saveAll(any());
+        verify(links, never()).reactivateNamedForNote(eq(NOTE_ID), any());
     }
 
     /** A link naming a file this database has never heard of is SKIPPED, loudly, and the note is saved anyway: the text
@@ -210,7 +261,7 @@ class NoteAttachmentLinkServiceTest {
      *  to match, which is the reversal the commit names. */
     @Test
     void aLinkNamingAFileThisDatabaseDoesNotHaveIsSkippedAndTheSaveStillCounts() {
-        when(links.deleteAllForNote(NOTE_ID)).thenReturn(0);
+        when(links.deactivateAllForNote(NOTE_ID)).thenReturn(0);
         when(attachments.findExistingSignatures(any(), eq(CALLER))).thenReturn(Set.of());
 
         NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, linkOf(SHA_A), CALLER);
@@ -223,7 +274,7 @@ class NoteAttachmentLinkServiceTest {
     /** Half a note's links known, half not: the known ones are paired and the unknown ones are counted as skipped. */
     @Test
     void aKnownLinkIsWrittenWhileAnUnknownOneIsOnlyCounted() {
-        when(links.deleteAllForNote(NOTE_ID)).thenReturn(0);
+        when(links.deactivateAllForNote(NOTE_ID)).thenReturn(0);
         when(attachments.findExistingSignatures(any(), eq(CALLER))).thenReturn(Set.of(SHA_A));
 
         NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, linkOf(SHA_A) + linkOf(SHA_B), CALLER);
@@ -246,7 +297,7 @@ class NoteAttachmentLinkServiceTest {
      *  which is row 7's ruling kept rather than a new one. */
     @Test
     void thePairingIsAskedForTheCallerAndNeverForAnyAccountAtAll() {
-        when(links.deleteAllForNote(NOTE_ID)).thenReturn(0);
+        when(links.deactivateAllForNote(NOTE_ID)).thenReturn(0);
         when(attachments.findExistingSignatures(any(), eq(CALLER))).thenReturn(Set.of(SHA_A));
 
         NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, linkOf(SHA_A) + linkOf(SHA_B), CALLER);
@@ -306,12 +357,109 @@ class NoteAttachmentLinkServiceTest {
      *  it can be reused in other notes" - holds because the only writer of these rows is a note SAVE. */
     @Test
     void aLinkOfAnotherNoteIsNeverTouchedByThisNoteRewritingItsOwn() {
-        when(links.deleteAllForNote(NOTE_ID)).thenReturn(0);
+        when(links.deactivateAllForNote(NOTE_ID)).thenReturn(0);
         when(attachments.findExistingSignatures(any(), eq(CALLER))).thenReturn(Set.of(SHA_A));
 
         service.syncNote(NOTE_ID, linkOf(SHA_A), CALLER);
 
-        verify(links, never()).deleteAllForNote(OTHER_NOTE);
-        verify(links, times(1)).deleteAllForNote(NOTE_ID);
+        // The whole statement set of this act, not only the write it replaced: a read, a blanket mark and a revive are
+        // each asked for THIS note's key and never for another note's.
+        verify(links, never()).findByNoteId(OTHER_NOTE);
+        verify(links, never()).deactivateAllForNote(OTHER_NOTE);
+        verify(links, never()).reactivateNamedForNote(eq(OTHER_NOTE), any());
+        verify(links, times(1)).findByNoteId(NOTE_ID);
+        verify(links, times(1)).deactivateAllForNote(NOTE_ID);
+    }
+
+    /** THE ROW THIS ACT EXISTS TO WRITE, named in `docs/DB-SECURITY-PLAN.md` section 4 and not written anywhere in this
+     *  repository until 2026-11-11: SAVE THE SAME NOTE TWICE AND ITS LINK COUNT IS THE SAME BOTH TIMES. The shipped
+     *  DELETE-then-insert-all sync could not express this claim at all - it removed every pair of the note and rewrote
+     *  them, so a save had no way to tell a pair it revived from a pair it wrote, and a pair it silently dropped showed
+     *  up as nothing. Under the owner's word `T1` a pair the text stops naming is MARKED and KEPT, and a pair named
+     *  again is REVIVED in place because `PRIMARY KEY (note_id, sha256_signature)` (`p5_18:91`) already holds it. This
+     *  row pins the arithmetic of that cycle and 0 row written twice.
+     *
+     *  HOW A MOCKED SUITE CAN SAY ANYTHING ABOUT IT: the four stubs below stand for the TABLE and answer each call the
+     *  way a Postgres statement answers it, which is the only way the three numbers of `SyncResult` can be tested
+     *  against each other instead of against a statement's row count. `deactivateAllForNote` matches EVERY row of this
+     *  note, rows already marked included - which is exactly why the service refuses to call that number `removed`.
+     *  `reactivateNamedForNote` matches EVERY row naming one of the pairs it is handed, rows already active included -
+     *  which is why the service subtracts the pairs that were active and stayed active before it calls anything
+     *  `written`. `saveAll` puts new rows in, and its call count is what "written twice" would look like.
+     *
+     *  WHAT THIS ROW CANNOT SHOW, said rather than promised: that Hibernate issues an UPDATE for a pair the key already
+     *  holds instead of an INSERT the key refuses. Every repository in this suite is a mock and there is no
+     *  `@SpringBootTest` or `@DataJpaTest` in it; that fact needs a real database under test - DOOR A of
+     *  `docs/DB-SECURITY-PLAN.md` section 6, ruled "4 after" this workstream - and until it opens the live net for it is
+     *  the Playwright harness (`e2e/uploadInsert.spec.ts`, three tests, on a backend running as `notenode_app`). */
+    @Test
+    void savingTheSameNoteTwiceKeepsTheSamePairCountAndRevivesAMarkedPairInsteadOfWritingItTwice() {
+        List<NoteAttachmentLink> table = new ArrayList<>();
+
+        doAnswer(invocation -> List.copyOf(table)).when(links).findByNoteId(NOTE_ID);
+        doAnswer(invocation -> {
+            for (NoteAttachmentLink every : table) {
+                every.setActive(false);
+            }
+            return table.size();
+        }).when(links).deactivateAllForNote(NOTE_ID);
+        doAnswer(invocation -> {
+            Set<String> names = invocation.getArgument(1);
+            int matched = 0;
+            for (NoteAttachmentLink every : table) {
+                if (names.contains(every.getSha256Signature())) {
+                    every.setActive(true);
+                    matched++;
+                }
+            }
+            return matched;
+        }).when(links).reactivateNamedForNote(eq(NOTE_ID), any());
+        doAnswer(invocation -> {
+            Iterable<NoteAttachmentLink> rows = invocation.getArgument(0);
+            for (NoteAttachmentLink row : rows) {
+                table.add(row);
+            }
+            return List.copyOf(table);
+        }).when(links).saveAll(any());
+        when(attachments.findExistingSignatures(any(), eq(CALLER))).thenReturn(Set.of(SHA_A, SHA_B));
+
+        String both = linkOf(SHA_A) + linkOf(SHA_B);
+
+        // SAVE ONE: nothing held, so both pairs are new. `marked` answers 0 because the note holds no row yet.
+        NoteAttachmentLinkService.SyncResult first = service.syncNote(NOTE_ID, both, CALLER);
+        assertEquals(0, first.removed());
+        assertEquals(2, first.written(), "two pairs this table had never held for this note");
+        assertEquals(0, first.skipped());
+        assertEquals(2, table.size());
+
+        // SAVE THE SAME NOTE, SAME TEXT: the count does not move, 0 pair is written, 0 pair is taken off - and the
+        // blanket mark still touched 2 rows, which is the number this application deliberately does NOT report.
+        NoteAttachmentLinkService.SyncResult second = service.syncNote(NOTE_ID, both, CALLER);
+        assertEquals(0, second.removed(), "the text named what the note already carried, so nothing was taken off");
+        assertEquals(0, second.written(), "a pair that was active and stayed active is neither removed nor written");
+        assertEquals(0, second.skipped());
+        assertEquals(2, table.size(), "the same note saved twice carries the same two pairs");
+
+        // THE TEXT DROPS ONE PAIR: it is MARKED and KEPT (`T1`), so the table still holds two rows and one of them is off.
+        NoteAttachmentLinkService.SyncResult dropped = service.syncNote(NOTE_ID, linkOf(SHA_A), CALLER);
+        assertEquals(1, dropped.removed(), "the pair the text stopped naming");
+        assertEquals(0, dropped.written());
+        assertEquals(2, table.size(), "0 row removed - the pair is kept, marked");
+        assertEquals(1, table.stream().filter(NoteAttachmentLink::isActive).count(), "one active, one marked");
+
+        // AND NAMED AGAIN: the held pair is REVIVED, counted as written, and `saveAll` is still called exactly ONCE for
+        // the whole cycle. A second insert of that pair is the failure this row exists to catch: the pair key would
+        // refuse it on a live database.
+        NoteAttachmentLinkService.SyncResult revived = service.syncNote(NOTE_ID, both, CALLER);
+        assertEquals(0, revived.removed(), "the note was carrying one pair actively and still names it");
+        assertEquals(1, revived.written(), "the marked pair came back, and it came back as a REVIVAL, not as a new row");
+        assertEquals(0, revived.skipped());
+        assertEquals(2, table.size(), "still two rows - 0 pair written twice");
+        assertEquals(2, table.stream().filter(NoteAttachmentLink::isActive).count(), "both pairs active again");
+
+        verify(links, times(4)).findByNoteId(NOTE_ID);
+        verify(links, times(4)).deactivateAllForNote(NOTE_ID);
+        verify(links, times(3)).reactivateNamedForNote(eq(NOTE_ID), any());
+        verify(links, times(1)).saveAll(any());
     }
 }
