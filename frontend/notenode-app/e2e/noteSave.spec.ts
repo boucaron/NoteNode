@@ -1010,3 +1010,365 @@ test("row 11: a note is moved into the harness's own child folder and back, the 
 // is legal at module top level anywhere in the module, and prettier / eslint / vue-tsc were all run against this shape
 // before it was committed.
 import { SCRATCH_CHILD, ensureScratchChild, groupButton, treeRow } from './helpers/scratch';
+
+/* ------------------------------------------------------------------ *
+ * ROW 12 -- ADDED AT THE OWNER'S NEXT WORD, AND IT IS THE LAST WRITE ROW OF THE 22-STEP WALK. `ASK 145` ("do I open row 12
+ * (the unsaved-changes guard on both paths) or door 3 (shape A / B / C)?") was answered by him "Do both", which this hand
+ * read as an ORDER and not a licence: row 12 first, because it needs a ruling before a line of it can be walked, and door
+ * 3 after it, because its shape (A / B / C) is his to name. `ASK 146` ("what is the name of the second note row that row 12
+ * needs?", recommendation `ZZ E2E Note B` under `ZZ E2E`, delete-marked at the end) was answered by him, verbatim: "yes".
+ * `ASK 148` THEN HAD TO BE PUT, AND HIS WORD IS "Yes": the name `ZZ E2E Note B` STARTS WITH `ZZ E2E Note`, and every
+ * committed notes-table locator in this harness is a bare substring match -- `helpers/scratch.ts` says it of its own
+ * `notesRow`: "there is exactly one such note in this harness's scratch" -- so the second row answered for the first at
+ * `noteSave.spec.ts` 119 / 203 / 488 and at `uiRead.spec.ts` 184, whether it stood LIVE or DELETE-MARKED. The name is
+ * therefore `ZZ E2E Guard` from `ASK 148` on, and the row that already stood LIVE under the old title was put under the
+ * new one through the app's OWN Rename (`PATCH /api/notes/33bea291-5adf-4dd6-a52b-e54a87fbfaf0/rename` 200,
+ * `C:/msys64/tmp/p8_r1125_rename_repair_probe.cjs`) -- 0 committed line of any test was rewritten for it.
+ * The row it walks is `docs/baseline/smoke-ui.md` line 37 -- the guard walked on BOTH paths, row click AND checkbox tick,
+ * Discard and Cancel on each, with one un-tick -- and the baseline's own warning that walking it wrote a real note row
+ * before (`afdef08b-...`, `empty`, kept) is the reason the second note was ASKED for and not invented.
+ *
+ * THE MEASUREMENT, TWO PROBES, 0 ASSERTION IN EITHER (`C:/msys64/tmp/p8_r1117_guard_probe.cjs` -> `p8_r1117_probe_out.txt`,
+ * `p8_r1117_guard_probe2.cjs` -> `p8_r1117_probe_out2.txt`). The guard is ONE dialog for every route that can throw away
+ * work in progress (`src/features/note/useUnsavedChangesGuard.ts`): heading "Unsaved Changes", message "You have unsaved
+ * changes. Do you want to discard them?", buttons Discard and Cancel, `persistent: true` so neither ESC nor a click
+ * outside closes it, and on Cancel it logs "User rejected action due to unsaved changes.". It FIRES ON BOTH PATHS. The
+ * four answers, read as the running app paints them:
+ *   ROW + Cancel  -- 0 tick appears, the editor keeps the dirty note, the expansion header stays on it, 0 request.
+ *   ROW + Discard -- the dirty note is dropped WITHOUT a save, the other note loads, its row carries the `selected` class
+ *                    and its own tick.
+ *   TICK + Cancel -- the tick the table was about to draw NEVER appears, and nothing loads. `QTable` draws its ticks from
+ *                    the selection the store already has, so refusing to write the proposed selection IS the un-tick
+ *                    (`GuardOptions.onDiscardRejected`, `quasar .../table-row-selection.js`).
+ *   TICK + Discard-- the tick appears, the note loads, still 0 write.
+ * And the two clean-editor answers the baseline leans on (`P4.5a`, which closed D-5 and retired the old "click the row, not
+ * the checkbox" workaround): a ROW click and a CHECKBOX tick with nothing dirty both LOAD the note and raise 0 dialog; an
+ * UN-TICK is not an action at all -- 0 dialog, the selection clears, and the note already open on screen stays open.
+ * THE WRITE CENSUS OF THE MEASUREMENT RUN WAS EMPTY: a dirty note was thrown away FOUR times and the app was asked 0 save.
+ *
+ * THE ONE READING THAT HAD TO BE DONE TWICE, AND IT IS A FINDING WORTH KEEPING. The first probe asked the row tick through
+ * the raw DOM -- `input[type=checkbox].checked` -- and it answered `false` on a row the app itself had just selected
+ * (`cls "selected cursor-pointer"`, `tick false`). Quasar's `QCheckbox` draws its tick with its own SVG and keeps the
+ * native input unchecked; the state lives in the accessibility tree. Every tick reading below is therefore the
+ * accessibility one -- `getByRole('checkbox').isChecked()`, backed by `aria-checked` -- and it answers `true` on a selected
+ * row and `false` on an unselected one, at every step of both paths.
+ *
+ * WHAT THIS TEST WRITES, AND WHAT IT LEAVES. 1 new note row -- `ZZ E2E Guard`, named by him at `ASK 146` as
+ * `ZZ E2E Note B` and renamed by him at `ASK 148`, made
+ * through the app's own `Note -> New` under `ZZ E2E` with `expectDialogParent` proving where it is filed, and put
+ * DELETE-MARKED at the end by the app's own `Delete`, beside `ZZ E2E Note`, which this test also restores if it stands
+ * marked and delete-marks again. 0 new title beyond those two names, 0 new folder, 0 new attachment row, 0 save of the
+ * dirty text (that is the row's whole point: the guard is what keeps it out of the database), 0 `psql`, 0 SQL, 0 purge, 0
+ * `git rm`, 0 disk delete. The dirty marker is stamped per run and NEVER saved -- if the run dies halfway, the marker is
+ * sitting in a browser and not in a row.
+ * ------------------------------------------------------------------ */
+
+/** The guard's own words, read from `src/i18n/messages.ts` (en side): `dialog.unsaved.title.label`,
+ *  `dialog.unsaved.ask.copy`, `dialog.unsaved.discard.label`, `common.button.cancel.label`. */
+const GUARD_HEADING = 'Unsaved Changes';
+const GUARD_ASK = 'You have unsaved changes. Do you want to discard them?';
+const GUARD_REJECTED = 'log User rejected action due to unsaved changes.';
+const DISCARD = 'Discard';
+const CANCEL = 'Cancel';
+
+/** The second note. `ASK 146` named it `ZZ E2E Note B`; `ASK 148` renamed it to `ZZ E2E Guard`, for the reason its header
+ *  states -- a second row whose title STARTS with the first row's title cannot be told apart by a substring locator.
+ *  `helpers/scratch.ts` carries no export for it because this block is an APPEND and 0 committed line of that helper file
+ *  is moved by it; the name is said ONCE here and never re-typed inline. */
+const SCRATCH_GUARD_NOTE = 'ZZ E2E Guard';
+
+/** The text typed to make the editor dirty. It is NEVER saved -- the guard's job is to keep it out of the database. */
+const DIRTY_MARK = `zz-e2e-dirty-${Date.now()}`;
+
+/** A notes-table row read by its TITLE CELL, anchored, with the delete badge allowed for: `getByRole` matches the cell's
+ *  ACCESSIBLE name, so `ZZ E2E Note` cannot answer for `ZZ E2E Guard` the way a substring filter does -- and after
+ *  `ASK 148` the second title no longer needs that protection, because its own prefix is gone. The same anchored
+ *  shape `helpers/scratch.ts`'s private `wholeLabel` uses for tree rows, applied to the table. */
+function noteCellName(title: string): RegExp {
+  const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  return new RegExp(`^${escaped}( ${WORD.deletedBadge})?$`);
+}
+
+function noteRowByTitle(page: Page, title: string): Locator {
+  return page
+    .getByRole('row')
+    .filter({ has: page.getByRole('cell', { name: noteCellName(title) }) })
+    .first();
+}
+
+/** The row's OWN selection tick -- the accessibility one, for the reason written in the header comment above: the native
+ *  `input.checked` stays `false` on a row Quasar has selected. */
+function noteTick(page: Page, title: string): Locator {
+  return noteRowByTitle(page, title).getByRole('checkbox');
+}
+
+/** Which note the EDITOR panel is holding: `src/components/DesktopLayout.vue`'s expansion header, visible copy only (the
+ *  page mounts a `0 x 0` twin carrying the same words, measured at row 10). */
+function editorHolds(page: Page, title: string): Locator {
+  return page.locator('.q-expansion-item .q-item__label:visible').filter({ hasText: noteCellName(title) });
+}
+
+async function expectGuardDialog(page: Page): Promise<void> {
+  const dialog = openDialog(page);
+
+  await expect(dialog.locator('.q-dialog__title')).toHaveText(GUARD_HEADING);
+  await expect(dialog.locator('.q-dialog__message')).toHaveText(GUARD_ASK);
+  await expect(dialog.getByRole('button', { name: DISCARD, exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: CANCEL, exact: true })).toBeVisible();
+}
+
+async function pressGuardButton(page: Page, button: string): Promise<void> {
+  await openDialog(page).getByRole('button', { name: button, exact: true }).click();
+
+  await expect(page.locator('.q-dialog:visible')).toHaveCount(0);
+}
+
+/** Open a note through its own row, and prove the editor followed. Asked with 0 dialog expected, because this is the
+ *  CLEAN-editor route: the guard does not raise when there is nothing to throw away. */
+async function openNoteThroughItsRow(page: Page, title: string): Promise<void> {
+  await noteRowByTitle(page, title).click();
+
+  await expect(page.locator('.q-dialog:visible')).toHaveCount(0);
+  await expect(editorHolds(page, title)).toHaveCount(1);
+}
+
+/** Make the open note dirty by typing into the app's own editor. 0 assertion on the typed text and 0 save: the proof that
+ *  the editor is dirty is the guard itself arriving, which is what this row is about. */
+async function dirtyTheOpenNote(page: Page): Promise<void> {
+  const editor = page.locator('#vditor .vditor-ir .vditor-reset');
+
+  await expect(editor).toBeVisible();
+  await editor.click();
+  await page.keyboard.type(DIRTY_MARK);
+}
+
+/** The state machine `docs/P6-E2E-PLAN.md` section 7 already describes for the scratch rows, applied to the SECOND note:
+ *  no row -- make it under `ZZ E2E` and prove the dialog is filing it there; the row, LIVE -- use it; the row, standing
+ *  DELETE-MARKED from a run that died halfway -- bring it back with the app's own `Restore` before anything is asked of
+ *  it. THE ONE WRITE IT MAY MAKE IS ITS OWN `Restore` of a row a previous run left DELETE-MARKED, and the test's own
+ *  census counts it THERE -- in `restores`, beside the note it had to create -- and never in the guard's ledger. */
+async function ensureScratchGuardNote(
+  page: Page,
+): Promise<{ made: boolean; restored: boolean; refused: string | null }> {
+  if ((await noteRowByTitle(page, SCRATCH_GUARD_NOTE).count()) > 0) {
+    if ((await page.locator('tr.note-deleted:visible').filter({ hasText: SCRATCH_GUARD_NOTE }).count()) > 0) {
+      await noteRowByTitle(page, SCRATCH_GUARD_NOTE).click();
+
+      const restored = waitForWrite(page, 'PATCH', '/restore');
+
+      await menuCommand(page, WORD.groupNote, WORD.restore);
+
+      const answer = await restored;
+
+      return {
+        made: false,
+        restored: answer.ok(),
+        refused: answer.ok() ? null : `Restore answered ${answer.status()}`,
+      };
+    }
+
+    return { made: false, restored: false, refused: null };
+  }
+
+  await menuCommand(page, WORD.groupNote, WORD.new);
+  await expectDialogParent(page, SCRATCH_FOLDER);
+
+  const created = waitForWrite(page, 'POST', '/api/notes');
+
+  await fillTitleAndConfirm(page, SCRATCH_GUARD_NOTE);
+
+  const answer = await created;
+
+  if (!answer.ok()) {
+    return {
+      made: false,
+      restored: false,
+      refused: `Note -> New answered ${answer.status()}: ${await refusalWords(page)}`,
+    };
+  }
+
+  await expect(page.locator('.q-dialog:visible')).toHaveCount(0);
+
+  return { made: true, restored: false, refused: null };
+}
+
+test('row 12: the unsaved-changes guard is walked on BOTH paths -- the other note ROW and its own CHECKBOX -- with Discard and Cancel on each and one un-tick, and 0 content save anywhere in it', async ({
+  page,
+}) => {
+  const contentSaves: string[] = [];
+  const creates: string[] = [];
+  const restores: string[] = [];
+  const otherWrites: string[] = [];
+  const logs: string[] = [];
+
+  page.on('request', (request) => {
+    if (request.method() !== 'GET' && request.url().includes('/api/')) {
+      const path = (request.url().split('?')[0] ?? '').replace(/^[a-z]+:\/\/[^/]+/, '');
+      const entry = `${request.method()} ${path}`;
+
+      if (request.method() === 'POST') {
+        creates.push(entry);
+      } else if (
+        request.method() === 'PATCH' &&
+        path.includes('/api/notes/') &&
+        !path.endsWith('/restore') &&
+        !path.endsWith('/rename') &&
+        !path.includes('/move/')
+      ) {
+        contentSaves.push(entry);
+      } else if (path.endsWith('/restore')) {
+        restores.push(entry);
+      } else if (request.method() !== 'DELETE') {
+        otherWrites.push(entry);
+      }
+    }
+  });
+
+  page.on('console', (message) => {
+    logs.push(`${message.type()} ${message.text()}`);
+  });
+
+  await openSignedIn(page);
+  await ensureScratchFolder(page);
+  await selectTreeRow(page, SCRATCH_FOLDER);
+  await showMarkedNotes(page);
+
+  // NOTE A, the one already ruled, brought back LIVE if the run above left it delete-marked.
+  const aIsThere = await notesRowPresent(page, SCRATCH_NOTE);
+  const aIsMarked = aIsThere && (await notesRowIsMarked(page, SCRATCH_NOTE));
+
+  if (aIsMarked) {
+    await markedNotesRow(page, SCRATCH_NOTE).click();
+
+    const restored = waitForWrite(page, 'PATCH', '/restore');
+
+    await menuCommand(page, WORD.groupNote, WORD.restore);
+
+    const restoredAnswer = await restored;
+
+    if (!restoredAnswer.ok()) {
+      throw new Error(
+        `Note -> Restore answered ${restoredAnswer.status()} for ${SCRATCH_NOTE}: ` + `${await refusalWords(page)}`,
+      );
+    }
+  }
+
+  if (!aIsThere) {
+    throw new Error(
+      `Row 12 has no first note: no ${SCRATCH_NOTE} row on the notes table of ${SCRATCH_FOLDER}. ` +
+        'The tests above are the ones that make it; this file was run against an empty scratch.',
+    );
+  }
+
+  // THE SECOND NOTE, the title he ruled for this row (`ASK 146`, renamed at `ASK 148`). Made through the app's own dialog,
+  // filed under `ZZ E2E` with that proved.
+  const guardNote = await ensureScratchGuardNote(page);
+
+  if (guardNote.refused !== null) {
+    throw new Error(`Row 12 could not put its second note in place: ${guardNote.refused}`);
+  }
+
+  await reloadOntoScratchNotes(page);
+  await showMarkedNotes(page);
+
+  expect(await notesRowPresent(page, SCRATCH_NOTE)).toBe(true);
+  expect(await notesRowPresent(page, SCRATCH_GUARD_NOTE)).toBe(true);
+
+  // THE NOTE THAT GETS DIRTY, opened through its own row with 0 dialog.
+  await openNoteThroughItsRow(page, SCRATCH_NOTE);
+
+  await dirtyTheOpenNote(page);
+
+  // PATH (a) THE ROW, CANCEL. The guard arrives with its own words; Cancel loads nothing and ticks nothing.
+  await noteRowByTitle(page, SCRATCH_GUARD_NOTE).click();
+
+  await expectGuardDialog(page);
+
+  await pressGuardButton(page, CANCEL);
+
+  expect(logs.filter((line) => line === GUARD_REJECTED)).toHaveLength(1);
+  await expect(editorHolds(page, SCRATCH_NOTE)).toHaveCount(1);
+  await expect(editorHolds(page, SCRATCH_GUARD_NOTE)).toHaveCount(0);
+  await expect(noteTick(page, SCRATCH_GUARD_NOTE)).not.toBeChecked();
+
+  // PATH (a) THE ROW, DISCARD. The dirty note is dropped WITHOUT a save and the other one loads.
+  await noteRowByTitle(page, SCRATCH_GUARD_NOTE).click();
+
+  await expectGuardDialog(page);
+
+  await pressGuardButton(page, DISCARD);
+
+  await expect(editorHolds(page, SCRATCH_GUARD_NOTE)).toHaveCount(1);
+  await expect(editorHolds(page, SCRATCH_NOTE)).toHaveCount(0);
+  await expect(noteTick(page, SCRATCH_GUARD_NOTE)).toBeChecked();
+
+  // THE OTHER NOTE, opened again the clean way (0 dialog), and dirty again for the second path.
+  await openNoteThroughItsRow(page, SCRATCH_NOTE);
+
+  await dirtyTheOpenNote(page);
+
+  // PATH (b) THE CHECKBOX, CANCEL. THE TICK MUST NOT APPEAR: the table draws its ticks from the selection the store
+  // already has, and the guard refused to write the proposed one.
+  await noteTick(page, SCRATCH_GUARD_NOTE).click();
+
+  await expectGuardDialog(page);
+
+  await pressGuardButton(page, CANCEL);
+
+  expect(logs.filter((line) => line === GUARD_REJECTED)).toHaveLength(2);
+  await expect(noteTick(page, SCRATCH_GUARD_NOTE)).not.toBeChecked();
+  await expect(editorHolds(page, SCRATCH_NOTE)).toHaveCount(1);
+  await expect(editorHolds(page, SCRATCH_GUARD_NOTE)).toHaveCount(0);
+
+  // PATH (b) THE CHECKBOX, DISCARD. The tick appears, the note loads, and 0 write happens on the way.
+  await noteTick(page, SCRATCH_GUARD_NOTE).click();
+
+  await expectGuardDialog(page);
+
+  await pressGuardButton(page, DISCARD);
+
+  await expect(noteTick(page, SCRATCH_GUARD_NOTE)).toBeChecked();
+  await expect(editorHolds(page, SCRATCH_GUARD_NOTE)).toHaveCount(1);
+
+  // THE UN-TICK, WITH NOTHING DIRTY: not an action, 0 dialog, the selection clears, and the note on screen stays open.
+  await noteTick(page, SCRATCH_GUARD_NOTE).click();
+
+  await expect(page.locator('.q-dialog:visible')).toHaveCount(0);
+  await expect(noteTick(page, SCRATCH_GUARD_NOTE)).not.toBeChecked();
+  await expect(editorHolds(page, SCRATCH_GUARD_NOTE)).toHaveCount(1);
+
+  // THE GUARD'S OWN LEDGER, READ FROM FOUR BUCKETS AND NOT ONE. It was raised FOUR times, it logged its two rejections,
+  // and IT WROTE NOTHING: 0 content save, 0 rename, 0 move, 0 create, and 0 entry in `otherWrites`. The setup's own writes
+  // are named WHERE THEY ARE -- `creates` for the note this test had to make, `restores` for the note or notes a previous
+  // run left DELETE-MARKED and this test had to bring back -- for the reason row 9's block already recorded
+  // (`C:/msys64/tmp/p8_r1113_run_live_file.txt`): a census that folds a setup write into "the guard wrote nothing" asserts
+  // the wrong thing, and the exact count below is what keeps it honest.
+  expect(contentSaves).toEqual([]);
+  expect(otherWrites).toEqual([]);
+  expect(creates).toHaveLength(guardNote.made ? 1 : 0);
+  expect(restores).toHaveLength((aIsMarked ? 1 : 0) + (guardNote.restored ? 1 : 0));
+  expect(logs.filter((line) => line === GUARD_REJECTED)).toHaveLength(2);
+  await expect(page.locator('.q-notification')).toHaveCount(0);
+
+  // BOTH NOTES BACK TO THE STATE HE RULED: DELETE-MARKED, by the app's own `Delete` and its own Confirm.
+  for (const title of [SCRATCH_NOTE, SCRATCH_GUARD_NOTE]) {
+    await noteRowByTitle(page, title).click();
+
+    const removed = waitForWrite(page, 'DELETE', '/api/notes/');
+
+    await menuCommand(page, WORD.groupNote, WORD.del);
+    await confirmDialog(page);
+    await removed;
+
+    await expect(page.locator('tr.note-deleted:visible').filter({ hasText: title })).toHaveCount(1);
+  }
+
+  expect(contentSaves).toEqual([]);
+});
+
+// THE ONE NAME THIS BLOCK ASKS `@playwright/test` FOR THAT ITS OWN FIRST LINE DOES NOT CARRY: `Locator`, the type every
+// helper above hands back. It joins as an APPEND, beside the import the row-11 block added, because this file's rule at
+// this stop is APPEND ONLY and 0 committed line of it is moved -- an import declaration is legal at module top level
+// anywhere in the module, and prettier / eslint / vue-tsc were all run against this shape before it was committed.
+import { type Locator } from '@playwright/test';
