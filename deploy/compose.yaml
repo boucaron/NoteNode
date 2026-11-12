@@ -112,6 +112,27 @@
 #   by that choice, so it is a measured question and NO hostname line is written here; (b) the healthcheck,
 #   for the reason written next to the service below; (c) whether podman-compose 1.5.0-2 honours
 #   `depends_on: condition: service_healthy` at all -- 0 compose run has ever ordered services on this box.
+#
+# MEASURED SINCE THE BLOCK ABOVE, 2026-11-12, at the first `keycloak` bring-up this repository has ever run
+# (scratch p8_r1315 / p8_r1316 / p8_r1317 / p8_r1318). NEW TEXT, the block above is left as it was written:
+#   (1) ITEM (b) IS ANSWERED. The container's own log answers `Keycloak 26.0.7 on JVM (powered by Quarkus
+#       3.15.1) started in 6.121s. Listening on: http://0.0.0.0:8080. Management interface listening on:
+#       http://0.0.0.0:9000.` -- so `KC_HEALTH_ENABLED` puts /health/live and /health/ready on the MANAGEMENT
+#       interface, NOT the app port: the same request answers 200 on 127.0.0.1:9000 and 404 on 127.0.0.1:8080,
+#       both read inside the running container. 0 port 9000 is published by this file, which is why the probe
+#       below is a probe INSIDE the container. The image carries bash and no curl / wget / nc / python3, and
+#       bash's /dev/tcp takes HOST and PORT ONLY (a path inside it answers `Servname not supported for
+#       ai_socktype`), so the path belongs in the request line. The healthcheck below is that measured probe.
+#   (2) ITEM (c) IS PARTLY ANSWERED, AND THE HALF THAT IS NOT IS NAMED. `podman-compose ... up -d keycloak`
+#       on 2026-11-12 RE-CREATED `keycloak_db` as well (two new container ids, `keycloak_db` created
+#       13:08:08.165, `keycloak` created 13:08:08.554) and started the dependency FIRST -- so the provider
+#       does read `depends_on`. Whether it WAITS for `condition: service_healthy` is still unproven: the
+#       database answers on its socket long before its own healthcheck reports healthy, and Keycloak's own
+#       7.9 s build pass covered the gap. It is stated as half-measured and not as verified.
+#   (3) THE RESTORE SURVIVED THAT RE-CREATION, WHICH IS THE POINT OF A NAMED VOLUME. Re-counted after it:
+#       87 tables, 195 indexes, 2 realms, 14 clients, 5 `user_entity` rows, 4 `credential` rows, and
+#       Keycloak's own `databasechangelog` / `databasechangeloglock` / `migration_model` tables present.
+#       Counts only -- 0 row value, 0 credential material read by the hand that wrote this line.
 
 name: notenode
 
@@ -244,7 +265,28 @@ services:
       # in a commit beside it; until then this file invents none.
       KC_HEALTH_ENABLED: "true"
     ports:
+      # 8443 and 9000 are EXPOSED by the image and are NOT published here: 9000 is where the health
+      # endpoints actually live (measured, in the header block above), and publishing it is a ruling and not
+      # a tidy-up, so this file publishes the app port only.
       - "${KC_PORT:-8091}:8080"
+    healthcheck:
+      # THE PROBE THIS IMAGE CAN RUN, MEASURED IN THIS RUNNING CONTAINER BEFORE IT WAS WRITTEN (the comment
+      # above in `environment:` named this as the reason no healthcheck existed, and said the line lands in a
+      # commit once measured -- that is what this block is, and the sentence above it stands as history).
+      # Measured 2026-11-12 against 127.0.0.1:9000 -- /health/live HTTP/1.1 200 OK, /health/ready 200 OK,
+      # /q/health/live 404. A second form was tried and answered 404 for the right reason: /health on the APP
+      # port 8080 is not served. `bash` is named explicitly because a plain CMD-SHELL runs /bin/sh, and
+      # /dev/tcp is a bash feature, not a POSIX shell feature. start_period is 45s because the container's
+      # own log records a 7.9 s Quarkus augmentation pass plus a 6.121 s server start before anything answers.
+      test:
+        - "CMD"
+        - bash
+        - "-c"
+        - 'exec 3<>/dev/tcp/127.0.0.1/9000 && printf "GET /health/live HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n" >&3 && head -1 <&3 | grep -q "200"'
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
     depends_on:
       # The shape docs/DEPLOY-PLAN.md section 7 rules. Whether podman-compose 1.5.0-2 honours
       # `condition: service_healthy` has NEVER been measured on this box; the first bring-up of this
