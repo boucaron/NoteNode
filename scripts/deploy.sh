@@ -21,7 +21,8 @@
 # Usage (from the repository root):
 #   scripts/deploy.sh preflight     the named-reason report only
 #   scripts/deploy.sh status        the resolved plan + who holds each port (read-only)
-#   scripts/deploy.sh up            compose up -d for the two B1 services, after preflight passes
+#   scripts/deploy.sh up            compose up -d for the services deploy/compose.yaml declares (four since
+#                                   2026-11-12: postgres, silo, keycloak_db, keycloak), after preflight passes
 #   scripts/deploy.sh down          compose down, and BOTH named volumes are left in place
 #   scripts/deploy.sh seed          PRINTS the SQL commands the owner runs; runs none of them
 #   scripts/deploy.sh help
@@ -38,11 +39,18 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE_FILE="deploy/compose.yaml"     # written relative to the repo root, so it is valid on both sides
 ENV_FILE="deploy/.env"
-SERVICES="postgres silo"               # B1 only. B2 adds the backend; B3 is Keycloak and is last.
+SERVICES="postgres silo keycloak_db keycloak"   # THE LIST GREW WITH THE COMPOSE FILE. NEW TEXT, 2026-11-12:
+#   the line used to read `SERVICES="postgres silo"` with the comment "B3 is Keycloak and is last". B3 HAS
+#   SINCE BEEN RULED (ASK 186 "A ok tell how to do it", the crossing ruled a database copy by ASK 187 "A dump
+#   done") AND LANDED: `deploy/compose.yaml` declares FOUR services and all four are up and healthy on this
+#   box. An `up` that names two of them while the file declares four leaves the identity half down, so the
+#   list now matches the file. The BACKEND is still absent for the same reason the file gives: no `backend`
+#   service exists in `deploy/compose.yaml`, and adding one is its own ruling (see the note in
+#   deploy/Containerfile.backend and docs/P8-PLAN.md section 117).
 
 say() { printf '%-12s %s\n' "$1" "$2"; }
 
-usage() { sed -n '3,40p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,/^# -----/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }   # the range is the header block itself, so `help` cannot grow into the code below it
 
 case "${1:-help}" in
   help|--help|-h) usage; exit 0 ;;
@@ -113,9 +121,10 @@ case "${1:-help}" in
     resolve
     dbp="$(env_val NOTENODE_DB_PORT)"; dbp="${dbp:-5432}"
     sp="$(env_val SILO_PORT)";         sp="${sp:-9000}"
-    say "port $dbp" "$(port_pid "$dbp" || echo 'free')"
-    say "port $sp"  "$(port_pid "$sp"  || echo 'free')"
-    say "volumes" "notenode_db_data and notenode_objects are declared in $COMPOSE_FILE and are never removed by any script here"
+    kcp="$(env_val KC_PORT)";          kcp="${kcp:-8081}"
+    kdp="$(env_val KC_DB_PORT)";       kdp="${kdp:-5434}"
+    for p in "$dbp" "$sp" "$kcp" "$kdp"; do say "port $p" "$(port_pid "$p" || echo 'free')"; done
+    say "volumes" "notenode_db_data, notenode_objects and keycloak_data are declared in $COMPOSE_FILE and are never removed by any script here"
     echo
     run_compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" ps
     ;;
@@ -127,7 +136,7 @@ case "${1:-help}" in
     rc=$?
     echo
     say "exit" "$rc"
-    say "next" "the database this stack boots is EMPTY: seeding it is the owner's hand -- scripts/deploy.sh seed prints the commands and runs none of them"
+    say "next" "a volume created by THIS stack boots empty, and the seed is the owner's hand (scripts/deploy.sh seed prints the commands and runs none of them). NEW TEXT 2026-11-12, because 'empty' is no longer the state of the volumes on this machine: the seed ran at the owner's word, the identity copy was restored into the stack's own keycloak database, and the application copy was loaded into the stack's own notenode database -- all of it CONTAINER-side, 0 statement ever run against a live database"
     say "native" "the live stack was not touched: scripts/stack.sh status still answers for postgres / silo / keycloak / backend / vite"
     exit $rc
     ;;
@@ -135,7 +144,7 @@ case "${1:-help}" in
   down)
     case "${2:-}" in
       -v|--volumes|--rmi|--remove-orphans|*-v*)
-        echo "REFUSED: '$2' removes data or images. House rule: soft delete only, never purge, and 0 file or volume is deleted from this repository by any script. The named volumes notenode_db_data and notenode_objects stay exactly where they are." >&2
+        echo "REFUSED: '$2' removes data or images. House rule: soft delete only, never purge, and 0 file or volume is deleted from this repository by any script. The named volumes notenode_db_data, notenode_objects and keycloak_data stay exactly where they are." >&2
         exit 2 ;;
     esac
     resolve
@@ -143,7 +152,7 @@ case "${1:-help}" in
     rc=$?
     echo
     say "exit" "$rc"
-    say "left" "volumes notenode_db_data and notenode_objects are STILL PRESENT. Removing one is the owner's act"
+    say "left" "the three named volumes (notenode_db_data, notenode_objects, keycloak_data) are STILL PRESENT. Removing one is the owner's act"
     exit $rc
     ;;
 
@@ -183,7 +192,11 @@ case "${1:-help}" in
     echo "  4. What a freshly seeded container does NOT carry: the scratch rows the harness needs. exportZip.spec.ts"
     echo "     and uiRead.spec.ts REQUIRE live rows (their requireLiveScratch rule creates nothing), so on an empty"
     echo "     database those two spec files go RED for missing data, which reads like an app failure and is not one"
-    echo "     (docs/DEPLOY-PLAN.md section 5, row 2)."
+    echo "     (docs/DEPLOY-PLAN.md section 5, row 2). NEW TEXT, 2026-11-12: this stack's OWN notenode database is no"
+    echo "     longer empty -- the owner's own dump setup/dumps/notenode_live_20261112.dump was loaded into it with"
+    echo "     --data-only --disable-triggers (0 CREATE, 0 DROP, 0 grant statement), the 10 foreign keys were then"
+    echo "     re-validated by the server, and the row COUNTS are recorded in docs/P8-PLAN.md section 118. The 14 May"
+    echo "     files still stand UNOPENED."
     echo
     say "ran" "0 psql, 0 SQL, 0 database read, 0 container touched by this script"
     ;;
