@@ -204,19 +204,33 @@ fi
 
 DB_PORT="$(env_val NOTENODE_DB_PORT)";  DB_PORT="${DB_PORT:-5432}"
 SILO_P="$(env_val SILO_PORT)";          SILO_P="${SILO_P:-9000}"
+# TWO OF THE FOUR HOST PORTS THIS FILE NOW DECLARES WERE INVISIBLE TO THIS SCRIPT UNTIL THIS LINE. Stated
+# rather than left as a silent gap: `deploy/compose.yaml` grew `keycloak_db` and `keycloak` on 2026-11-12
+# (107 lines added as 98020d2, then the healthcheck as 33f5154 and the hostname family as 31ad433), and a
+# preflight that looks at 2 of 4 published ports cannot honestly answer "the ports are free" for a stack of
+# four. The defaults below are the file's own defaults, read the same way the two above are.
+KC_P="$(env_val KC_PORT)";              KC_P="${KC_P:-8081}"
+KC_DB_P="$(env_val KC_DB_PORT)";        KC_DB_P="${KC_DB_P:-5434}"
 ALLOW_PULL="$(env_val ALLOW_PULL)";     ALLOW_PULL="${ALLOW_PULL:-0}"
 OVERRIDE="$(env_val CONTAINER_TOOL)"
 WANT_DISTRO="$(env_val WSL_DISTRO)"
 
-for p in "$DB_PORT" "$SILO_P"; do
+for p in "$DB_PORT" "$SILO_P" "$KC_P" "$KC_DB_P"; do
   case "$p" in
     ''|*[!0-9]*) refuse "a port value in deploy/.env is not a number ($p) -- docs/DEPLOY-PLAN.md section 7: ports come from .env" ;;
     *) [ "$p" -gt 1024 ] || refuse "port $p is at or below 1024 -- docs/DEPLOY-PLAN.md section 7 forbids it, and forbids --privileged as well" ;;
   esac
 done
-if [ "$DB_PORT" = "$SILO_P" ]; then
-  refuse "both compose services want host port $DB_PORT -- one of them must move in deploy/.env"
-fi
+# THE COLLISION CHECK GREW WITH THE PORT LIST: every pair is asked, not one pair.
+PORTS=( "$DB_PORT" "$SILO_P" "$KC_P" "$KC_DB_P" )
+for i in "${!PORTS[@]}"; do
+  for j in "${!PORTS[@]}"; do
+    [ "$i" -lt "$j" ] || continue
+    if [ "${PORTS[$i]}" = "${PORTS[$j]}" ]; then
+      refuse "two compose services want host port ${PORTS[$i]} -- one of them must move in deploy/.env (the names are NOTENODE_DB_PORT / SILO_PORT / KC_PORT / KC_DB_PORT)"
+    fi
+  done
+done
 
 # --- 3. a runtime, on either side of the WSL border --------------------------
 
@@ -284,7 +298,7 @@ check_port() {   # $1 port, $2 the .env name that moves it, $3 who owns it on th
   local p="$1" var="$2" holder="$3" pid name
   if pid=$(port_pid "$p"); then
     if name=$(own_container_for_port "$p"); then
-      note "host port $p is published by this stack's OWN container '$name' (Windows-side relay pid $pid, process $(proc_name "$pid")) -- that is the B1 stack running, not a foreign holder; scripts/deploy.sh down stops it and both named volumes stay"
+      note "host port $p is published by this stack's OWN container '$name' (Windows-side relay pid $pid, process $(proc_name "$pid")) -- that is this stack running, not a foreign holder; scripts/deploy.sh down stops it and the named volumes stay"
     else
       refuse "host port $p is already held (pid $pid, process $(proc_name "$pid")) -- PLAN B puts the container on the real port, and stopping what holds it is your hand and not this script's ($holder). Or move the container to a spare port by changing $var in deploy/.env"
     fi
@@ -295,11 +309,17 @@ check_port() {   # $1 port, $2 the .env name that moves it, $3 who owns it on th
 
 check_port "$DB_PORT" NOTENODE_DB_PORT "the holder of 5432 is the Windows PostgreSQL 16 service, which scripts/stack.sh:7 deliberately only checks and never manages"
 check_port "$SILO_P" SILO_PORT "the holder of 9000 is the native silo.exe this repository's own scripts/stack.sh starts, and 'scripts/stack.sh stop silo' is an act of your hand"
+# THE TWO IDENTITY PORTS, asked the same way. 8081 is the one port on this box whose holder CHANGED during
+# 2026-11-12: the native Keycloak was stopped at the owner's explicit word (ASK 189 ruled "B") and the
+# container now publishes it, which is exactly the case `own_container_for_port` above was written to tell
+# apart from a foreign holder.
+check_port "$KC_P" KC_PORT "8081 is the address the app's issuer, the realm's redirect URIs and the captured login all use. The native Keycloak is down and only the owner starts it (scripts/stack.sh start keycloak); while the container publishes this port the native one cannot bind it"
+check_port "$KC_DB_P" KC_DB_PORT "5434 is the identity database's published port, opened on purpose so a restore can be run from either side; scripts/deploy.sh down stops the container and the volume keycloak_data stays exactly where it is"
 if pid=$(port_pid 8080); then
   note "8080 is held by pid $pid ($(proc_name "$pid")) -- foreign to NoteNode (gotcha G3), left alone, and not part of this stack"
 fi
 for p in 8081 8085 5173; do
-  if [ "$p" = "$DB_PORT" ] || [ "$p" = "$SILO_P" ]; then
+  if [ "$p" = "$DB_PORT" ] || [ "$p" = "$SILO_P" ] || [ "$p" = "$KC_P" ] || [ "$p" = "$KC_DB_P" ]; then
     note "a compose port in deploy/.env is set to $p, which is what the live $p service answers -- PLAN B's whole reason is that no address moves, so a swap there is a ruling and not a convenience"
   fi
 done
@@ -311,7 +331,7 @@ if [ -n "$TOOL" ]; then
   # which is measured, not assumed: after the first `up` on 2026-11-12, `podman volume ls` answered
   # notenode_notenode_db_data and notenode_notenode_objects. Asking for the bare name alone would have
   # reported "not created yet" about volumes that existed -- so both spellings are asked here.
-  for v in notenode_db_data notenode_objects; do
+  for v in notenode_db_data notenode_objects keycloak_data; do
     found=""
     for cand in "$v" "notenode_$v"; do
       if [ -n "$(probe "$RUNNER" "$TOOL volume inspect $cand > /dev/null 2>&1 && echo present")" ]; then found="$cand"; break; fi
@@ -350,9 +370,12 @@ say "tool" "$TOOL on $RUNNER"
 say "compose" "$COMPOSE_CMD"
 say "runner path" "$(repo_path_in_runner)"
 say "env file" "deploy/.env (git-ignored; its values are never printed)"
-say "compose" "deploy/compose.yaml (2 services, 2 named volumes)"
+# THE COUNTS ARE COUNTED OUT OF THE FILE, WHICH IS WHY THEY ARE NOT A NUMBER TO KEEP UP TO DATE. This line
+# used to read "(2 services, 2 named volumes)" as a literal while the file declared four and three -- the
+# stale read is why it is now derived.
+say "compose" "deploy/compose.yaml ($(awk '/^services:/{f=1;next} /^volumes:/{f=0} f && /^  [A-Za-z0-9_-]+:[[:space:]]*$/ {c++} END{print c+0}' "$COMPOSE_FILE" 2>/dev/null | tr -d '\r') services, $(awk '/^volumes:/{f=1;next} f && /^  [A-Za-z0-9_-]+:[[:space:]]*$/ {c++} END{print c+0}' "$COMPOSE_FILE" 2>/dev/null | tr -d '\r') named volumes) -- counted out of the file, 0 number hardcoded"
 if [ "${#NOTES[@]}" -gt 0 ]; then echo "notes:"; for n in "${NOTES[@]}"; do echo "  - $n"; done; fi
 echo "The next step is scripts/deploy.sh, and it refuses the same ways."
 echo "Whose hand acts: the owner's word of 2026-11-12 (verbatim: \"No problem do it, all the deployment stuff, you don't need to ask the permission you do it\") puts the deployment acts on the assistant;"
-echo "what stays the owner's alone is unchanged -- every credential, setup/sql and its psql, the live notenode database, the login run, and tags / branches / push."
+echo "what stays the owner's alone is unchanged -- every credential, setup/sql and its psql, both LIVE databases, the dump and export of identity data, the login run, starting or stopping a native process, and tags / branches / push."
 exit 0
