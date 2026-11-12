@@ -30,6 +30,18 @@ mvnw            text eol=lf
 #     otherwise hand back a CRLF Dockerfile whose RUN lines end with \r) ------
 Dockerfile*     text eol=lf
 *.dockerfile    text eol=lf
+# ADDED 2026-11-12, ON THE OWNER'S WORD, VERBATIM "yes" (the ruling asked at the stop after `455a943`).
+# `docs/DEPLOY-PLAN.md` section 7 rules the OCI name for this repository's own build files - "build file named
+# `Containerfile`" - and `deploy/Containerfile.backend` (102 lines) plus the root `.dockerignore` (86 lines) are
+# committed now, and NEITHER matched any rule above: `git check-attr text eol` answered `text: auto` and
+# `eol: unspecified` for both, while `git config core.autocrlf` answers true on this machine. Git said what that
+# means at staging time, verbatim and twice: "warning: in the working copy of '.dockerignore', LF will be
+# replaced by CRLF the next time Git touches it", and the same sentence for deploy/Containerfile.backend.
+# Measured before the ruling and re-measured after it: 0 CR byte in any of these blobs or working-tree files
+# today (byte-counted with `tr -cd '\r' | wc -c`), so this changes 0 committed content and 0 byte on disk - it
+# is a rule for the next checkout, which is exactly what the comment above this line was already for.
+Containerfile*  text eol=lf
+.dockerignore   text eol=lf
 *.example       text eol=lf
 # Maven Wrapper config (read by ./mvnw on every command)
 backend/.mvn/wrapper/*.properties text eol=lf
