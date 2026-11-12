@@ -61,7 +61,19 @@ COPY ${JAR_FILE} app.jar
 # `spring-boot-loader` to `org/`, `application` to `BOOT-INF/classes/`, `BOOT-INF/classpath.idx`,
 # `BOOT-INF/layers.idx` and `META-INF/`. Note the spelling: `-Djarmode=tools`, the current one, proved against
 # Boot 4.1.2 here (`-Djarmode=layertools` is the retired one and was not written).
-RUN java -Djarmode=tools -jar app.jar extract --layers --destination extracted
+#
+# `--launcher` WAS MISSING FROM THIS LINE WHEN THE IMAGE WAS FIRST BUILT, AND THE FIRST RUN OF THAT IMAGE PROVED
+# IT. Stated in new text, not smoothed: the first build produced an image that could not boot -- `Error: Could not
+# find or load main class org.springframework.boot.loader.launch.JarLauncher` then `ClassNotFoundException`, the
+# container exiting at once. Measured afterwards against this repository's own jar, run inside a container, 0 file
+# of this repository written: `extract --layers` ALONE writes `dependencies/lib` (81 M) and `application/app.jar`
+# (207 K, a slim jar carrying no loader) and leaves `spring-boot-loader` and `snapshot-dependencies` EMPTY -- so
+# the four COPY lines below shipped a `/application` holding only `app.jar` and `lib/` and 0 launcher class. With
+# `--launcher` the SAME command writes `spring-boot-loader/org/...` (604 K, the real launcher classes) and
+# `application/BOOT-INF` + `application/META-INF` (696 K, exploded, no jar). What this file claimed about
+# `--launcher` -- that it produced no top-level jar -- was TRUE as written; what was drawn from it was WRONG:
+# `--launcher` produces loader CLASSES, not a jar, and without it there is no launcher to run.
+RUN java -Djarmode=tools -jar app.jar extract --layers --launcher --destination extracted
 
 # --- stage 2: the runtime image --------------------------------------------
 FROM ${BACKEND_RUNTIME_IMAGE}
