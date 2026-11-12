@@ -1,0 +1,127 @@
+# ---------------------------------------------------------------------------
+# NoteNode container stack -- PLAN B1 of docs/DEPLOY-PLAN.md (row `L11a`)
+#
+# WHAT THIS FILE IS. The Compose Spec description of the first two services this plan puts in
+# containers: the database and the object store. Written 2026-11-12 on the owner's word (ASK 174,
+# verbatim "yes do it"). NOTHING HERE HAS BEEN RUN: 0 container started, 0 image pulled, 0 network
+# fetch, 0 database read, 0 credential value written anywhere in this file. Every number quoted in
+# a comment was taken by command in that session; none is inherited.
+#
+# WHY THESE TWO AND NOT FOUR. docs/DEPLOY-PLAN.md section 10 names the stops: B1 postgres + silo,
+# B2 the backend image, B3 Keycloak LAST. Keycloak is deliberately absent: it is the one piece of
+# this stack with no declarative source in this repository (section 6 item 3), and its route (A
+# export-and-import / B share its live database / C stay native) is still an unanswered owner
+# ruling. The backend is absent for the same chronology reason -- its build file is B2, and B2 has
+# not been ordered yet.
+#
+# NO RUNTIME IS NAMED HERE. Owner requirement, verbatim 2026-11-11: "I don't want to hardcode things
+# for either docker or podman". 0 tool name appears in this file. The Compose Spec is the standard;
+# whichever tool reads it is detected at run time by scripts/preflight.sh and scripts/deploy.sh,
+# which refuse with a named reason when nothing is there.
+#
+# NO `version:` KEY, ON PURPOSE. The Compose Spec retired it; a file carrying `version:` is read as
+# the retired docker-compose v1 shape (docs/DEPLOY-PLAN.md section 7, first rule row).
+#
+# WHY THE REAL PORTS AND NOT SPARE ONES. PLAN B is "lift and replace, same ports" (section 9), and
+# its whole reason is that no address moves: `application.yaml`'s issuer and CORS defaults,
+# `playwright.config.ts:49`'s base URL, `noExternalHost.spec.ts`'s localhost rule and the owner's
+# captured login all stay valid. But the ports below are INTERPOLATED, so 5432 and 9000 are the
+# default and not a decision: the real value lives in the owner's git-ignored deploy/.env (`.gitignore:22`
+# already ignores `.env` at any depth -- measured by `git check-ignore -v --no-index deploy/.env`).
+# Same-port means same-port-with-his-hand-on-the-brake: scripts/preflight.sh refuses if a port is
+# already held, and naming the holder is its job, not stopping it.
+#
+# WHY NO SQL IS MOUNTED HERE, AND IT IS NOT AN OVERSIGHT. `setup/README.md` records that the image
+# deliberately bundles no SQL: `setup/sql/user.SQL` needs the psql variable `-v notenode_password=...`
+# that initdb cannot supply, and `setup/sql/createSchema.SQL` is a `pg_dump` full of `OWNER TO postgres`.
+# So a fresh named volume below boots an EMPTY database, and seeding it is the owner's `psql` hand
+# (scripts/deploy.sh `seed` prints those commands and runs none of them). `L4` Flyway stays DEFERRED,
+# so this mount is not a migration path either.
+#
+# WHAT IS UNVERIFIED IN THIS FILE, SAID RATHER THAN HIDDEN.
+#   1. The silo image reference. `pgsty/silo` RELEASE.2026-10-26T00-00-00Z is the version this machine
+#      runs as a Windows binary (measured in `logs/silo.log:5`: `Version: RELEASE.2026-10-26T00-00-00Z
+#      (go1.27.3 windows/amd64)`), and docs/DEPLOY-PLAN.md section 7 names the tag to pin. Whether that
+#      tag exists as a published image has NOT been measured: 0 fetch was made and 0 registry read was
+#      made. It is therefore read from the environment, so the owner can point it at whatever he pulls.
+#   2. The silo command line and its in-container data path. They mirror the native launch this
+#      repository already runs (`scripts/stack.sh:90-91`: `./silo.exe server "$SILO_DATA"`, with the
+#      MINIO_* names the fork preserves per `scripts/stack.sh:87-88`). 0 silo CONTAINER has ever run on
+#      this machine, so this line is the shape to be measured at the first bring-up, not a measured fact.
+#   3. The postgres tag. `postgres:16` is pinned because the owner pinned the major to 16 (ASK 169 "yes")
+#      and `setup/docker/postgresql.dockerfile:2` already says `FROM postgres:16`. That image is the only
+#      one on this machine (459 MB, id `ba07bdb15f0f`, `podman images`).
+# If a later hand re-measures any of these three and finds a different answer, the later answer wins and
+# this block is corrected in NEW text, not in place (the rule docs/DEPLOY-PLAN.md section 0 wrote).
+# ---------------------------------------------------------------------------
+
+name: notenode
+
+services:
+  postgres:
+    # The same base the repository's own recipe uses (setup/docker/postgresql.dockerfile:2). It is used
+    # as an IMAGE and not built here, because that recipe's ARG lines (its :13-15) only set POSTGRES_DB,
+    # POSTGRES_USER and POSTGRES_INITDB_ARGS -- and those are environment values, so baking them at build
+    # time would be the hardcoding the owner ruled out. POSTGRES_USER must stay `postgres`:
+    # setup/sql/createSchema.SQL is a dump carrying `OWNER TO postgres` (that recipe's own :11-12).
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${NOTENODE_DB_NAME:-notenode}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-postgres}
+      # `:?` is the Compose Spec refusal: the run stops with this exact sentence when the value is
+      # missing, and it prints the NAME of the variable and not a value. Nothing here defaults a
+      # credential -- the postgres image itself refuses without a password (that recipe's :8-9).
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is not set in deploy/.env}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8
+    ports:
+      - "${NOTENODE_DB_PORT:-5432}:5432"
+    volumes:
+      # A NAMED volume, not a bind-mount of a Windows path (docs/DEPLOY-PLAN.md section 7, "Data in named
+      # volumes": rootless uid maps and SELinux labels are machine facts, and a bind-mount puts the owner's
+      # real data in reach). It also answers the obstacle the trial run hit: the postgres image DECLARES a
+      # volume at this path, and podman's Docker-compatible API reached for an anonymous volume the rootless
+      # store had not laid down (`crun: cannot stat <id>/_data`). A named volume is laid down by the tool.
+      - notenode_db_data:/var/lib/postgresql/data
+    healthcheck:
+      # `pg_isready` is the command this machine has actually measured inside a running postgres:16
+      # container (docs/P8-PLAN.md section 113, the ASK 170 trial: `pg_isready` answering
+      # "accepting connections"). The `$$` is the Compose Spec escape that hands the container's own
+      # POSTGRES_USER / POSTGRES_DB to the container's own shell, so no name is duplicated here.
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: "no"
+
+  silo:
+    # Read from the environment for the reason named in the header: this tag has never been fetched or
+    # verified against a registry from this repository. The default below is the version already running
+    # natively on this box, spelled as a tag.
+    image: ${SILO_IMAGE:-pgsty/silo:RELEASE.2026-10-26T00-00-00Z}
+    command: ["server", "/var/lib/silo/data"]
+    environment:
+      # MINIO_* spellings are kept on purpose -- silo's compatibility contract preserves them
+      # (scripts/stack.sh:87-88). `:?` refuses with the NAME, never a value.
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER is not set in deploy/.env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is not set in deploy/.env}
+    ports:
+      # One published port only. The embedded Console stays unpublished, exactly as the native stack
+      # leaves it closed (scripts/stack.sh:89: "this stack has never run a console, so 9001 stays closed").
+      - "${SILO_PORT:-9000}:9000"
+    volumes:
+      - notenode_objects:/var/lib/silo/data
+    # 0 healthcheck here, and that is a choice with a reason rather than a gap. This application creates
+    # its own bucket on boot (config/MinioConfig.java:38-55, `bucketExists` then `makeBucket`), so nothing
+    # in B1 depends_on silo; and 0 health endpoint of silo has been measured in a container -- the native
+    # process answers on 9000 (logs/silo.log:6) but the container's own probe command is unmeasured, and
+    # docs/DEPLOY-PLAN.md section 7 forbids inventing a measured fact. The first bring-up measures it and
+    # adds the line in new text.
+    restart: "no"
+
+volumes:
+  # Both named, both declared here so `docker compose down` / `podman compose down` cannot orphan them,
+  # and neither is ever removed by any script in this repository (house rule: soft delete only, never
+  # purge). scripts/deploy.sh `down` prints them and leaves them in place.
+  notenode_db_data:
+  notenode_objects:
