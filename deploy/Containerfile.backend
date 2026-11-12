@@ -1,0 +1,102 @@
+# ---------------------------------------------------------------------------
+# NoteNode backend Containerfile -- PLAN B2 of docs/DEPLOY-PLAN.md (row `L11a`)
+# SHAPE: JAR FIRST (the owner's ruling on ASK 176, his words "Recommandation followed"), WITH THE BOOT
+# JAR'S OWN LAYERS SPLIT (the half docs/DEPLOY-PLAN.md section 10 named for B2).
+#
+# WRITTEN 2026-11-12 on the owner's word to ASK 177, verbatim "Yes you can". NOTHING HERE HAS BEEN BUILT OR
+# RUN BY THE HAND THAT WROTE IT: 0 build, 0 image pull, 0 container start, 0 network fetch, 0 Maven run, 0 gate
+# run, 0 test run, 0 `psql`, 0 database read, 0 line of `src` moved, 0 line of `backend/pom.xml` moved.
+#
+# THE SHAPE, IN ONE LINE. The jar is built in this repository the way this repository already builds it
+# (`scripts/stack.sh:120` runs Maven OFFLINE with `-o`), and this file copies that jar in, splits it with the
+# jar's OWN extractor, and runs the pieces. 0 Maven inside the image, 0 `~/.m2` inside the image, 0 network
+# act inside the build. The alternative shapes and their costs are written out in the ruling record
+# (`ASK 176`): a cache mounted from this machine needs `buildah build -v/--volume`, which is a builder flag and
+# not the Compose Spec, and a real fetch inside the build costs two base pulls plus 878 jars re-downloaded on a
+# row (`L11b`, hosted CI) the owner deferred.
+#
+# EVERY NUMBER IN THIS FILE WAS TAKEN BY COMMAND ON 2026-11-12 AND NONE IS INHERITED. Read them again before
+# believing them; if a later hand measures differently, the later reading wins and this block is corrected in NEW
+# text, never in place (the rule docs/DEPLOY-PLAN.md section 0 wrote).
+# ---------------------------------------------------------------------------
+
+# THE BASE IMAGE, READ FROM A BUILD ARG AND NOT BAKED AS A CLAIM. `eclipse-temurin:17` is the default and it
+# is UNVERIFIED: 0 registry read and 0 fetch has been made from this repository, and the only image on this
+# machine is `docker.io/library/postgres:16` (459 MB, image id ba07bdb15f0f). The measured Java facts on this
+# box are `backend/pom.xml:19` parent `<version>4.1.2</version>`, `backend/pom.xml:30` `<java.version>17</java.version>`,
+# and the JDK this stack compiles with: Eclipse Adoptium `jdk-17.0.14.7-hotspot`, answering
+# `openjdk version "17.0.14" 2025-01-21` / `Temurin-17.0.14+7`. Point this arg at whatever base you actually
+# pulled (`--build-arg BACKEND_RUNTIME_IMAGE=...`) -- the same escape-hatch shape `deploy/compose.yaml` uses for
+# the silo tag.
+ARG BACKEND_RUNTIME_IMAGE=eclipse-temurin:17
+
+# --- stage 1: the jar arrives, and the jar splits itself -------------------
+FROM ${BACKEND_RUNTIME_IMAGE} AS extractor
+
+WORKDIR /build
+
+# Which file is the artifact. `backend/target/` is ignored by `.dockerignore` with ONE re-include
+# (`!backend/target/*.jar`), so the context carries the jar and not the 136 M around it. Measured today:
+# `backend/target/backend-0.0.1-SNAPSHOT.jar` at 84,769,692 B.
+ARG JAR_FILE=backend/target/*.jar
+COPY ${JAR_FILE} app.jar
+
+# THE LAYER SPLIT, MEASURED BEFORE IT WAS WRITTEN. This exact extractor call was run against this repository's
+# real jar on this machine (offline, into a scratch directory that was then removed): exit 0, four directories
+# -- `dependencies` 81 M, `application` 685 K, `spring-boot-loader` 637 K, `snapshot-dependencies` 0. The layer
+# names come from the jar's own `BOOT-INF/layers.idx`, which maps `dependencies` to `BOOT-INF/lib/`,
+# `spring-boot-loader` to `org/`, `application` to `BOOT-INF/classes/`, `BOOT-INF/classpath.idx`,
+# `BOOT-INF/layers.idx` and `META-INF/`. Note the spelling: `-Djarmode=tools`, the current one, proved against
+# Boot 4.1.2 here (`-Djarmode=layertools` is the retired one and was not written).
+RUN java -Djarmode=tools -jar app.jar extract --layers --destination extracted
+
+# --- stage 2: the runtime image --------------------------------------------
+FROM ${BACKEND_RUNTIME_IMAGE}
+
+# Copied in the order the layers change least first, which is the order that makes a rebuild cheap: the 81 M
+# dependency layer is copied before the 685 K application layer, so editing a class does not re-send libraries.
+WORKDIR /application
+COPY --from=extractor /build/extracted/dependencies/            ./
+COPY --from=extractor /build/extracted/spring-boot-loader/      ./
+COPY --from=extractor /build/extracted/snapshot-dependencies/   ./
+COPY --from=extractor /build/extracted/application/             ./
+
+# The port the application already reads, not one invented here: `application.yaml:8-11` is
+# `server: port: ${NOTENODE_SERVER_PORT:8085}`, and this repository's own note on those lines records that 8080
+# belongs to an unrelated local server (gotcha G3).
+EXPOSE 8085
+
+# THE ENTRYPOINT, READ OFF THE JAR'S OWN MANIFEST. `META-INF/MANIFEST.MF` answers
+# `Main-Class: org.springframework.boot.loader.launch.JarLauncher` and
+# `Start-Class: com.notenode.backend.CoreApplication`, and the extracted loader really carries
+# `org/springframework/boot/loader/launch/JarLauncher.class`. It is launched as a class and not as `java -jar
+# app.jar` because the extracted layout has no app.jar: `--launcher` was tried against this jar and produced no
+# jar at the top of the extraction (measured: a `find` for a top-level `*.jar` answered none).
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
+
+# NO ENV LINE IN THIS FILE, ON PURPOSE. The application is already env-driven and baking a value here is the
+# hardcoding the owner ruled out ("I don't want to hardcode things for either docker or podman"). What a run
+# needs to be told, with the line that reads it in `backend/src/main/resources/application.yaml`: the database
+# url / user / password at 63-65, the Keycloak client id / client secret / issuer uri at 84-97 (the issuer default
+# is `http://localhost:8081/realms/notenode`, and the backend REQUIRES Keycloak at boot -- it reads that
+# discovery document, the fact `docs/P8-PLAN.md` section 113 records as this hand's own earlier correction), the
+# object-store url / access-key / secret-key / bucket at 100-103, the CORS origins at 109, the post-logout
+# redirect at 111, and `cookie.secure` at 16, whose own comment says it MUST be true behind TLS.
+#
+# NO HEALTHCHECK HERE EITHER, AND THE REASON IS MEASURED: this build has 0 actuator. `backend/pom.xml:187`
+# records "0 actuator, 0 springdoc, no schema file tracked" and `:206-208` records that `spring-boot-actuator`
+# (363 K) and `spring-boot-actuator-autoconfigure` (151 K) are marked `<optional>true</optional>` by the vendor's
+# own pom and are therefore "0 in this build and 0 in the shipped jar". There is no measured health endpoint to
+# probe, and `docs/DEPLOY-PLAN.md` section 7 forbids inventing a measured fact. If a health probe is ever wanted,
+# it starts as a ruling and not as a line here.
+#
+# NO USER / UID LINE EITHER, FOR THE SAME REASON. Running a JVM as root inside a container is worth fixing,
+# but whether the base image this file defaults to carries `useradd` and `groupadd` has NOT been measured here,
+# and writing an invented uid into a build file is the kind of claim this house writes down instead of guessing.
+#
+# HOW IT IS BUILT (not run by this hand, and NOT runnable today). Context at the repository root, this file by
+# path -- `<the tool the preflight found> build -f deploy/Containerfile.backend --tag notenode-backend:local .`
+# -- so `.dockerignore` applies and the jar is inside the context. `deploy/compose.yaml` is NOT touched by this
+# file and gains no backend service from it: adding that service is its own ruling, and today no compose provider
+# exists on this machine to read the file anyway (`command -v` finds no `podman-compose`, no `docker-compose`, no
+# `docker`, no `nerdctl`; `podman compose --version` answers `Error: looking up compose provider failed`).
