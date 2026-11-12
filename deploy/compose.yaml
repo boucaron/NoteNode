@@ -53,6 +53,28 @@
 #      one on this machine (459 MB, id `ba07bdb15f0f`, `podman images`).
 # If a later hand re-measures any of these three and finds a different answer, the later answer wins and
 # this block is corrected in NEW text, not in place (the rule docs/DEPLOY-PLAN.md section 0 wrote).
+#
+# WHAT THE FIRST BRING-UP MEASURED ON 2026-11-12 -- NEW TEXT, NOT AN EDIT OF THE THREE ITEMS ABOVE.
+#   ITEM 1, THE SILO TAG, IS REAL -- BUT ONLY WHEN WRITTEN FULLY QUALIFIED. `podman pull
+#   docker.io/pgsty/silo:RELEASE.2026-10-26T00-00-00Z` answered exit 0 and laid 170 MB in the local store
+#   (image id 43b7367262b2). The SHORT name is refused here: `podman pull pgsty/silo:...` answers "short-name
+#   ... did not resolve to an alias and no unqualified-search registries are defined in
+#   /etc/containers/registries.conf". So the owner's git-ignored deploy/.env now carries
+#   SILO_IMAGE=docker.io/pgsty/silo:RELEASE.2026-10-26T00-00-00Z -- which is exactly the correction knob this
+#   file's own comment named for an unverified tag, used instead of editing the default below.
+#   ITEM 2, THE SILO COMMAND LINE, WORKS. The container reports `Version: RELEASE.2026-10-26T00-00-00Z
+#   (go1.27.3 linux/amd64)` -- the SAME release the native silo.exe reports (logs/silo.log:5, windows/amd64).
+#   `command: ["server", "/var/lib/silo/data"]` booted, logged "Formatting 1st pool, 1 set(s), 1 drives per
+#   set", and wrote its store into the named volume (measured: a `.minio.sys` directory inside the volume).
+#   The obstacle this item predicted ARRIVED, in a milder shape: the image declares a VOLUME at /data (measured
+#   by `podman inspect`), so podman laid an ANONYMOUS volume there next to ours (volume f39f488c382058d...
+#   mounted at /data, contents EMPTY) while our data went where we mounted it. Nothing in this repository
+#   removes it; whether it should be silenced with a tmpfs or a moved mount is a ruling, not a line to invent.
+#   ITEM 3 STANDS. postgres:16 came up and the healthcheck below answered healthy; `pg_isready -U postgres -d
+#   notenode` inside the container answered "accepting connections".
+#   ONE MEASURED NAME FACT, because it surprised a script: the compose tool prefixes a volume with the PROJECT
+#   NAME (`name: notenode` above), so `podman volume ls` answers notenode_notenode_db_data and
+#   notenode_notenode_objects, not the bare names declared here.
 # ---------------------------------------------------------------------------
 
 name: notenode
@@ -111,12 +133,21 @@ services:
       - "${SILO_PORT:-9000}:9000"
     volumes:
       - notenode_objects:/var/lib/silo/data
-    # 0 healthcheck here, and that is a choice with a reason rather than a gap. This application creates
-    # its own bucket on boot (config/MinioConfig.java:38-55, `bucketExists` then `makeBucket`), so nothing
-    # in B1 depends_on silo; and 0 health endpoint of silo has been measured in a container -- the native
-    # process answers on 9000 (logs/silo.log:6) but the container's own probe command is unmeasured, and
-    # docs/DEPLOY-PLAN.md section 7 forbids inventing a measured fact. The first bring-up measures it and
-    # adds the line in new text.
+    # THE LINE BELOW REPLACES THE "0 healthcheck" CHOICE THIS FILE WROTE ON 2026-11-12 MORNING, AND THE
+    # REPLACEMENT IS STATED RATHER THAN HIDDEN: that choice said a healthcheck waits for a MEASURED probe
+    # command, and the first bring-up is what measured it. Kept reason: nothing in B1 `depends_on` silo,
+    # because the application creates its own bucket on boot (config/MinioConfig.java:38-55).
+    # MEASURED 2026-11-12 AT THE FIRST BRING-UP: `podman exec notenode_silo_1 curl -sf -o /dev/null
+    # http://127.0.0.1:9000/minio/health/live` answered HTTP 200 / exit 0 INSIDE the container, and from
+    # Windows `GET http://127.0.0.1:9100/minio/health/live` answered HTTP 200 over the published port.
+    # `/usr/bin/curl` IS in this image (measured: `command -v curl` answers /usr/bin/curl, also /usr/bin/mc
+    # and /usr/bin/silo). No tool is invented here.
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf -o /dev/null http://127.0.0.1:9000/minio/health/live || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
     restart: "no"
 
 volumes:
