@@ -77,6 +77,42 @@
 #   notenode_notenode_objects, not the bare names declared here.
 # ---------------------------------------------------------------------------
 
+# WHAT CHANGED ON 2026-11-12 AT NOON -- NEW TEXT, AND NOT AN EDIT OF ANYTHING ABOVE IT. The paragraph
+# "WHY THESE TWO AND NOT FOUR" above is now HISTORY, not the current rule of this file: B3 HAS BEEN RULED,
+# this file now describes FOUR services, and the ruling is a DATABASE COPY rather than a realm export.
+#   THE RULINGS, VERBATIM. ASK 186 put Keycloak's route and the owner answered "A ok tell how to do it".
+#   ASK 187 then asked HOW the identity crosses, and the answer was "A dump done": a fresh `pg_dump` of the
+#   live `keycloak` database at the owner's hand, restored into this stack's OWN Postgres, and NOT a Keycloak
+#   realm export. THE REASON IS MEASURED, NOT A PREFERENCE: `kc.bat export --help` AND `kc.bat export
+#   --help-all` on this machine's Keycloak 26.0.7 offer, under `Export:`, exactly --dir / --file / --realm /
+#   --users / --users-per-file -- no credential flag and no key-data flag in this version -- so a realm
+#   export carries the realm, its clients, its roles and its users and NOT their passwords, and a login is
+#   the whole reason identity is being containerized.
+#   THE DUMP, MEASURED BY HEADER ONLY (0 row, 0 table name, 0 value read): `setup/dumps/
+#   keycloak_live_20261112.dump`, 210,270 B, magic bytes PGDMP, `Dump Version: 1.15-0`, `Format: CUSTOM`,
+#   `Compression: gzip`, `Dumped from database version: 16.8`, `Dumped by pg_dump version: 16.8`, 446 TOC
+#   entries, dbname `keycloak`. It is git-ignored by `.gitignore:35 *.dump`. It is a 1.15 archive, so the
+#   gotcha that blocks the four 14 May dumps (G22, archive 1.16) DOES NOT APPLY to this file.
+#   THE IMAGE TAG AND ITS DIGEST ARE READ FROM THE REGISTRY AND NOT ASSUMED -- which closes the open item
+#   1 above for THIS service only. `podman manifest inspect docker.io/keycloak/keycloak:26.0.7` and
+#   `podman manifest inspect quay.io/keycloak/keycloak:26.0.7` answer the SAME OCI index, same amd64 manifest
+#   (1056 B) and the same index digest sha256:32d2eb0f84aaf85b3e3afef544d5b25fcd40a791d62374f327a0cb5ca9aa1da5.
+#   The pull then laid 436 MB, image id 469d050236bb. The image's own `version.txt` answers
+#   `Keycloak - Version 26.0.7`, which is the SAME minor the native service runs (logs/keycloak.log:10,
+#   `Keycloak 26.0.7 on JVM (powered by Quarkus 3.15.1) started in 4.608s. Listening on: http://0.0.0.0:8081`).
+#   A VERSION FACT THAT IS NOT A PROBLEM BUT IS NOT HIDDEN EITHER: the Java INSIDE the Keycloak image is
+#   `openjdk version "21.0.5"` (Red Hat build 21.0.5+11-LTS), while this box runs its native Keycloak on
+#   `jdk-17.0.14.7-hotspot` (`scripts/stack.sh:49-50`, G11). 0 line of `backend/pom.xml` moved for it.
+#   WHY 8091 AND NOT 8081: the dump route keeps the native Keycloak up (pid 5696 stands, untouched), so the
+#   container takes a spare port. Measured at this stop: `netstat -ano` LISTENING answers 8091 and 5434 FREE.
+#   WHAT IS STILL UNMEASURED ABOUT THIS SERVICE, SAID RATHER THAN HIDDEN: (a) which hostname option this
+#   stack needs -- `kc.sh start --help` in the pulled image offers `--hostname`, `--hostname-admin`,
+#   `--hostname-backchannel-dynamic`, `--hostname-strict`, `--proxy-headers`, `--http-enabled` (default
+#   false), `--http-host` (default 0.0.0.0), `--http-port` (default 8080) -- and a token's issuer is decided
+#   by that choice, so it is a measured question and NO hostname line is written here; (b) the healthcheck,
+#   for the reason written next to the service below; (c) whether podman-compose 1.5.0-2 honours
+#   `depends_on: condition: service_healthy` at all -- 0 compose run has ever ordered services on this box.
+
 name: notenode
 
 services:
@@ -150,9 +186,80 @@ services:
       start_period: 15s
     restart: "no"
 
+  keycloak_db:
+    # Identity gets its OWN database server, and that is a ruling and not tidiness: the dump route restores
+    # the `keycloak` database into THIS server, so 0 statement of any kind runs against the seeded
+    # `notenode` database above, and 0 restore can touch the app data or its role grants.
+    # The tag is the one this stack already runs (postgres:16, id ba07bdb15f0f, 459 MB) and the major the
+    # owner pinned (ASK 169 "yes"), and the archive being restored is 1.15 -- the version 16.x tools read.
+    image: postgres:16
+    environment:
+      # initdb creates the ROLE and the DATABASE, so no `psql` is needed to prepare the target: the dump's
+      # objects are owned by `keycloak` and the dump's own ACL lines name that role.
+      POSTGRES_DB: ${KC_DB_NAME:-keycloak}
+      POSTGRES_USER: ${KC_DB_USER:-keycloak}
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD:?KC_DB_PASSWORD is not set in deploy/.env}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8
+    ports:
+      # Published so the restore can be run by EITHER hand -- the owner's `pg_restore` from Windows over
+      # this port, or a `pg_restore` inside the container. Both ports are read from the environment and 0
+      # literal address is written here (docs/DEPLOY-PLAN.md section 7).
+      - "${KC_DB_PORT:-5434}:5432"
+    volumes:
+      - keycloak_data:/var/lib/postgresql/data
+    healthcheck:
+      # The SAME command this machine has measured inside this same image (postgres:16, `pg_isready`
+      # answering "accepting connections"), read through `$${...}` so the container's own values are used.
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: "no"
+
+  keycloak:
+    # Qualified on purpose: this box refuses unqualified short names in a pull AND in a build (measured
+    # twice, `short-name ... did not resolve to an alias and no unqualified-search registries are defined
+    # in /etc/containers/registries.conf`). The default below is the reference the pull actually used.
+    image: ${KC_IMAGE:-docker.io/keycloak/keycloak:26.0.7}
+    # `start-dev` mirrors the native launch this repository already runs (scripts/stack.sh:103,
+    # `kc.bat start-dev`), including its development-mode warning -- `logs/keycloak.log:13` carries the
+    # vendor's own "DO NOT use this configuration in production" line for the service running today, and
+    # this file does not pretend otherwise.
+    command: ["start-dev"]
+    environment:
+      # Addressed BY SERVICE NAME (docs/DEPLOY-PLAN.md section 7: "inside the network address services by
+      # service name"). A container reaches `keycloak_db` and reaches nothing Windows-published, which is
+      # the measured hop that ruled the container-side database in the first place.
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak_db:5432/${KC_DB_NAME:-keycloak}
+      KC_DB_USERNAME: ${KC_DB_USER:-keycloak}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:?KC_DB_PASSWORD is not set in deploy/.env}
+      # `--health-enabled` is measured as a real option of this image's own CLI (`kc.sh start --help`:
+      # "health checks are available at the '/health', '/health/ready' and '/health/live'"), so it is
+      # turned on. It is NOT yet turned into a healthcheck line, and the reason is measured rather than
+      # evasive: this image carries bash and NOTHING else a probe would use -- `command -v` inside it
+      # answers curl ABSENT, wget ABSENT, nc ABSENT, python3 ABSENT -- and 0 probe has been run against a
+      # RUNNING Keycloak container on this machine. When a probe is measured, the healthcheck line lands
+      # in a commit beside it; until then this file invents none.
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "${KC_PORT:-8091}:8080"
+    depends_on:
+      # The shape docs/DEPLOY-PLAN.md section 7 rules. Whether podman-compose 1.5.0-2 honours
+      # `condition: service_healthy` has NEVER been measured on this box; the first bring-up of this
+      # service is what will answer it, and until it does the acts taken here bring keycloak_db up first.
+      keycloak_db:
+        condition: service_healthy
+    restart: "no"
+
 volumes:
   # Both named, both declared here so `docker compose down` / `podman compose down` cannot orphan them,
   # and neither is ever removed by any script in this repository (house rule: soft delete only, never
   # purge). scripts/deploy.sh `down` prints them and leaves them in place.
   notenode_db_data:
   notenode_objects:
+  # Added with the B3 ruling. Identity data in a NAMED volume, not a bind-mount (section 7), and it is a
+  # volume this repository never removes -- so a restore that the owner does not like stays in reach until
+  # HE says otherwise, and 0 act of this stack overwrites it in place.
+  keycloak_data:
