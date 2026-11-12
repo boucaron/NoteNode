@@ -25,6 +25,13 @@
 #   scripts/stack.sh stop [component]    stop what this script started (default: all)
 #   scripts/stack.sh logs                tail the captured logs
 #
+# KEYCLOAK SINCE 12 NOV 2026 (docs/P8-PLAN.md sections 116-119): the container stack's own `keycloak` service
+# owns 8081 (`KC_PORT=8081` in deploy/compose.yaml) and the NATIVE `kc.bat` is DOWN and startable by the owner
+# only. Consequence for this script, stated where it belongs: `start keycloak` answers "already up" with the
+# relay pid and starts nothing; `stop keycloak` answers "NOT stopped" because the holder is `wslrelay.exe` and
+# not `java.exe`. Both answers are kept ON PURPOSE and 0 guard line was loosened -- the native Keycloak stays
+# the owner's act, and the container half is driven by deploy/compose.yaml + scripts/deploy.sh, not here.
+#
 # Secrets: this script never prints a credential. The object store's root user/password are read from the
 # git-ignored backend/src/main/resources/application-dev.yaml (whose config keys are still spelled
 # 'minio:' - the application's own config was not renamed by this switch). Keycloak reads its own DB
@@ -98,7 +105,12 @@ start_silo() {
 
 start_keycloak() {
   [ -f "$KC_DIR/kc.bat" ] || { say "keycloak" "SKIP - kc.bat not found in $KC_DIR"; return 1; }
-  if [ -n "$(port_pid 8081)" ]; then say "keycloak" "already up (pid $(port_pid 8081))"; return 0; fi
+  # The name is printed beside the pid on purpose (measured 12 Nov 2026): 8081 may be held by the stack's own
+  # `keycloak` container and its Windows-side relay, which is NOT a Keycloak process. Say which one it is.
+  if [ -n "$(port_pid 8081)" ]; then
+    say "keycloak" "already up (pid $(port_pid 8081), process $(proc_name "$(port_pid 8081)")) - 0 start taken"
+    return 0
+  fi
   require_java_home || return 1
   ( cd "$KC_DIR" && nohup cmd //c kc.bat start-dev > "$LOG_DIR/keycloak.log" 2>&1 & )
   for _ in $(seq 1 30); do
@@ -164,7 +176,25 @@ status() {
   else
     say "silo" "down"
   fi
-  say "keycloak"  "$(port_pid 8081  || echo 'down')"
+  # THE 8081 LINE NAMES ITS HOLDER, NOT JUST A PID. Measured 12 Nov 2026: the stack's own `keycloak` service
+  # (deploy/compose.yaml, `KC_PORT=8081`) publishes 8081 from the container, and the Windows-side listener on
+  # that port is `wslrelay.exe` 13348 - not a Keycloak process at all. Printing the bare number is what made
+  # this status read as "keycloak 13348", i.e. as if a native Keycloak were up while `kc.bat` stood down.
+  # `java.exe` on 8081 is the native `kc.bat`; anything else is the container's relay, and this script's own
+  # `start keycloak` / `stop keycloak` must not be run against it. The stop guard already refuses a holder
+  # that is not `java.exe` (that is what the guard is for) and 0 line of that guard is moved here.
+  local kc_pid kc_name
+  kc_pid=$(port_pid 8081 || true)
+  if [ -z "$kc_pid" ]; then
+    say "keycloak" "down - native kc.bat down (the container service is a separate read: podman ps)"
+  else
+    kc_name=$(proc_name "$kc_pid")
+    if [ "$kc_name" = "java.exe" ]; then
+      say "keycloak" "$kc_pid on 8081 - native kc.bat ($kc_name)"
+    else
+      say "keycloak" "$kc_pid on 8081 - $kc_name: the CONTAINER relay, native kc.bat is DOWN - 0 start/stop here"
+    fi
+  fi
   say "backend"   "$(port_pid "$BACKEND_PORT" || echo 'down')"
   say "vite"      "$(port_pid 5173  || echo 'down (cd frontend/notenode-app && npm run dev)')"
   local foreign; foreign=$(port_pid 8080)
