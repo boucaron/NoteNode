@@ -262,10 +262,32 @@ fi
 
 # --- 6. the ports, and who already holds them --------------------------------
 
+# Is host port $1 published by THIS STACK'S OWN container? If yes the holder is not a foreign process
+# and the port line is a NOTE, not a refusal.
+#
+# WHY THIS FUNCTION EXISTS -- A BUG OF THIS SCRIPT'S OWN, FOUND AT THE FIRST BRING-UP 2026-11-12. After
+# `scripts/deploy.sh up` brought postgres + silo up on the spare ports 5433 / 9100, `scripts/deploy.sh
+# status` REFUSED with 2 named reasons naming pid 13348 `wslrelay.exe` on 5433 and on 9100: WSL's own
+# port relay for the containers it just started. A guard that refuses its own stack makes status, up AND
+# down unusable while the stack is running (every act calls resolve(), which calls this script). The fix
+# asks the runtime who publishes the port and only refuses when the answer is not this project.
+own_container_for_port() {   # $1 host port; prints the container name when the holder is this stack
+  local p="$1" out
+  [ -n "$TOOL" ] || return 1
+  out="$(probe "$RUNNER" "$TOOL ps --format '{{.Names}} {{.Ports}}'")"
+  out="$(awk -v p="$p" '$0 ~ (":" p "->") {print $1; exit}' <<< "$out")"
+  [ -n "$out" ] && { echo "$out"; return 0; }
+  return 1
+}
+
 check_port() {   # $1 port, $2 the .env name that moves it, $3 who owns it on this machine
-  local p="$1" var="$2" holder="$3" pid
+  local p="$1" var="$2" holder="$3" pid name
   if pid=$(port_pid "$p"); then
-    refuse "host port $p is already held (pid $pid, process $(proc_name "$pid")) -- PLAN B puts the container on the real port, and stopping what holds it is your hand and not this script's ($holder). Or move the container to a spare port by changing $var in deploy/.env"
+    if name=$(own_container_for_port "$p"); then
+      note "host port $p is published by this stack's OWN container '$name' (Windows-side relay pid $pid, process $(proc_name "$pid")) -- that is the B1 stack running, not a foreign holder; scripts/deploy.sh down stops it and both named volumes stay"
+    else
+      refuse "host port $p is already held (pid $pid, process $(proc_name "$pid")) -- PLAN B puts the container on the real port, and stopping what holds it is your hand and not this script's ($holder). Or move the container to a spare port by changing $var in deploy/.env"
+    fi
   else
     say "port" "$p free"
   fi
@@ -285,11 +307,19 @@ done
 # --- 7. the named volumes -----------------------------------------------------
 
 if [ -n "$TOOL" ]; then
+  # The compose tool prefixes a named volume with the PROJECT NAME (`name: notenode` in deploy/compose.yaml),
+  # which is measured, not assumed: after the first `up` on 2026-11-12, `podman volume ls` answered
+  # notenode_notenode_db_data and notenode_notenode_objects. Asking for the bare name alone would have
+  # reported "not created yet" about volumes that existed -- so both spellings are asked here.
   for v in notenode_db_data notenode_objects; do
-    if [ -n "$(probe "$RUNNER" "$TOOL volume inspect $v > /dev/null 2>&1 && echo present")" ]; then
-      say "volume" "$v exists (0 script in this repository removes a volume)"
+    found=""
+    for cand in "$v" "notenode_$v"; do
+      if [ -n "$(probe "$RUNNER" "$TOOL volume inspect $cand > /dev/null 2>&1 && echo present")" ]; then found="$cand"; break; fi
+    done
+    if [ -n "$found" ]; then
+      say "volume" "$found exists (0 script in this repository removes a volume)"
     else
-      say "volume" "$v not created yet (the first up, at your hand, creates it)"
+      say "volume" "$v not created yet (the first up creates it)"
     fi
   done
 fi
@@ -322,5 +352,7 @@ say "runner path" "$(repo_path_in_runner)"
 say "env file" "deploy/.env (git-ignored; its values are never printed)"
 say "compose" "deploy/compose.yaml (2 services, 2 named volumes)"
 if [ "${#NOTES[@]}" -gt 0 ]; then echo "notes:"; for n in "${NOTES[@]}"; do echo "  - $n"; done; fi
-echo "The next step is scripts/deploy.sh, and it refuses the same ways. Bringing anything up stays the owner's hand."
+echo "The next step is scripts/deploy.sh, and it refuses the same ways."
+echo "Whose hand acts: the owner's word of 2026-11-12 (verbatim: \"No problem do it, all the deployment stuff, you don't need to ask the permission you do it\") puts the deployment acts on the assistant;"
+echo "what stays the owner's alone is unchanged -- every credential, setup/sql and its psql, the live notenode database, the login run, and tags / branches / push."
 exit 0
