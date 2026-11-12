@@ -1,0 +1,86 @@
+# ---------------------------------------------------------------------------
+# NoteNode build context ignore list -- PLAN B2 of docs/DEPLOY-PLAN.md (row `L11a`)
+#
+# WHY THIS FILE EXISTS, AND WHY IT COMES FIRST. docs/DEPLOY-PLAN.md section 10 writes B2 in this order:
+# ".dockerignore FIRST (otherwise 313 MB of node_modules rides along)". Measured 2026-11-12, sizes re-taken
+# and none inherited: the whole working directory is 646 M, of which frontend/notenode-app/node_modules
+# 313 M, backend/target 136 M, .git 46 M, logs 46 M, setup/dumps 42 M, frontend/notenode-app/dist 25 M. What
+# a backend image actually needs under the shape the owner ruled (jar first, copy it in) is ONE file:
+# backend/target/backend-0.0.1-SNAPSHOT.jar, 84,769,692 B. This list is what makes those two numbers meet.
+#
+# WHY THE NAME `.dockerignore` AND NOT `.containerignore`. `man .containerignore` on this machine answers at
+# line 4: `.containerignore(.dockerignore)`, and at line 7: "Before container engines build an image, they
+# look for a file named .containerignore or .dockerignore in the context directory". Both names work with the
+# builder here (buildah 1.42.1, what podman 5.7.0 builds with), so the name docs/DEPLOY-PLAN.md section 9
+# already uses is kept. `--ignorefile` exists too if a builder ever needs another path (measured in
+# `buildah build --help` and `podman build --help`).
+#
+# COMMENTS ARE `#` IN COLUMN 1, WHICH IS WHAT THE BUILDER'S OWN MAN PAGE RULES (line 12: "If a line in
+# .containerignore or .dockerignore file starts with # in column 1, then this line is considered as a comment").
+#
+# WHAT THIS FILE DOES NOT DO. 0 file is deleted from this repository by it -- it is a build-context list and
+# the working tree is untouched by its existence. It ignores no tracked source a build could need: 0 line of
+# backend/src/main, backend/pom.xml, the Maven wrapper, frontend/notenode-app/src, setup/sql, setup/docker or
+# scripts/ is hidden from a builder. `git ls-files` answers 0 tracked `.tar`, `.dump` or `.log` file, and 764
+# tracked files in total.
+# ---------------------------------------------------------------------------
+
+# --- version control, editor noise, this assistant's own folder -------------
+.git/
+.gitattributes
+.pi/
+.idea/
+**/.vscode/
+
+# --- the two build systems' inputs and outputs ------------------------------
+# 313 M and 136 M. The one re-include is deliberate and it is the whole point of the shape the owner ruled:
+# everything else under backend/target stays out (classes 641 K, test-classes 1.6 M, surefire-reports 3.8 M,
+# site 4.2 M, jacoco.exec 45 M, backend-0.0.1-SNAPSHOT.jar.original 200,058 B -- measured by `du`/`ls`).
+node_modules/
+**/node_modules/
+frontend/notenode-app/dist/
+**/.vite/
+backend/target/
+!backend/target/*.jar
+
+# --- test-only code and test output (0 image shape copies these) ------------
+# 83 tracked files sit under `e2e/` or `src/test/`. Keeping them out of the context is what makes a backend
+# image a backend image. `*.original` is the Maven plain-jar side product of the Boot repackage step.
+**/src/test/
+frontend/notenode-app/e2e/
+frontend/notenode-app/test-results/
+frontend/notenode-app/playwright-report/
+**/jacoco.exec
+**/*.original
+
+# --- SECRETS AND LOCAL CONFIG, WHICH ARE NEVER A BUILD INPUT ----------------
+# The mirror of .gitignore's own secret rules, because a build context is a copy: `backend/src/main/resources/application-dev.yaml`
+# is git-ignored and sits on this disk right now, and it must not ride into an image layer. The `.env` rule
+# below is the EXACT name at any depth (the same rule `.gitignore:22` uses), so the two tracked templates --
+# `deploy/.env.example` and `frontend/notenode-app/.env.example` -- are not matched and stay available.
+**/.env
+**/.env.local
+**/application-dev.yaml
+**/application-local.yaml
+**/*.p12
+**/*.jks
+**/*.pem
+
+# --- data, logs, dumps ------------------------------------------------------
+# The owner's `setup/dumps/` holds the four 14 May files (318,308 / 557,056 / 42,254,336 / 557,056 B, all
+# UNOPENED on his word) and `notenode_live_20261112.dump` (91,997 B). None of it is a build input, and a dump
+# reaching a build context is how data ends up inside an image by accident.
+logs/
+**/*.log
+setup/dumps/
+**/*.dump
+**/*.pgdump
+**/*.tar
+scratch/
+tmp/
+
+# --- documentation ----------------------------------------------------------
+# 284 tracked files under docs/, 7.1 M. 0 container reads them. README.md / LICENSE.md at the root are left
+# in place on purpose: they are small and they travel with a shipped artifact.
+docs/
+REPO_ANALYSIS.md
