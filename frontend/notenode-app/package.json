@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:e2e:report": "playwright show-report"
+    "test:e2e:report": "playwright show-report",
+    "gen:api": "npx -y openapi-typescript@7.13.0 ../../docs/api/openapi.json -o src/api/generated/api-types.ts"
   },
   "dependencies": {
     "@quasar/extras": "2.1.0",
