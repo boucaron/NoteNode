@@ -222,6 +222,67 @@
             <version>3.2.0</version>
         </dependency>
 
+        <!-- NEW TEST-SCOPE DEPENDENCIES 2026-11-12, ASK 172 RULED "B": DOOR A, A REAL DATABASE UNDER TEST.
+             WHY THEY ARE HERE. Every repository test this suite owns is a mock: `grep` over `backend/src/test`
+             answers 0 USE of `@SpringBootTest` and 0 USE of `@DataJpaTest` (26 and 23 grep hits, all of them
+             comments plus one assertion string), and `./mvnw -o test` never opens a persistence unit. So the
+             committed `syncNote` tests pin WHICH statements the service asks for and WHICH numbers it returns,
+             and pin NOTHING about what a real Postgres does with them - above all the fact WP-DB-2 turns on,
+             that `PRIMARY KEY (note_id, sha256_signature)` (`p5_18:91`) refuses a pair it already holds. DOOR A
+             is the only door to that fact, and `docs/DB-SECURITY-PLAN.md` DOOR A / `L1`'s unpaid KPI half
+             "1 Testcontainers suite" are the same hole. These three lines are the whole build half of it.
+             NO VERSION IS INVENTED HERE. `testcontainers-bom` is managed by this project's own parent BOM
+             (spring-boot-dependencies-4.1.2.pom line 3597-3599, property `<testcontainers.version>` at line 209
+             = 2.0.5), so the artefacts carry no `<version>` element and this file states no number of its own.
+             THE ARTEFACT NAMES CAME FROM THE BOM AND NOT FROM MEMORY, AND ONE ROUND OF CORRECTION IS IN THE
+             RECORD: the first attempt named `junit-jupiter` and `postgresql`, the 1.x names, and Maven refused
+             the POM with `'dependencies.dependency.version' ... is missing` for both, because Testcontainers 2.x
+             renamed its modules: `testcontainers-junit-jupiter` at line 133 and `testcontainers-postgresql` at
+             line 243 of the cached testcontainers-bom-2.0.5.pom. Only after reading those lines did the names
+             change, and 0 version was typed anywhere.
+             TEST SCOPE ONLY: 0 change to the shipped artifact, 0 change to `src/main`, 0 runtime dependency.
+             WHAT THE RUN ACT DID, SAID FLAT: `~/.m2/repository` stood at 436 M warm with 0 Testcontainers jar
+             and 0 `docker-java` (only five `testcontainers-bom` POMs, from some earlier tool's version read),
+             so the first compile needed ONE ONLINE `./mvnw` run - the gate's `./mvnw -o test` was not usable
+             until those jars landed, and this act landed them rather than assuming them.
+             WHY THEY ARE NOT ENOUGH ON THEIR OWN: a Testcontainers test needs a container API, and this machine
+             had none until the owner's `ASK 164` install (fresh WSL2 distro + podman 5.7.0). That is why these
+             dependencies sit behind the surefire exclusion and the `container-tests` profile below - `ASK 172`
+             ruled "B": the default run and the gate stay offline and container-free. -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- THE SLICE ITSELF, AND IT IS WHERE THIS ACT LEARNED SOMETHING. `@DataJpaTest` is not on this
+             project's test classpath today: Boot 4.1.2 split the slice annotations out of
+             `spring-boot-test-autoconfigure` (that jar still lands here, 27,864 B, and carries only
+             `test/autoconfigure`, `test/autoconfigure/jdbc` and `test/autoconfigure/json` - 0 `DataJpaTest`).
+             They live in the module artefacts instead: `DataJpaTest` at
+             `org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest` inside
+             `spring-boot-data-jpa-test`, and `AutoConfigureTestDatabase` at
+             `org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase` inside
+             `spring-boot-jdbc-test`, which `spring-boot-data-jpa-test` brings through `spring-boot-jpa-test`.
+             Both names were read off the fetched jars after the first compile failed with
+             `package org.springframework.boot.test.autoconfigure.orm.jpa does not exist`, and both artefacts are
+             managed by this project's own parent BOM (`spring-boot-dependencies-4.1.2.pom` line 1618 and 1803),
+             so again 0 version is typed here. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-data-jpa-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
             
 
     </dependencies>
@@ -268,6 +329,26 @@
             </plugin>
 
 
+
+            <!-- CONTAINER TESTS ARE OUT OF THE DEFAULT RUN. ASK 172 (2026-11-12) put two shapes and the owner
+                 ruled "B": the real-database test RUNS, but it does not join the run the gate takes.
+                 WHY: `scripts/gate.sh` runs `./mvnw -o test` offline and today it needs nothing but a warm
+                 `~/.m2`; a Testcontainers test also needs podman alive, the distro started, and an HTTP route to
+                 podman's API on a port (`tcp://127.0.0.1:8889`, started only when needed - podman itself warns
+                 that an unauthenticated TCP API is not recommended). Folding that into the gate would make all
+                 145 folders depend on a container runtime being up. So this pattern is excluded by default, and
+                 the `container-tests` profile below clears the exclusion when the owner orders that run.
+                 The pattern is a NAME SHAPE, not a list: every file ending `UnderTestcontainersTest` is out of
+                 the default run, so a later DOOR A file is covered without editing this block again. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>**/*UnderTestcontainersTest.java</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
 
             <!-- OWASP Dependency Check Plugin -->
             <plugin>
@@ -328,6 +409,28 @@
                         <artifactId>dependency-check-maven</artifactId>
                         <configuration>
                             <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!-- THE `ASK 172` "B" RUN SWITCH. `-Pcontainer-tests` clears the surefire exclusion above and lets the
+             real-database tests run. NOTHING HERE NAMES A CONTAINER HOST: DOCKER_HOST, TESTCONTAINERS_HOST_OVERRIDE
+             and TESTCONTAINERS_RYUK_DISABLED are supplied on the command line by the hand that runs it, the house
+             rule that no runtime address or tool is baked into this repository (docs/DEPLOY-PLAN.md section 7).
+             The test class itself refuses with a named reason when no container API is reachable. -->
+        <profile>
+            <id>container-tests</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <excludes combine.self="override">
+                                <exclude>**noSuchFileIsExcludedHere.java</exclude>
+                            </excludes>
                         </configuration>
                     </plugin>
                 </plugins>
