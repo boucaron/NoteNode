@@ -28,7 +28,20 @@
 # `openjdk version "17.0.14" 2025-01-21` / `Temurin-17.0.14+7`. Point this arg at whatever base you actually
 # pulled (`--build-arg BACKEND_RUNTIME_IMAGE=...`) -- the same escape-hatch shape `deploy/compose.yaml` uses for
 # the silo tag.
-ARG BACKEND_RUNTIME_IMAGE=eclipse-temurin:17
+# A MEASURED CORRECTION, MADE 2026-11-12 AT THE FIRST BUILD EVER RUN ON THIS MACHINE, STATED AS A
+# CORRECTION AND NOT SMOOTHED OVER: the default this file shipped with was `eclipse-temurin:17`, and that
+# value FAILED here for a reason no comment predicted. podman refuses an unqualified short name:
+# `Error: creating build container: short-name "eclipse-temurin:17" did not resolve to an alias and no
+# unqualified-search registries are defined in "/etc/containers/registries.conf"`, exit 125, before a single
+# layer ran. The same refusal hit the silo image reference the same day. The fix taken here is THIS FILE'S
+# OWN documented escape hatch -- name the registry in the default -- rather than editing the machine's
+# registries.conf, which would change the box and not the repository.
+# WHAT THE BUILD THEN ACTUALLY PULLED, MEASURED, WHICH ANSWERS THE QUESTION "WHICH BASE TAG DOES THE BUILD
+# GET": `docker.io/library/eclipse-temurin:17`, image id 7d42cdbed369, 463 MB, carrying
+# `JAVA_VERSION=jdk-17.0.21+9`. That is a NEWER minor than this box's own JDK (jdk-17.0.14.7-hotspot,
+# answering Temurin-17.0.14+7). Same major 17, different minor: a fact put for the owner, and NOT a change
+# to backend/pom.xml, which still compiles at `<java.version>17</java.version>`.
+ARG BACKEND_RUNTIME_IMAGE=docker.io/library/eclipse-temurin:17
 
 # --- stage 1: the jar arrives, and the jar splits itself -------------------
 FROM ${BACKEND_RUNTIME_IMAGE} AS extractor
