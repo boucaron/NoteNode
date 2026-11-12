@@ -264,11 +264,37 @@ services:
       # RUNNING Keycloak container on this machine. When a probe is measured, the healthcheck line lands
       # in a commit beside it; until then this file invents none.
       KC_HEALTH_ENABLED: "true"
+      # --- 2026-11-12, ASK 190 RULED "A": THE HOSTNAME LINE. IT EXISTS TO MAKE ONE ISSUER SERVE BOTH HANDS. --
+      # MEASURED BEFORE ANY OF THESE FOUR LINES EXISTED (`p8_r1325` / `p8_r1326`, throwaway probes on the stack
+      # network): the SAME running Keycloak answered FOUR different issuers, one per Host header --
+      # http://keycloak:8080/realms/notenode, http://localhost:8081/realms/notenode,
+      # http://host.docker.internal:8081/realms/notenode, http://127.0.0.1:8081/realms/notenode -- while 0
+      # hostname line was written. The app feeds ONE address into BOTH the browser redirect and the validation
+      # (application.yaml:84-97, today http://localhost:8081/realms/notenode), while a backend CONTAINER can
+      # reach the identity service by NAME only (measured: keycloak:8080 OPEN, localhost:8081 REFUSED from
+      # inside the stack). So: the issuer is FIXED to the address the browser uses, and the back-channel is
+      # allowed to follow whoever is calling. `--hostname-backchannel-dynamic` is the option written for exactly
+      # that split, and its own text is why `--hostname` is given here as a FULL URL: "If set to true,
+      # 'hostname' option needs to be specified as a full URL. Default: false".
+      # WHY KC_FEATURES IS HERE AND NOT LEFT OUT: every option of this family carries the same warning in
+      # `kc.sh start --help` -- "Available only when hostname:v2 feature is enabled" -- and whether that
+      # feature is on in 26.0.7 as shipped was UNMEASURED when this block was written. `--hostname-strict` is
+      # documented "Default: true" and yet this box answered per-Host issuers, so the option text and the
+      # measured behaviour did NOT agree; the run that follows these lines is what settles it, and its answer
+      # is recorded in the commit beside it rather than being assumed here.
+      KC_HOSTNAME: http://localhost:${KC_PORT:-8081}
+      KC_HOSTNAME_STRICT: "true"
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_FEATURES: hostname:v2
     ports:
       # 8443 and 9000 are EXPOSED by the image and are NOT published here: 9000 is where the health
       # endpoints actually live (measured, in the header block above), and publishing it is a ruling and not
       # a tidy-up, so this file publishes the app port only.
-      - "${KC_PORT:-8091}:8080"
+      # THE DEFAULT MOVED 8091 -> 8081 under ASK 189 (ruled "B"), because the ruling chose the address the app,
+      # CORS, the realm's redirect URIs and the harness already use and the native Keycloak was stopped for it.
+      # The block at the top of this file that argued for 8091 ("WHY 8091 AND NOT 8081") is left exactly as it
+      # was committed and stands as history, not as the current answer.
+      - "${KC_PORT:-8081}:8080"
     healthcheck:
       # THE PROBE THIS IMAGE CAN RUN, MEASURED IN THIS RUNNING CONTAINER BEFORE IT WAS WRITTEN (the comment
       # above in `environment:` named this as the reason no healthcheck existed, and said the line lands in a
