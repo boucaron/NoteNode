@@ -116,10 +116,17 @@ SELECT 'owner_id untouched by this file (p5_24 owns that half)',
        (SELECT count(*) FROM public.notenode WHERE owner_id IS NULL);
 SELECT 'history unmoved (expect 138 and 41)', (SELECT count(*) FROM public.note_history),
          (SELECT count(*) FROM public.notenode_history);
+-- 2026-11-12, MEASURED FIX (the hand that wrote this line ran 0 statement and 0 `psql`, and 0 database was
+-- read by it). THE SECOND SIDE OF THIS `UNION ALL` WAS MISSING ITS LABEL COLUMN: 6 columns on the first side,
+-- 5 on the second, which PostgreSQL refuses (`each UNION query must have the same number of columns`). It
+-- sits AFTER this file's own `COMMIT` (BEGIN 84, COMMIT 89), so 0 data was ever at risk and the NOT NULL work
+-- at lines 86-87 landed; what broke was the proof read itself. `script.bat` carries 0 `ON_ERROR_STOP`, so
+-- psql printed the error and still exited 0 -- a clean build with a red line in it. The label column is now
+-- on BOTH sides, which is the only change; the two rows and every value they print are unchanged.
 SELECT 'the two proof rows keep their stamps, unchanged', id, last_changed_at, last_changed_by, create_date, revision
   FROM public.note     WHERE id='bcd6f570-0bdc-4ef3-8c2f-0b60f166a792'
   UNION ALL
-SELECT id, last_changed_at, last_changed_by, create_date, revision
+SELECT 'the two proof rows keep their stamps, unchanged', id, last_changed_at, last_changed_by, create_date, revision
   FROM public.notenode WHERE id='bf0142f4-f052-423f-9fc0-8fe49ff2524e';
 SELECT 'counters untouched by this file', min(revision), max(revision) FROM public.note;
 SELECT 'links and restores unmoved', (SELECT count(*) FROM public.note_attachment),

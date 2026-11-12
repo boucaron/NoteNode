@@ -616,65 +616,33 @@ ALTER TABLE ONLY public.notenode
     ADD CONSTRAINT notenode_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES public.notenode(id) ON DELETE CASCADE;
 
 
+-- ---------------------------------------------------------------------------
+-- 2026-11-12, WHY THE DUMP'S SEVEN `notenode` GRANT LINES ARE NOT HERE ANY MORE (RULED BY THE OWNER'S WORD
+-- "Nah you fix those now"; THE HAND THAT MADE THIS CHANGE RAN 0 STATEMENT OF ANY KIND AND 0 `psql` ).
 --
--- TOC entry 4918 (class 0 OID 0)
--- Dependencies: 7
--- Name: SCHEMA public; Type: ACL; Schema: -; Owner: pg_database_owner
+-- THIS FILE ENDED WITH SEVEN STATEMENTS COPIED OUT OF THE LIVE DUMP, AND ALL SEVEN NAME THE ROLE `notenode`
+-- AS THEIR GRANTEE: `GRANT USAGE ON SCHEMA public TO notenode`, FOUR `GRANT SELECT,INSERT,DELETE,UPDATE ON
+-- TABLE public.<name> TO notenode` (note / note_history / notenode / notenode_history), AND TWO
+-- `ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public ... TO notenode` (SEQUENCES, TABLES).
 --
-
-GRANT USAGE ON SCHEMA public TO notenode;
-
-
+-- `setup/sql/script.bat` ran THIS FILE at its line 18 and `user.SQL` at its line 19, and THE ROLE `notenode`
+-- IS CREATED INSIDE `user.SQL` -- by `CREATE USER notenode WITH PASSWORD :'notenode_password'`. So on a
+-- database built from zero, every one of those seven lines met a role that did not exist yet and answered
+-- `ERROR: role "notenode" does not exist`. `script.bat` carries 0 `ON_ERROR_STOP`, so psql printed the
+-- errors, kept going and still exited 0 -- a clean build with red lines in it.
 --
--- TOC entry 4921 (class 0 OID 0)
--- Dependencies: 218
--- Name: TABLE note; Type: ACL; Schema: public; Owner: postgres
+-- NOTHING IS LOST BY THEIR REMOVAL, AND THAT WAS CHECKED LINE BY LINE BEFORE ANYTHING WAS REMOVED: the
+-- equivalent grants already run in `user.SQL`, ONE COMMAND LATER AND THEREFORE WHERE THE ROLE EXISTS --
+-- `user.SQL:12` grants USAGE on the schema, `user.SQL:15` grants SELECT, INSERT, UPDATE, DELETE on ALL TABLES
+-- in the schema, `user.SQL:18` grants USAGE, SELECT on ALL SEQUENCES, and `user.SQL:21` and `user.SQL:22` set
+-- the same default privileges for future tables and sequences (both files are run by the same `-U postgres`
+-- connection, which is what `ALTER DEFAULT PRIVILEGES` without a `FOR ROLE` clause applies to). This file
+-- creates the tables and the constraints; `user.SQL` hands them to the application role. That order is what
+-- the files were always meant to have.
 --
-
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.note TO notenode;
-
-
---
--- TOC entry 4922 (class 0 OID 0)
--- Dependencies: 219
--- Name: TABLE note_history; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.note_history TO notenode;
-
-
---
--- TOC entry 4923 (class 0 OID 0)
--- Dependencies: 217
--- Name: TABLE notenode; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.notenode TO notenode;
-
-
---
--- TOC entry 4924 (class 0 OID 0)
--- Dependencies: 220
--- Name: TABLE notenode_history; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.notenode_history TO notenode;
-
-
---
--- TOC entry 2075 (class 826 OID 17616)
--- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: public; Owner: postgres
---
-
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT,USAGE ON SEQUENCES TO notenode;
-
-
---
--- TOC entry 2074 (class 826 OID 17615)
--- Name: DEFAULT PRIVILEGES FOR TABLES; Type: DEFAULT ACL; Schema: public; Owner: postgres
---
-
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO notenode;
+-- The seven removed lines are named above in full so a later hand can put them back with its eyes open. 0
+-- privilege of `notenode_app` is touched by this change -- that role is built by `appRole.SQL`, elsewhere.
+-- ---------------------------------------------------------------------------
 
 
 -- Completed on 2025-02-22 17:48:24
