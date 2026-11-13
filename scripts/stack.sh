@@ -197,6 +197,19 @@ status() {
   fi
   say "backend"   "$(port_pid "$BACKEND_PORT" || echo 'down')"
   say "vite"      "$(port_pid 5173  || echo 'down (cd frontend/notenode-app && npm run dev)')"
+  # THE 8086 LINE, ADDED 13 NOV 2026 AFTER THE HOST LANDED (`ASK 207` ruled "1", `ASK 208` ruled "do B"): 8086 is
+  # the browser address of the static host that serves the ALREADY-BUILT dist (deploy/Containerfile.frontend +
+  # deploy/nginx.conf), declared in deploy/compose.yaml behind `profiles: ["host"]` and reached by scripts/deploy.sh
+  # up-host / down-host. Like 8081, the Windows-side listener on it is the container relay and NEVER a process this
+  # script may kill: `stop_component` carries no case for it and 0 line of that guard is moved here.
+  local fh_pid fh_name
+  fh_pid=$(port_pid 8086 || true)
+  if [ -z "$fh_pid" ]; then
+    say "dist host" "down - 8086 free (scripts/deploy.sh up-host brings it up)"
+  else
+    fh_name=$(proc_name "$fh_pid")
+    say "dist host" "$fh_pid on 8086 - $fh_name: the CONTAINER relay of deploy/compose.yaml frontend_host - 0 start/stop here"
+  fi
   local foreign; foreign=$(port_pid 8080)
   [ -n "$foreign" ] && say "8080" "held by pid $foreign - NOT NoteNode (gotcha G3), leave it alone"
 }
