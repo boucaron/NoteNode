@@ -293,7 +293,24 @@ services:
       # documented "Default: true" and yet this box answered per-Host issuers, so the option text and the
       # measured behaviour did NOT agree; the run that follows these lines is what settles it, and its answer
       # is recorded in the commit beside it rather than being assumed here.
-      KC_HOSTNAME: http://localhost:${KC_PORT:-8081}
+      # NEW TEXT 2026-11-13, ON THE OWNER'S WORD VERBATIM "Ok do it" (the shape recommended in section 28): the line
+      #   below is the ONE line that moves the address Keycloak calls itself by, and it now reads it from the
+      #   environment name `KC_PUBLIC_HOST`. Why that name: this stack was measured today for a single address that
+      #   BOTH sides can reach for Keycloak's published port -- `http://172.28.171.126:8081/realms/notenode/.well-known/
+      #   openid-configuration` answers 200 from Windows AND 200 from a container on `notenode_default`, while
+      #   `localhost:8081` answers 200 from Windows and `000` from a container, and `10.89.0.1:8081` answers the
+      #   reverse. `172.28.171.126` is WSL's own `eth0` address AS ASSIGNED TODAY -- it MOVES when WSL restarts, so it
+      #   is a value in `deploy/.env` and 0 hand should inherit it. Re-take it with:
+      #     wsl.exe -d Ubuntu -- bash -c "ip -4 addr show eth0 | awk '/inet /{print \$2}' | cut -d/ -f1"
+      # WHAT THIS LINE COSTS, SAID BEFORE IT WAS RUN rather than after: every token this Keycloak mints changes its
+      # `iss` string, because `KC_HOSTNAME_STRICT: "true"` pins exactly one issuer and that pin is kept (it is the
+      # shape `ASK 190` "A" ruled). Anything that validates the issuer has to be told the new string: the container
+      # half reads it from `deploy/.env` (`NOTENODE_KEYCLOAK_ISSUER_URI`), the NATIVE half reads it from the
+      # git-ignored `backend/src/main/resources/application-dev.yaml` and needs a RESTART OF THE NATIVE PROCESS, which
+      # is the owner's hand alone. `KC_HOSTNAME_STRICT` and `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` are NOT moved, and
+      # `KC_HOSTNAME` is 0 database row -- the pinning is Compose environment, which is why this act is a container
+      # recreate and 0 SQL.
+      KC_HOSTNAME: http://${KC_PUBLIC_HOST:-172.28.171.126}:${KC_PORT:-8081}
       KC_HOSTNAME_STRICT: "true"
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_FEATURES: hostname:v2
@@ -516,7 +533,15 @@ services:
     #   `docs/DEPLOY-PLAN.md` section 27: a Keycloak hostname ruling (a recreate of the identity container and a change
     #   to the string login is issued under -- the owner's), or the application staying native (`ASK 192` shape S4 and
     #   `ASK 208` "do B", which stand unmoved).
-    network_mode: "host"
+    #
+    # NEW TEXT, SAME DAY, ON THE OWNER'S WORD VERBATIM "Ok do it": THE LINE `network_mode: "host"` STOOD HERE AND IT IS
+    #   REMOVED, AND IT IS REMOVED BECAUSE THE WALL IT WAS WORKING AROUND HAS MOVED -- not because the measurement
+    #   above it was wrong. This service is back on `notenode_default` with its database and object store named by
+    #   service name, and the sentence that killed the two-name experiment above it -- one issuer, unreachable from a
+    #   container -- no longer holds: the issuer this service is now told is the shared address of the `keycloak`
+    #   service above, which a container on this stack's own network answers 200 at (measured today at `p8_r1557`, and
+    #   re-taken at the run recorded in `docs/DEPLOY-PLAN.md` section 29). `depends_on` means what it always said it
+    #   meant, and `--no-deps` is still named at every bring-up for the `silo_image_data` reason written above it.
     depends_on:
       postgres:
         condition: service_healthy
@@ -535,18 +560,25 @@ services:
       # NEW TEXT 2026-11-13: with `network_mode: "host"` this is a bind on the WSL host's own port space, measured
       # empty at 8085 (`ss -ltn` answers 0 line for 8085 in WSL while Windows holds 8085 for the native backend).
       # The name is read from the environment so the number is not a literal in this file.
+      # NEW TEXT, SAME DAY ("Ok do it"): the host bind is gone with that line -- this is a container-internal port
+      # again, 0 Windows address, 0 published port. Giving it a published port is a ruling, not a tidy-up.
       NOTENODE_SERVER_PORT: ${NOTENODE_SERVER_PORT:-8085}
       # NEW TEXT 2026-11-13: `localhost` + the port the `postgres` service above PUBLISHES, under the same name that
       # service publishes it under. Same database as the line it replaces (the stack's own `notenode`), reached by a
       # different route because the host namespace has no compose DNS. 0 ruling about WHICH database an application
       # container speaks to is taken here -- wall (4) stays the owner's.
-      NOTENODE_DB_URL: jdbc:postgresql://localhost:${NOTENODE_DB_PORT:-5432}/${NOTENODE_DB_NAME:-notenode}
+      # NEW TEXT, SAME DAY ("Ok do it"): back to the SERVICE name, which is what this line was first written as. Same
+      # database, same ruling pending, reached over the stack network instead of the host port.
+      NOTENODE_DB_URL: jdbc:postgresql://postgres:5432/${NOTENODE_DB_NAME:-notenode}
       NOTENODE_DB_USER: ${NOTENODE_DB_USER:-notenode}
       NOTENODE_DB_PASSWORD: ${NOTENODE_DB_PASSWORD:-}
       NOTENODE_KEYCLOAK_CLIENT_ID: ${NOTENODE_KEYCLOAK_CLIENT_ID:-notenode_backend}
       NOTENODE_KEYCLOAK_CLIENT_SECRET: ${NOTENODE_KEYCLOAK_CLIENT_SECRET:-}
       # The application's OWN default is named here (`application.yaml:90`, `:94`) and nothing else: the two candidate
       # addresses are wall (1), and choosing between them is the owner's ruling, not this file's.
+      # NEW TEXT, SAME DAY ("Ok do it"): the value `deploy/.env` puts on this name is now the shared address of the
+      # `keycloak` service above, and that is what closed wall (1) for this half. The default below is left exactly as
+      # it was committed and stands as what the application itself would use with 0 `deploy/.env` line.
       NOTENODE_KEYCLOAK_ISSUER_URI: ${NOTENODE_KEYCLOAK_ISSUER_URI:-http://localhost:8081/realms/notenode}
       # The container object store, reached by service name. Its root pair is the pair the owner already types once
       # for the `silo` service above, passed here under the two names the APPLICATION reads (`application.yaml:101-102`)
@@ -554,7 +586,8 @@ services:
       # `application-dev.yaml`, and `docs/SECRETS.md` stays the owner's pen.
       # NEW TEXT 2026-11-13: the same move as the database line -- this stack's own published port, under its own
       # name, measured 200 at `http://localhost:9100/minio/health/live` from the host network namespace.
-      MINIO_URL: http://localhost:${SILO_PORT:-9000}
+      # NEW TEXT, SAME DAY ("Ok do it"): back to the SERVICE name, for the same reason as the database line above it.
+      MINIO_URL: http://silo:9000
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
       MINIO_BUCKET: ${MINIO_BUCKET:-notenodebucket}
