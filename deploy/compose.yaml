@@ -463,6 +463,37 @@ services:
     profiles: ["backend"]
     # Addressed BY SERVICE NAME inside this stack's network, which is how every container here reaches every other.
     # The three healthchecks below already exist in this file and this machine has already measured all three probes.
+    #
+    # NEW TEXT 2026-11-13, CORRECTING THE TWO LINES ABOVE WITHOUT MOVING THEM: the line below puts this service on
+    #   the HOST network namespace, and that is a MEASURED CHOICE, not a preference. Wall (1) names the problem --
+    #   Keycloak pins its own issuer to the literal `http://localhost:8081/realms/notenode` (`KC_HOSTNAME_STRICT:
+    #   "true"` above), and the token this machine measured carries exactly that string in its `iss` claim. Boot
+    #   compares that string twice (`application.yaml:90`, `:94`), so a container must be able to REACH that literal.
+    #   Measured 13 Nov 2026, three throwaway `--rm` containers, 0 volume, 0 credential on a command line:
+    #     (a) on the stack network `notenode_default`, `http://localhost:8081/...` answers 000 and
+    #         `http://10.89.0.1:8081/...` (the bridge gateway, i.e. the WSL host) answers 200 -- the pinned issuer is
+    #         reachable from a container, but only under a DIFFERENT spelling;
+    #     (b) `--add-host=localhost:10.89.0.1` does NOT work: podman keeps `127.0.0.1 localhost` in /etc/hosts and the
+    #         resolver takes loopback first, so `http://localhost:8081/...` still answers 000. The extra_hosts shape
+    #         that `frontend_host` uses above cannot solve this service;
+    #     (c) on the host network namespace `http://localhost:8081/realms/notenode/.well-known/openid-configuration`
+    #         answers 200 and `/protocol/openid-connect/certs` answers 200 -- the pinned literal is reachable AS IT
+    #         IS SPELLED, which is the only shape under which Boot's issuer check can pass without editing the
+    #         application's own config.
+    #   The cost is stated plainly: on the host namespace the compose service names are 0 name (`getent hosts
+    #   keycloak / postgres / silo` all answer nothing), so the three addresses below move to this stack's own
+    #   PUBLISHED ports, each read from the same environment name the service above publishes it under. 0 ruling is
+    #   changed by that move -- the database reached is still the stack's `notenode` (wall (4) stays the owner's),
+    #   measured accepting connections at `127.0.0.1:5433` with `pg_isready`, and the object store is still the
+    #   `silo` service, measured answering `/minio/health/live` 200 at `localhost:9100`. 0 Windows-side port is
+    #   published by this line: on this box WSL runs in NAT mode (measured -- a container reaches the native Windows
+    #   backend only at 172.28.160.1, and this stack's published ports reach Windows only through wslrelay), so the
+    #   browser half of the app stays on the native 8085 exactly as `ASK 192` shape S4 and `ASK 208` "do B" ruled.
+    #   `depends_on` is kept as the intent it was written as, and the bring-up names `--no-deps` on purpose: a
+    #   dependency-respecting `up` would recreate `notenode_silo_1` for the `silo_image_data` mount declared above,
+    #   which today still runs on the older ANONYMOUS volume at `/data` (`podman inspect` measured), and a recreate
+    #   would mount a brand-new EMPTY named volume in its place. 0 standing container is touched by that reasoning.
+    network_mode: "host"
     depends_on:
       postgres:
         condition: service_healthy
@@ -478,8 +509,15 @@ services:
       # The port the application already reads (`application.yaml:8-11`), kept CONTAINER-INTERNAL ON PURPOSE: the
       # `ports:` line is absent because 8085 is held by the native backend this box runs and `ASK 192` shape S4 says
       # the application stays native. Publishing it is a ruling, not a line.
-      NOTENODE_SERVER_PORT: "8085"
-      NOTENODE_DB_URL: jdbc:postgresql://postgres:5432/${NOTENODE_DB_NAME:-notenode}
+      # NEW TEXT 2026-11-13: with `network_mode: "host"` this is a bind on the WSL host's own port space, measured
+      # empty at 8085 (`ss -ltn` answers 0 line for 8085 in WSL while Windows holds 8085 for the native backend).
+      # The name is read from the environment so the number is not a literal in this file.
+      NOTENODE_SERVER_PORT: ${NOTENODE_SERVER_PORT:-8085}
+      # NEW TEXT 2026-11-13: `localhost` + the port the `postgres` service above PUBLISHES, under the same name that
+      # service publishes it under. Same database as the line it replaces (the stack's own `notenode`), reached by a
+      # different route because the host namespace has no compose DNS. 0 ruling about WHICH database an application
+      # container speaks to is taken here -- wall (4) stays the owner's.
+      NOTENODE_DB_URL: jdbc:postgresql://localhost:${NOTENODE_DB_PORT:-5432}/${NOTENODE_DB_NAME:-notenode}
       NOTENODE_DB_USER: ${NOTENODE_DB_USER:-notenode}
       NOTENODE_DB_PASSWORD: ${NOTENODE_DB_PASSWORD:-}
       NOTENODE_KEYCLOAK_CLIENT_ID: ${NOTENODE_KEYCLOAK_CLIENT_ID:-notenode_backend}
@@ -491,7 +529,9 @@ services:
       # for the `silo` service above, passed here under the two names the APPLICATION reads (`application.yaml:101-102`)
       # so 0 second secret is invented and 0 secret is added to this file. The native pair stays in the ignored
       # `application-dev.yaml`, and `docs/SECRETS.md` stays the owner's pen.
-      MINIO_URL: http://silo:9000
+      # NEW TEXT 2026-11-13: the same move as the database line -- this stack's own published port, under its own
+      # name, measured 200 at `http://localhost:9100/minio/health/live` from the host network namespace.
+      MINIO_URL: http://localhost:${SILO_PORT:-9000}
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
       MINIO_BUCKET: ${MINIO_BUCKET:-notenodebucket}
