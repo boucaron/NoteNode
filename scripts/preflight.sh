@@ -340,7 +340,10 @@ if [ -n "$TOOL" ]; then
   # which is measured, not assumed: after the first `up` on 2026-11-12, `podman volume ls` answered
   # notenode_notenode_db_data and notenode_notenode_objects. Asking for the bare name alone would have
   # reported "not created yet" about volumes that existed -- so both spellings are asked here.
-  for v in notenode_db_data notenode_objects keycloak_data; do
+  # NEW TEXT 13 Nov 2026: `silo_image_data` joins the list because `deploy/compose.yaml` now NAMES the `/data`
+  # mount the silo IMAGE declares for itself (the anonymous volume `e81242ef534c...` it created on 2026-11-12 is
+  # measured EMPTY: 0 entry, 4.0K). A declared volume this script does not ask about is a volume no report names.
+  for v in notenode_db_data notenode_objects keycloak_data silo_image_data; do
     found=""
     for cand in "$v" "notenode_$v"; do
       if [ -n "$(probe "$RUNNER" "$TOOL volume inspect $cand > /dev/null 2>&1 && echo present")" ]; then found="$cand"; break; fi
