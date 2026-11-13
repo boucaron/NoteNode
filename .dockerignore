@@ -43,6 +43,14 @@ frontend/notenode-app/dist/
 backend/target/
 !backend/target/*.jar
 
+# THE SECOND RE-INCLUDE, ADDED 2026-11-13 FOR THE FRONTEND HOST (`ASK 207` ruled "1", `deploy/Containerfile.frontend`).
+# The ignore rule above is right for every shape this repository had until today -- `dist` is a BUILD PROOF this
+# project lists in its own gate (538 files, list hash `ac8250dd...`), not something a backend image copies. The
+# frontend host image is the first shape that genuinely needs it: it serves exactly those 25,312 KiB. One line, the
+# mechanism the backend re-include above already proves works on this builder. 0 file is deleted by it and 0 line of
+# `node_modules/` or `backend/target/` moves: the frontend host copies a build, never a toolchain.
+!frontend/notenode-app/dist/**
+
 # --- test-only code and test output (0 image shape copies these) ------------
 # 83 tracked files sit under `e2e/` or `src/test/`. Keeping them out of the context is what makes a backend
 # image a backend image. `*.original` is the Maven plain-jar side product of the Boot repackage step.

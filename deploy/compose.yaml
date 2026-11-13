@@ -321,6 +321,69 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # -------------------------------------------------------------------------
+  # THE FRONTEND HOST -- `P6.3`'s "frontend (build -> nginx proxying /api to the backend)", opened 2026-11-13 on
+  # the owner's word to `ASK 207`, verbatim "1". IT STANDS BEHIND A PROFILE ON PURPOSE: `profiles: ["host"]` is the
+  # Compose Spec's own way of saying "not part of the default bring-up", so the four services this stack runs today
+  # (postgres, silo, keycloak_db, keycloak) are untouched by this block -- 0 line of them moved, 0 `depends_on` edge
+  # added to them, 0 restart. A MEASURED GAP SAID OUT LOUD: whether `podman-compose` 1.5.0-2 on this box honours
+  # `profiles:` at all has NEVER been tested here (the same file already records the un-measured `depends_on`
+  # `condition: service_healthy` question at the keycloak block); the first run of this service was made beside
+  # compose, by `podman run`, and its answer is written in the record beside this block rather than assumed.
+  #
+  # WHAT IT FIXES: the built `dist` (538 files, list hash `ac8250dd...`) had 0 host, and the SPA's API base and its
+  # attachment / export links are all RELATIVE (`src/api/client.ts:34` `baseURL: '/api'`,
+  # `src/features/editor/vditorConfig.ts:181` / `:212`, `src/features/export/treeZipExport.ts:30-32`) -- relative
+  # addresses need an origin, and there was none. `deploy/nginx.conf` is this service's whole behaviour, and 0 line
+  # of `src` moved for it.
+  frontend_host:
+    profiles: ["host"]
+
+    # Built by this repository, from `deploy/Containerfile.frontend`, the same shape `Containerfile.backend` uses:
+    # the artifact is built outside the image and copied in. The name below is what that build tags.
+    image: ${FRONTEND_IMAGE:-localhost/notenode-frontend:local}
+    build:
+      context: .
+      dockerfile: deploy/Containerfile.frontend
+
+    ports:
+      # 8086 and nothing closer: 5173 is vite's dev server, 8085 is the native backend, 5432 / 5433 / 5434 are the
+      # two Postgres halves, 8081 is the issuer the app and the captured login use, 9000 / 9100 are the object store
+      # on both sides. `scripts/preflight.sh` now carries this name in its own collision and holder checks.
+      - "${FRONTEND_HOST_PORT:-8086}:80"
+
+    # THE ONE ADDRESS THIS SERVICE CANNOT GUESS, MEASURED AT THIS STOP INSIDE A THROWAWAY CONTAINER: the name every
+    # compose file would like to use, `host.docker.internal`, resolves to `169.254.1.2` on this box and port 8085 is
+    # REFUSED there, while the WSL default-gateway address answers OPEN (`http://172.28.160.1:8085/check-auth` -> 401
+    # from the backend, which is an answer and not a failure). That address is assigned by WSL and MOVES when WSL
+    # restarts -- re-take it with `wsl.exe -d Ubuntu -e bash -lc "ip route | awk '/default/ {print $3}'"` -- so it is
+    # read from the environment here and named `notenode_backend` inside the container, which is the name
+    # `deploy/nginx.conf` proxies to. 0 credential travels through it: the host proxies, it does not authenticate.
+    extra_hosts:
+      - "notenode_backend:${BACKEND_GATEWAY_IP:-172.28.160.1}"
+
+    # THE HEALTHCHECK, MEASURED IN THIS IMAGE BEFORE THE LINE WAS WRITTEN (`docs/DEPLOY-PLAN.md` section 7 forbids
+    # inventing a probe, and the keycloak block above records that rule being honoured the same way). Read inside the
+    # running container at 18:21 today: `command -v curl wget nc python3` answers `/usr/bin/curl` and nothing else, and
+    # `curl http://127.0.0.1/` inside it answers 200 while `curl http://127.0.0.1/api/notes` answers 401 -- so the probe
+    # asks the host's own front door and not the backend through it: a 200 here means nginx is up and its own server
+    # block loaded, which is what this service owns.
+    healthcheck:
+      test:
+        - "CMD"
+        - curl
+        - "-fsS"
+        - "-o"
+        - /dev/null
+        - http://127.0.0.1/
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+    # NO volume: the host serves files copied INTO the image, so it mounts nothing of this disk.
+    restart: "no"
+
 volumes:
   # Both named, both declared here so `docker compose down` / `podman compose down` cannot orphan them,
   # and neither is ever removed by any script in this repository (house rule: soft delete only, never

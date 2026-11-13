@@ -42,6 +42,15 @@ Dockerfile*     text eol=lf
 # is a rule for the next checkout, which is exactly what the comment above this line was already for.
 Containerfile*  text eol=lf
 .dockerignore   text eol=lf
+# ADDED 2026-11-13 WITH THE FRONTEND HOST (`ASK 207` ruled "1"): `deploy/nginx.conf` (109 lines) is the first tracked
+# `*.conf` this repository has (`git ls-files '*.conf'` answered 1 line, and it is that file), and git answered
+# `text: auto` / `eol: unspecified` for it while `core.autocrlf` is true here -- the same gap the block above this one
+# was written to close for `Containerfile*` and `.dockerignore`, and the same warning at staging time: "in the working
+# copy of 'deploy/nginx.conf', LF will be replaced by CRLF the next time Git touches it". That file is copied INTO an
+# image by `deploy/Containerfile.frontend` and read by nginx at container start, so a `\r` arriving on a later checkout
+# is a config line, not cosmetics. 0 committed content changes: the blob is LF today (byte-counted, 0 CR). 0 other
+# tracked file matches `*.conf`.
+*.conf          text eol=lf
 *.example       text eol=lf
 # Maven Wrapper config (read by ./mvnw on every command)
 backend/.mvn/wrapper/*.properties text eol=lf

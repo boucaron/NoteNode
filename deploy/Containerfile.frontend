@@ -1,0 +1,58 @@
+# ---------------------------------------------------------------------------
+# NoteNode frontend host Containerfile -- `P6.3`'s "frontend (build -> nginx proxying /api to the backend)",
+# opened on the owner's word to `ASK 207`, verbatim "1" (2026-11-13).
+#
+# THE SHAPE IS THE ONE THIS REPOSITORY ALREADY RULES FOR THE OTHER IMAGE: BUILD OUTSIDE, COPY THE ARTIFACT IN.
+# `docs/DEPLOY-PLAN.md` section 10 wrote that shape for `deploy/Containerfile.backend` ("jar first") under `ASK 176`,
+# and the same rule applies here: this repository builds `dist` with its own toolchain (`npm run build`, the half of
+# `scripts/gate.sh` that lists 538 files and pins the list hash `ac8250dd...`), and this file copies that build in.
+# 0 npm inside the image, 0 `node_modules` inside the image, 0 network act inside the build, 0 build of the
+# frontend inside a container. The alternative -- a multi-stage build running `npm ci && npm run build` in an image
+# layer -- would re-fetch the 313 M the owner's own ignore list already keeps out, and `P6.3`'s line "build -> nginx"
+# names the artifact, not a build farm.
+#
+# WHAT WAS MEASURED BEFORE ANY LINE BELOW WAS WRITTEN, AT THIS STOP, NONE INHERITED.
+#   - The base was pulled at the owner's word for this act and its version read out of the image itself:
+#     `podman pull docker.io/library/nginx:alpine` -> `podman run ... nginx -v` answers
+#     `nginx version: nginx/1.31.8`, and `docker.io/library/nginx:1.31.8-alpine` is then pulled and answers THE
+#     SAME IMAGE ID `7cac34a4d72b` at 64.4 MB. So the pin below names the number that was read, and the moving
+#     `:alpine` tag is left out of the file -- "pin by tag now, digest later", `docs/DEPLOY-PLAN.md` section 7.
+#   - The stock image carries `/etc/nginx/conf.d/default.conf` (its own entrypoint log line
+#     `10-listen-on-ipv6-by-default.sh: info: Enabled listen on IPv6 in /etc/nginx/conf.d/default.conf` proves the
+#     file is there and live), and that block also listens on 80 and also serves `/usr/share/nginx/html`. It is
+#     REMOVED below rather than left beside this row's server block.
+#   - `frontend/notenode-app/dist` on this disk today: 25,312 KiB, 538 files, carrying `index.html`, `assets/`,
+#     `vditor/`, `vite.svg`. `.dockerignore` names `frontend/notenode-app/dist/` as ignored at its `:41`, so the
+#     ONE re-include `!frontend/notenode-app/dist/**` was added beside the existing backend re-include -- the same
+#     mechanism the backend image already proves works at `.dockerignore:43`.
+#   - 0 request has been made by a signed-in user through the image this file builds, and this file claims nothing
+#     about it: the SPA's two browser-navigation hops are baked absolute (`src/stores/session.ts:39` / `:51`), which
+#     is the question `ASK 208` puts.
+# ---------------------------------------------------------------------------
+
+# The base, read from a build arg and not baked as a claim, exactly as `Containerfile.backend` does: point it at
+# another nginx with `--build-arg FRONTEND_RUNTIME_IMAGE=...` and nothing in this file has to change.
+ARG FRONTEND_RUNTIME_IMAGE=docker.io/library/nginx:1.31.8-alpine
+
+FROM ${FRONTEND_RUNTIME_IMAGE}
+
+# One server block, this repository's own, and the stock one gone (see the header).
+RUN rm -f /etc/nginx/conf.d/default.conf
+COPY deploy/nginx.conf /etc/nginx/conf.d/notenode.conf
+
+# The build this repository already ran, copied in as files. Not a bind mount: a named shape means the host this
+# container serves does not depend on where this disk happens to be mounted inside WSL.
+COPY frontend/notenode-app/dist/ /usr/share/nginx/html/
+
+# The container's own port. The HOST port it is published on is a compose matter and is read from the environment
+# there (`FRONTEND_HOST_PORT`, default 8086: 5173 is vite's, 8085 is the backend's, 5432 / 5433 / 5434 / 8081 / 9000
+# / 9100 are taken). nginx.conf listens on this one.
+EXPOSE 80
+
+# NO HEALTHCHECK HERE, AND THE REASON IS MEASURED IN THE RECORD BESIDE THIS FILE, NOT INVENTED HERE.
+# NO ENV LINE HERE EITHER: the one address this image needs at RUN time -- where `/api` goes -- is supplied by
+# `deploy/compose.yaml` as an `extra_hosts` name (`notenode_backend`), because it is a machine fact that moves when
+# WSL restarts, and baking an IP into an image is the hardcoding the owner ruled out.
+#
+# HOW IT IS BUILT (context at the repository root, this file by path, so `.dockerignore` applies):
+#   podman build -f deploy/Containerfile.frontend --tag localhost/notenode-frontend:local .

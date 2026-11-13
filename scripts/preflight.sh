@@ -211,23 +211,29 @@ SILO_P="$(env_val SILO_PORT)";          SILO_P="${SILO_P:-9000}"
 # four. The defaults below are the file's own defaults, read the same way the two above are.
 KC_P="$(env_val KC_PORT)";              KC_P="${KC_P:-8081}"
 KC_DB_P="$(env_val KC_DB_PORT)";        KC_DB_P="${KC_DB_P:-5434}"
+# THE FIFTH HOST PORT, ADDED WITH THE FRONTEND HOST (`ASK 207` ruled "1", 2026-11-13). It is read the same way the
+# four above are and checked the same way, because a script that knows 4 of 5 published ports can no longer honestly
+# answer "the ports are free". THE ONE DIFFERENCE, said out loud: this service stands behind `profiles: ["host"]` in
+# `deploy/compose.yaml`, so it is NOT part of the standing four this script guards, and the default here is the
+# compose file's own default.
+FE_P="$(env_val FRONTEND_HOST_PORT)";   FE_P="${FE_P:-8086}"
 ALLOW_PULL="$(env_val ALLOW_PULL)";     ALLOW_PULL="${ALLOW_PULL:-0}"
 OVERRIDE="$(env_val CONTAINER_TOOL)"
 WANT_DISTRO="$(env_val WSL_DISTRO)"
 
-for p in "$DB_PORT" "$SILO_P" "$KC_P" "$KC_DB_P"; do
+for p in "$DB_PORT" "$SILO_P" "$KC_P" "$KC_DB_P" "$FE_P"; do
   case "$p" in
     ''|*[!0-9]*) refuse "a port value in deploy/.env is not a number ($p) -- docs/DEPLOY-PLAN.md section 7: ports come from .env" ;;
     *) [ "$p" -gt 1024 ] || refuse "port $p is at or below 1024 -- docs/DEPLOY-PLAN.md section 7 forbids it, and forbids --privileged as well" ;;
   esac
 done
 # THE COLLISION CHECK GREW WITH THE PORT LIST: every pair is asked, not one pair.
-PORTS=( "$DB_PORT" "$SILO_P" "$KC_P" "$KC_DB_P" )
+PORTS=( "$DB_PORT" "$SILO_P" "$KC_P" "$KC_DB_P" "$FE_P" )
 for i in "${!PORTS[@]}"; do
   for j in "${!PORTS[@]}"; do
     [ "$i" -lt "$j" ] || continue
     if [ "${PORTS[$i]}" = "${PORTS[$j]}" ]; then
-      refuse "two compose services want host port ${PORTS[$i]} -- one of them must move in deploy/.env (the names are NOTENODE_DB_PORT / SILO_PORT / KC_PORT / KC_DB_PORT)"
+      refuse "two compose services want host port ${PORTS[$i]} -- one of them must move in deploy/.env (the names are NOTENODE_DB_PORT / SILO_PORT / KC_PORT / KC_DB_PORT / FRONTEND_HOST_PORT)"
     fi
   done
 done
@@ -315,6 +321,9 @@ check_port "$SILO_P" SILO_PORT "the holder of 9000 is the native silo.exe this r
 # apart from a foreign holder.
 check_port "$KC_P" KC_PORT "8081 is the address the app's issuer, the realm's redirect URIs and the captured login all use. The native Keycloak is down and only the owner starts it (scripts/stack.sh start keycloak); while the container publishes this port the native one cannot bind it"
 check_port "$KC_DB_P" KC_DB_PORT "5434 is the identity database's published port, opened on purpose so a restore can be run from either side; scripts/deploy.sh down stops the container and the volume keycloak_data stays exactly where it is"
+# THE FRONTEND HOST'S PORT, asked the same way. When this stack runs it the holder is this project's own container and
+# the line is a note; when anything else holds it, that is your machine and this script refuses instead of moving it.
+check_port "$FE_P" FRONTEND_HOST_PORT "8086 is the browser address of the host that serves the built dist (deploy/Containerfile.frontend plus deploy/nginx.conf); it stands behind profiles: [host] in deploy/compose.yaml, so nothing in the standing four brings it up, and 0 line of src was needed for it"
 if pid=$(port_pid 8080); then
   note "8080 is held by pid $pid ($(proc_name "$pid")) -- foreign to NoteNode (gotcha G3), left alone, and not part of this stack"
 fi
