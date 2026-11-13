@@ -395,6 +395,117 @@ services:
     # NO volume: the host serves files copied INTO the image, so it mounts nothing of this disk.
     restart: "no"
 
+
+  # -----------------------------------------------------------------------
+  # `P6.3`'s `backend` SERVICE -- DECLARED 13 Nov 2026 ON THE OWNER'S WORD "Do P6.3", GATED BEHIND ITS OWN PROFILE,
+  # AND RUNNING 0 TIME. The standing rulings `ASK 192` shape S4 (identity CONTAINERIZED, application NATIVE) and
+  # `ASK 208` "do B" (the signed-in half of the app stays on 8085) STAND UNMOVED by this block: a service behind
+  # `profiles: ["backend"]` is not part of a plain `up`, and `scripts/deploy.sh up` names the standing four by name
+  # (`SERVICES` at its `:52`), so `up`, `up-host`, `down` and `scripts/preflight.sh` answer exactly as they did before
+  # this block existed. What lands here is the artifact `P6.3` names, with its walls measured and written beside it.
+  #
+  # WHY NO `${VAR:?}` REFUSAL APPEARS IN THIS BLOCK, WHICH IS A MEASURED CHOICE AND NOT A SLOPPY ONE. Tried at this
+  # hand on a scratch copy of this file with `podman-compose 1.5.0`: a `:?` inside a service that a profile keeps
+  # DISABLED is still interpolated by a plain run -- `podman-compose -f <copy> --env-file <test env> config` answered
+  # **exit 1, `RuntimeError: NOTENODE_DB_PASSWORD is not set in deploy/.env`** while the standing file answers exit 0
+  # (records `p8_r1519_*`). So a `:?` here would break the working stack for everybody, for a service nobody asked to
+  # start. The block therefore passes the application's own empty defaults through (`${NAME:-}`) and the refusal
+  # lands where the application itself refuses it -- measured below, at `SPRING_PROFILES_ACTIVE=container` against
+  # the stack's own database: `The server requested SCRAM-based authentication, but no password was provided`
+  # (`p8_r1522`, 205 lines, exit 1). 0 credential value is defaulted by this file: an empty pass-through is the
+  # application's own shape at `application.yaml:65` (`password: ${NOTENODE_DB_PASSWORD:}`) and `:88`.
+  #
+  # THE FOUR WALLS UNDER THIS SERVICE, ALL RE-TAKEN AT THIS HAND ON 13 Nov 2026, NONE INHERITED, ALL THE OWNER'S TO
+  # RULE AND NONE TO WORK AROUND IN A YAML FILE.
+  #   (1) THE ISSUER WALL. Inside this stack's own network Keycloak answers
+  #       `http://keycloak:8080/realms/notenode/.well-known/openid-configuration`, and the document it returns names
+  #       `"issuer":"http://localhost:8081/realms/notenode"` (`p8_r1520`). Boot checks that issuer twice
+  #       (`application.yaml:90` client provider, `:94` resource server), and `localhost` inside a container is that
+  #       container: the same request aimed at `http://localhost:8081/...` from a container on this network answered
+  #       `000` -- no connection (`p8_r1520`, part C). So no container under the current spec can present the issuer
+  #       the browser half was issued, which is what ledger `p6_r918` already writes as
+  #       "NO CONTAINER LOGIN EXISTS UNDER THE CURRENT SPEC". Closing it is a Keycloak hostname / issuer ruling (it
+  #       runs through `ASK 189` 8081, `ASK 190` "A" and `ASK 200`) plus the realm's own valid-redirect-URI list,
+  #       which is identity data this hand has never read.
+  #   (2) THE CREDENTIAL WALL. A container backend needs `NOTENODE_DB_PASSWORD` (its own app role,
+  #       `application.yaml:63-65`), `NOTENODE_KEYCLOAK_CLIENT_SECRET` (`:88`) and the object-store pair. Every one of
+  #       them is typed by the owner, none of them sits in a tracked path, and 0 value was read by the hand that
+  #       wrote this block. The refusal measured at (0) above is what a half-filled `deploy/.env` answers.
+  #   (3) THE BAKED-`dev` WALL, FOUND BY THIS ROW AND NAMED RATHER THAN QUIETED. `application.yaml:20-21` is
+  #       `spring: profiles: active: ${SPRING_PROFILES_ACTIVE:dev}`, and the git-ignored
+  #       `backend/src/main/resources/application-dev.yaml` (1,296 B) IS INSIDE THE SHIPPED JAR at
+  #       `BOOT-INF/classes/application-dev.yaml` (read out of `backend/target/backend-0.0.1-SNAPSHOT.jar` with
+  #       `unzip -l`, and the copy inside the jar carries 3 credential-bearing lines with a value on them and 4
+  #       comment lines -- counted, 0 value read or printed). Left on its default, a container of this image boots
+  #       with `The following 1 profile is active: "dev"` (measured, `p8_r1521`) and its literals then win over the
+  #       placeholders in `application.yaml`, which is why that first probe answered `Connection to localhost:5432
+  #       refused` instead of the service name this block passes. `SPRING_PROFILES_ACTIVE` below is the switch, and
+  #       `container` is a name INVENTED HERE ON PURPOSE: it names no file, so every value must come from the
+  #       environment. Measured with it: the profile line answers `"container"`, the environment's own database url
+  #       is obeyed (`p8_r1522` reached the stack's database and was refused on the password, which is a connection
+  #       that WORKED). THE STANDING RISK THIS NAMES IS FOR THE OWNER, NOT FOR A FILE TO FIX: the locally built image
+  #       `localhost/notenode-backend:local` (549 MB, 0 pushed -- 0 remotes -- and 0 tracked) carries that ignored
+  #       file inside it, because `deploy/Containerfile.backend` copies the jar this tree builds.
+  #   (4) THE DATABASE WALL. Addressed by service name this service lands on the STACK's `notenode` (published host
+  #       port `${NOTENODE_DB_PORT:-5432}` in the `postgres` service above, 5433 on this box, seeded 11 Nov 2026 at
+  #       the owner's hand), while every live write of the last sessions went to the NATIVE `notenode` at
+  #       `localhost:5432` as `notenode_app` (the ignored `application-dev.yaml:7-8`). Which database an application
+  #       container speaks to is the owner's ruling, not a default in this file.
+  backend:
+    # The image this repository already builds from `deploy/Containerfile.backend` (jar first under `ASK 176`, the
+    # boot jar's own layers split, `--launcher` proven by the first failed run and its correction). `localhost/` is
+    # podman's own prefix for a locally built image; the reference is read from the environment like every other
+    # reference in this file. 0 build is run by compose: the jar is built first by this repository's own Maven half.
+    image: ${BACKEND_IMAGE:-localhost/notenode-backend:local}
+    # THE PROFILE IS THE WHOLE SAFETY MECHANISM. A plain `podman-compose up` / `scripts/deploy.sh up` does not name it,
+    # exactly as `frontend_host` behind `profiles: ["host"]` is not named either. Bringing it up is an act named with
+    # `--profile backend`, which is the owner's word.
+    profiles: ["backend"]
+    # Addressed BY SERVICE NAME inside this stack's network, which is how every container here reaches every other.
+    # The three healthchecks below already exist in this file and this machine has already measured all three probes.
+    depends_on:
+      postgres:
+        condition: service_healthy
+      silo:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      # See wall (3): this line is the difference between a container that reads the developer's ignored file out of
+      # the jar and one that reads only what it is told. It stays overridable, and the value named here is the one
+      # this file measured.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-container}
+      # The port the application already reads (`application.yaml:8-11`), kept CONTAINER-INTERNAL ON PURPOSE: the
+      # `ports:` line is absent because 8085 is held by the native backend this box runs and `ASK 192` shape S4 says
+      # the application stays native. Publishing it is a ruling, not a line.
+      NOTENODE_SERVER_PORT: "8085"
+      NOTENODE_DB_URL: jdbc:postgresql://postgres:5432/${NOTENODE_DB_NAME:-notenode}
+      NOTENODE_DB_USER: ${NOTENODE_DB_USER:-notenode}
+      NOTENODE_DB_PASSWORD: ${NOTENODE_DB_PASSWORD:-}
+      NOTENODE_KEYCLOAK_CLIENT_ID: ${NOTENODE_KEYCLOAK_CLIENT_ID:-notenode_backend}
+      NOTENODE_KEYCLOAK_CLIENT_SECRET: ${NOTENODE_KEYCLOAK_CLIENT_SECRET:-}
+      # The application's OWN default is named here (`application.yaml:90`, `:94`) and nothing else: the two candidate
+      # addresses are wall (1), and choosing between them is the owner's ruling, not this file's.
+      NOTENODE_KEYCLOAK_ISSUER_URI: ${NOTENODE_KEYCLOAK_ISSUER_URI:-http://localhost:8081/realms/notenode}
+      # The container object store, reached by service name. Its root pair is the pair the owner already types once
+      # for the `silo` service above, passed here under the two names the APPLICATION reads (`application.yaml:101-102`)
+      # so 0 second secret is invented and 0 secret is added to this file. The native pair stays in the ignored
+      # `application-dev.yaml`, and `docs/SECRETS.md` stays the owner's pen.
+      MINIO_URL: http://silo:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
+      MINIO_BUCKET: ${MINIO_BUCKET:-notenodebucket}
+      # Both defaults below are the application's own (`application.yaml:108`, `:110`) and both name the NATIVE
+      # origins, which is what the standing rulings say is serving the browser today. A new origin is the owner's edit.
+      NOTENODE_CORS_ALLOWED_ORIGINS: ${NOTENODE_CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      NOTENODE_POST_LOGOUT_REDIRECT_URI: ${NOTENODE_POST_LOGOUT_REDIRECT_URI:-http://localhost:8085/}
+    # NO HEALTHCHECK, AND THE REASON IS MEASURED AND NOT INVENTED: this build carries 0 actuator
+    # (`backend/pom.xml:187`, `:206-208` -- the vendor marks both actuator jars `<optional>true</optional>`, so they
+    # are 0 in the build and 0 in the shipped jar), and `docs/DEPLOY-PLAN.md` section 7 forbids writing a probe nobody
+    # has measured. A health probe starts as a ruling (actuator in the build) and only then becomes a line here.
+    # NO `ports:` LINE (see `NOTENODE_SERVER_PORT`), and NO `volumes:` LINE: this service owns 0 data -- the database
+    # and the object store are its two services, and the upload temp dir is the container's own.
+    restart: "no"
 volumes:
   # Both named, both declared here so `docker compose down` / `podman compose down` cannot orphan them,
   # and neither is ever removed by any script in this repository (house rule: soft delete only, never
