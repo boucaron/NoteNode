@@ -144,7 +144,7 @@ case "${1:-help}" in
     for p in "$dbp" "$sp" "$kcp" "$kdp" "$fhp"; do say "port $p" "$(port_pid "$p" || echo 'free')"; done
     say "host port" "$fhp belongs to $HOST_SERVICE, which stands behind profiles: [host] -- scripts/deploy.sh up-host names it"
     say "host" "$HOST_SERVICE serves the ALREADY-BUILT dist only (deploy/Containerfile.frontend + deploy/nginx.conf); the signed-in half stays on 8085 by ASK 208 \"do B\", so 0 origin is added to notenode.cors.allowed-origins here"
-    say "volumes" "notenode_db_data, notenode_objects and keycloak_data are declared in $COMPOSE_FILE and are never removed by any script here"
+    say "volumes" "notenode_db_data, notenode_objects, keycloak_data and silo_image_data are declared in $COMPOSE_FILE and are never removed by any script here"
     echo
     run_compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" ps
     ;;
@@ -172,7 +172,7 @@ case "${1:-help}" in
     rc=$?
     echo
     say "exit" "$rc"
-    say "left" "the three named volumes (notenode_db_data, notenode_objects, keycloak_data) are STILL PRESENT. Removing one is the owner's act"
+    say "left" "the four named volumes (notenode_db_data, notenode_objects, keycloak_data, silo_image_data) are STILL PRESENT. Removing one is the owner's act"
     say "left" "$HOST_SERVICE too: a service behind profiles: [host] is not part of a plain down, and 0 container of this stack is removed by any script here (house rule: soft delete only, never purge). Use down-host to stop it"
     exit $rc
     ;;
@@ -201,7 +201,7 @@ case "${1:-help}" in
     rc=$?
     echo
     say "exit" "$rc"
-    say "left" "the three named volumes and the four default-profile services are UNTOUCHED by this verb"
+    say "left" "the four named volumes and the four default-profile services are UNTOUCHED by this verb"
     exit $rc
     ;;
 
