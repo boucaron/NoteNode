@@ -638,7 +638,19 @@ services:
       # NEW TEXT 2026-11-13: the same move as the database line -- this stack's own published port, under its own
       # name, measured 200 at `http://localhost:9100/minio/health/live` from the host network namespace.
       # NEW TEXT, SAME DAY ("Ok do it"): back to the SERVICE name, for the same reason as the database line above it.
-      MINIO_URL: http://silo:9000
+      # NEW TEXT 2026-11-13, ON THE OWNER'S WORD VERBATIM "A" (the answer to a 500 he saw in his own browser at
+      # 23:39 on `GET /api/attachments/download/74ea9098...`): the object store this application is told about is
+      # now a NAME read from the environment, and `deploy/.env` puts this stack's Windows-side address in it, because
+      # that is where the attachment BYTES live. Measured at this stop, 0 credential touched: the copy database holds
+      # 16 `notenode_attachments` rows and 7 `note_attachment` rows, the CONTAINER's own bucket holds 0 of them
+      # (184 K of metadata in `notenode_notenode_objects`), the NATIVE store at `Downloads\silo\storage\notenodebucket`
+      # holds 28 objects / 1,021 MB including every sha his browser asked for, and `setup/dumps` carries 0 object
+      # dump -- only SQL. A container on `notenode_default` reaches that store: `http://172.28.160.1:9000/minio/health/live`
+      # answers 200. THE COST IS SAID BEFORE IT IS ACCEPTED: this makes the container read AND WRITE the owner's LIVE
+      # object store -- an upload through 8087 or 8086 lands in his own Windows bucket, and `ASK 192` wall (4) (which
+      # data each half owns) is now half-ruled: notes from the copy, objects from the live store. The default below
+      # stays the stack's own service, so a box with 0 `deploy/.env` line behaves exactly as before.
+      MINIO_URL: ${BACKEND_OBJECT_STORE_URL:-http://silo:9000}
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
       MINIO_BUCKET: ${MINIO_BUCKET:-notenodebucket}
