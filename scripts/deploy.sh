@@ -20,10 +20,20 @@
 #
 # Usage (from the repository root):
 #   scripts/deploy.sh preflight     the named-reason report only
-#   scripts/deploy.sh status        the resolved plan + who holds each port (read-only)
-#   scripts/deploy.sh up            compose up -d for the services deploy/compose.yaml declares (four since
-#                                   2026-11-12: postgres, silo, keycloak_db, keycloak), after preflight passes
-#   scripts/deploy.sh down          compose down, and BOTH named volumes are left in place
+#   scripts/deploy.sh status        the resolved plan + who holds each port, the 8086 host port included (read-only)
+#   scripts/deploy.sh up            compose up -d for the STANDING FOUR (postgres, silo, keycloak_db, keycloak),
+#                                   after preflight passes. It reaches 0 service that stands behind a profile,
+#                                   which is compose's own rule and the reason `up-host` exists.
+#   scripts/deploy.sh up-host       compose --profile host up -d for `frontend_host` ALONE -- the static host that
+#                                   serves the already-built dist at http://127.0.0.1:8086 (ASK 207 "1", ASK 208
+#                                   "do B"). It builds nothing new of its own accord: the compose `build:` block
+#                                   runs only when the image named there is absent, and scripts/preflight.sh has
+#                                   already answered whether it is present
+#   scripts/deploy.sh down          compose down for the default profile. The THREE named volumes are left in
+#                                   place, and so is `frontend_host`: a service behind `profiles:` is not part of
+#                                   a plain `down`. `down-host` is the named way to stop it
+#   scripts/deploy.sh down-host     compose --profile host down for `frontend_host` alone. 0 volume is touched:
+#                                   that service declares none (it serves files copied INTO its image)
 #   scripts/deploy.sh seed          PRINTS the SQL commands the owner runs; runs none of them
 #   scripts/deploy.sh help
 #
@@ -47,6 +57,13 @@ SERVICES="postgres silo keycloak_db keycloak"   # THE LIST GREW WITH THE COMPOSE
 #   list now matches the file. The BACKEND is still absent for the same reason the file gives: no `backend`
 #   service exists in `deploy/compose.yaml`, and adding one is its own ruling (see the note in
 #   deploy/Containerfile.backend and docs/P8-PLAN.md section 117).
+#
+# THE FIFTH SERVICE IS DECLARED AND IS DELIBERATELY NOT IN THIS LIST. NEW TEXT, 2026-11-13 (`ASK 207` ruled "1",
+#   `ASK 208` ruled "do B"): `deploy/compose.yaml` now declares FIVE services -- the four below plus `frontend_host`
+#   at its :339, behind `profiles: ["host"]`. `SERVICES` stays the standing four ON PURPOSE, so that `deploy.sh up`
+#   and `deploy.sh down` keep doing exactly what they did on 2026-11-12 and the profile is what keeps the host out
+#   of a bring-up nobody ordered. The host is reachable HERE, by name, through `up-host` / `down-host` below.
+HOST_SERVICE="frontend_host"
 
 say() { printf '%-12s %s\n' "$1" "$2"; }
 
@@ -123,7 +140,10 @@ case "${1:-help}" in
     sp="$(env_val SILO_PORT)";         sp="${sp:-9000}"
     kcp="$(env_val KC_PORT)";          kcp="${kcp:-8081}"
     kdp="$(env_val KC_DB_PORT)";       kdp="${kdp:-5434}"
-    for p in "$dbp" "$sp" "$kcp" "$kdp"; do say "port $p" "$(port_pid "$p" || echo 'free')"; done
+    fhp="$(env_val FRONTEND_HOST_PORT)"; fhp="${fhp:-8086}"
+    for p in "$dbp" "$sp" "$kcp" "$kdp" "$fhp"; do say "port $p" "$(port_pid "$p" || echo 'free')"; done
+    say "host port" "$fhp belongs to $HOST_SERVICE, which stands behind profiles: [host] -- scripts/deploy.sh up-host names it"
+    say "host" "$HOST_SERVICE serves the ALREADY-BUILT dist only (deploy/Containerfile.frontend + deploy/nginx.conf); the signed-in half stays on 8085 by ASK 208 \"do B\", so 0 origin is added to notenode.cors.allowed-origins here"
     say "volumes" "notenode_db_data, notenode_objects and keycloak_data are declared in $COMPOSE_FILE and are never removed by any script here"
     echo
     run_compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" ps
@@ -153,6 +173,35 @@ case "${1:-help}" in
     echo
     say "exit" "$rc"
     say "left" "the three named volumes (notenode_db_data, notenode_objects, keycloak_data) are STILL PRESENT. Removing one is the owner's act"
+    say "left" "$HOST_SERVICE too: a service behind profiles: [host] is not part of a plain down, and 0 container of this stack is removed by any script here (house rule: soft delete only, never purge). Use down-host to stop it"
+    exit $rc
+    ;;
+
+  up-host)
+    resolve
+    fh="$(env_val FRONTEND_HOST_PORT)"; fh="${fh:-8086}"
+    say "up-host" "compose --profile host up -d for: $HOST_SERVICE (the standing four are not named, so they are not touched)"
+    run_compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" --profile host up -d "$HOST_SERVICE"
+    rc=$?
+    echo
+    say "exit" "$rc"
+    say "read" "the host answers at http://127.0.0.1:$fh/ -- scripts/preflight.sh guards that port and names its holder"
+    exit $rc
+    ;;
+
+  down-host)
+    case "${2:-}" in
+      -v|--volumes|--rmi|--remove-orphans|*-v*)
+        echo "REFUSED: '$2' removes data or images. House rule: soft delete only, never purge, and 0 file or volume is deleted from this repository by any script here"
+        exit 2 ;;
+    esac
+    resolve
+    say "down-host" "compose --profile host down for: $HOST_SERVICE alone (the standing four stay up)"
+    run_compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" --profile host down "$HOST_SERVICE"
+    rc=$?
+    echo
+    say "exit" "$rc"
+    say "left" "the three named volumes and the four default-profile services are UNTOUCHED by this verb"
     exit $rc
     ;;
 
