@@ -190,6 +190,17 @@ services:
       - "${SILO_PORT:-9000}:9000"
     volumes:
       - notenode_objects:/var/lib/silo/data
+      # THE SECOND MOUNT CLOSES A MEASURED RESIDUE (13 Nov 2026, the owner's word "Do all A steps").
+      # `podman inspect` on the IMAGE answers {"/data":{}} -- silo's own image declares a VOLUME at /data,
+      # and because 0 line of this file mapped it, podman made an ANONYMOUS volume for the running container:
+      # `e81242ef534c7642908bd53eb302b12f02cd213c259f76f42d7de7598bfd2d2f`, created 2026-11-12 10:44:11,
+      # mounted at `/data`, and MEASURED EMPTY today (`ls` answers 0 entry, `du -sh` answers 4.0K). The
+      # application's bytes live in the NAMED volume above -- `command: ["server", "/var/lib/silo/data"]` --
+      # so 0 data sat in the anonymous one and 0 data moves because of this line. Naming the mount is what
+      # makes the fourth volume visible to `compose` at all; it takes effect the next time THIS service is
+      # recreated, and 0 recreate was taken today. The anonymous volume itself is left in place: 0 script in
+      # this repository removes a volume (house rule: soft delete only, never purge).
+      - silo_image_data:/data
     # THE LINE BELOW REPLACES THE "0 healthcheck" CHOICE THIS FILE WROTE ON 2026-11-12 MORNING, AND THE
     # REPLACEMENT IS STATED RATHER THAN HIDDEN: that choice said a healthcheck waits for a MEASURED probe
     # command, and the first bring-up is what measured it. Kept reason: nothing in B1 `depends_on` silo,
@@ -394,3 +405,7 @@ volumes:
   # volume this repository never removes -- so a restore that the owner does not like stays in reach until
   # HE says otherwise, and 0 act of this stack overwrites it in place.
   keycloak_data:
+  # THE FOURTH, ADDED 13 Nov 2026 IN THE SAME PASS THAT NAMED THE `/data` MOUNT ABOVE: it exists so that a
+  #   volume this stack causes is a volume this file NAMES. It holds 0 byte of application data today and it
+  #   is never removed by any script here.
+  silo_image_data:
