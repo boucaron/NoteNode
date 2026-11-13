@@ -542,6 +542,20 @@ services:
     #   service above, which a container on this stack's own network answers 200 at (measured today at `p8_r1557`, and
     #   re-taken at the run recorded in `docs/DEPLOY-PLAN.md` section 29). `depends_on` means what it always said it
     #   meant, and `--no-deps` is still named at every bring-up for the `silo_image_data` reason written above it.
+    ports:
+      # THE DOOR, ADDED 2026-11-13 ON THE OWNER'S WORD VERBATIM "Fix the door issue". This service stood with 0
+      #   published port and that was measured as a wall, not a style: from Windows `http://10.89.0.41:8085/check-auth`
+      #   answered `000` while the SAME url from a throwaway container on `notenode_default` answered `401` -- the
+      #   application was alive and reachable to containers only. The door opens on 8087 and NOT on 8085, for the
+      #   reason the block under `NOTENODE_SERVER_PORT` already wrote and does not move: 8085 belongs on this box to
+      #   the NATIVE backend (`ASK 192` shape S4 and `ASK 208` "do B" stand unmoved, and taking 8085 would mean
+      #   stopping a native process, which is the owner's hand alone). 8087 was re-taken free at this stop
+      #   (`netstat` answers 0 line for 8087 while 5173 / 8085 / 8081 / 8086 answer LISTENING). The container-internal
+      #   port stays 8085 and the number is read from the environment, so 0 port is a literal in this file.
+      #   WHAT THIS DOOR IS: an API door for this stack's own app container. A browser SIGN-IN through it is a second
+      #   act and not this line -- the cost is written in the NEW TEXT under `NOTENODE_KEYCLOAK_ISSUER_URI` below and
+      #   in `docs/DEPLOY-PLAN.md` section 30, and the half of it that is a realm row stays the owner's console.
+      - "${BACKEND_HOST_PORT:-8087}:8085"
     depends_on:
       postgres:
         condition: service_healthy
@@ -562,6 +576,10 @@ services:
       # The name is read from the environment so the number is not a literal in this file.
       # NEW TEXT, SAME DAY ("Ok do it"): the host bind is gone with that line -- this is a container-internal port
       # again, 0 Windows address, 0 published port. Giving it a published port is a ruling, not a tidy-up.
+      # NEW TEXT, SAME DAY AGAIN ("Fix the door issue"): the ruling came, and it landed as the `ports:` line written
+      # above this block, on 8087. It does NOT move the number below: the application still listens on 8085 inside
+      # the container, and 8087 is only this stack's host-side door onto it. The sentence above about 0 Windows
+      # address is what this line replaces, and it stands as the record of the pass that wrote it.
       NOTENODE_SERVER_PORT: ${NOTENODE_SERVER_PORT:-8085}
       # NEW TEXT 2026-11-13: `localhost` + the port the `postgres` service above PUBLISHES, under the same name that
       # service publishes it under. Same database as the line it replaces (the stack's own `notenode`), reached by a
@@ -580,6 +598,17 @@ services:
       # `keycloak` service above, and that is what closed wall (1) for this half. The default below is left exactly as
       # it was committed and stands as what the application itself would use with 0 `deploy/.env` line.
       NOTENODE_KEYCLOAK_ISSUER_URI: ${NOTENODE_KEYCLOAK_ISSUER_URI:-http://localhost:8081/realms/notenode}
+      # NEW TEXT, SAME DAY AGAIN ("Fix the door issue", 13 Nov 2026): the door at `BACKEND_HOST_PORT` makes this
+      # half work and the SIGN-IN half stop, and the two facts were measured in that order at this stop. Reaching
+      # the door from Windows: `http://localhost:8087/`, `/check-auth` and `/api/notes` each answer **401** -- the
+      # container app is reachable and asks for a token, where before this line Windows answered `000` at its
+      # container address. Signing in through it: the login hop answers 302 to this issuer with
+      # `redirect_uri=http://localhost:8087/login/oauth2/code/keycloak`, and Keycloak answers THAT with **400** --
+      # the client's single `redirect_uris` row is `http://localhost:8085/*` and 8087 is not that origin (the same
+      # 400 was measured against `http://localhost:8087/...` and `http://172.28.171.126:8085/...` in
+      # `docs/DEPLOY-PLAN.md` section 28, and the allow-list probe there is the reason this line names it). Adding
+      # a row is the owner's console / his export (`ASK 187` / `ASK 188`); so is `NOTENODE_CORS_ALLOWED_ORIGINS`
+      # below if a browser origin is ever to point at this door. 0 row of 0 database was written here.
       # The container object store, reached by service name. Its root pair is the pair the owner already types once
       # for the `silo` service above, passed here under the two names the APPLICATION reads (`application.yaml:101-102`)
       # so 0 second secret is invented and 0 secret is added to this file. The native pair stays in the ignored
@@ -601,6 +630,9 @@ services:
     # has measured. A health probe starts as a ruling (actuator in the build) and only then becomes a line here.
     # NO `ports:` LINE (see `NOTENODE_SERVER_PORT`), and NO `volumes:` LINE: this service owns 0 data -- the database
     # and the object store are its two services, and the upload temp dir is the container's own.
+    # NEW TEXT 2026-11-13 ("Fix the door issue"): the 0 `ports:` half of that sentence is superseded by the `ports:`
+    # block written above `depends_on:`; the `volumes:` half stands exactly as it was -- this service still owns 0
+    # data, and 0 volume was created, touched or removed to open that door.
     restart: "no"
 volumes:
   # Both named, both declared here so `docker compose down` / `podman compose down` cannot orphan them,

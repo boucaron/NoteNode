@@ -217,23 +217,31 @@ KC_DB_P="$(env_val KC_DB_PORT)";        KC_DB_P="${KC_DB_P:-5434}"
 # `deploy/compose.yaml`, so it is NOT part of the standing four this script guards, and the default here is the
 # compose file's own default.
 FE_P="$(env_val FRONTEND_HOST_PORT)";   FE_P="${FE_P:-8086}"
+# THE SIXTH HOST PORT, ADDED 2026-11-13 ON THE OWNER'S WORD VERBATIM "Fix the door issue": the `ports:` line the
+# `backend` service of `deploy/compose.yaml` grew. It is read and checked the same way the five above are, for the
+# same honesty reason written twice in this file -- a script that knows 5 of 6 published ports cannot answer "the
+# ports are free" for the stack. THE ONE DIFFERENCE, said out loud: like `frontend_host`, this service stands behind
+# a profile (`profiles: ["backend"]`), so it is NOT part of the standing four this script guards, and the default
+# below is the compose file's own default. 8085 stays out of this list on purpose: 8085 is the NATIVE backend's
+# Windows address (ASK 192 shape S4, ASK 208 "do B") and the container's 8085 is container-internal.
+BE_P="$(env_val BACKEND_HOST_PORT)";     BE_P="${BE_P:-8087}"
 ALLOW_PULL="$(env_val ALLOW_PULL)";     ALLOW_PULL="${ALLOW_PULL:-0}"
 OVERRIDE="$(env_val CONTAINER_TOOL)"
 WANT_DISTRO="$(env_val WSL_DISTRO)"
 
-for p in "$DB_PORT" "$SILO_P" "$KC_P" "$KC_DB_P" "$FE_P"; do
+for p in "$DB_PORT" "$SILO_P" "$KC_P" "$KC_DB_P" "$FE_P" "$BE_P"; do
   case "$p" in
     ''|*[!0-9]*) refuse "a port value in deploy/.env is not a number ($p) -- docs/DEPLOY-PLAN.md section 7: ports come from .env" ;;
     *) [ "$p" -gt 1024 ] || refuse "port $p is at or below 1024 -- docs/DEPLOY-PLAN.md section 7 forbids it, and forbids --privileged as well" ;;
   esac
 done
 # THE COLLISION CHECK GREW WITH THE PORT LIST: every pair is asked, not one pair.
-PORTS=( "$DB_PORT" "$SILO_P" "$KC_P" "$KC_DB_P" "$FE_P" )
+PORTS=( "$DB_PORT" "$SILO_P" "$KC_P" "$KC_DB_P" "$FE_P" "$BE_P" )
 for i in "${!PORTS[@]}"; do
   for j in "${!PORTS[@]}"; do
     [ "$i" -lt "$j" ] || continue
     if [ "${PORTS[$i]}" = "${PORTS[$j]}" ]; then
-      refuse "two compose services want host port ${PORTS[$i]} -- one of them must move in deploy/.env (the names are NOTENODE_DB_PORT / SILO_PORT / KC_PORT / KC_DB_PORT / FRONTEND_HOST_PORT)"
+      refuse "two compose services want host port ${PORTS[$i]} -- one of them must move in deploy/.env (the names are NOTENODE_DB_PORT / SILO_PORT / KC_PORT / KC_DB_PORT / FRONTEND_HOST_PORT / BACKEND_HOST_PORT)"
     fi
   done
 done
@@ -324,6 +332,13 @@ check_port "$KC_DB_P" KC_DB_PORT "5434 is the identity database's published port
 # THE FRONTEND HOST'S PORT, asked the same way. When this stack runs it the holder is this project's own container and
 # the line is a note; when anything else holds it, that is your machine and this script refuses instead of moving it.
 check_port "$FE_P" FRONTEND_HOST_PORT "8086 is the browser address of the host that serves the built dist (deploy/Containerfile.frontend plus deploy/nginx.conf); it stands behind profiles: [host] in deploy/compose.yaml, so nothing in the standing four brings it up, and 0 line of src was needed for it"
+# THE APP CONTAINER'S DOOR, asked the same way (the owner's word "Fix the door issue", 13 Nov 2026). The holder here
+# is this project's own container whenever the `backend` profile is up, which `own_container_for_port` reports as a
+# note; if anything ELSE holds 8087 this script refuses instead of moving it, because moving it is your machine.
+# THE MEASURED LIMIT OF THIS PORT, named so a later hand does not guess it: 8087 reaches the app container's API
+# (`/check-auth` answers 401 from Windows), and 8087 signs nobody in -- Keycloak answers its login hop with 400
+# because the client's single `redirect_uris` row is `http://localhost:8085/*`, and a realm row is the owner's pen.
+check_port "$BE_P" BACKEND_HOST_PORT "8087 is the published door of the app container (deploy/compose.yaml backend service, behind profiles: [backend]); 8085 stays the native backend's address and this script never stops a native process"
 if pid=$(port_pid 8080); then
   note "8080 is held by pid $pid ($(proc_name "$pid")) -- foreign to NoteNode (gotcha G3), left alone, and not part of this stack"
 fi

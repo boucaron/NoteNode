@@ -141,8 +141,12 @@ case "${1:-help}" in
     kcp="$(env_val KC_PORT)";          kcp="${kcp:-8081}"
     kdp="$(env_val KC_DB_PORT)";       kdp="${kdp:-5434}"
     fhp="$(env_val FRONTEND_HOST_PORT)"; fhp="${fhp:-8086}"
-    for p in "$dbp" "$sp" "$kcp" "$kdp" "$fhp"; do say "port $p" "$(port_pid "$p" || echo 'free')"; done
+    # THE APP CONTAINER'S DOOR PORT, ADDED 13 Nov 2026 AFTER THE OWNER'S WORD VERBATIM "Fix the door issue". A status
+    # that lists 5 of 6 published ports would be a half-answer, so the sixth is asked the same way.
+    bhp="$(env_val BACKEND_HOST_PORT)";  bhp="${bhp:-8087}"
+    for p in "$dbp" "$sp" "$kcp" "$kdp" "$fhp" "$bhp"; do say "port $p" "$(port_pid "$p" || echo 'free')"; done
     say "host port" "$fhp belongs to $HOST_SERVICE, which stands behind profiles: [host] -- scripts/deploy.sh up-host names it"
+    say "host port" "$bhp belongs to the app container (deploy/compose.yaml backend service), which stands behind profiles: [backend]; it is an API door and its sign-in half stops at the owner's realm row (docs/DEPLOY-PLAN.md section 30)"
     say "host" "$HOST_SERVICE serves the ALREADY-BUILT dist only (deploy/Containerfile.frontend + deploy/nginx.conf); the signed-in half stays on 8085 by ASK 208 \"do B\", so 0 origin is added to notenode.cors.allowed-origins here"
     say "volumes" "notenode_db_data, notenode_objects, keycloak_data and silo_image_data are declared in $COMPOSE_FILE and are never removed by any script here"
     echo
