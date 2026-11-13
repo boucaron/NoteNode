@@ -651,8 +651,19 @@ services:
       # data each half owns) is now half-ruled: notes from the copy, objects from the live store. The default below
       # stays the stack's own service, so a box with 0 `deploy/.env` line behaves exactly as before.
       MINIO_URL: ${BACKEND_OBJECT_STORE_URL:-http://silo:9000}
-      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-}
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
+      # THE TWO LINES BELOW GREW NEW NAMES 2026-11-13 ON THE OWNER'S WORD VERBATIM "You should be able to grab the
+      # secret pair, do A2". Why new names and not the existing ones: `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` are
+      # SHARED -- the `silo` service above reads them with `:?` (it refuses when they are absent), so a second
+      # store's pair cannot be put on those names without changing this stack's own object store. THE PAIR THIS
+      # SERVICE SIGN IN WITH NOW COMES FROM `deploy/.env` THROUGH THESE TWO NAMES AND HAS 0 DEFAULT IN THIS FILE --
+      # a default would be a secret written into a tracked path, which is 0 thing this file has ever done. A box
+      # that leaves them empty fails at the application's own `MinioConfig.ensureBucketExists` step with the store's
+      # answer (`Access Key Id you provided does not exist in our records` / empty key), which is a stated failure
+      # and not a silent one. `podman-compose` 1.5.0 was measured at this stop to MANGLE a nested default
+      # (`${X:-${Y:-z}}` resolved to `${Y:-z}` in `podman-compose config`), which is the second reason 0 fallback is
+      # written here.
+      MINIO_ACCESS_KEY: ${BACKEND_OBJECT_ACCESS_KEY:-}
+      MINIO_SECRET_KEY: ${BACKEND_OBJECT_SECRET_KEY:-}
       MINIO_BUCKET: ${MINIO_BUCKET:-notenodebucket}
       # Both defaults below are the application's own (`application.yaml:108`, `:110`) and both name the NATIVE
       # origins, which is what the standing rulings say is serving the browser today. A new origin is the owner's edit.
