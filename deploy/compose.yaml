@@ -493,6 +493,29 @@ services:
     #   dependency-respecting `up` would recreate `notenode_silo_1` for the `silo_image_data` mount declared above,
     #   which today still runs on the older ANONYMOUS volume at `/data` (`podman inspect` measured), and a recreate
     #   would mount a brand-new EMPTY named volume in its place. 0 standing container is touched by that reasoning.
+    #
+    # NEW TEXT, SAME DAY, ON THE OWNER'S WORD VERBATIM "Ok I follow your recommendation, do it": THE TWO-NAME SHAPE WAS
+    #   TRIED AT THIS HAND, IT WAS REFUSED BY THE FRAMEWORK, AND THE LINE BELOW STANDS AS IT WAS WRITTEN. Six names were
+    #   put on this service -- `SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_AUTHORIZATION_URI` (the browser's name),
+    #   `..._TOKEN_URI`, `..._USER_INFO_URI`, `..._JWK_SET_URI` (the container's name), plus
+    #   `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI` and `..._JWT_ISSUER` (the expected claim) -- with 0 line
+    #   of `application.yaml` moved and 0 jar or 0 image rebuilt. Two refusals were read out of the application's own
+    #   log, in the order they arrived:
+    #     (1) four URIs named, the issuer line still named: startup failed at the client registration with
+    #         `Unable to resolve Configuration with the provided Issuer of "http://localhost:8081/realms/notenode"`,
+    #         caused by `I/O error on GET request for "http://localhost:8081/realms/notenode/.well-known/openid-
+    #         configuration": Connection refused`. The named URIs do NOT stop the metadata lookup -- the ISSUER line is
+    #         what triggers it -- and a container on the stack network is refused at that address;
+    #     (2) that issuer line emptied: startup failed at the same place with `issuer cannot be empty` -- a registration
+    #         may not carry URIs and no issuer at all.
+    #   The reason is one sentence and it is a fact about the stack, not about YAML: this Keycloak publishes ONE issuer
+    #   (`KC_HOSTNAME_STRICT: "true"` above) and Spring's client registration carries ONE issuer, used for BOTH its
+    #   metadata lookup and its token validation. A container that is not in the same network namespace as the published
+    #   port therefore cannot be satisfied by naming two addresses; it has to be able to reach the one the identity half
+    #   speaks. That is why the line below is the shape that runs. The alternatives and their cost are written in
+    #   `docs/DEPLOY-PLAN.md` section 27: a Keycloak hostname ruling (a recreate of the identity container and a change
+    #   to the string login is issued under -- the owner's), or the application staying native (`ASK 192` shape S4 and
+    #   `ASK 208` "do B", which stand unmoved).
     network_mode: "host"
     depends_on:
       postgres:
