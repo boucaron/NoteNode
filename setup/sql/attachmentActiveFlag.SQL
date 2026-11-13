@@ -23,6 +23,11 @@
 -- count families moving ON PURPOSE with the new number named in the commit message (`repository/GuardedWriteClearingTest.java:37`,
 -- `repository/TagWritesCarryTheirCounterTheirOwnerAndTheirClearingFlagTest.java:32` and `:272`). Until that half lands,
 -- `notenode_app` keeps its one DELETE grant and LONG-TERM 2 is NOT yet true.
+-- (SINCE 2026-11-13 THAT LAST SENTENCE IS HISTORY. The code half landed -- `6f34304` took `deleteAllForNote` out of the
+-- repository, `cb507b3` landed the marking sync, `76d6ccf` mapped the flag -- and the `REVOKE` in section 5 below stopped
+-- being a comment on the owner's word "Implement A3, then run A5". LONG-TERM 2 is true of this chain: 0 DELETE for
+-- `notenode_app`, measured in `appRole.SQL` census 5 (c) and guarded by ROW 9 of
+-- `SetupSqlChainAgainstARealPostgresUnderTestcontainersTest`.)
 --
 -- IT IS SAFE TO APPLY BEFORE THE CODE HALF, AND THAT ORDER IS ON PURPOSE, NOT A SHORTCUT. `application.yaml:70` is
 -- `ddl-auto: validate`, which refuses a MAPPED column the database does not have and says nothing about a column the entity
@@ -158,9 +163,10 @@ SELECT 'row triggers on note_attachment (must be 0)' AS what, COUNT(*)
  WHERE tgrelid = 'public.note_attachment'::regclass
    AND NOT tgisinternal;
 
--- 3f. THE ROLE CENSUS, re-stated here because it is the number the whole plan is measured by. Expected TODAY: 1 -- the one
---     `DELETE` grant `setup/sql/appRole.SQL` gives `notenode_app` on THIS table. It becomes 0 only after the CODE half of
---     WP-DB-2 lands and the `REVOKE` in section 5 below is run.
+-- 3f. THE ROLE CENSUS, re-stated here because it is the number the whole plan is measured by. Expected SINCE 2026-11-13:
+--     0 DELETE for `notenode_app`, because `appRole.SQL` no longer grants it and the `REVOKE` in section 5 below runs in
+--     this same chain. Expected of this file as applied from 2026-11-11 to 2026-11-13: 1, the grant `appRole.SQL` then
+--     gave on THIS table, taken away afterwards by the owner's own hand.
 SELECT table_name, string_agg(privilege_type, ',' ORDER BY privilege_type) AS privileges
   FROM information_schema.role_table_grants
  WHERE grantee = 'notenode_app'
@@ -196,17 +202,27 @@ SELECT count(*) AS delete_grants_held_by_notenode_app
 -- ---------------------------------------------------------------------------
 
 -- ---------------------------------------------------------------------------
--- 5. THE LAST HALF OF LONG-TERM 2, WRITTEN HERE AND DELIBERATELY NOT RUNNABLE FROM THIS FILE.
---    These lines are COMMENTS on purpose: run them only after the code half above is committed and the harness is green, or
---    every note save that carries an attachment link answers a permission error -- `deleteAllForNote` still issues a DELETE
---    until the code half replaces it. When that act is done, this is what makes the census in 3f answer 0:
+-- 5. THE LAST HALF OF LONG-TERM 2, RUNNABLE SINCE 2026-11-13 (the owner's word, verbatim: "Implement A3, then run A5").
+--    From 2026-11-11 to 2026-11-13 the line below WAS a comment on purpose: running it before the code half existed would
+--    have made every note save that carries an attachment link answer a permission error, because `deleteAllForNote` still
+--    issued a DELETE until the code half replaced it. That half landed -- the bulk DELETE left
+--    `NoteAttachmentLinkRepository` at `6f34304`, the three-statement marking sync landed at `cb507b3` -- and the same
+--    statement had already been run on the live database by the owner's own hand, with the harness answering 26 PASSED
+--    over it (ledger block `p6_r914`). So it is a statement now, not a note.
 --
---      REVOKE DELETE ON TABLE public.note_attachment FROM notenode_app;
---
---    Nothing else about the role moves: `setup/sql/appRole.SQL` already withholds DELETE from every other table and from
---    every table created later (`ALTER DEFAULT PRIVILEGES FOR ROLE postgres ... WITHOUT DELETE`), and the maintenance role
---    `notenode` keeps the DELETE it has today for `setup/sql/p5_16_purgeOrphanedHistory.SQL`, which is the owner's hand and
---    is not the application.
+--    IT IS IDEMPOTENT AND IT SETTLES BOTH SHAPES OF THE CHAIN: a database built by the chain BEFORE 2026-11-13 loses a
+--    grant it was never meant to keep, and a database built AFTER it never held the grant to lose, because `appRole.SQL`
+--    now grants SELECT, INSERT and UPDATE on this table exactly like on the other eight. It runs 22nd, after `appRole.SQL`
+--    at 21st, which is the whole reason it sits here and not there. Nothing else about the role moves: the maintenance
+--    role `notenode` keeps the DELETE it has today for `setup/sql/p5_16_purgeOrphanedHistory.SQL`, which is the owner's
+--    hand and not the application.
+
+REVOKE DELETE ON TABLE public.note_attachment FROM notenode_app;
+
+--    What this makes answer 0 is `appRole.SQL` census 5 (c) and the census 3f above. What guards it is ROW 9 of
+--    `SetupSqlChainAgainstARealPostgresUnderTestcontainersTest`, which reads the census out of the built database AND
+--    refuses a DELETE by this role with `42501`. This file still creates no table, no column, no index, no constraint, no
+--    trigger and no function, and it reads, writes, marks or removes 0 row.
 -- ---------------------------------------------------------------------------
 
 -- ---------------------------------------------------------------------------

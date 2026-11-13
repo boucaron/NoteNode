@@ -286,6 +286,25 @@ class SetupSqlChainAgainstARealPostgresUnderTestcontainersTest {
         return refusal.getSQLState();
     }
 
+    /** ONE connection, ONE role switch. `SET ROLE` lives on a session, and every helper above opens its own, so the
+     *  statement that must be checked against a role's own privileges needs its own connection: the container's
+     *  superuser sets the role, runs the statement, and the role is reset in the same session whichever way the
+     *  statement went. This is how `AttachmentPairAgainstARealPostgresUnderTestcontainersTest` proves a refusal too --
+     *  a privilege read from the database is a claim, a `42501` is a fact. */
+    private String sqlStateAsRole(String role, String sql) throws SQLException {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            statement.execute("SET ROLE " + role);
+            try {
+                statement.executeUpdate(sql);
+                return "NO_REFUSAL";
+            } catch (SQLException refusal) {
+                return refusal.getSQLState();
+            } finally {
+                statement.execute("RESET ROLE");
+            }
+        }
+    }
+
     private String quote(String value) {
         return "'" + value.replace("'", "''") + "'";
     }
@@ -838,38 +857,51 @@ class SetupSqlChainAgainstARealPostgresUnderTestcontainersTest {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // ROW 9. THE PRIVILEGE CENSUS THE CHAIN ACTUALLY LEAVES, WHICH IS NOT THE ONE `docs/DB-SECURITY-PLAN.md`
-    // LONG-TERM 2 aims at -- and the reason, read out of the files themselves.
+    // ROW 9. THE PRIVILEGE CENSUS THE CHAIN LEAVES, AND LONG-TERM 2 PROVEN TWICE: once by reading the grants the
+    // chain writes, once by asking the database to refuse the write. Changed on 2026-11-13 with the chain itself, on the
+    // owner's word "Implement A3, then run A5".
     // ---------------------------------------------------------------------------------------------
 
     @Test
-    void theRuntimeRoleTheChainBuildsStillHoldsDeleteOnNoteAttachmentUntilTheRevokeWrittenAsACommentIsRun()
-            throws SQLException {
-        // `appRole.SQL:120` GRANTS DELETE on exactly one table, `note_attachment`, and its own header says why:
-        // "DELETE is held on public.note_attachment ONLY, and that exception is removed by WP-DB-2".
-        // `attachmentActiveFlag.SQL:204` writes that removal -- `REVOKE DELETE ON TABLE public.note_attachment
-        // FROM notenode_app;` -- as a COMMENT, deliberately "not runnable from this file". A from-zero build of this
-        // chain therefore answers DELETE 1 and not DELETE 0; the stack's seeded database only reached 0 because the
-        // owner's own recorded statement was run on top of the chain.
-        assertEquals(List.of("notenode|DELETE|9", "notenode_app|DELETE|1"),
+    void theRuntimeRoleTheChainBuildsHoldsNoDeleteAnywhereAndTheDatabaseRefusesItsOneDeleteAttempt() throws SQLException {
+        // WHAT USED TO BE ASSERTED HERE, kept in the record because it is what the fix answered. Until 2026-11-13 this row
+        // read `notenode|DELETE|9, notenode_app|DELETE|1`: `appRole.SQL:120` granted DELETE on `note_attachment`, and
+        // `attachmentActiveFlag.SQL:204` wrote the removal as a COMMENT, so a from-zero build answered 1 while the stack's
+        // seeded database had reached 0 only because the owner's own recorded statement was run on top of the chain
+        // (ledger block `p6_r914`). The grants below are that same build, after the fix: `appRole.SQL` grants SELECT,
+        // INSERT and UPDATE on this table like on the other eight, and `attachmentActiveFlag.SQL` section 5 runs the
+        // `REVOKE` idempotently for databases the older chain already built.
+        assertEquals(List.of("notenode|DELETE|9"),
                 column("SELECT grantee||'|'||privilege_type||'|'||count(*)"
                         + " FROM information_schema.role_table_grants"
                         + " WHERE grantee IN ('notenode','notenode_app') AND privilege_type='DELETE'"
                         + " GROUP BY grantee, privilege_type ORDER BY grantee, privilege_type"),
-                "the maintenance role holds DELETE on all nine (that is `p5_16_purgeOrphanedHistory.SQL`'s hand,"
-                        + " the owner's and not the application's); the runtime role still holds it on one table");
+                "the maintenance role holds DELETE on all nine -- that is `p5_16_purgeOrphanedHistory.SQL`'s hand, the"
+                        + " owner's and not the application's -- and the runtime role holds NONE, which is LONG-TERM 2 of"
+                        + " docs/DB-SECURITY-PLAN.md measured out of the chain itself");
 
         assertEquals(List.of("notenode_app|INSERT|9", "notenode_app|SELECT|9", "notenode_app|UPDATE|9"),
                 column("SELECT grantee||'|'||privilege_type||'|'||count(*)"
                         + " FROM information_schema.role_table_grants"
                         + " WHERE grantee='notenode_app' AND privilege_type IN ('INSERT','SELECT','UPDATE')"
                         + " GROUP BY grantee, privilege_type ORDER BY privilege_type"),
-                "read, insert and update on all nine: the WP-DB-1 half is there out of the box");
+                "read, insert and update on all nine: the WP-DB-1 half is there out of the box, and the exception that"
+                        + " used to sit on `note_attachment` is gone from it");
 
-        assertEquals(1, scalar("SELECT count(*) FROM information_schema.role_table_grants"
-                        + " WHERE grantee='notenode_app' AND privilege_type='DELETE'"
-                        + " AND table_name='note_attachment'"),
-                "and the one exception is exactly the table the file names");
+        assertEquals(0, scalar("SELECT count(*) FROM information_schema.role_table_grants"
+                        + " WHERE grantee='notenode_app' AND privilege_type='DELETE'"),
+                "`appRole.SQL` census 5 (c), run against the database the chain built instead of against a live one");
+
+        // THE SAME CLAIM, REFUSED INSTEAD OF READ. The role the chain created, the connection the chain's own superuser
+        // makes, one DELETE against the table that used to be the exception -- and PostgreSQL answers `42501`,
+        // insufficient_privilege. 0 row is touched by a statement the database never ran.
+        assertEquals("42501",
+                sqlStateAsRole("notenode_app",
+                        "DELETE FROM public.note_attachment WHERE note_id = '00000000-0000-0000-0000-000000000000'"),
+                "the refusal is the proof: the application's own identity cannot delete this row, and it is the database"
+                        + " that says so, not a convention of this code");
+        assertEquals(0, countRowsOf("note_attachment", "note_id = '00000000-0000-0000-0000-000000000000'"),
+                "and the refused statement wrote nothing");
     }
 
     // ---------------------------------------------------------------------------------------------

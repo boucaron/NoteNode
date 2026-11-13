@@ -9,6 +9,17 @@
 -- WHAT IT DOES, in one line. It creates a SECOND runtime role, `notenode_app`, that can read, insert and update this
 -- application's nine tables -- and that, in this first step, can DELETE exactly one of them: `public.note_attachment`.
 --
+-- WHAT THAT SENTENCE MEANT, AND WHAT THIS FILE DOES SINCE 2026-11-13 (the owner's word, verbatim: "Implement A3, then run
+-- A5"). The two lines above are the state of 2026-11-11 and they are left where they were written. The exception they name
+-- IS GONE. The code half it was waiting for landed first: `deleteAllForNote` left `NoteAttachmentLinkRepository` at
+-- `6f34304`, `NoteAttachmentLinkService.syncNote` became the three-statement marking path at `cb507b3`, and
+-- `attachmentActiveFlag.SQL` added the `active` flag and was applied. This file now grants SELECT, INSERT and UPDATE on all
+-- nine tables and NO DELETE on any of them, which is LONG-TERM 2 of `docs/DB-SECURITY-PLAN.md` -- census 5 (c) below
+-- answers 0, and the shape is guarded by a test row rather than by a comment. The statement that takes the stale grant
+-- away from databases the OLDER chain already built lives in `setup/sql/attachmentActiveFlag.SQL` section 5, which runs
+-- AFTER this file in `script.bat` (this file 21st, that one 22nd), so one run of the chain settles both shapes. Still 0
+-- row of any table is read, written, marked or removed by this file, in either shape.
+--
 -- HIS WORDS IT ANSWERS, VERBATIM, IN ORDER (2026-11-11, at the stop after `2c54582`): "The long term is to do Shape 2?"
 -- then "Ok let's do the LONG-TERM 2", then "Generate me a plan for that.", then "T1", then "A". The plan it is step one
 -- of is `docs/DB-SECURITY-PLAN.md` (LONG-TERM 2 = the runtime role holds 0 DELETE on any table, enforced by the
@@ -79,11 +90,18 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'notenode_app') THEN
         CREATE ROLE notenode_app NOLOGIN;
         COMMENT ON ROLE notenode_app IS
-            'The runtime identity WP-DB-1 of docs/DB-SECURITY-PLAN.md. Reads, inserts and updates; DELETE is held on '
-            'public.note_attachment ONLY, and that exception is removed by WP-DB-2 -- the point of the file is 0 DELETE.';
+            'The runtime identity WP-DB-1 of docs/DB-SECURITY-PLAN.md. Reads, inserts and updates; holds NO DELETE on '
+            'any table -- LONG-TERM 2, true of this chain since the owner ordered A3 on 2026-11-13.';
     END IF;
 END
 $$;
+
+-- THE SAME WORDING, SET EVERY RUN. The block above only speaks when the role is born, so a role created before 2026-11-13
+-- would keep the comment of its own day forever. This line re-states it on every run of the chain, and it changes no
+-- privilege and no row.
+COMMENT ON ROLE notenode_app IS
+    'The runtime identity WP-DB-1 of docs/DB-SECURITY-PLAN.md. Reads, inserts and updates; holds NO DELETE on '
+    'any table -- LONG-TERM 2, true of this chain since the owner ordered A3 on 2026-11-13.';
 
 ALTER ROLE notenode_app WITH LOGIN PASSWORD :'notenode_app_password';
 ALTER ROLE notenode_app NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
@@ -111,13 +129,16 @@ GRANT SELECT, INSERT, UPDATE ON TABLE public.note_restore        TO notenode_app
 GRANT SELECT, INSERT, UPDATE ON TABLE public.tag                 TO notenode_app;  -- `p8_30:91`
 GRANT SELECT, INSERT, UPDATE ON TABLE public.note_tag            TO notenode_app;  -- `p8_30:152`
 
--- THE ONE EXCEPTION OF THIS FILE, AND IT IS A STEP AND NOT A DESIGN. `note_attachment` is the derived link index the
--- application rebuilds on every note save, and rebuilding it is one DELETE today
--- (`NoteAttachmentLinkRepository.java:60`, called at `NoteAttachmentLinkService.java:179`). WP-DB-2 gives this table an
--- `active` flag -- the same shape `p8_34` gave `note_tag` -- and then this line is REMOVED, which is the moment LONG-TERM
--- 2 becomes true. The table's own comment at `p5_18:101-104` ("Derived from the note's own markdown ... never purged")
--- is why the row that carries this exception belongs here and not in a wildcard.
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.note_attachment TO notenode_app; -- `p5_18:86`
+-- THE EXCEPTION THAT USED TO BE ON THIS LINE (2026-11-11 to 2026-11-13), AND WHY THE LINE NOW READS LIKE THE EIGHT ABOVE
+-- IT. `note_attachment` is the derived link index the application rebuilds on every note save, and rebuilding it used to
+-- be one DELETE (`NoteAttachmentLinkRepository.java:60`, called at `NoteAttachmentLinkService.java:179`). That statement is
+-- no longer in the shipped code -- it was swapped for the marked-inactive pair of UPDATEs at `6f34304` and the
+-- three-statement sync landed at `cb507b3` -- so there is nothing left for this role to be allowed to delete. The table's
+-- own comment at `p5_18:101-104` ("Derived from the note's own markdown ... never purged") is why this line is named
+-- table by table and never left to a wildcard.
+GRANT SELECT, INSERT, UPDATE ON TABLE public.note_attachment     TO notenode_app;  -- `p5_18:86` -- the DELETE it used to
+--                                                                                  carry is REVOKED, idempotently, by
+--                                                                                  `attachmentActiveFlag.SQL` section 5
 
 -- Sequences: the habit of `user.SQL:18`. Ids here come from `gen_random_uuid()` defaults (`createSchema.SQL:345, 381`),
 -- so this line is future-proofing and honesty, not a need today.
@@ -144,19 +165,21 @@ SELECT rolname, rolcanlogin, rolsuper, rolcreaterole, rolcreatedb, rolbypassrls
   FROM pg_roles
  WHERE rolname = 'notenode_app';
 
--- (b) EVERY PRIVILEGE ON EVERY TABLE, ONE LINE PER TABLE. Expected: NINE rows. Eight of them read exactly
---     `INSERT,SELECT,UPDATE`, and ONE -- `note_attachment` -- reads `DELETE,INSERT,SELECT,UPDATE`. That single DELETE is
---     the exception this file is honest about, and WP-DB-2 is what takes it away. A tenth table in the answer is a
---     finding to read, not a detail to skip.
+-- (b) EVERY PRIVILEGE ON EVERY TABLE, ONE LINE PER TABLE. Expected SINCE 2026-11-13: NINE rows, and every one of them
+--     reads exactly `INSERT,SELECT,UPDATE`. What it answered from 2026-11-11 to 2026-11-13 -- eight `INSERT,SELECT,UPDATE`
+--     and ONE `DELETE,INSERT,SELECT,UPDATE` on `note_attachment` -- is kept here as the history of that stretch. A tenth
+--     table in the answer is a finding to read, not a detail to skip.
 SELECT table_name, string_agg(privilege_type, ',' ORDER BY privilege_type) AS privileges
   FROM information_schema.role_table_grants
  WHERE grantee = 'notenode_app'
  GROUP BY table_name
  ORDER BY table_name;
 
--- (c) THE EXCEPTION CENSUS, which is the number this whole file is about. Expected TODAY: 1, and it names
---     `note_attachment`. Expected AFTER WP-DB-2: 0. Write both numbers down where you keep them -- the plan's target is
---     measured by this query and not by an opinion.
+-- (c) THE CENSUS THIS WHOLE FILE IS ABOUT. Expected SINCE 2026-11-13: 0 -- no table this role may delete, which is the
+--     whole of LONG-TERM 2. Expected of the chain as it stood from 2026-11-11 to 2026-11-13: 1, on `note_attachment`.
+--     The number is measured by this query, and since 2026-11-13 it is also guarded by ROW 9 of
+--     `backend/src/test/java/com/notenode/backend/repository/SetupSqlChainAgainstARealPostgresUnderTestcontainersTest`,
+--     which reads the census AND refuses a DELETE by this role with `42501`.
 SELECT count(*) AS delete_grants_held_by_notenode_app
   FROM information_schema.role_table_grants
  WHERE grantee = 'notenode_app' AND privilege_type = 'DELETE';
@@ -180,9 +203,11 @@ SELECT tablename
 --   (iii) A gate run is owed when code or config moves. Nothing in this file is code and nothing is committed until the
 --        owner orders it BY PATH with its own message.
 --   (iv) `docs/SECRETS.md` gains a row for the new role, and `docs/SECRETS.md` is the owner's pen.
---   (v)  WP-DB-2 follows: the `active` column on `note_attachment`, the three-statement sync (deactivate all / re-activate
---        the named pairs / insert only the new ones), the reads filtered on `active`, the ELEVEN-bulk-statement test
---        families moved ON PURPOSE with the new number named in the commit message, and then the removal of the one
---        `GRANT DELETE` line above. `T1` -- accepted tombstones, no purge -- is ruled, so the growth line is written in
---        that migration's own comments and `T2` stays unasked until a count is measured.
+--   (v)  WP-DB-2 LANDED, item by item, and this is where each half ended up. The `active` column on `note_attachment`
+--        landed as `attachmentActiveFlag.SQL` (applied); the three-statement sync landed as `cb507b3`; the fourth mapped
+--        field landed as `76d6ccf`; the bulk DELETE left the repository at `6f34304`; the ELEVEN-statement families moved
+--        ON PURPOSE with the new number named in those commits' own messages; and the removal of the `GRANT DELETE` line
+--        above is what this file now states, run idempotently by `attachmentActiveFlag.SQL` section 5. `T1` -- accepted
+--        tombstones, no purge -- stands ruled, the growth line is written in that migration's own comments, and `T2` stays
+--        unasked until a count is measured.
 -- ---------------------------------------------------------------------------
