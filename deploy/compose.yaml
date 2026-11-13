@@ -387,8 +387,15 @@ services:
     # restarts -- re-take it with `wsl.exe -d Ubuntu -e bash -lc "ip route | awk '/default/ {print $3}'"` -- so it is
     # read from the environment here and named `notenode_backend` inside the container, which is the name
     # `deploy/nginx.conf` proxies to. 0 credential travels through it: the host proxies, it does not authenticate.
-    extra_hosts:
-      - "notenode_backend:${BACKEND_GATEWAY_IP:-172.28.160.1}"
+    # THE `extra_hosts` LINE THAT STOOD HERE IS REMOVED, ON THE OWNER'S WORD VERBATIM "1. let's copy" + "Ok done for
+    # steps 4 and 5" (13 Nov 2026), AND THE REASON IS ONE SENTENCE: the name `notenode_backend` is now an ALIAS OF
+    # THE APP CONTAINER ITSELF (see the `networks:` block of the `backend` service), so an /etc/hosts entry would
+    # only shadow it -- podman's own network DNS answers the alias. 0 line of `deploy/nginx.conf` moved for this:
+    # it has always proxied to that name. `BACKEND_GATEWAY_IP` in `deploy/.env` is now read by 0 line of this file,
+    # and it is left in `deploy/.env` untouched rather than deleted (soft delete only). The two address facts the
+    # line used to carry -- WSL's default gateway and the native backend's Windows port -- are the pair this ruling
+    # steps around, and `ASK 192` shape S4 / `ASK 208` "do B" stand changed only in this one respect: the browser's
+    # own host (`ASK 207` "1") now points at the container, and 8085 stays the native backend's own address.
 
     # THE HEALTHCHECK, MEASURED IN THIS IMAGE BEFORE THE LINE WAS WRITTEN (`docs/DEPLOY-PLAN.md` section 7 forbids
     # inventing a probe, and the keycloak block above records that rule being honoured the same way). Read inside the
@@ -556,6 +563,21 @@ services:
       #   act and not this line -- the cost is written in the NEW TEXT under `NOTENODE_KEYCLOAK_ISSUER_URI` below and
       #   in `docs/DEPLOY-PLAN.md` section 30, and the half of it that is a realm row stays the owner's console.
       - "${BACKEND_HOST_PORT:-8087}:8085"
+    networks:
+      # THE NAME THE FRONT HOST ALREADY PROXIES TO, GIVEN TO THIS SERVICE 2026-11-13 ON THE OWNER'S WORD VERBATIM
+      # "1. let's copy" + "Ok done for steps 4 and 5". `deploy/nginx.conf` proxies `/api`, `/check-auth`, `/logout`,
+      #   `/oauth2/...` and `/login/...` to the host name `notenode_backend` -- a name this stack used to invent with
+      #   an `extra_hosts` entry pointing at WSL's default gateway, because the app behind it was the NATIVE backend
+      #   running on Windows. The ruling now is that the browser's own host serves THIS container, so the name is
+      #   given by the network instead of by a machine address: 0 IP is written here, 0 line of `deploy/nginx.conf`
+      #   moves, and the address is whatever the stack network hands out (measured today: `getent hosts backend`
+      #   inside `notenode_frontend_host_1` answers the container's own address on `notenode_default`).
+      #   THE WALL, SAID OUT LOUD INSTEAD OF HOPED AWAY: with the name living on this service, the front host can
+      #   only resolve it while this service is up. `frontend_host` without this service is a wall this stack has
+      #   never measured, and the measurement is owed the first time a bring-up runs one.
+      default:
+        aliases:
+          - notenode_backend
     depends_on:
       postgres:
         condition: service_healthy
