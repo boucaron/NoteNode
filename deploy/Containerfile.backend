@@ -75,6 +75,46 @@ COPY ${JAR_FILE} app.jar
 # `--launcher` produces loader CLASSES, not a jar, and without it there is no launcher to run.
 RUN java -Djarmode=tools -jar app.jar extract --layers --launcher --destination extracted
 
+# THE ONE FILE THIS IMAGE REFUSES TO SHIP (ASK 214 ROW 10, RULED 14 Nov 2026 -- the owner's word verbatim "Do 8, 9").
+# `backend/src/main/resources/application-dev.yaml` is git-ignored (`.gitignore:26`) and its OWN first two comment lines say
+# it holds real credentials for this machine and LAN and that they need rotating. Maven copies `src/main/resources` into the
+# artifact, so the file rode into the shipped half of this stack: measured in the jar built at 13:46 today, the archive carries
+# `BOOT-INF/classes/application-dev.yaml` at 1,306 B, and `podman exec ls -l /application/BOOT-INF/classes/` answered it INSIDE the
+# running container (`1306  Nov 13 22:03`) sitting beside the committed `application.yaml` (9,350 B).
+#
+# WHAT THE RUNNING CONTAINER ALREADY KNEW, AND WHY THIS LINE IS STILL OWED. `deploy/compose.yaml`'s own wall (3) -- "THE BAKED-`dev`
+# WALL", lines 458-471 of that file -- names this risk and says how the running half escapes it: the `backend` block passes
+# `SPRING_PROFILES_ACTIVE=container`, a name invented there on purpose that names no file, and the log line read during THIS act answers
+# `The following 1 profile is active: "container"`. So the ignored file's literals matched 0 active profile -- 0 container value came from
+# it, and 0 container value moves when this line removes it. What was wrong is the ARTIFACT. `application.yaml` defaults to
+# `spring.profiles.active: ${SPRING_PROFILES_ACTIVE:dev}`, so the whole protection rested on one environment line staying present: start
+# this jar outside compose, or drop that line, and the baked file activates and its literals outrank the placeholders -- the shape
+# `compose.yaml` measured (`The following 1 profile is active: "dev"`, then `Connection to localhost:5432 refused`, `p8_r1521`). This line
+# closes it where the file lives: the image carries it 0 longer, so 0 profile name can find it.
+#
+# AND 0 VALUE IS LOST, MEASURED AND NOT HOPED FOR. Every key that file sets is ALSO in the committed `application.yaml`, in
+# `${NAME:default}` form: `spring.datasource.url / username / password`; `security.oauth2.client.registration.keycloak.client-id`
+# and `client-secret`; `provider.keycloak.issuer-uri`; `resourceserver.jwt.issuer-uri`; `minio url / access-key / secret-key / bucket`;
+# `notenode.cors.allowed-origins`; `notenode.auth.post-logout-redirect-uri`; `server.servlet.session.cookie.secure`; and the two
+# `logging.level` rows. And the names that carry the container's real values were re-read INSIDE the running container as non-empty -- name
+# and an empty/non-empty verdict only, 0 value printed, 0 byte of `deploy/.env` opened: NOTENODE_DB_URL, NOTENODE_DB_USER,
+# NOTENODE_DB_PASSWORD, NOTENODE_KEYCLOAK_CLIENT_ID, NOTENODE_KEYCLOAK_CLIENT_SECRET, NOTENODE_KEYCLOAK_ISSUER_URI, MINIO_URL,
+# MINIO_ACCESS_KEY, MINIO_SECRET_KEY, MINIO_BUCKET, NOTENODE_CORS_ALLOWED_ORIGINS, NOTENODE_POST_LOGOUT_REDIRECT_URI,
+# NOTENODE_SERVER_PORT, SPRING_PROFILES_ACTIVE.
+#
+# WHAT THIS ACT MEASURED AFTER THE REMOVAL, in the same pass: `Started CoreApplication in 8.494 seconds`, `Tomcat started on port 8085`,
+# `MinioConfig setup ok - bucketName = notenodebucket`, the profile line still `"container"`, and the classes folder answering `application.yaml`
+# 9,350 B with 0 `application-dev.yaml` in it. 0 upload limit moved and 0 key was dropped -- `spring.servlet.multipart` stays 1100MB / 1105MB
+# and `notenode.upload.max-file-size` stays 1000MB in the committed file. 0 of the 549 MB was that file either: the size is the 463 MB
+# `eclipse-temurin:17` base plus the 81 M dependency layer, and the image answers 549 MB with the file in it or out of it. The proof still
+# owed is a signed-in harness run, and that needs a fresh login -- the recreate of this act killed the browser session.
+#
+# WHY HERE AND NOT IN `backend/pom.xml`. The NATIVE half on 8085 NEEDS this file -- it is the owner's own dev config, read by the process
+# he starts himself (pid 6056 today) -- and a `<resources>` exclusion in the Maven build would take it away from him too. This line
+# touches the IMAGE and 0 line of his build. `application-dev.yaml.example` (1,364 B, a committed template holding 0 real value) is left
+# in place on purpose: Spring never reads a name that is not a config file, and it is the only map of what the ignored file must contain.
+RUN rm -f extracted/application/BOOT-INF/classes/application-dev.yaml
+
 # --- stage 2: the runtime image --------------------------------------------
 FROM ${BACKEND_RUNTIME_IMAGE}
 
