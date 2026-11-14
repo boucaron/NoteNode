@@ -148,3 +148,59 @@ Two caps sit on the same address and are deliberately ordered: the **container**
 ## 10. What this application does not have, so nobody designs around it twice
 
 No CI runner, no container, no migration tool, no `CHANGELOG.md`, no actuator, no OpenAPI document, no typed client, no Testcontainers, no browser-test runner, no realm export in the repo, no rate limiting, no correlation id, no JSON log encoder, no purge path. Each of those is **measured, with its measurement written down**, in `docs/RUNBOOK.md` section 8 -- and `docs/MASTER_PLAN.md` sec 10 is the list of which of them `P6` is asked to change. That table lives once, here and there, not in three places.
+
+---
+
+## 9. ADDED FORWARD 2026-11-14 (A4) -- THE SHAPE OF THE APPLICATION AS IT STANDS TODAY, MEASURED AT THIS STOP. Sections 1-8 above stand exactly as committed, including every count written in them on 2026-11-03. That file says its own rule -- "every count is dated: if yours disagrees, yours is right" -- and this section is the disagreement, written forward rather than typed over the dated readings.
+
+### 9.1 There is no longer one request path. There are two, and they are not the same shape
+
+**Path A, the native half (what sections 1-8 describe):** browser on `5173` -> vite's `/api` proxy -> Boot on `8085` -> Postgres `5432` (`postgres.exe` 5472, the LIVE notes database) + the native object store on `9000` (`silo.exe` 21896, which holds the attachment bytes).
+
+**Path B, the container half (it did not exist on 2026-11-03):** browser on `5173` -> the SAME vite proxy -> the static host on `8086` -> the app container on `8085` inside its own network -> the stack's own `postgres` (`notenode_postgres_1`, a COPY of the notes database) + the object store its own environment names. The container is also reachable from Windows at its published door `8087`. Which half writes which database is a ruling, not an accident: `ASK 214` row 1, closed at `docs/DEPLOY-PLAN.md` section 41.
+
+**Measured at this stop with `curl` (status and content-type only, 0 body read, 0 credential sent):**
+
+| Probe | Answer | What it proves |
+|---|---|---|
+| `5173/api/notes` | **401** | the dev proxy hands the request to an application that asks for a session |
+| `8086/api/notes` | **401** | the container half maps `/api` |
+| `8086/notes` | **200 `text/html`** | the SAME path without `/api` is answered by the SPA, not by the application -- this is the shape the old proxy rewrite produced, and it is why `5173` was answering HTML where a note was asked for |
+| `8085/notes` | **401** | the native half maps routes with **no** `/api` prefix |
+| `8085/api/notes` | **401** | and the security filter answers before the router, so a wrong prefix is not a 404 |
+| `8087/notes` and `8087/api/notes` | **401** / **401** | the container's published door behaves like its inside |
+
+**The line that carries the difference** is `frontend/notenode-app/vite.config.ts` (**83** lines): its proxy block carries **0 `rewrite` rule**. `grep -n rewrite` answers **4** hits in that file and **all four are comment lines** naming the removal (`:35`, `:43`, `:51`, `:52`). `ASK 215` was ruled **"A"** and it landed at `50070c7`; `docs/DEPLOY-PLAN.md` section 41 records the wall and the measurement. The warning written beside it, and worth repeating here because it is a rule about the mapping: if `VITE_BACKEND_URL` is ever pointed at a RAW application door (`8085` native, or the container's published `8087`), those halves map with **no** `/api` and this proxy line has to grow a `rewrite` again -- changing that standing default is a ruling, and 0 file takes a ruling on its own.
+
+### 9.2 The two halves, counted at this stop (none of these numbers is inherited from the section above)
+
+| Census | Answer today | Command |
+|---|---|---|
+| `backend/src/main/java` `.java` files | **93** | `find backend/src/main/java -name '*.java' \| wc -l` |
+| `backend/src/test` `.java` files | **75** | `find backend/src/test -name '*.java' \| wc -l` |
+| `*Controller.java` | **11** | `find backend/src/main/java -name '*Controller.java' \| wc -l` |
+| `frontend/notenode-app/src` `.ts` + `.vue` files | **224** | `find frontend/notenode-app/src -type f \( -name '*.ts' -o -name '*.vue' \) \| wc -l` |
+| Spring Boot parent | **4.1.2** (`backend/pom.xml`, the `<version>` line under the parent block) | read at this stop |
+| `vite` / `vue` / `quasar` / `vditor` in `package.json` | **vue 3.5.45**, **quasar 2.35.2**, **vditor 4.0.1** | `grep -nE '"(vditor\|quasar\|vue)"' package.json` |
+| node / npm on this box | **24.21.0** / **11.19.0** | `node -v`, `npm -v` |
+| 0 actuator, 0 springdoc | still true: `grep -n actuator backend/pom.xml` answers **4** hits and **all four are comment lines** (`:187`, `:206`, `:207`, `:208`) saying actuator is 0 in the build | read at this stop |
+
+### 9.3 The identity half now names itself an address both halves can reach
+
+`curl -s http://localhost:8081/realms/notenode/.well-known/openid-configuration` answers, at this stop, `"issuer":"http://172.28.171.126:8081/realms/notenode"`. The name it reads out of is `KC_PUBLIC_HOST` (`deploy/compose.yaml`), whose value is a machine fact of this box -- WSL's own `eth0` address as assigned at the time -- and it moves with a WSL restart, which is why `deploy/.env.example` names it COMMENTED OUT with the re-take command written beside it (`wsl.exe -d Ubuntu -- ip -4 addr show eth0`). Three consequences that a change must not quietly undo: the harness's host guard reads the host out of Keycloak's own realm document instead of typing it (`ASK 211` ruled **"A"**, landed at `5f8dc78`); the NATIVE backend loaded its issuer string at its own start-up, so a change there owes a restart of the native process, which is the owner's act; and every browser session dies with a recreate of the app container, so a fresh login comes AFTER a recreate and never before it.
+
+### 9.4 The storage half: two stores stand, and only one of them holds the bytes
+
+The native store was counted read-only at this stop: `ls /c/Users/admin/Downloads/silo/storage/notenodebucket | wc -l` answers **28** entries. The container's own bucket carries **0 note objects** -- that reading, its byte figures and the ruling that the app container signs into the NATIVE store (`BACKEND_OBJECT_ACCESS_KEY` / `BACKEND_OBJECT_SECRET_KEY`, landed at `b453576`) belong to `docs/DEPLOY-PLAN.md` sections 32, 39 and 41, which is where a hand should read them rather than finding a second copy here (facts never live twice).
+
+### 9.5 The schema half, read off the SQL files only -- 0 database was read for this section
+
+`grep -rhoiE 'CREATE TABLE (IF NOT EXISTS )?"?[a-z_.]+' setup/sql/*.SQL | sort -u` names **9 application tables**: `note`, `note_history`, `notenode`, `notenode_history`, `notenode_attachments`, `note_attachment`, `tag`, `note_tag`, `note_restore` -- plus a `users` row that the `users`-table ruling (`ASK 214` row 8) still leaves open. The file above counts **7** tables, because it was taken before `p8_30_tagsAndTheirLinks.SQL` - `p8_34_activeFlagOnTagLinks.SQL` landed the tags feature. **A file-side count is not a live-schema count**: the live answer comes from the database, and reading it, let alone writing it, is the owner's hand (`ASK 3`'s standing ruling on `setup/sql`).
+
+### 9.6 What stands on the container half that 0 section above describes
+
+`deploy/nginx.conf` (**141** lines) now carries **2** `Cache-Control` rules: `:133` `public, max-age=31536000, immutable` for the content-hashed `assets/` and `:138` `no-cache` for the entry document, landed at `29237dd` after `ASK 213` was ruled "Yes fix it" -- the ruling that closed the measured defect of a browser running yesterday's bundle after a rebuild. `deploy/compose.yaml` (**726** lines) gives the app container its own health probe with **0 actuator and 0 dependency** (`ASK 214` row 2, landed at `bd207d2`), and all 6 containers answer `(healthy)` today. `scripts/deploy.sh` (**373** lines) carries `up-backend` / `recreate-backend` / `stop-backend` and REFUSES `down-backend`, because `down` on this box cascades through `depends_on` -- measured, at `docs/DEPLOY-PLAN.md` section 35. All three are described in `docs/RUNBOOK.md` sec 8 rather than repeated here.
+
+### 9.7 What this section does not do
+
+A NEW section, appended after sec 8: 0 line of sections 1-8 was edited, moved or removed, and every count written on 2026-11-03 stands as committed. It rules nothing and closes nothing -- it is a re-measurement of the ground a change stands on, plus pointers to the rulings that already exist. No process, container, volume, image, door or credential was touched; 0 byte of `deploy/.env`, `application-dev.yaml` or `.env.local` was opened; 0 read or write of either notes database was taken and 0 object was read from either store (a directory COUNT was taken, nothing else); 0 browser act, 0 SQL, 0 test run, 0 gate run owed by a docs path and none taken. Docs path only, staged by that path and by that path alone, never `-A`. No tag, branch, merge or push (23 tags, 0 at HEAD, 0 remotes). ASCII only, 0 CR.
