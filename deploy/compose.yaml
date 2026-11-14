@@ -678,6 +678,37 @@ services:
     # NEW TEXT 2026-11-13 ("Fix the door issue"): the 0 `ports:` half of that sentence is superseded by the `ports:`
     # block written above `depends_on:`; the `volumes:` half stands exactly as it was -- this service still owns 0
     # data, and 0 volume was created, touched or removed to open that door.
+    #
+    # NEW TEXT 14 Nov 2026, ON THE OWNER'S WORD VERBATIM **"Implement 2."** (his answer to `ASK 214` row 2, 14 Nov
+    # 2026). THE RULING CAME, AND IT CAME WITHOUT ACTUATOR: the three sentences above stand as they were written and
+    # 0 line of `backend/pom.xml` moved, 0 dependency was added, 0 line of `backend/src` moved. The probe below reads
+    # a route this application ALREADY answers anonymously, so 0 new door is opened and 0 jar line is invented.
+    # WHAT WAS MEASURED BEFORE IT WAS WRITTEN, all of it inside the running app container `notenode_backend_1`:
+    #   `command -v curl` answers `/usr/bin/curl` and `command -v wget` answers `/usr/bin/wget` -- 0 tool is invented;
+    #   `GET http://localhost:8085/login` answers **200** with 0 session and 0 credential (Spring's own OAuth2 login
+    #   page, and a route `deploy/nginx.conf` already proxies at its `location ~ ^/(check-auth|logout|login|error)`
+    #   line); `GET /check-auth`, `/error`, `/api/notes` and `/actuator/health` each answer **401** -- the last one is
+    #   the proof that 0 actuator health endpoint exists in this build, and it is 401 and not 404 because the
+    #   security filter answers before the router is reached.
+    # WHY `/login` AND WHY `-f`: `-f` makes `curl` exit non-zero on 4xx and 5xx, so this healthcheck reports healthy
+    # only when the application RENDERS a page -- not merely when a port accepts a connection -- and `/login` is the
+    # one page this application renders with 0 session, 0 credential, 0 token, 0 database read and 0 call to Keycloak.
+    # `NOTENODE_SERVER_PORT` is read from the environment so the port stays a name in this file, as it is above.
+    # THE NUMBERS ARE TAKEN FROM THIS BOX'S OWN MEASURED STARTS, not chosen: `Started CoreApplication in 5.174 s` and
+    # `9.865 s` (`docs/DEPLOY-PLAN.md` section 35), `5.351 s` (section 29) and the slowest one this stack has ever
+    # answered, `17.551 s` (section 26) -- 45 s of `start_period` covers that with room, and 6 retries at 10 s keep a
+    # slow first probe from being read as a dead app.
+    # WHAT IT DOES NOT CHANGE, said because a healthcheck on an app container has a habit of being read as a
+    # scheduling rule: 0 `depends_on:` edge of this stack moves. 0 service depends on `backend` (the three edges
+    # `backend` itself declares -- postgres / silo / keycloak -- are untouched at `condition: service_healthy`), and
+    # `scripts/deploy.sh down-backend` keeps its refusal for the reason section 35 measured -- `podman-compose` 1.5.0
+    # has 0 `--no-deps` half for `down`.
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf -o /dev/null http://localhost:${NOTENODE_SERVER_PORT:-8085}/login || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 45s
     restart: "no"
 volumes:
   # Both named, both declared here so `docker compose down` / `podman compose down` cannot orphan them,
