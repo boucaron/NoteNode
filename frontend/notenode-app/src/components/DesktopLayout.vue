@@ -16,9 +16,33 @@
        any more -- that is the point: the tag picker row joined this chrome on 2026-11-09 and outgrew 128 exactly the way
        the next row added here will. The mobile half (`MobileLayout.vue`) keeps its own two hardcoded heights untouched
        at this stop, named as a decision and not missed: it is hidden at this width and its ruling is the owner's. -->
+
+  <!-- THE 2026-11-14 CORRECTION TO THE SENTENCE ABOVE, MEASURED AND NOT REASONED OUT. The sentence "the two panels
+       are sized by the row that holds them (a flex row stretches its children)" is REFUSED by measure, and that refusal
+       IS the defect the owner reported ("when opening a relatively long note, veditor scroller is not shown"). Read in
+       the owner's Firefox through the BiDi door (`--remote-debugging-port=9224`), this hand's own tab, geometry only, at
+       innerHeight 1275 / innerWidth 1346 on `http://localhost:8086/browse`: THE ROW IS BOUNDED (1131 tall, and its own
+       inline `flex: 1 1 auto; min-height: 0` is what bounds it) BUT ITS TWO CHILDREN ARE NOT (2902.68 tall each). The
+       flex floor is the reason: both children carry `flex: 0 0 auto` and computed `min-height: auto`, and for a flex
+       item `min-height: auto` IS its content size, so the flex line takes its cross size from the tallest member's own
+       content -- 2903 against the row's 1131. Nothing was ever handed the 1131, so each panel's `overflow-y: auto`
+       measured `scrollHeight == clientHeight` (clip 0) and grew 0 bar, and a sweep of the whole page answered 0 element
+       with `overflow-y: auto|scroll` AND a clip > 0: there was no scroller anywhere to show. The row is the only bounded
+       box in the chain and it spells 0 overflow rule (`overflow: visible`, scrollH 2903 against clientH 1131), so the
+       surplus spilled through it, through `.q-page-container` and `.q-layout` (both overflow visible, clip 1772), until
+       `html` and `body` (both `overflow: hidden`) cut 1777 px off it; `#vditor` stood from top 189 to bottom 3044 --
+       1769 px of note below the fold and unreachable -- and Vditor's own `pre.vditor-reset` (overflow auto) sat idle at
+       clip 0 for the same reason. WHAT CHANGES: both panels are now GIVEN the row's height outright, `height: 100%` AND
+       `min-height: 0` together -- `height` alone is clamped straight back to the content by that `min-height: auto` floor,
+       which is measured and not assumed -- so each column stands 1131 tall with 2903 of content inside it and its own
+       `overflow-y: auto` finally has something to scroll under Vditor's sticky toolbar. 0 viewport number is written
+       here: the rule above against a magic height stands exactly as it is spelled, and `100%` is a share of the row, not
+       of the viewport. TWO HALVES LEFT AS FOUND, named rather than discovered: the assistant panel (two placeholder
+       paragraphs that never outgrew the row) carries 0 height rule, and the mobile half (`MobileLayout.vue`) stays the
+       owner's ruling, exactly as the block above already says. -->
   <div class="row q-pa-none q-ma-none gt-sm" style="flex: 1 1 auto; min-height: 0">
     <!-- Sidebar -->
-    <div v-show="showSidebar" class="col-3 q-pa-sm scroll" style="overflow-y: auto">
+    <div v-show="showSidebar" class="col-3 q-pa-sm scroll" style="height: 100%; min-height: 0; overflow-y: auto">
       <!-- THE TREE PANEL (`TreePanel.vue`, 2026-10-26): this panel and the mobile one were two copies that differed in
            one attribute, so they are one file now - that file's header carries the move, the class each surface passes
            it and why. A tree selection still emits TWO events onward here: `update:selectedKey` and `node-select`. -->
@@ -65,7 +89,7 @@
               : 'col-12',
       ]"
       class="relative"
-      style="overflow-y: auto"
+      style="height: 100%; min-height: 0; overflow-y: auto"
     >
       <div class="q-pa-sm">
         <q-expansion-item dense dense-toggle default-opened icon="edit" :label="currentNote?.title">
