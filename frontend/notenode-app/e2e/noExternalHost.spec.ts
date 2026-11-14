@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { SIGNED_IN_USE } from './helpers/session';
+import { keycloakAuthorizePattern, keycloakHost, SIGNED_IN_USE } from './helpers/session';
 import { groupButton, openSignedIn } from './helpers/scratch';
 
 /**
@@ -29,9 +29,33 @@ import { groupButton, openSignedIn } from './helpers/scratch';
  * `netstat` read at this stop: **5173 = vite (pid 27952), 8085 = the NoteNode backend itself (pid 35036 -- the anonymous
  * chain asks `/check-auth` and `/oauth2/authorization/keycloak` on the backend's own port), 8081 = Keycloak (pid 11784,
  * which paints its own login page and pulls its own PatternFly css / fonts / images)**. 0 host outside localhost appeared.
+ *
+ * TODAY THE SAME CHAIN NAMES ONE HOST THAT IS NOT LOOPBACK, and it is still this machine: the anonymous `/browse`
+ * lands on this stack's OWN Keycloak host -- `172.28.171.126:8081` measured at the 14 Nov run, WSL's own address on
+ * this box, published by this stack's own Keycloak container (`scripts/preflight.sh` names that container at every
+ * run). The three counts above stand exactly as measured on 10 Nov. The one host this guard now accepts outside
+ * loopback is named in `isThisMachine` below, and it is READ AT RUN TIME from Keycloak's own answer instead of typed
+ * in this file -- the owner's `ASK 211` answer "A" (14 Nov 2026), because WSL re-assigns that address and a typed
+ * host would go stale by itself.
  */
 
 const LOOPBACK = /^(localhost|127\.0\.0\.1|::1)(:\d{1,5})?$/;
+
+/**
+ * THE ONE EXCEPTION, WRITTEN OUT LOUD -- the owner's `ASK 211` answer "A" (14 Nov 2026), the ruling this file waits
+ * on. This stack's own Keycloak host counts as THIS MACHINE. It is not typed in this file: `keycloakHost`
+ * (`e2e/helpers/session.ts`) reads it at run time from Keycloak's own realm discovery answer, because WSL re-assigns
+ * that address (`docs/DEPLOY-PLAN.md` section 29 moved the issuer to it, and the alternative -- putting Keycloak back
+ * to a loopback name -- re-opens the container sign-in wall of section 30 that `KC_PUBLIC_HOST` exists to close).
+ *
+ * WHAT THE GUARD THEREFORE NO LONGER SAYS, said plainly: it is not "loopback only" any more, it is "this machine",
+ * and exactly one non-loopback host is accepted, named here and nowhere else. A public CDN, a font, a language file,
+ * a WSL bridge address such as `10.89.0.1`, or any host this stack does not itself name still fails and is named by
+ * host and count.
+ */
+function isThisMachine(host: string, ownKeycloakHost: string): boolean {
+  return LOOPBACK.test(host) || host === ownKeycloakHost;
+}
 
 interface HostCensus {
   hosts: Map<string, number>;
@@ -58,9 +82,9 @@ function watchHosts(page: Page): HostCensus {
   return census;
 }
 
-function assertLoopbackOnly(census: HostCensus): void {
+function assertStaysOnThisMachine(census: HostCensus, ownKeycloakHost: string): void {
   const offenders = Array.from(census.hosts.entries())
-    .filter(([host]) => !LOOPBACK.test(host))
+    .filter(([host]) => !isThisMachine(host, ownKeycloakHost))
     .map(([host, count]) => `${host} x ${count}`);
 
   // The failure names what it found, hosts and counts, instead of a bare false.
@@ -68,6 +92,8 @@ function assertLoopbackOnly(census: HostCensus): void {
 }
 
 test('the anonymous Home page asks 0 host outside this machine', async ({ page }) => {
+  // Read before the listener is attached, so this harness's own measurement 0 counts as a page request.
+  const ownKeycloakHost = await keycloakHost(page.request);
   const census = watchHosts(page);
 
   await page.goto('/');
@@ -78,12 +104,13 @@ test('the anonymous Home page asks 0 host outside this machine', async ({ page }
   // 184 requests were measured here; 50 is the floor that keeps a page which painted nothing from passing vacuously.
   expect(Array.from(census.hosts.values()).reduce((sum, count) => sum + count, 0)).toBeGreaterThan(50);
 
-  assertLoopbackOnly(census);
+  assertStaysOnThisMachine(census, ownKeycloakHost);
 });
 
 test('the anonymous /browse hands the browser to Keycloak, and every host in that chain is still this machine', async ({
   page,
 }) => {
+  const ownKeycloakHost = await keycloakHost(page.request);
   const census = watchHosts(page);
 
   await page.goto('/browse');
@@ -96,9 +123,9 @@ test('the anonymous /browse hands the browser to Keycloak, and every host in tha
   // Stage A already proved WHERE this lands (`e2e/noLogin.spec.ts`), so this file adds only the host half: the SPA, the
   // backend's own port and Keycloak's login page are all loopback, and a chain that ever reached an outside host would
   // fail here and name it.
-  expect(census.landed).toContain('localhost:8081/realms/notenode/protocol/openid-connect/auth');
+  expect(census.landed).toMatch(await keycloakAuthorizePattern(page.request));
 
-  assertLoopbackOnly(census);
+  assertStaysOnThisMachine(census, ownKeycloakHost);
 });
 
 test.describe('signed-in browse', () => {
@@ -108,6 +135,7 @@ test.describe('signed-in browse', () => {
     // The listener is attached BEFORE `openSignedIn` navigates, for the same reason every wait in this harness is
     // registered before the press that starts it -- and `openSignedIn` is used instead of a hand-rolled navigation so
     // the Keycloak guard and the locale write are the shared ones, said once in `e2e/helpers/scratch.ts`.
+    const ownKeycloakHost = await keycloakHost(page.request);
     const census = watchHosts(page);
 
     await openSignedIn(page);
@@ -122,6 +150,6 @@ test.describe('signed-in browse', () => {
 
     expect(Array.from(census.hosts.values()).reduce((sum, count) => sum + count, 0)).toBeGreaterThan(50);
 
-    assertLoopbackOnly(census);
+    assertStaysOnThisMachine(census, ownKeycloakHost);
   });
 });

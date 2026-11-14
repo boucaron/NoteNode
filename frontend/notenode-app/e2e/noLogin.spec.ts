@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { keycloakAuthorizePattern } from './helpers/session';
+
 /**
  * P6 row 6 option (c) -- stage A, `docs/P6-E2E-PLAN.md` section 9. Stage A is the ONLY stage that needs no login,
  * no credential, no storage state and no database write, so it is the stage that can prove the harness, the
@@ -13,6 +15,12 @@ import { expect, test } from '@playwright/test';
  *     lands 200 on `http://localhost:8081/realms/notenode/protocol/openid-connect/auth?...` -- Keycloak's own
  *     authorize page. `state`, `nonce` and `code_challenge` are present in that URL and are NOT asserted on,
  *     because they change every hop of every flow.
+ *
+ *     TODAY THE SAME CHAIN LANDS ON THIS STACK'S OWN KEYCLOAK HOST -- `172.28.171.126:8081` measured at the 14 Nov
+ *     run: WSL's own address on this box, published by this stack's own Keycloak container, because
+ *     `docs/DEPLOY-PLAN.md` section 29 moved the issuer and WSL re-assigns that address. The host is therefore READ
+ *     AT RUN TIME from Keycloak's own answer (below) instead of typed here; the address quoted above is what stage A
+ *     measured on 10 Nov. The owner's `ASK 211` answer "A", 14 Nov 2026.
  *   - the anonymous SPA route is `src/router/index.ts`'s one guard: its `/check-auth` read fails, the failure is
  *     not a 403 permission refusal, so it calls `src/stores/session.ts`'s `redirectToLogin(window.location.href)`,
  *     which sets `window.location.href` to `${VITE_BACKEND_URL}/check-auth?redirect=...` -- the html navigation
@@ -45,9 +53,9 @@ test('an anonymous /browse leaves the SPA for the login path the backend answers
   // The guard's refusal is a navigation, not a page state, so the assertion is on where the browser ENDS.
   await page.waitForURL(/protocol\/openid-connect\/auth/);
 
-  // The whole landing address in one assertion: the host and port the backend's own chain hands over
-  // (Keycloak on :8081) and the exact authorize path measured at this stop. Read together they say the SPA
-  // origin is gone -- the app did not paint a tree it has no session to fill.
-  await expect(page).toHaveURL(/https?:\/\/localhost:8081\/realms\/notenode\/protocol\/openid-connect\/auth/);
+  // The whole landing address in one assertion: the HOST, read at run time from Keycloak's own discovery answer
+  // (`keycloakAuthorizePattern` in `e2e/helpers/session.ts`), plus the exact authorize path stage A measured. Read
+  // together they say the SPA origin is gone -- the app did not paint a tree it has no session to fill.
+  await expect(page).toHaveURL(await keycloakAuthorizePattern(page.request));
   await expect(page).not.toHaveURL(/localhost:5173/);
 });

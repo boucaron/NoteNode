@@ -442,6 +442,9 @@ test('row 9: the same note saved twice -- the second save is stopped inside the 
  * WHY THE WINDOW HAD TO BE OPENED FIRST, said plainly because it is the honest order of this hand. The first probe written
  * at this stop died before it touched a control (`C:/msys64/tmp/p8_r1113_rename_probe.cjs`, `p8_r1113_probe_out.txt` --
  * `Timeout 30000ms` waiting for the `Note` menu button), and `e2e/auth.spec.ts` answered **2 FAILED** with the browser
+ * (TODAY THE SAME HOP NAMES THIS STACK'S OWN KEYCLOAK HOST -- its WSL address, read at run time by `keycloakHost`
+ * in `e2e/helpers/session.ts`, on the owner's `ASK 211` answer "A" (14 Nov 2026). The host written on the next line
+ * is what that 11 Nov run measured, and it stands here as the record of it rather than being rewritten.)
  * navigated to `localhost:8081/realms/notenode/protocol/openid-connect/auth`: the kept session was dead, the stack was not
  * (vite answered 200, `GET /check-auth` anonymous answered 401, Keycloak pid 11784 was up). That is HIS act, so it was put
  * as `ASK 142`, he logged in and closed the window himself, and `e2e/.auth/state.json` moved from `Nov 11 08:14` to
@@ -637,6 +640,8 @@ test('row 10: a note is renamed through the app and renamed back, and the table 
  * copy the node CRUD never patches -- use `Node -> Refresh` first (fixed for real by P4.4's `treeStore`)**".
  *
  * `ASK 144` HAD TO BE PUT FIRST, AND IT IS THE HONEST ORDER OF THIS HAND. The first `e2e/auth.spec.ts` run of this stop
+ * (THE SAME NOTE AS THE ONE ABOVE THIS FILE'S OTHER HISTORICAL READING: the hop names this stack's own Keycloak host
+ * today, read at run time -- the host on the next line is what 11 Nov measured and it is kept as that record.)
  * answered 2 FAILED with the browser navigated to `localhost:8081/realms/notenode/protocol/openid-connect/auth` while the
  * stack was alive (vite 200, `GET /check-auth` anonymous 401, keycloak 11784 up): the kept session had died a SECOND time
  * today (`Nov 11 08:14` -> made at 10:03 -> dead by 12:34). Only HE can re-run it, so it was put as `ASK 144` ("will you

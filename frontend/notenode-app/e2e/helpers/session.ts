@@ -1,4 +1,4 @@
-import { type Page, type Response } from '@playwright/test';
+import { type APIRequestContext, type Page, type Response } from '@playwright/test';
 
 /**
  * P6 row 6 option (c) -- stage B of `docs/P6-E2E-PLAN.md` section 9, opened by the owner's word "Go for 2": his
@@ -60,12 +60,75 @@ export const RELOAD_COMMAND =
   'npx playwright open --channel=chrome --load-storage=e2e/.auth/state.json http://localhost:5173/#/browse';
 
 /**
- * Keycloak's own authorize address, MEASURED in stage A and asserted there (`e2e/noLogin.spec.ts`): the backend's
+ * Keycloak's own authorize PATH, MEASURED in stage A and asserted there (`e2e/noLogin.spec.ts`): the backend's
  * `/check-auth` chain -- `401` on a wildcard Accept, `302 -> /oauth2/authorization/keycloak` on a browser's
- * `Accept: text/html` -- lands 2 redirects later on this host and path. A signed-in run must NOT end there, and
+ * `Accept: text/html` -- lands 2 redirects later on this path. A signed-in run must NOT end there, and
  * `state` / `nonce` / `code_challenge` are not looked at, because they change every hop of every flow.
+ *
+ * THE HOST IS NO LONGER TYPED HERE -- the owner's `ASK 211` answer "A" (14 Nov 2026). Stage A measured the host as
+ * `localhost:8081`; since `docs/DEPLOY-PLAN.md` section 29 this stack's Keycloak calls ITSELF by its own WSL address,
+ * and WSL re-assigns that address. A typed host therefore goes stale by itself, so the host of this same hop is READ
+ * AT RUN TIME from Keycloak's own answer, below. 0 address of this box is written in this file.
  */
-const KEYCLOAK_AUTHORIZE = /localhost:8081\/realms\/notenode\/protocol\/openid-connect\/auth/;
+const KEYCLOAK_AUTHORIZE_PATH = '/realms/notenode/protocol/openid-connect/auth';
+
+/**
+ * WHERE THE HARNESS ASKS, and what it takes from the answer: `localhost:8081` is this stack's own published Keycloak
+ * door on this machine (`scripts/preflight.sh` names the container that publishes it at every run) and Keycloak's
+ * realm discovery document answers the issuer Keycloak itself uses. The ONLY thing taken from that document is the
+ * HOST of the authorize hop. 0 credential, 0 cookie, 0 header, 0 token: `.well-known/openid-configuration` is a
+ * public document of the realm, and it is the same read `docs/DEPLOY-PLAN.md` sections 26-30 measured from here.
+ *
+ * WHY THIS SHAPE AND NOT `process.env` / `deploy/.env`: `tsconfig.node.json` covers the whole `e2e` tree with
+ * `lib: ES2023` and 0 `@types/node` (measured: `node_modules/@types` answers `chai`, `deep-eql`, `esrecurse`,
+ * `estree`, `json-schema`), so a file-system or `process` read here is a type error, and the deploy side's env file
+ * is a secret file this harness has no reason to open. Keycloak's own answer carries the same fact with 0 secret in
+ * it.
+ */
+const KEYCLOAK_DISCOVERY = 'http://localhost:8081/realms/notenode/.well-known/openid-configuration';
+
+let keycloakHostCache: string | null = null;
+
+async function readKeycloakHost(request: APIRequestContext): Promise<string> {
+  const response = await request.get(KEYCLOAK_DISCOVERY);
+
+  if (!response.ok()) {
+    throw new Error(
+      `Keycloak answers ${response.status()} at ${KEYCLOAK_DISCOVERY}, so this harness cannot name the host it is ` +
+        'allowed to see. Is the stack up? `bash scripts/deploy.sh status` names the containers.',
+    );
+  }
+
+  const body = (await response.json()) as { issuer?: unknown };
+  const issuer = typeof body.issuer === 'string' ? body.issuer : '';
+  const host = /^[a-z+]+:\/\/([^/?#]+)/i.exec(issuer)?.[1];
+
+  if (!host) {
+    throw new Error(`Keycloak names 0 issuer at ${KEYCLOAK_DISCOVERY} -- this harness refuses to guess a host.`);
+  }
+
+  return host;
+}
+
+/**
+ * The host this stack's Keycloak calls ITSELF by, measured once per worker and typed in 0 file. `workers: 1` in
+ * `playwright.config.ts` is why a plain cache is enough: one writer, one read.
+ */
+export async function keycloakHost(request: APIRequestContext): Promise<string> {
+  if (keycloakHostCache === null) {
+    keycloakHostCache = await readKeycloakHost(request);
+  }
+
+  return keycloakHostCache;
+}
+
+/** A pattern for the Keycloak authorize hop, built from the measured host instead of a typed one. */
+export async function keycloakAuthorizePattern(request: APIRequestContext): Promise<RegExp> {
+  const host = await keycloakHost(request);
+  const escaped = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  return new RegExp(`^https?://${escaped}${KEYCLOAK_AUTHORIZE_PATH}`);
+}
 
 /** What a stage-C spec passes to `test.use(...)` to be handed the owner's session. Nothing else spells the path. */
 export const SIGNED_IN_USE = { storageState: AUTH_STATE_PATH };
@@ -115,6 +178,10 @@ function isAppFolderRead(response: Response): boolean {
 export async function requireSignedIn(page: Page): Promise<void> {
   await page.waitForLoadState('domcontentloaded');
 
+  // THE HOST IS MEASURED BEFORE EITHER WATCH IS ATTACHED -- the same order this harness uses everywhere: the read
+  // that names Keycloak's own address stands up before the waits that have to recognise it.
+  const keycloakHop = await keycloakAuthorizePattern(page.request);
+
   const folderRead = page
     .waitForResponse(isAppFolderRead, { timeout: SESSION_SIGNAL_WINDOW_MS })
     .then((response) => ({
@@ -124,13 +191,13 @@ export async function requireSignedIn(page: Page): Promise<void> {
     .catch(() => null);
 
   const hop = page
-    .waitForURL(KEYCLOAK_AUTHORIZE, { timeout: SESSION_SIGNAL_WINDOW_MS })
+    .waitForURL(keycloakHop, { timeout: SESSION_SIGNAL_WINDOW_MS })
     .then(() => ({ answer: 'the browser hopped to Keycloak', signedIn: false }))
     .catch(() => null);
 
   const first = await Promise.race([folderRead, hop]);
   const landed = page.url();
-  const standsOnKeycloak = KEYCLOAK_AUTHORIZE.test(landed) || landed.includes('/oauth2/authorization/keycloak');
+  const standsOnKeycloak = keycloakHop.test(landed) || landed.includes('/oauth2/authorization/keycloak');
 
   if (first === null ? standsOnKeycloak || !landed.includes('localhost:5173') : !first.signedIn) {
     const why = first === null ? `neither signal answered in ${SESSION_SIGNAL_WINDOW_MS} ms` : first.answer;
