@@ -34,6 +34,25 @@
 #                                   a plain `down`. `down-host` is the named way to stop it
 #   scripts/deploy.sh down-host     compose --profile host down for `frontend_host` alone. 0 volume is touched:
 #                                   that service declares none (it serves files copied INTO its image)
+#   scripts/deploy.sh up-backend      compose --profile backend up -d --no-deps for the APP CONTAINER (`backend`),
+#                                   then the SAME verb recreates `frontend_host`. NEW TEXT 14 Nov 2026, the owner's
+#                                   word verbatim "Ok to the 3 first items": the two are one verb because nginx
+#                                   resolves the alias name at its OWN start-up (docs/DEPLOY-PLAN.md sections 32 and
+#                                   33 measured `000` at 8086/api/notes until the host was recreated too). Cost, said
+#                                   before it runs: 8086 is down for the few seconds of its own recreate.
+#   scripts/deploy.sh recreate-backend  the same pairing, with `--force-recreate` on the app container as well --
+#                                   the verb for "the image or the environment of the app container changed"
+#   scripts/deploy.sh stop-backend    compose --profile backend STOP for `backend` alone. MEASURED on this box at
+#                                   14 Nov 2026: `--profile backend stop backend` stopped ONLY `notenode_backend_1`
+#                                   and left the standing four and the host Up -- which is what this verb is for
+#   scripts/deploy.sh down-backend    REFUSED, with the reason printed. MEASURED, NOT INFERRED: `podman-compose
+#                                   1.5.0 down --help` offers `-v`, `--remove-orphans`, `--rmi` and a timeout, and
+#                                   0 `--no-deps` half, while `deploy/compose.yaml:581-586` gives the `backend`
+#                                   service `depends_on: postgres / silo / keycloak`. So a `down` aimed at the
+#                                   app container took the STANDING FOUR with it on 14 Nov 2026 at 08:57 -- every
+#                                   container of this stack was REMOVED, 0 volume was touched (the named volumes
+#                                   were reused, and `scripts/deploy.sh up` brought all four back at exit 0). A
+#                                   container of this stack is stopped by name here, never downed by dependency.
 #   scripts/deploy.sh seed          PRINTS the SQL commands the owner runs; runs none of them
 #   scripts/deploy.sh help
 #
@@ -64,6 +83,12 @@ SERVICES="postgres silo keycloak_db keycloak"   # THE LIST GREW WITH THE COMPOSE
 #   and `deploy.sh down` keep doing exactly what they did on 2026-11-12 and the profile is what keeps the host out
 #   of a bring-up nobody ordered. The host is reachable HERE, by name, through `up-host` / `down-host` below.
 HOST_SERVICE="frontend_host"
+# THE APP CONTAINER'S OWN NAMES, ADDED 14 Nov 2026 at the owner's word verbatim "Ok to the 3 first items".
+# `backend` is the SERVICE name in deploy/compose.yaml; `notenode_backend` is the NETWORK ALIAS that service
+# carries on `notenode_default`, and it is the name deploy/nginx.conf has always proxied to (docs/DEPLOY-PLAN.md
+# section 31). Neither name is a machine address, and 0 address is written here.
+BACKEND_SERVICE="backend"
+BACKEND_ALIAS="notenode_backend"
 
 say() { printf '%-12s %s\n' "$1" "$2"; }
 
@@ -182,6 +207,11 @@ case "${1:-help}" in
     ;;
 
   up-host)
+    # A WARNING ADJACENT TO THE TWO VERBS BELOW, WRITTEN 14 Nov 2026 AND 0 LINE OF THEM MOVED. The same hour that
+    # measured `down` cascading through `depends_on` (see `down-backend` below, which now refuses) also ran
+    # `down-host` as a test: it removed `notenode_frontend_host_1` ALONE and left the standing four Up. That half
+    # is measured now, and it is the reason `down-host` keeps its shape while `down-backend` refuses its own:
+    # `frontend_host` declares 0 `depends_on` edge, `backend` declares three.
     resolve
     fh="$(env_val FRONTEND_HOST_PORT)"; fh="${fh:-8086}"
     say "up-host" "compose --profile host up -d for: $HOST_SERVICE (the standing four are not named, so they are not touched)"
@@ -207,6 +237,87 @@ case "${1:-help}" in
     say "exit" "$rc"
     say "left" "the four named volumes and the four default-profile services are UNTOUCHED by this verb"
     exit $rc
+    ;;
+
+  up-backend)
+    # ONE VERB FOR THE APP CONTAINER AND THE HOST THAT GOES WITH IT, on the owner's word verbatim "Ok to the 3
+    # first items" (14 Nov 2026). WHY THEY ARE NOT TWO VERBS: the host proxies to `notenode_backend`, which is a
+    # NETWORK ALIAS of this container, and `deploy/nginx.conf` carries no `resolver` and no variable upstream, so
+    # nginx resolves that name ONCE, at its own start-up. Measured twice on this box: after a recreate of the app
+    # container the standing host answered `000` -- no answer at all -- at http://127.0.0.1:8086/api/notes until it
+    # was recreated too (docs/DEPLOY-PLAN.md section 32, re-measured in section 33's acts). Pairing them here is
+    # cheaper than remembering it. WHAT THIS COSTS, SAID BEFORE IT RUNS: the host is recreated too, so 8086 is down
+    # for the few seconds of its own recreate. WHAT IT NEVER DOES: 0 volume touched, 0 image built / pulled /
+    # removed, 0 credential placed on a command line, and 0 service of the standing four named.
+    resolve
+    bhp="$(env_val BACKEND_HOST_PORT)"; bhp="${bhp:-8087}"
+    say "up-backend" "compose --profile backend up -d --no-deps for: $BACKEND_SERVICE (the standing four are not named, so they are not touched)"
+    run_compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" --profile backend up -d --no-deps "$BACKEND_SERVICE"
+    brc=$?
+    say "then host" "compose --profile host up -d --no-deps --force-recreate for: $HOST_SERVICE -- nginx resolves '$BACKEND_ALIAS' at its OWN start-up, so a recreate of the app container owes a recreate of this host"
+    run_compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" --profile host up -d --no-deps --force-recreate "$HOST_SERVICE"
+    hrc=$?
+    echo
+    say "exit" "backend $brc / host $hrc"
+    say "read" "the app answers through http://127.0.0.1:8086 (the host) and at the API door http://127.0.0.1:$bhp; scripts/preflight.sh names both holders"
+    say "left" "0 volume touched, 0 image built or removed, the standing four untouched. A refusal at either line is this verb's own exit, not a silent one"
+    [ "$brc" -eq 0 ] && exit 0 || exit "$brc"
+    ;;
+
+  recreate-backend)
+    # THE SAME PAIRING, WITH THE FORCE. This is the verb for "the image of the app container changed, or the
+    # environment it reads changed" -- `up -d` alone reuses a container whose configuration looks unchanged, and
+    # `--force-recreate` is what makes the new image or the new environment actually reach a container
+    # (`podman-compose 1.5.0` answers `--force-recreate` in its own `up --help`, read on this box at 14 Nov 2026).
+    # The host half is the same rule as `up-backend` and for the same measured reason.
+    resolve
+    bhp="$(env_val BACKEND_HOST_PORT)"; bhp="${bhp:-8087}"
+    say "recreate-backend" "compose --profile backend up -d --no-deps --force-recreate for: $BACKEND_SERVICE"
+    run_compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" --profile backend up -d --no-deps --force-recreate "$BACKEND_SERVICE"
+    brc=$?
+    say "then host" "compose --profile host up -d --no-deps --force-recreate for: $HOST_SERVICE"
+    run_compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" --profile host up -d --no-deps --force-recreate "$HOST_SERVICE"
+    hrc=$?
+    echo
+    say "exit" "backend $brc / host $hrc"
+    say "warn" "a force-recreate of the app container LOSES whatever live state its process held -- the app carries 0 sticky store of its own beyond its database and its object store, and both outlive a container. 0 volume is touched by this verb"
+    say "read" "http://127.0.0.1:8086 (the host, recreated with it) and the API door http://127.0.0.1:$bhp"
+    [ "$brc" -eq 0 ] && exit 0 || exit "$brc"
+    ;;
+
+  stop-backend)
+    # STOPPING THE APP CONTAINER, AND NOTHING ELSE. `stop` is the shape this script can trust: read out of
+    # `podman-compose stop --help` on this box (`[-t TIMEOUT] [services ...]`) and MEASURED at 14 Nov 2026 --
+    # `compose --profile backend stop backend` left `notenode_postgres_1`, `notenode_silo_1`, `notenode_keycloak_db_1`,
+    # `notenode_keycloak_1` and `notenode_frontend_host_1` standing and produced 0 removed container. The app
+    # container keeps 0 state of its own beyond its database and its object store, and both outlive a stop, so a
+    # stop + `up-backend` is the cheap cycle. WHAT IT LEAVES SAID OUT LOUD: the host stands on and its /api half has
+    # NO upstream while this container is down -- `deploy/nginx.conf` resolved `notenode_backend` at its own start-up
+    # and 0 `resolver` line stands in it, so expect a refusal at http://127.0.0.1:8086/api/* (measured `000` today).
+    resolve
+    say "stop-backend" "compose --profile backend stop for: $BACKEND_SERVICE (the standing four and the host are not named)"
+    run_compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" --profile backend stop "$BACKEND_SERVICE"
+    rc=$?
+    echo
+    say "exit" "$rc"
+    say "left" "the container is STOPPED, not removed -- 0 container and 0 volume is removed by any verb in this script"
+    say "read" "http://127.0.0.1:8086 still serves the built dist; its /api half answers nothing until up-backend runs"
+    exit $rc
+    ;;
+
+  down-backend)
+    # REFUSED ON PURPOSE, ON A MEASUREMENT TAKEN AT 14 Nov 2026 08:57 WHILE THIS VERB WAS BEING WRITTEN. The first
+    # version of it ran `compose --profile backend down backend`, exactly as `down-host` reads beside it. What that
+    # actually did on this box: `podman-compose 1.5.0` has 0 `--no-deps` half for `down` (its own `down --help` was
+    # read: `-v`, `--remove-orphans`, `--rmi`, `-t`, and the service list), and `deploy/compose.yaml:581-586` hangs
+    # `depends_on: postgres (service_healthy) / silo / keycloak` on the `backend` service -- so the down cascaded
+    # and REMOVED `notenode_postgres_1`, `notenode_silo_1`, `notenode_keycloak_db_1` and `notenode_keycloak_1` beside
+    # the backend. 0 volume was touched (the named volumes were reused, and the app's own bucket volume
+    # `notenode_objects` still held its 55 entries / 232 K), and `scripts/deploy.sh up` brought the four back at
+    # exit 0 -- but a stop of ONE container must never be a removal of FIVE, so this name now refuses. Use
+    # `stop-backend`. Removing a container of this stack is not a thing this script does quietly.
+    echo "REFUSED: 'down-backend' is not a safe shape on this box. 'podman-compose 1.5.0 down' carries no '--no-deps', and the 'backend' service declares depends_on postgres / silo / keycloak (deploy/compose.yaml:581-586), so a down aimed at it removes the standing four too -- measured 14 Nov 2026 at 08:57. Use: scripts/deploy.sh stop-backend"
+    exit 2
     ;;
 
   seed)
