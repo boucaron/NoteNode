@@ -11,6 +11,26 @@ server:
   port: ${NOTENODE_SERVER_PORT:8085}
   servlet:
     session:
+      # THE IDLE LIFETIME OF A SIGNED-IN APP SESSION, RULED BY THE OWNER ON 14 Nov 2026 -- his word verbatim
+      # "2 hours", chosen from the fork `ASK 216` put with four durations priced. 0 line of this file set a
+      # session timeout before this line, so Spring Boot's own default (30 minutes of idle time) stood, and that
+      # default is what this box MEASURED the hard way: a browser login captured at 10:05 still served the
+      # signed-in half of the harness at 10:08 and refused it at 10:59, and again a login minted at 13:06 carried
+      # a 26-test run at 13:08 and nothing after (docs/DEPLOY-PLAN.md sections 38 and 41). The cost of the
+      # default is one fresh browser login, typed by the owner, for every signed-in run.
+      #
+      # THE NAME IS READ WITH A DEFAULT, exactly as every other value in this file, so the number can be raised
+      # or lowered in the environment the process is started with -- a line in a container's environment, or the
+      # shell that starts the native process -- without editing this file. It extends THIS application's session
+      # only. Keycloak's own login-session idle time and its token lifetimes live in the realm and in Keycloak's
+      # own environment, and those are the owner's data: if this application's session is alive the harness never
+      # needs Keycloak, and if it is not, the browser lands on Keycloak's login page again.
+      #
+      # WHAT THIS LINE DOES NOT CLAIM, said so a later hand does not read it as measured: 0 actuator exists in
+      # this build, so there is 0 endpoint to read the live session lifetime from. The proof this line offers is
+      # that the application ACCEPTS the value and starts, and the proof of the behaviour is a harness run hours
+      # after a login that still answers signed-in.
+      timeout: ${NOTENODE_SESSION_TIMEOUT:2h}
       cookie:
         http-only: true
         secure: ${NOTENODE_COOKIE_SECURE:false}   # MUST be true behind TLS
