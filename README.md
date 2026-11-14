@@ -170,3 +170,64 @@ Feel free to add your name or the names of contributors here as they join the pr
 
 
 
+
+---
+
+# Added forward 2026-11-14 (A7) -- what the sections above under-report, and how to run this today
+
+Everything above this line stands exactly as committed, including the line at 133 that reads "Spring Boot 3.5.x / Java 17" and the "Quick start (development)" block at 149-164. They are named here rather than retyped there: in this repository committed text is never rewritten and a correction is written forward (house rule, gotcha G40 -- a number in a doc is only as true as the command that took it).
+
+## The stack, re-taken at 23:42 on 2026-11-14
+
+| Part | Answer today | Where the answer is read |
+|---|---|---|
+| Backend framework | **Spring Boot 4.1.2**, `java.version` **17** | `backend/pom.xml`, the parent `<version>` line (4.1.1 was raised to 4.1.2 on the owner's word, recorded in that file's own comment) |
+| Frontend | **vue 3.5.45**, **quasar 2.35.2**, **vditor 4.0.1** | `frontend/notenode-app/package.json` |
+| Toolchain on this box | **node 24.21.0**, **npm 11.19.0**, JDK `C:\Program Files\Eclipse Adoptium\jdk-17.0.14.7-hotspot` | `node -v`, `npm -v`, read off the running process |
+| Database | Postgres **16** on both halves: the native service `postgresql-x64-16` and the container image `docker.io/library/postgres:16` | `Get-Service`, `podman ps --format '{{.Names}} {{.Image}}'` |
+| Object store | native `silo.exe` on **9000** (it holds the attachment bytes); container `docker.io/pgsty/silo` on **9100** | `netstat`, `podman ps` |
+| Identity | `docker.io/keycloak/keycloak:26.0.7`, realm `notenode`, door **8081**; its own issuer is the WSL address, `http://172.28.171.126:8081/realms/notenode` | `podman ps`, Keycloak's own `.well-known/openid-configuration` |
+| Container images of this project | `localhost/notenode-backend:local`, `localhost/notenode-frontend:local` | `podman ps` |
+
+**The line "Spring Boot 3.5.x" is history**: 3.5.16 was the baseline (`v0.1.0-baseline`), 4.1.1 landed in `P1`, 4.1.2 in `P6`. Read `docs/CHANGELOG.md` for the entries and `backend/pom.xml` for the value that is true today.
+
+## Two ways to run it. The block above is one of them
+
+**A. Native (what 149-164 describes, and it still works).** Postgres 5432, silo 9000, Keycloak 8081, the backend on **8085** (`mvnw spring-boot:run`, the git-ignored `application-dev.yaml` is the file that names its credentials and its database), the SPA on **5173** through vite. `scripts/stack.sh start|stop|status|logs` runs the native half, and it refuses to stop anything whose port holder it has not checked. Vite is the owner's process and no script here manages it.
+
+**B. On containers (the half that did not exist when the block above was written).**
+
+```bash
+bash scripts/preflight.sh                    # reads the machine; answers PREFLIGHT READY or refuses, by name
+bash scripts/deploy.sh up-host               # the static browser host, door 8086
+bash scripts/deploy.sh up-backend            # the app container ALONE (--no-deps), then the host it must be paired with
+bash scripts/deploy.sh recreate-backend      # the same pairing with --force-recreate
+bash scripts/deploy.sh stop-backend          # stop the app container, remove nothing
+# scripts/deploy.sh down-backend is REFUSED, with the reason printed: down cascades through depends_on
+podman build -f deploy/Containerfile.backend  --tag localhost/notenode-backend:local .   # from the repository root
+podman build -f deploy/Containerfile.frontend --tag localhost/notenode-frontend:local .
+```
+
+Doors on that half: **8086** the browser host (SPA plus `/api`), **8087** the app container's own published port, **8081** Keycloak, **9100** the container object store. `deploy/.env` is required and is git-ignored; copy `deploy/.env.example` and fill it -- `KC_DB_PASSWORD` carries **no default on purpose** and a bring-up refuses instead of guessing. **`podman` is not on the PATH of an MSYS shell** on this box: run it through `wsl.exe -d Ubuntu -- ...`, or through the two scripts above, which know how to reach it. Read `docs/DEPLOY-PLAN.md` (the live work sheet, sections 0-43) and `docs/RUNBOOK.md` sec 8 before changing anything on this half.
+
+**The login is not free on either half.** Keycloak's client rows must name the origin you are using (`redirect_uris` carry `http://localhost:8085/*` and `http://localhost:8086/*`, `web_origins` carry `http://localhost:8081` and `http://localhost:8086`), those rows are the owner's console or his export, and the issuer itself moves when WSL restarts. A recreate of the app container kills every browser session it holds, so a fresh login comes AFTER a recreate and never before it.
+
+## The gate, if you are changing code and not just running it
+
+`bash scripts/gate.sh backend` (offline `./mvnw -o test` then `./mvnw -o -DskipTests verify`) and `bash scripts/gate.sh frontend` (test, typecheck, lint, format:check, build). Each run writes its own folder under `logs/gate/` -- **156** stand at this writing, newest `20261114-232127`. The browser harness is separate: `npm run test:e2e` in `frontend/notenode-app` (**26 tests in 9 spec files**) and it drives the live stack, so it writes to the stack's own database.
+
+## The docs index at 138-147 carries 6 rows. These exist too
+
+| Document | What it is for |
+|---|---|
+| [docs/README.md](docs/README.md) | **the full index** -- the list above is a short one, that file is the whole one |
+| [docs/DEPLOY-PLAN.md](docs/DEPLOY-PLAN.md) | the live work sheet of the stack, sections 0-43 |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | running the repository without changing it (sec 8 is the stack as it stands today) |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | the shape of the application, measured (sec 9 is the measured shape of 2026-11-14) |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | one entry per versioned tag, 23 tags stand |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | the gotchas G1-**G62** and the older phase board (sec 4 is the board of 2026-11-14) |
+| [docs/P6-E2E-PLAN.md](docs/P6-E2E-PLAN.md) | the plan behind the Playwright harness |
+| [docs/DB-SECURITY-PLAN.md](docs/DB-SECURITY-PLAN.md) | the draft plan for a database role that holds **no DELETE** -- DRAFT, 0 applied, its SQL is the owner's hand |
+| [docs/baseline/README.md](docs/baseline/README.md) | the smoke and shape captures that prove "no regression" |
+
+**What this section does not do.** It is an append at the end of this file: 0 line above it was edited, moved or removed, including the 3.5.x line and the quick-start block it extends. It installs nothing, starts nothing, stops nothing and creates nothing: 0 process touched, 0 container touched, 0 `deploy` verb run, 0 image built or pulled, 0 volume touched, 0 dependency fetched, 0 `setup/sql`, 0 SQL, 0 read or write of any database or object store, 0 credential read or printed, 0 byte of `deploy/.env`, `application-dev.yaml` or `.env.local` opened, 0 browser act, 0 login typed, 0 test run, 0 gate run (none is owed by a docs path -- `scripts/gate.sh` reads no `docs/` path), 0 tag, branch, merge or push (23 tags, 0 at HEAD, 0 remotes). ASCII only, 0 CR, in the lines this act added.
