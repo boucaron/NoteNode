@@ -51,6 +51,37 @@ export const WORD = {
 
 const SET_LOCALE = { content: 'window.localStorage.setItem("notenode.locale", "en");' };
 
+/**
+ * THE SECOND INIT SCRIPT, ADDED 14 Nov 2026 AT THE OWNER'S WORD VERBATIM **"fix it"**, HARNESS SIDE.
+ *
+ * WHAT IT CLEARS, AND WHY IT EXISTS. The editor is Vditor, and Vditor CACHES THE EDITOR TEXT IN localStorage BY DEFAULT:
+ * `frontend/notenode-app/public/vditor/dist/index.js` carries `cache = { id: "vditor".concat(id) }` next to
+ * `localStorage.setItem(vditor.options.cache.id, text)`, and the read side `getItem(vditor.options.cache.id)`; the shipped type file
+ * `public/vditor/dist/types/index.d.ts` says of that cache "use localStorage ... default value: true". The application passes 0 `cache:`
+ * option anywhere (`grep -c "cache:" src/features/editor/useMarkdownEditor.ts` answers 0), so the default is live, and the id Vditor
+ * appends is its mount element -- `src/features/editor/vditorConfig.ts:27` names them `desktop: 'vditor'` and `mobile: 'vditorMobile'`, so
+ * the two key names this application writes are `vditorvditor` and `vditorvditorMobile`.
+ *
+ * WHY THAT BREAKS FOUR ROWS. Playwright's storage state SAVES and RESTORES localStorage. So a draft the owner left in the editor inside
+ * the login window (his `--save-storage` window, `./session.ts`'s `CAPTURE_COMMAND`) rides into `e2e/.auth/state.json` and lands back in the
+ * editor of EVERY later test, before that test does anything -- which replaces the mount copy `# Loading` (`useMarkdownEditor.ts:200`,
+ * `initialValue: msg('history.preview.loading.copy')`) that `richBlocks.spec.ts:121`, `uiRead.spec.ts:476` and `uploadInsert.spec.ts:72` read,
+ * and it puts FIVE rendered images into a `toHaveCount(1)` assertion at `uploadInsert.spec.ts:335`. Measured on the live stack 14 Nov 2026:
+ * the text those four rows received was the markdown of the owner's own note `test` (658 B, under the folder `child`, last changed 2026-11-02,
+ * carrying the attachment link `1c77eaa7...`) -- read out of the container's own copy database in SELECTs only at his word, and 0 test in this
+ * harness ever clicks a note named `test` or a folder named `child`.
+ *
+ * WHY THE PREFIX IS ENOUGH AND IS SAFE. This application's own localStorage use is TWO calls in one file -- `src/i18n/locale.ts` reads and
+ * writes `notenode.locale`, and 0 other `localStorage` call exists in `src` -- and that key starts with `notenode`, not `vditor`. So clearing
+ * every key that starts with `vditor` clears Vditor's two cache names and 0 key this application owns. It is 0 change to the app: the owner's
+ * own draft protection (a refresh does not lose what he was typing) stands untouched, because this line runs only in the browser this
+ * harness launches. It follows `SET_LOCALE`'s own shape and its own precedent -- a plain content string, so 0 DOM reference is written in
+ * TypeScript here (see this file's header for why a typed reference would be a type error), and localStorage is reached the same unguarded
+ * way `SET_LOCALE` already reaches it in every frame these specs run in.
+ */
+const CLEAR_VDITOR_CACHE =
+  'Object.keys(window.localStorage).filter((k) => k.indexOf("vditor") === 0).forEach((k) => window.localStorage.removeItem(k));';
+
 /** The dialog that is actually open. Several dialogs are mounted and hidden, so every dialog act is scoped here. */
 export function openDialog(page: Page): Locator {
   return page.locator('.q-dialog:visible');
@@ -157,6 +188,7 @@ export function groupButton(page: Page, group: string): Locator {
  */
 export async function openSignedIn(page: Page): Promise<void> {
   await page.addInitScript(SET_LOCALE);
+  await page.addInitScript(CLEAR_VDITOR_CACHE);
   await page.goto('/browse');
   await requireSignedIn(page);
 
