@@ -31,6 +31,17 @@ Written **2026-11-03 ~22:3x** on the same owner's word **"(a)"** to **ASK 21** o
 
 There is **no container in this picture**: PostgreSQL is a Windows service, MinIO and Keycloak are `Downloads` executables, the backend is `./mvnw -o spring-boot:run`, the SPA is `npm run dev`. (`docker` is not on this machine's PATH.) The port **8080 belongs to a foreign process** (gotcha G3) and is not NoteNode's.
 
+**VERSION RE-TAKE 2026-11-15, WRITTEN BESIDE THE DIAGRAM AND NOT INTO IT -- the four version numbers the block at lines 17-27 name, each re-taken against the file that decides it. 0 line of the diagram above was edited, moved or removed** (house rule: a correction is a NEW block beside the dated text; and `docs/DEPLOY-PLAN.md` section 15 is the precedent that interleaving would shift the line numbers other files cite). The four numbers in the box are the numbers of 2026-11-03 and they stand as that stop's record.
+
+| Diagram line | What the box says | What the deciding file answers today | The command that measured it |
+|---|---|---|---|
+| `:17` | Spring Boot **4.1.1** | **4.1.2** | `grep -n "4\.1\.2" backend/pom.xml` answers `:19` `<version>4.1.2</version>` |
+| `:18` | Quasar **2.35** | **2.35.2** -- 0 disagreement, the box rounds | `grep -n '"quasar"' frontend/notenode-app/package.json` answers `:25` `"quasar": "2.35.2"` |
+| `:19` | Vditor **3.11.3** | **4.0.1** | `grep -n '"vditor"' frontend/notenode-app/package.json` answers `:26` `"vditor": "4.0.1"`; `package-lock.json` answers `node_modules/vditor` 4.0.1; `node -p "require('./node_modules/vditor/package.json').version"` in `frontend/notenode-app` answers **4.0.1**; `cat frontend/notenode-app/dist/vditor/.p7-vditor-sync.stamp` answers "vditor 4.0.1 synced by scripts/sync-vditor-assets.sh" |
+| `:27` | Keycloak **26.0.7** | **26.0.7 -- MATCHES**, and it is now a container | `wsl.exe -d Ubuntu -- podman ps --format '{{.Names}} {{.Image}}'` answers `notenode_keycloak_1 docker.io/keycloak/keycloak:26.0.7` |
+
+**What this block does not re-take:** the non-version numbers in the same box (`73 main .java`, `162 src files`, the `5173` / vite-proxy route) and the shape of the picture itself (no container, `Downloads` executables) -- those are not version strings, they are recorded already as what they are at `docs/DEPLOY-PLAN.md` section 44 finding (1) and answered by sections 9.1-9.6 of this file. No dependency was installed, no build was run, no container was touched to write this.
+
 ---
 
 ## 2. The two halves, counted
@@ -40,6 +51,15 @@ There is **no container in this picture**: PostgreSQL is a Windows service, MinI
 | **Backend** `backend/` | **73** main `.java` files / 10,714 lines, **34** test files / 16,525 lines, **535 tests** at the standing gate. Packages: root 1, `config` 5, `controller` 9, `dto` 7, `exception` 15, `model` 9, `repository` 7, `service` 17, `web` 3. Parent `spring-boot-starter-parent` **4.1.1**, `java.version` **17**. 10 main files over the 250-line aim, tallest `NoteService.java` **1049** |
 | **Frontend** `frontend/notenode-app/` | **162** `src` `.ts`/`.vue` files / 38,589 lines: **103** sweep (non-api, non-test) + **50** test + **9** `src/api` non-test. Top level: `api` 9, `components` 15, `features` 61, `models` 9, `stores` 8, `views` 4, `mappers` 1, `router` 1, `utils` 1, `assets` 0. Build: **357 modules**, `dist` **7 files** |
 | **Node/npm/toolchain** | node **v24.21.0**, npm **11.19.0**; `vitest` is the test runner (`vitest run`); no Playwright, no `openapi-typescript` |
+
+**VERSION RE-TAKE 2026-11-15, WRITTEN BESIDE THE SECTION 2 TABLE AND NOT INTO IT. 0 row of that table was edited, moved or removed; the two rows that name a version or a dependency's presence are answered here, with the command beside the number.**
+
+| Row | What it says | Answer today | Command |
+|---|---|---|---|
+| `:40` Backend | Parent `spring-boot-starter-parent` **4.1.1** | **4.1.2** (`java.version` **17** still matches) | `grep -n "4\.1\.2\|<java.version>" backend/pom.xml` answers `:19` and `:30` |
+| `:42` toolchain | "no Playwright, no `openapi-typescript`" | **Both are in the tree today**, and `node` / `npm` still match | `grep -n '"@playwright/test"' frontend/notenode-app/package.json` answers `:31` `1.65.0`, `node_modules/@playwright/test/package.json` answers **1.65.0**; `grep -n "openapi-typescript" frontend/notenode-app/package.json` answers `:22` the `gen:api` script `npx -y openapi-typescript@7.13.0 ...` -- **0 package named `openapi-typescript` in `package.json` or `package-lock.json`**, it runs through `npx`; `node -v` **v24.21.0**, `npm -v` **11.19.0** |
+
+The Playwright half of that row was overtaken by `P6` row 6 option (c) (`212b674`, `docs/P6-E2E-PLAN.md`); the `openapi-typescript` half by `L3` / `ASK 94` (docs/CHANGELOG.md, `a8d7339`). Named, not retyped.
 
 ---
 
@@ -184,6 +204,7 @@ No CI runner, no container, no migration tool, no `CHANGELOG.md`, no actuator, n
 | `vite` / `vue` / `quasar` / `vditor` in `package.json` | **vue 3.5.45**, **quasar 2.35.2**, **vditor 4.0.1** | `grep -nE '"(vditor\|quasar\|vue)"' package.json` |
 | node / npm on this box | **24.21.0** / **11.19.0** | `node -v`, `npm -v` |
 | 0 actuator, 0 springdoc | still true: `grep -n actuator backend/pom.xml` answers **4** hits and **all four are comment lines** (`:187`, `:206`, `:207`, `:208`) saying actuator is 0 in the build | read at this stop |
+| 0 actuator, **1 springdoc** -- **CORRECTION 2026-11-15 OF THE ROW ABOVE, WHICH THIS FILE ITSELF WROTE ON 2026-11-14** | the actuator half stands, the **springdoc half is FALSE**: springdoc-openapi **3.2.0** is a declared compile-scope dependency (it landed at `a8d7339`, `L3` / `ASK 94` ruled "(a)") | `grep -n "<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>" backend/pom.xml` answers **1** hit at `:221`, its `<version>` at `:222` = **3.2.0**; `grep -c springdoc backend/pom.xml` answers **12**, of which `:221` and `:222` are the declaration and the rest are the comment block that fetched it |
 
 ### 9.3 The identity half now names itself an address both halves can reach
 
