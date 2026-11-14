@@ -608,3 +608,32 @@ The full ledger — this pass and the earlier one — is [`PHASE_RECORDS.md`](PH
 completed work moves to [`P4-LOG.md`](P4-LOG.md) / [`PHASE_RECORDS.md`](PHASE_RECORDS.md), it is **never deleted**,
 and every version of this file stays in git (`git show d4b5721:docs/HANDOFF.md` = the version before this move,
 `git show a7202c3:docs/HANDOFF.md` = the version before the first condensation).
+
+---
+
+## 4. ADDED FORWARD 2026-11-14 (A2) -- THE PHASE BOARD AND THE GOTCHA COUNT, RE-TAKEN. Everything above this section stands exactly as committed, including the row at line 230 that reads `| **P5 ... P8** | **not started** |` and the header sentence at line 3 that names "the gotchas **G1-G56**". Both are named here rather than retyped there: committed text is not rewritten, a correction is a NEW block beside it (house rule, and G40 says a number in a doc is only as true as the command that took it).
+
+### 4.1 The board, read off git at 23:31 on 2026-11-14, none inherited
+
+| Item | Measured answer | Command to re-take it |
+|---|---|---|
+| HEAD | `f0bfeb8` (it moves every commit, including this one -- re-take it, never inherit it) | `git rev-parse --short HEAD` |
+| Commits | **1,220** at this append | `git rev-list --count HEAD` |
+| Tags | **23**, newest **`v0.7.2-p8-hardening`** = `5b949a0` (2026-11-13), **54** commits stand between that tag and HEAD | `git tag \| wc -l` / `git rev-list --count v0.7.2-p8-hardening..HEAD` |
+| Tag at HEAD | **0** -- HEAD carries no tag | `git tag --points-at HEAD` |
+| Remotes | **0**, nothing has ever been pushed | `git remote -v` |
+| Branches | **11** local (`master` is the checked-out one), no remote branch | `git branch \| wc -l` |
+| Worktree | clean beside `?? .pi/APPEND_SYSTEM.md` (never staged, never edited by a hand) | `git status --porcelain -uall` |
+| Gate records | **156** folders, newest `logs/gate/20261114-232127` | `ls logs/gate \| wc -l` |
+
+**The phases, in the order they closed.** `P0` `v0.1.1` -- `P1` + `P1.1` `v0.2.0-backend4` -- `P2` `v0.2.1` -- `P3` `v0.2.1` -- `P4` `v0.3.0-frontend-split` + `v0.3.1-typescript7-strict` -- `P5` `v0.3.2-item26-move` / `v0.3.3-item26-renameclearing` / `v0.3.4-item26-createdate-equals` / **`v0.3.5-p5-signoff`** -- `P5.1` **`v0.4.0-p5.1-signoff`** -- `P5.2` **`v0.4.1-p5.2-signoff`** -- `P6` **`v0.5.0-p6-signoff`** (rows 6-9 of that phase stand OPEN and unasked: `ASK 25` - `ASK 28`) -- `P7` **`v0.6.0-p7-signoff`** (its `ROW 6` stays PARKED) -- `P8` **`v0.7.0-p8-signoff`**, `v0.7.1-p8-close-out`, `v0.7.2-p8-hardening`, DONE AND FINISHED on the owner's word. The live work from 2026-11-11 on is the **deploy stretch**, whose work sheet is `docs/DEPLOY-PLAN.md` (sections 0-43 at the last record), not this file and not `P8-PLAN.md`.
+
+**`ASK` numbering is the owner's word alone.** `ASK 216` is the last number this repository names as put and answered (`216` "2 hours", landed at `c472572`); `ASK 217` is the next free number and no hand puts it. Read `docs/DEPLOY-PLAN.md` for the asks that stand open, chiefly **`ASK 214` rows 3-11** and **`ASK 210`** (answered in action, not closed).
+
+### 4.2 The gotcha count, re-taken
+
+`grep -oE 'G[0-9]+' docs/HANDOFF.md | sort -uV | tail -1` answers **`G62`**, and `G62` is also the highest number named anywhere in `docs/*.md` (re-taken across the whole of `docs/` at this stop). The line-3 header naming **G1-G56** is the state of 2026-10-18, the date of this file's last condensation. A hand that needs a gotcha searches by number, not by that range: `grep -n "G62" docs/HANDOFF.md`. Gotchas keep being issued by the phase that measures them, and this file is still their authority -- the phases that ran after 2026-10-23 wrote their own records in their own plan files and in `docs/DEPLOY-PLAN.md` instead of writing here, which is why this file reads as a P4-era file standing at **610 lines / 171 KB** beside a repository that has since closed five phases and moved the whole stack onto containers.
+
+### 4.3 What this section does not do
+
+It is a NEW section appended after everything above; 0 line of §0 to §3 was edited, moved or removed, and the stale row at line 230 and the range at line 3 stand as committed. It closes nothing, rules nothing, signs nothing off and makes no tag (23 tags, 0 at HEAD, 0 remotes). It orders no condensation of §0-§3, which is a decision of the owner's pen, not of a hand reading it. Docs path only, staged by that path and by that path alone, never `-A`. **0 gate run owed and 0 taken**: `scripts/gate.sh` reads no `docs/` path. No code, test, SQL, config, container, process, browser act or credential was touched by this act. ASCII only, 0 CR.
