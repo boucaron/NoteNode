@@ -31,10 +31,30 @@ export default defineConfig(({ mode }) => {
 
     server: {
       proxy: {
+        // NEW TEXT 14 Nov 2026, ON THE OWNER'S WORD VERBATIM "A" (`docs/DEPLOY-PLAN.md` ASK 215): the
+        // `rewrite: (path) => path.replace(/^\/api/, '')` line that used to sit in this block is GONE. The wall it
+        // created was measured on this box in the same hour: this file's own target is the stack's app HOST at 8086,
+        // which ALREADY strips `/api` itself at `deploy/nginx.conf` `location /api/`, so the request arrived with no
+        // `/api` left, matched the SPA location over there, and every app read answered the web page instead of data
+        // -- `5173/api/notenodes/` answered 200 text/html 473 B, `5173/api/attachments/download/<a real sha>` answered
+        // 200 text/html 473 B, and a POST answered **405** because nginx refuses a POST to a static file, which is the
+        // 405 the harness measured at `e2e/uploadInsert.spec.ts:314`. The doors beside it name the shape that works:
+        // `8086/api/attachments/upload` -> 401 (the app, reached with `/api` intact), `8086/attachments/upload` -> 200
+        // HTML (the shape the old rewrite produced), `8085/attachments/upload` and `8087/attachments/upload` -> 401
+        // (the application's own mapping, reached with no `/api` at all).
+        //
+        // THE COUPLING THIS CREATES, SAID OUT LOUD BECAUSE A PROXY RULE THAT IS ONLY RIGHT FOR ONE TARGET IS A TRAP:
+        // the `/api` prefix now travels ONCE and is cut ONCE, by the half that carries a `location /api/` block --
+        // which is the host at 8086, the value `frontend/notenode-app/.env.local` puts on `VITE_BACKEND_URL` today
+        // (measured from these answers, 0 byte of that file opened). If `VITE_BACKEND_URL` is ever set to a RAW
+        // application door -- `8085` native, or the container's published `8087` -- those halves map their routes
+        // with NO `/api` prefix, and this line has to grow a `rewrite` again. The same warning covers the fallback
+        // above: the `http://localhost:8085` default beside 0 `rewrite` is a shape that would need it back, and
+        // changing that standing default is a ruling this file does not take on its own. 0 host is written here
+        // either way (no-hardcode rule, `docs/DEPLOY-PLAN.md` section 7).
         '/api': {
           target: backendTarget,
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api/, ''),
         },
       },
     },
