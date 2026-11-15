@@ -229,3 +229,52 @@ scripts/gate.sh` answers 0; a new markdown file at `deploy/` is read by nothing 
 0 build, 0 SQL, 0 database, 0 credential value read or printed, 0 browser act, 0 container or process touched, 0 clean, 0
 purge, 0 git rm, 0 tag / branch / merge / push, 0 history rewrite, 0 rotation; `.pi/` neither staged nor edited; ASCII
 only, 0 CR in 140 new lines.
+
+## 13. PB5 LANDED 2026-11-15 -- `README.md` gains "What this application is not" (+45 / 0, 222 -> 267 lines). Sections 0-12 above stand exactly as committed, section 2's PB5 row untouched
+
+**THE OWNER'S WORD, VERBATIM: "ok do PB5"** (15 Nov 2026). Row PB5 was the one row whose cost line named his word on the
+wording -- "it is a public claim about his own ruling" -- and this hand put the wording on that word. **`ASK 219` was NOT
+put.** If the wording is not what he wants, it is one revert away, on his word, and the committed text of `README.md`
+above the new section is untouched either way.
+
+**WHAT LANDED, and where it came from.** A new final section of the root `README.md`. It is not a new ruling: every
+sentence is taken from the ruling that already stands in
+`backend/src/main/java/com/notenode/backend/config/SecurityConfig.java:47-61` (ASK 22 option 1, 2026-11-03) and its
+neighbouring code, then re-checked against the config at 15 Nov 2026 21:59. It says: the scope is personal and intranet
+use (localhost or a private network, one allowed origin at `application.yaml:129` default `http://localhost:5173`,
+credentials on a `JSESSIONID` session) and that scope does not licence an internet-reachable deployment; and today, by
+ruling, the application has **no TLS** (`application.yaml:36` `NOTENODE_COOKIE_SECURE:false` with its own "MUST be true
+behind TLS" comment), **CSRF off while the app is NOT stateless** (the old "stateless REST APIs" sentence corrected on
+his word "it is not stateless at all"), **no rate limiting** (`config/WebConfig.java:40-46`; size caps only,
+1100 MB servlet-side and 1000 MB application-side), **ownership judged per row** (`service/OwnershipGuard.java`, running
+before the revision check so a stranger is refused 403 and learns nothing about the row) under a realm-role gate on
+everything except `/login/**`, and **nothing that runs itself** (0 remotes, no CI). It ends with the code's own list of
+what a public deployment owes -- TLS plus a Secure cookie, CSRF re-evaluated, rate limiting on `/attachments/upload`, the
+`docs/SECRETS.md` section 2 rotations closed first -- and the sentence that none of it is done here or authorised by this
+file.
+
+**THE STALE LIST NAMED, NOT REPAIRED.** `docs/ARCHITECTURE.md` section 10 (2026-11-03) is where the debt list lives, and
+several of its "does not have" items are history today -- measured at this stop: `docs/CHANGELOG.md` 378 lines;
+`docs/api/openapi.json` plus `frontend/notenode-app/src/api/generated/api-types.ts` (49,041 B); `web/CorrelationIdFilter.java`;
+3 Testcontainers test classes; 9 Playwright specs. The new `README.md` section says exactly that and points the reader to
+re-take (G40). `docs/ARCHITECTURE.md` is not edited by this act. Still absent and re-measured: actuator
+(`grep -c spring-boot-starter-actuator backend/pom.xml` = 0), any rate limiter, any purge path.
+
+**FIGURE CORRECTED FORWARD, committed text left as written.** Section 12's heading and its acts line say
+`deploy/README.md` **140 lines / 11,082 B**, which is what the measurement read before this pass's last wording fix. The
+file landed at **141 lines / 11,190 B** (`git diff --numstat` answered 141 / 0, `wc -c` answers 11,190). Section 12 stands
+exactly as committed; this line is the correction beside it.
+
+**WHAT PB5 DOES NOT CLOSE.** `PB6` (the `LICENSE` file naming, badges, `CONTRIBUTING.md`, and the `.pi/APPEND_SYSTEM.md`
+decision) is the last row of section 2 and is unasked. Section 5's two items -- the `setup/dumps/` blobs and the one
+literal secret line in `a4c096c` -- stay the owner's half, untouched, and `README.md`'s own "Configuration and secrets"
+section (committed text, left as written) already names the dumps problem. `ASK 219` remains the next free number.
+
+**ACTS OF THIS PASS.** 2 paths, each staged by its own path, never `-A`: `README.md` (+45 / 0, appended as a new final
+section -- 0 committed line of it edited, moved or removed) and this plan block. 0 gate owed and 0 taken, re-measured not
+inherited: a root `README.md` is read by nothing the gate runs (`grep -c 'docs' scripts/gate.sh` answers 0; the five
+frontend runs and their `prettier --check .` live inside `frontend/notenode-app`). 0 code line read beyond the security
+and config comments quoted above, 0 script run, 0 test, 0 build, 0 SQL, 0 database, 0 credential value read or printed,
+0 browser act, 0 container or process touched, 0 clean, 0 purge, 0 git rm, 0 tag / branch / merge / push, 0 history
+rewrite, 0 rotation; `.pi/` neither staged nor edited; ASCII only, 0 CR (`file README.md` answers "ASCII text", a CR scan
+over it answers 0 lines).

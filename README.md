@@ -220,3 +220,48 @@ Feel free to add your name or the names of contributors here as they join the pr
 # A note on this file
 
 This page was condensed on 2026-11-15 at the owner's word ("check the dependencies and the stale comments, update it, and remove unneeded stuff in it"). What it used to carry -- the dated snapshot blocks of 2026-11-14 and 2026-11-15 and their counts, pids and line numbers -- was removed from here, not purged: every line is readable in git (`git log --follow README.md`), and the running record of those passes lives on in `docs/DEPLOY-PLAN.md` and `docs/RULING-LEDGER-2026-11-06.md`. Numbers that decide this project are deliberately pointed at the file that owns them rather than copied here.
+
+# What this application is not
+
+Written 2026-11-15 at the owner's word verbatim **"ok do PB5"** (`docs/PUBLISH-PLAN.md` section 2 row **PB5**). This is
+not a new rule and not a warning label invented by a hand: it is the ruling that already stands in
+`backend/src/main/java/com/notenode/backend/config/SecurityConfig.java:47-61` (ASK 22 option 1, 2026-11-03) and in its
+neighbouring code, quoted from those lines and re-checked against the config at 15 Nov 2026 21:59.
+
+**The scope this application is built for is personal and intranet use:** localhost or a private network, one allowed
+browser origin (`notenode.cors.allowed-origins`, `application.yaml:129`, default `http://localhost:5173`), credentials
+riding a `JSESSIONID` session. What that scope does NOT licence is taking this application somewhere reachable from the
+internet.
+
+**What it does not have today, by ruling and not by accident:**
+
+1. **No TLS.** Nothing in the backend configuration terminates TLS, and
+   `server.servlet.session.cookie.secure` is `${NOTENODE_COOKIE_SECURE:false}` (`application.yaml:36`) -- that file's own
+   comment says it MUST be `true` behind TLS.
+2. **CSRF is off, deliberately, while this application is NOT stateless.** A signed-in caller rides a session cookie
+   (http-only, SameSite Lax, secure default false) and the SPA sends `withCredentials` through the `/api` proxy. The
+   sentence this code used to carry -- "disable CSRF for stateless REST APIs" -- described the wrong flow and was
+   corrected on the owner's word of 2026-11-03: "it is not stateless at all".
+3. **No rate limiting.** Ruled not needed in the same ruling and written where a reader would look for it
+   (`config/WebConfig.java:40-46`); no rate limiter is a dependency of this build. What caps an upload today is size and
+   nothing else: `NOTENODE_MAX_FILE_SIZE` default 1100MB at the servlet layer, `NOTENODE_UPLOAD_MAX_FILE_SIZE` default
+   1000MB at the application layer, and the container refusing first.
+4. **Ownership is judged per row, not per network.** `service/OwnershipGuard.java` compares the row a service has already
+   loaded against the login the credentials carried, and it runs BEFORE the revision check on every write path so that a
+   caller who does not own a row is refused 403 and learns nothing about that row's state. Above it, the permission gate
+   refuses every address except `/login/**` to a caller whose login does not carry the realm role
+   `default-roles-notenode`.
+5. **Nothing here runs itself and nothing here has ever been published:** 0 git remote, no CI, no hosted runner.
+
+**What a public deployment owes before it can be called one** -- the same code comment, in its own words: TLS plus a
+Secure cookie, CSRF re-evaluated, rate limiting on `/attachments/upload`, and the `docs/SECRETS.md` section 2 rotations
+closed first. **None of that is done here, and this file authorises none of it.**
+
+**Where the wider debt list lives, with its date:** `docs/ARCHITECTURE.md` section 10 ("what this application does not
+have, so nobody designs around it twice") and section 9 (the load-bearing rulings a change must not quietly undo).
+Section 10 was written 2026-11-03 and several of its items are history today -- measured at this stop: a changelog exists
+(`docs/CHANGELOG.md`, 378 lines), an OpenAPI document and its typed client exist (`docs/api/openapi.json`,
+`frontend/notenode-app/src/api/generated/api-types.ts` 49,041 B), a correlation-id filter exists
+(`web/CorrelationIdFilter.java`), and the Testcontainers and browser-test runners exist (3 backend test classes, 9 Playwright
+specs). Read section 10 as a dated record and re-take anything you lean on (gotcha G40). Still absent and measured so:
+no actuator (`grep -c spring-boot-starter-actuator backend/pom.xml` answers 0), no rate limiter, no purge path.
