@@ -189,3 +189,18 @@ that `docker-compose` was still a future phase replacing this bootstrap, that `a
 "MinIO side", and that **every** dump in `setup/dumps/` is a PostgreSQL 17 (archive 1.16) file -- is removed
 from here and not purged: every line reads back with `git log -p --follow setup/README.md`. The dump
 generations above were re-taken at this stop by reading each file's own `PGDMP` header bytes.
+
+## One more measurement, written beside the two blocks above it (2026-11-15, the same pass -- the sentence in the note above over-reaches, and it is named rather than retyped)
+
+The note above says the dump generations were re-taken "by reading each file's own `PGDMP` header bytes". That is true of **three** files and false of three others, so the readings are spelled out here:
+
+| File | First bytes, read by `od` / `head -c 8` | Format | What this hand measured, and what it did not |
+|---|---|---|---|
+| `notenode_live_20261112.dump` | `P G D M P` then `1 . 15` | custom (`PGDMP`), archive **1.15** | header read here |
+| `keycloak_live_20261112.dump` | `P G D M P` then `1 . 15` | custom (`PGDMP`), archive **1.15** | header read here |
+| `notenode_backup_14052026.tar` | `P G D M P` then `1 . 16` | custom (`PGDMP`), archive **1.16** | header read here |
+| `nodenode_backup` | `t o c . d a t` | **tar bundle**, no `PGDMP` header at the front | format read here; its 1.16 is this repository's own record (`dumps/README.md`, and the `ASK 168` reading in `docs/P8-PLAN.md`), 0 header claim made here |
+| `keycloak_backup` | `t o c . d a t` | **tar bundle**, no `PGDMP` header | same as the row above |
+| `keycloak_backup_14052026.tar` | `t o c . d a t` | **tar bundle**, no `PGDMP` header | same as the row above; `md5sum` answers `b7af63ec...` for `keycloak_backup` and `a56725c8...` for `keycloak_backup_14052026.tar` -- the same 557,056 bytes, 0 identical content, so one is not a copy of the other |
+
+**What that changes in the recipe above, which is left exactly as it was written.** Only the three `PGDMP` files go to `pg_restore` straight from their path: the 1.15 pair with the 16 tools, `notenode_backup_14052026.tar` with the 17 tools. The three tar bundles do not: extract one with `tar -xf` first (step 3's shape) and point `pg_restore` at the **extracted directory**. The step 4 line above that hands a `*_backup` tar path to `pg_restore` is the older wording this repository carried; it is named here, not edited there.
