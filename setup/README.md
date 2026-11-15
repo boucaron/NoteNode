@@ -1,21 +1,32 @@
-# setup/ — database, storage and identity bootstrap
+# setup/ -- database, storage and identity bootstrap
 
-This folder holds the **manual** bootstrap of NoteNode's runtime dependencies.
-It is deliberately Windows/`.bat` based (the current dev machine); P6.3 of
-[`docs/MASTER_PLAN.md`](../docs/MASTER_PLAN.md) replaces it with `docker-compose`.
+This folder holds the **manual** bootstrap of NoteNode's runtime dependencies. It is deliberately
+Windows/`.bat` based, because that is how the native half of this machine runs.
+
+The container half has its own home now: `deploy/compose.yaml` plus `scripts/deploy.sh` and
+`scripts/preflight.sh` (podman, reached through WSL on this box). Nothing in `setup/` is superseded by it --
+the compose stack brings up its own `postgres:16`, its own `keycloak` and its own object store -- but a
+bring-up there reads the same credential contract this folder documents -- `deploy/.env.example` asks for
+`NOTENODE_DB_PASSWORD`, `NOTENODE_APP_DB_PASSWORD` and `KC_DB_PASSWORD`, and refuses rather than guessing when
+one of them is empty -- and the SQL in this folder is still applied **by the owner's hand only**.
 
 ## Layout
 
 | Path | Tracked | Purpose |
 |---|---|---|
 | `sql/createSchema.SQL` | yes | Full schema: tables, indexes, triggers, history chain functions, grants |
-| `sql/attachmentsSchema.SQL` | yes | `notenode_attachments` metadata table (MinIO side) |
-| `sql/user.SQL` | yes | Creates the `notenode` app role — **password comes from `NOTENODE_DB_PASSWORD`** |
-| `sql/userKeycloak.SQL` | yes | Creates the `keycloak` role — **password comes from `KEYCLOAK_DB_PASSWORD`** |
-| `sql/script.bat` / `sql/scriptKeycloak.bat` | yes | Bootstrap runners; they refuse to run when the env var is missing |
-| `docker/postgresql.dockerfile` | yes | Postgres 16 image — build it with **`setup/` as the build context** (see below) |
+| `sql/attachmentsSchema.SQL` | yes | `notenode_attachments` -- the metadata row the object store's bytes are described by |
+| `sql/user.SQL` | yes | Creates the `notenode` app role -- **password comes from `NOTENODE_DB_PASSWORD`** |
+| `sql/appRole.SQL` | yes | Creates the SECOND runtime role, `notenode_app`: CONNECT + schema USAGE, SELECT/INSERT/UPDATE on the tables, DELETE held on `public.note_attachment` only, and `ALTER DEFAULT PRIVILEGES ... WITHOUT DELETE` so a table built later cannot re-widen it. It grants table by table, so every table must already exist |
+| `sql/attachmentActiveFlag.SQL` | yes | Gives `public.note_attachment` its `active boolean NOT NULL DEFAULT true` column: an inactive pair is the design (soft delete only, no purge, no reverse read) |
+| `sql/p5_*.SQL` / `sql/p8_*.SQL` | yes | The applied chain, in the order each file's own header rules it -- not numeric order: `p5_26` is applied **before** `p5_24`, and `p5_27` last of that group; then `p8_30 -> p8_31 -> p8_32 -> p8_33 -> p8_34`. `p5_13` / `p5_15` are already inside `createSchema.SQL`; `p5_14` / `p5_16` are row repairs and stay out of the bootstrap on purpose (`p5_16` is a DELETE purge, and a purge has no place in a build script) |
+| `sql/userKeycloak.SQL` | yes | Creates the `keycloak` role -- **password comes from `KEYCLOAK_DB_PASSWORD`** |
+| `sql/script.bat` / `sql/scriptKeycloak.bat` | yes | Bootstrap runners; they refuse to run when their environment variable is missing |
+| `sql/keycloakSchema.SQL` | yes | **PARKED -- see the last section.** Never applied, and it stays un-applied by ruling |
+| `docker/postgresql.dockerfile` | yes | Postgres 16 image -- build it with **`setup/` as the build context** (see below) |
 | `dumps/backup.bat` | yes | `pg_dump` helper |
-| `dumps/*.tar` and the loose dump files | **NO** (git-ignored) | Your real database backups — they stay on disk, they are simply not versioned any more |
+| `dumps/README.md` | yes | The honest inventory of the dump files that are on disk today, and which of them the local tools can read |
+| `dumps/*.tar`, `dumps/*.dump`, the loose dump bundles, `dumps/kc-export/` | **NO** (git-ignored) | Your real database backups and the Keycloak realm export folder. They stay on disk; they are not versioned (`kc-export` is an empty directory today -- 0 realm file has ever been exported into it by this repository) |
 
 ## Bootstrap order (fresh machine)
 
@@ -24,17 +35,33 @@ The `.bat` helpers use relative `-f` paths, so **run them from `setup\sql`**:
 ```bat
 cd setup\sql
 
-REM 1. notenode database + schema + app role
+REM 1. notenode database + schema + the two application roles.
+REM    Both variables are required: script.bat refuses with a named reason when either is missing,
+REM    so no default credential can be created by accident.
 set NOTENODE_DB_PASSWORD=<strong-password>
+set NOTENODE_APP_DB_PASSWORD=<strong-password>
 script.bat
 
 REM 2. keycloak database + role
 set KEYCLOAK_DB_PASSWORD=<strong-password>
 scriptKeycloak.bat
-
-REM 3. attachments table (only if you did not restore a full dump)
-psql -U postgres -h localhost -p 5432 -d notenode -f attachmentsSchema.SQL
 ```
+
+`script.bat` is not three lines any more. It applies, in order: `createSchema.SQL`, `user.SQL`,
+`attachmentsSchema.SQL`, `p5_18`, `p5_19`, `p5_20`, `p5_21`, `p5_22`, `p5_17`, `p5_23`, `p5_26`, `p5_24`,
+`p5_27`, `p5_28`, `p5_29`, the whole `p8_30 -> p8_34` tag chain, then `appRole.SQL`, then
+`attachmentActiveFlag.SQL`, and finally a connect as `notenode`. Read each file's own header before running
+this folder's runner: the order comes from those headers and not from preference.
+
+Two cautions the runner cannot take for you:
+
+- **On a database that already exists, `appRole.SQL` is the wrong tool to re-run.** Its `ALTER ROLE ...
+  PASSWORD` line turns a second run into a **password rotation**. To apply it to a live database, run that
+  file once on its own. The same is true of `attachmentActiveFlag.SQL`: a live `ALTER` is applied
+  deliberately, not as a side effect of re-running a build script.
+- **A freshly applied chain and a restarted application belong together.** `application.yaml` runs
+  `ddl-auto: validate`: a column the Java model maps and the database does not have refuses the boot, so the
+  column first and the code after.
 
 Then configure the application (**from the repository root**):
 
@@ -46,9 +73,9 @@ REM fill both with your hosts + credentials (both files are git-ignored)
 
 ## Postgres container
 
-The image deliberately **bundles no SQL**: initdb cannot supply the psql variables that
-`user.SQL` needs, and `createSchema.SQL` (a `pg_dump`) contains `OWNER TO postgres` statements.
-So the image starts a clean cluster and you bootstrap it from the host, exactly like the manual flow.
+The image deliberately **bundles no SQL**: initdb cannot supply the psql variables that `user.SQL` needs, and
+`createSchema.SQL` (a `pg_dump`) contains `OWNER TO postgres` statements. So the image starts a clean cluster
+and you bootstrap it from the host, exactly like the manual flow.
 
 ```bat
 docker build -f docker/postgresql.dockerfile -t notenode-postgres setup\docker
@@ -61,27 +88,39 @@ psql -h localhost -U postgres -d notenode -v notenode_password="%NOTENODE_DB_PAS
 psql -h localhost -U postgres -d notenode -f attachmentsSchema.SQL
 ```
 
+`docker` is not on the PATH of the shell this repository is developed in; on this machine the container half
+runs on **podman through WSL**, and the tracked stack brings `postgres:16` up itself through
+`deploy/compose.yaml` (`bash scripts/deploy.sh up`). The commands above are the manual route for a machine
+that does have `docker`.
+
 Notes:
 - `POSTGRES_USER=postgres` is required (the dump re-assigns ownership to `postgres`).
-- The application connects as `notenode` (created by `user.SQL`) — the admin and app accounts are
-  intentionally different.
-- `setup/dumps/` dumps can be restored into a container **only with a matching major version**: the
-  dumps on this machine are archive **version 1.16 (PostgreSQL 17)**, so the `postgres:16` image above
-  cannot read them. For those files use `docker run … postgres:17` (or install PostgreSQL 17 locally);
-  for the tracked `setup/sql/createSchema.SQL` (a plain-SQL dump of 16.6) either major works.
+- The application connects as `notenode` (created by `user.SQL`) or as `notenode_app` (created by
+  `appRole.SQL`) -- the admin and application accounts are intentionally different, and `appRole.SQL` exists to
+  give the running application a role that holds no DELETE.
+- A dump restored into a container needs a **matching major version** -- see the next section.
 
 ## Restore
 
-⚠️ **Version first.** Every dump currently sitting in `setup/dumps/` was produced by **pg_dump 17.5**
-(archive version **1.16**), while this machine runs PostgreSQL **16.8** — the 16.x `pg_restore` refuses
-them with `error: unsupported version (1.16) in file header`, and the 16.x `psql` does not know
-`\restrict`, which the dump's own `restore.sql` uses. So: install PostgreSQL **17** and restore with
-17 tools (gotcha **G22**). Loading a 17 dump into a 16 server is an unsupported downgrade — the
-`CREATE DATABASE … LOCALE_PROVIDER = libc LOCALE = …` line alone is PG17-only syntax.
+**Version first, every time.** Every dump currently sitting in `setup/dumps/` is listed in
+[`dumps/README.md`](dumps/README.md), and they are not the same generation:
+
+| Dump on disk | `pg_dump` archive version | Restorable with this machine's PostgreSQL 16 tools? |
+|---|---|---|
+| `notenode_live_20261112.dump`, `keycloak_live_20261112.dump` (2026-11-12) | **1.15** | **yes** -- these two came from the 16 line |
+| `nodenode_backup`, `keycloak_backup` (tar bundles of `pg_dump -Fd`), `notenode_backup_14052026.tar`, `keycloak_backup_14052026.tar` | **1.16** (PostgreSQL 17 era) | **no** -- the 16.x `pg_restore` refuses them with `error: unsupported version (1.16) in file header`, and the 16.x `psql` does not know `\restrict`, which the bundle's own `restore.sql` uses. Gotcha **G22** |
+
+1.16 is the **PostgreSQL 17** archive format. Loading a 17 dump into a 16 server is an unsupported downgrade --
+the `CREATE DATABASE ... LOCALE_PROVIDER = libc LOCALE = ...` line alone is PG17-only syntax. Install PostgreSQL
+**17** and restore the 1.16 files with 17 tools.
+
+**Nothing Postgres is on the PATH here.** `psql`, `pg_dump` and `pg_restore` live at
+`C:\Program Files\PostgreSQL\16\bin` (the 16 line installed on this machine, used by full path in every recipe
+below), and the 17 tools have to be installed before the 1.16 files can be touched.
 
 ```bat
 REM 0. stop whatever connects to the database first (the NoteNode backend holds a session)
-REM 1. the dumps named *_backup are tar bundles of pg_dump -Fd (toc.dat + <oid>.dat + restore.sql):
+REM 1. the bundles named *_backup are tar bundles of pg_dump -Fd (toc.dat + <oid>.dat + restore.sql):
 REM    pg_restore cannot read them from stdin, extract them first
 tar -xf setup\dumps\nodenode_backup -C C:\temp\nbdir
 
@@ -92,7 +131,9 @@ REM 3. restore into an existing database. NO -C : the dump contains DROP DATABAS
 REM    and -C would execute it against whatever you point at
 "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -p 5432 -U postgres -d notenode -j 4 -v --no-owner C:\temp\nbdir
 
-REM 4. the custom-format dumps (notenode_backup_14052026.tar -> header "PGDMP") restore directly:
+REM 4. the custom-format dumps (PGDMP header) restore directly -- the 2026-11-12 pair with the 16 tools,
+REM    the 2026-05-14 pair with the 17 tools:
+"C:\Program Files\PostgreSQL\16\bin\pg_restore.exe" -h localhost -p 5432 -U postgres -d notenode -v --no-owner setup\dumps\notenode_live_20261112.dump
 "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -p 5432 -U postgres -d notenode -v --no-owner setup\dumps\notenode_backup_14052026.tar
 "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -p 5432 -U postgres -d keycloak  -v --no-owner setup\dumps\keycloak_backup
 
@@ -101,26 +142,27 @@ REM 5. verify
 ```
 
 A rehearsal into a scratch database is safer than a live cutover: create an empty `notenode_restore`
-database and pass `-d notenode_restore` (no `-C`) — the objects land in the copy and the live
+database and pass `-d notenode_restore` (no `-C`) -- the objects land in the copy and the live
 `notenode` database is untouched. Rehearsing on a second cluster/port (e.g. 5433) also leaves `scripts/stack.sh`
-and `docs/baseline/` untouched — restoring the real `notenode` database replaces the small fixture set
+and `docs/baseline/` untouched -- restoring the real `notenode` database replaces the small fixture set
 that every `docs/baseline` byte length and hash was computed from, so **re-run the baseline captures
 afterwards**.
 
 ## Backups
 
-`dumps/backup.bat` produces tar archives **on purpose into this folder**, and `.gitignore` keeps
-them out of the repository (a 41 MB `pg_dump` committed to git bloats history permanently, and it
-contains real notes + Keycloak users).
+`dumps/backup.bat` produces tar archives **on purpose into this folder**, and `.gitignore` keeps them
+out of the repository (a 41 MB `pg_dump` committed to git bloats history permanently, and it contains real
+notes + Keycloak users). Note what it writes: `-F t` tar files named `*_backup.tar`, which is **not** the shape
+of the directory-format bundles and custom-format dumps that already sit in that folder -- `setup/dumps/README.md`
+names each file and what it really is.
 
-⚠️ Old dumps **are** present in git history (`setup/dumps/*.tar`, commits `3156282`, `dc605eb`,
-`b6335d6`). They are small (65–88 KB notenode, 556 KB keycloak) but they are real data: see
+Old dumps **are** present in git history (`setup/dumps/*.tar`, commits `3156282`, `dc605eb`, `b6335d6`). They
+are small (65-88 KB notenode, 556 KB keycloak) but they are real data: see
 [`docs/SECRETS.md`](../docs/SECRETS.md) for what to do before this repo ever gets a public remote.
 
 ## `sql/keycloakSchema.SQL` is PARKED: it is not for this schema
 
-Ruled 2026-11-03, P5.2 ASK 11 (the owner's answer `1`). Appended as a new section; nothing above
-this line was rewritten.
+Ruled 2026-11-03, P5.2 ASK 11 (the owner's answer `1`).
 
 The file `sql/keycloakSchema.SQL` (13 lines) creates a `users` table. It has **never been applied**
 to this application's database, and it stays un-applied **by ruling, not by accident**.
@@ -139,3 +181,11 @@ What to do with it:
   `public`), new grants for `notenode`, and application code that writes and reads the table.
 - Keeping the file rather than deleting it is part of the same ruling: it stays as the shape an
   earlier draft proposed, named here so nobody re-discovers it as news.
+
+## A note on this file
+
+Updated in place on the owner's word of 2026-11-15 ("Update the stale items"). What this file used to say --
+that `docker-compose` was still a future phase replacing this bootstrap, that `attachmentsSchema.SQL` was the
+"MinIO side", and that **every** dump in `setup/dumps/` is a PostgreSQL 17 (archive 1.16) file -- is removed
+from here and not purged: every line reads back with `git log -p --follow setup/README.md`. The dump
+generations above were re-taken at this stop by reading each file's own `PGDMP` header bytes.
