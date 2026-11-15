@@ -174,3 +174,39 @@ Measured at this stop, none inherited: `date` 14 Nov 2026 23:31, `git rev-parse 
 | `:161` the 23 stop files | 23 files / 456 KB | **23 files -- MATCHES** (456 KiB by `du -sk`, 411,580 bytes by `cat ... \| wc -c` -- the row's figure is the `du` one) | `ls docs/P5-ITEM26-STOP-*.md \| wc -l` |
 
 Closed-phase plans re-taken in the same pass and left as they are because their index rows are dated: `P5-PLAN.md` **6,693 lines**, `P8-PLAN.md` **2,946**, `P5.1-PLAN.md` **3,162**, `P5.2-PLAN.md` **732**, `P6-PLAN.md` **734**, `P7-PLAN.md` **747**, `MASTER_PLAN.md` **1,093**, `PHASE_RECORDS.md` **690**. Docs path only, staged by that path alone, never `-A`; 0 line edited, moved or removed; 0 gate owed and 0 taken; ASCII only, 0 CR. -- 2026-11-15
+
+---
+
+## ASK 217 ANSWERED `a` -- THE PUBLIC SHELF AND THE RECORD SHELF (2026-11-15)
+
+**THE OWNER'S WORD, VERBATIM: `a`** (15 Nov 2026, answering `ASK 217` -- `docs/PUBLISH-PLAN.md` section 2 row **PB1**, "what the public sees and what does not"). `a` chose option A: **all 47 tracked `docs/*.md` files stay exactly where they are on `master`**, and this file carries the labels -- **6 files a stranger reads**, **41 files named as session records**. 0 file moved. 0 file deleted. 0 branch. 0 history rewrite. 0 rotation. 0 push. 0 tag. The 20-row table above, the 6-row cross-ref table and every paragraph above stand exactly as they were written; this block is new text beside them.
+
+State re-taken at this stop, 0 inherited (G40): `date` 15 Nov 2026 16:48, HEAD `c405fa4`, **1,254** commits, **24** tags / **0** pointing at HEAD (`v0.7.3-doc-review-and-pins` sits on `5210667`, this index's parent chain), **0** remotes, **12** branches, **773** tracked files, pack **6.32 MiB**, `logs/` gitignored (`.gitignore:40`) so no gate record is in the repo, `git status --porcelain -uall` = `?? .pi/APPEND_SYSTEM.md` only. `docs/` = **285** tracked files = **47** `.md` (6,752,787 bytes) + **237** `baseline/` capture files (1,027 KiB) + `docs/api/openapi.json` (52 KiB). Every KiB figure below is `du -sk`, which counts 4 KiB blocks -- that is why the group sums read above the byte total.
+
+### READ THESE FIRST (6 files, 204 KiB by `du -sk` / 191 KiB of bytes)
+
+| File | Lines / KiB | What it is |
+|---|---|---|
+| `docs/README.md` (this file) | 176 / 44 | The index. The 6-row cross-ref table above and this block are its public half; the `ADDED FORWARD` paragraphs between them are session narration and are named as such here |
+| `docs/RUNBOOK.md` | 294 / 40 | Running the repository without changing it: the processes and their owners, `scripts/gate.sh`, what a green answer does NOT mean, who alone may write SQL |
+| `docs/ARCHITECTURE.md` | 244 / 36 | The shape of the application as it is, measured at its writing; its section 10 is "what this application does not have", its forward sections re-take the census |
+| `docs/CHANGELOG.md` | 378 / 36 | One entry per versioned tag, written at each sign-off |
+| `docs/SECRETS.md` | 131 / 20 | The credential inventory and the rotation checklist. Measured today by count only: 131 lines and **2** `${...}` placeholder lines (`grep -c '\${' docs/SECRETS.md`); this pass read no further line of it, so 0 secret value was read or printed. The literal value lives in history (`a4c096c`) and belongs to `docs/PUBLISH-PLAN.md` section 5 -- the owner's half, not this row |
+| `docs/baseline/README.md` | 298 / 28 | How to run and record the smoke baseline that proves "no regression" |
+
+### SESSION RECORDS (41 files, 28,046 lines / 6,680 KiB by `du -sk` = 97% of `docs/`)
+
+Read **one** ruling, **one** phase, **one** stop. Nobody reads this shelf end to end, and a stranger is not meant to.
+
+| Group | Files | Lines / KiB | Named, with lines / KiB |
+|---|---|---|---|
+| Phase plans and phase records | 14 | 18,747 / 4,620 | `P4-PLAN` 1,083/148, `P4-LOG` 93/8, `P5-PLAN` 6,693/700, `P5.1-PLAN` 3,162/464, `P5.2-PLAN` 732/240, `P6-PLAN` 734/268, `P6-E2E-PLAN` 203/52, `P7-PLAN` 747/300, `P8-PLAN` 2,946/1,592, `LEFTOVERS-PLAN` 511/284, `DEPLOY-PLAN` 565/360, `MASTER_PLAN` 1,093/168, `DB-SECURITY-PLAN` 106/28, `PUBLISH-PLAN` 79/8 |
+| Ruling ledger, handover, condensation | 3 | 4,761 / 1,592 | `RULING-LEDGER-2026-11-06` 3,415/1,324 (open it at the section a plan points at, never from line 1), `HANDOFF` 656/176 (the gotchas G1-G62), `PHASE_RECORDS` 690/92 |
+| `P5` item 26 stop records | 23 | 4,488 / 456 | `P5-ITEM26-STOP-<date>-<time>.md`, `20261030-2230` through `20261101-1550`; diaries of stops, nothing open in any of them |
+| Manual UI checklist | 1 | 50 / 12 | `baseline/smoke-ui.md`. **FINDING, NOT AN ASK:** PB1's list named `baseline/README.md` only, so this file sits with the records; whether it joins the 6 is a later row's ruling, not this hand's |
+
+**WHAT `a` DOES NOT CHANGE.** The download. All 41 files are already committed, so a clone carries every byte of them whatever this shelf says -- pack **6.32 MiB**, 1,254 commits, 24 tags. What changes is the tree a stranger browses and what the index tells them to skip. Options **B** (move the 41 to a private branch) and **C** (move them out of the repo, soft delete, 0 purge) stay open on his word, and this block is the text either one of them would need.
+
+**WHAT `a` CLOSES, WHAT IT LEAVES OPEN.** It closes `docs/PUBLISH-PLAN.md` row **PB1** and unblocks **PB2** (the machine-detail scrub): personal absolute paths sit in **13** tracked `.md` files today -- `baseline/README`, `DEPLOY-PLAN`, `HANDOFF`, `LEFTOVERS-PLAN`, `MASTER_PLAN`, `P5-PLAN`, `P5.2-PLAN`, `P6-PLAN`, `P7-PLAN`, `P8-PLAN`, `PUBLISH-PLAN`, `RULING-LEDGER-2026-11-06`, `RUNBOOK` -- **98** lines in total, of which the 6 public files hold **2** (`RUNBOOK` 1, `baseline/README` 1) and `PUBLISH-PLAN` itself 1; LAN/WSL-shaped addresses sit in **7** tracked `.md` files (8 counting `*.yaml` and `*.SQL`). Under `a`, PB2 works the 13; under B or C it works the 2. `PB3`-`PB6` each wait their own ask. `docs/PUBLISH-PLAN.md` section 5's two items (the `setup/dumps/` blobs, the one literal secret line in `a4c096c`) are the owner's half and are untouched here -- a push ships them whatever this shelf says.
+
+**ACTS OF THIS PASS.** `docs/README.md` gains this block at its end as new text; 0 line of the 20-row table, of the 6-row cross-ref table or of any paragraph above was edited, moved or removed, and `grep -c '^| \[' docs/README.md` answers **25** before and after this pass. `docs/PUBLISH-PLAN.md` gains the PB1 closure block at its end, also new text, its section 2 row left exactly as written. Both staged by their own paths, never `-A`. **0 gate owed and 0 taken**, re-measured here rather than inherited: `grep -c 'docs' scripts/gate.sh` answers **0** and its five frontend runs run inside `frontend/notenode-app` (`cd "$FE_DIR" && npm run ...`). 0 code file touched, 0 test, 0 build, 0 SQL, 0 database, 0 credential value read or printed, 0 browser act, 0 container or process touched, 0 clean, 0 purge, 0 git rm, 0 tag / branch / merge / push; `.pi/` neither staged nor edited; **ASK 218** not put; ASCII only, 0 CR.

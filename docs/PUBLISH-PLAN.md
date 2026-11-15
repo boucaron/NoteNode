@@ -77,3 +77,30 @@ Read docs/PUBLISH-PLAN.md. Start at section 2 row PB1 and put it as one plain, s
 (what the public sees, what does not, cost, recommendation). One ask at a time, no side jobs, no babble.
 0 history rewrite, 0 rotation, 0 push, 0 tag without my explicit word. ASCII only. Re-read state before acting.
 ```
+
+## 9. PB1 LANDED 2026-11-15 -- ASK 217 ANSWERED `a`. Sections 0-8 above stand exactly as committed, section 2's PB1 row untouched
+
+**THE OWNER'S WORD, VERBATIM: `a`** (15 Nov 2026, answering `ASK 217` as put at row **PB1**). `a` chose option **A**: all
+**47** tracked `docs/*.md` files stay exactly where they are on `master`, and `docs/README.md` carries the labels -- **6
+files a stranger reads**, **41 files named as session records**. 0 file moved. 0 file deleted. 0 branch. 0 history
+rewrite. 0 rotation. 0 push. 0 tag. The labels, the 6 files with their measured sizes, the 41 grouped in four blocks and
+what `a` leaves open are written **once**, in `docs/README.md`'s new section "ASK 217 ANSWERED `a` -- THE PUBLIC SHELF AND
+THE RECORD SHELF" -- facts never live twice, so they are not repeated here.
+
+State re-taken at this stop, 0 inherited (G40): `date` 15 Nov 2026 16:48, HEAD `c405fa4`, **1,254** commits, **24** tags
+(**0** at HEAD), **0** remotes, **12** branches, **773** tracked files, pack **6.32 MiB**, status `?? .pi/APPEND_SYSTEM.md`
+only, gate records **158** (newest `logs/gate/20261115-134805` GREEN), `logs/` gitignored at `.gitignore:40`.
+
+**THE ROAD AHEAD, MEASURED, NOT FORETOLD.** **PB2** is unblocked and is now the largest of the six rows: **13** tracked
+`.md` files carry personal absolute paths (**98** lines -- **2** in the 6 public files, **95** in the records, and
+`PUBLISH-PLAN.md` itself 1) and **7** `.md` files carry LAN/WSL-shaped addresses. Under `a` those 13 stay visible, so PB2
+works all 13; options **B** (a private branch) and **C** (out of the repo, soft delete, 0 purge) stay open on his word
+and would leave PB2 with 2. **PB3, PB4, PB5, PB6 each wait their own ask; none is asked or ruled here.** `ASK 218` is the
+next free number and is not put by this pass. Section 5's two items are untouched and remain the owner's half alone.
+
+**ACTS OF THIS PASS.** `docs/README.md` (+36 / 0) and `docs/PUBLISH-PLAN.md` (this block) each appended as NEW text at the
+file end and staged by their own paths, never `-A`; 0 committed line of any file edited, moved or removed. **0 gate owed
+and 0 taken**, re-measured rather than inherited: `grep -c 'docs' scripts/gate.sh` answers **0**. 0 code, 0 test, 0 build,
+0 SQL, 0 database, 0 credential value read or printed (`docs/SECRETS.md` was counted, not read), 0 browser act, 0 container
+or process touched, 0 clean, 0 purge, 0 git rm, 0 tag / branch / merge / push, 0 history rewrite, 0 rotation; `.pi/`
+neither staged nor edited; ASCII only, 0 CR.
