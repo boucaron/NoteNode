@@ -104,3 +104,40 @@ and 0 taken**, re-measured rather than inherited: `grep -c 'docs' scripts/gate.s
 0 SQL, 0 database, 0 credential value read or printed (`docs/SECRETS.md` was counted, not read), 0 browser act, 0 container
 or process touched, 0 clean, 0 purge, 0 git rm, 0 tag / branch / merge / push, 0 history rewrite, 0 rotation; `.pi/`
 neither staged nor edited; ASCII only, 0 CR.
+
+## 10. PB2 RULED `A` 2026-11-15 -- THE MACHINE DETAIL IS PUBLISHED AS IT IS. Sections 0-9 above stand exactly as committed, section 2's PB2 row untouched
+
+**THE OWNER'S WORD, VERBATIM: `A`** (15 Nov 2026, answering `ASK 218` as put at row **PB2**). Option **A**: **nothing is
+scrubbed**. No path is replaced, no address is replaced, no placeholder is chosen, 0 file touched, 0 run. The measurement
+`ASK 218` was built on stands as measured at that stop: **129** occurrences of `C:\Users\admin\...` in 16 tracked files
+(123 of them in 13 `docs/*.md`; 3 in `backend/pom.xml` comments; 1 in a backend test comment at
+`CommittedOpenApiContractStillNamesEveryOperationTheControllersDeclareTest.java:62`; 2 in
+`frontend/notenode-app/pi_count.py`), and **113** occurrences of LAN/WSL-shaped addresses in 13 tracked files (91 in 10
+`docs/*.md`, 22 in `deploy/compose.yaml` + `deploy/.env.example` + `deploy/nginx.conf` +
+`WebConfigCorsMappingTest.java` + 2 e2e specs) over **10** distinct addresses.
+
+**WHY `A` IS THE CHEAP ANSWER AND NOT THE SLOPPY ONE.** Stated at the ask and repeated once here because it prices every
+later option in this plan: a working-tree scrub removes **nothing** from a clone -- all 129 paths and all 113 addresses
+are already inside the commits, and a commit does not un-say them. History is section 5, the owner's half alone.
+
+**TWO VALUES RULED KEEP-BECAUSE-THEY-WORK, named so no later hand "cleans" them by reflex.**
+`deploy/compose.yaml:313` `KC_HOSTNAME: http://${KC_PUBLIC_HOST:-172.28.171.126}:${KC_PORT:-8081}` is a live default, and
+`WebConfigCorsMappingTest.java:89-90` feeds `http://192.168.178.32:5173` and `http://192.168.178.32:8085` into the CORS
+test as real input. Replacing either changes behaviour or a test, and would owe gate runs (5 frontend + 2 backend).
+Options **B** (the 4 public-facing spots) and **C** (the whole shelf, 131 committed lines of dated records) stay open on
+his word; `A` declined them for now, it did not close them.
+
+**FINDING, NOT AN ASK, NOT ACTED ON.** `frontend/notenode-app/pi_count.py` (1,552 B, 0 CR) line 9 reads
+`SESSION_DIR = Path(r"C:\Users\admin\.pi\agent\sessions")` -- a script inside the repo pointing at the assistant's own
+session folder outside it. Whether that file belongs in a published tree at all is a ruling for a later row (it is not
+under `.pi/`, so row 9 of the publish review / PB6 does not already cover it), and this pass asked nothing about it.
+
+**WHAT `A` CLOSES, WHAT IT LEAVES.** Row **PB2** is RULED and CLOSED. **PB3** (the "how to run everything" page) is next
+in section 2's order and is unasked; `PB4`, `PB5`, `PB6` follow it, each its own ask. Section 5's two items are untouched
+and remain the owner's half alone. `ASK 219` is the next free number and is not put by this pass.
+
+**ACTS OF THIS PASS.** 1 docs path appended as new text at the file end and staged by that path alone, never `-A`; 0
+committed line of any file edited, moved or removed. 0 gate owed and 0 taken, re-measured rather than inherited (`grep -c
+'docs' scripts/gate.sh` answers **0**). 0 code, 0 test, 0 build, 0 SQL, 0 database, 0 credential value read or printed, 0
+browser act, 0 container or process touched, 0 clean, 0 purge, 0 git rm, 0 tag / branch / merge / push, 0 history rewrite,
+0 rotation, 0 scrub; `.pi/` neither staged nor edited; ASCII only, 0 CR.
