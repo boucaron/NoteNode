@@ -161,3 +161,16 @@ Measured at this stop, none inherited: `date` 14 Nov 2026 23:31, `git rev-parse 
 | `P5-ITEM26-STOP-<date>-<time>.md` -- **23 files, 456 KB** | **You are tracing one P5 item, stop by stop.** The per-stop records of `P5` item 26, named by the moment each stop was taken (`20261030-2230` through `20261101-1550`). They are records, not work: nothing in them is open, and **no later hand reads all 23** -- read the one whose date and time the plan names |
 
 **WHAT THIS BLOCK DOES NOT DO.** 0 line of the table above or of any paragraph above it was edited, moved or removed -- the six rows are a NEW table in a NEW block. It opens no row, closes nothing, rules nothing and signs nothing off. No phase is closed here, no tag made, moved or deleted (23 tags, 0 remotes), no code path touched, no test run, no gate run owed by a docs path (`scripts/gate.sh` reads no `docs/` path) and none taken. `.pi/` never staged and never edited. ASCII only, 0 CR, in everything written by this pass.
+
+**CROSS-REF RE-TAKE 2026-11-15 -- the sizes and section ranges this index names for LIVE documents, re-taken by command; 0 row above was edited, moved or removed.** Two rows of the table at 152-163 went stale in the day they were written, because the files they index kept growing (`docs/DEPLOY-PLAN.md` gained two sections after that row was taken).
+
+| Index row | What the row says | Answer today | Command |
+|---|---|---|---|
+| `:156` DEPLOY-PLAN | sections **0-43**, **441 lines / 315 KB** | **sections 0-45**, **500 lines / 332 KiB** | `grep -c '^## ' docs/DEPLOY-PLAN.md` = **46**; `wc -l < docs/DEPLOY-PLAN.md`; `du -sk docs/DEPLOY-PLAN.md` |
+| `:158` CHANGELOG | **358 lines / 28 KB** | **378 lines / 36 KiB** | `wc -l < docs/CHANGELOG.md`; `du -sk docs/CHANGELOG.md` |
+| `:157` DB-SECURITY-PLAN | 106 lines / 28 KB | **106 -- MATCHES** | `wc -l < docs/DB-SECURITY-PLAN.md` |
+| `:159` P6-E2E-PLAN | 203 lines / 53 KB | **203 -- MATCHES** (52 KiB by `du -sk`) | `wc -l < docs/P6-E2E-PLAN.md` |
+| `:160` RULING-LEDGER | 3,415 lines / 1,353 KB | **3,415 -- MATCHES** (1,324 KiB by `du -sk`; the row counts 1000-byte KB) | `wc -l < docs/RULING-LEDGER-2026-11-06.md` |
+| `:161` the 23 stop files | 23 files / 456 KB | **23 files -- MATCHES** (456 KiB by `du -sk`, 411,580 bytes by `cat ... \| wc -c` -- the row's figure is the `du` one) | `ls docs/P5-ITEM26-STOP-*.md \| wc -l` |
+
+Closed-phase plans re-taken in the same pass and left as they are because their index rows are dated: `P5-PLAN.md` **6,693 lines**, `P8-PLAN.md` **2,946**, `P5.1-PLAN.md` **3,162**, `P5.2-PLAN.md` **732**, `P6-PLAN.md` **734**, `P7-PLAN.md` **747**, `MASTER_PLAN.md` **1,093**, `PHASE_RECORDS.md` **690**. Docs path only, staged by that path alone, never `-A`; 0 line edited, moved or removed; 0 gate owed and 0 taken; ASCII only, 0 CR. -- 2026-11-15

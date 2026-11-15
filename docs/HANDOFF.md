@@ -641,3 +641,16 @@ It is a NEW section appended after everything above; 0 line of §0 to §3 was ed
 ### 4.4 ASCII NOTE ON THIS FILE'S OWN NEW SECTION 4 (2026-11-14, same pass as A2)
 
 `LC_ALL=C grep -c '[^ -~]' docs/HANDOFF.md` answers **1** line, and reading it answers `U+00A7` (the section-sign) inside the paragraph at sec 4.3 written by that pass. It is named here rather than edited there, which is the standing practice of this repository (`docs/README.md`: a row that "carries arrow and section-symbol characters" is answered by a NEW line instead of by editing that one). The wording the ASCII shape calls for, said again with 0 symbol: the new section is an append after everything above it, **0 line of sections 0 to 3 was edited, moved or removed**, and the stale row at line 230 with the range at line 3 stand exactly as committed. 0 committed line was touched to write this note; it is new text at the end of the file.
+
+### 4.5 CROSS-REF RE-TAKE 2026-11-15 -- the numbers sec 4.1 wrote at 23:31, re-taken at 00:1x. 0 row of sec 4.1 was edited, moved or removed; a hand that reads sec 4.1 must re-take these four, because three of them move with every commit and one of them was simply wrong.
+
+| sec 4.1 row | What it wrote | Answer at this re-take | Command |
+|---|---|---|---|
+| HEAD | `f0bfeb8` | `af01147` at this writing -- **it moves every commit, including this one** | `git rev-parse --short HEAD` |
+| Commits | **1,220** | **1,233** at this append and **1,234** after this block lands | `git rev-list --count HEAD` |
+| Tags | 23, newest `v0.7.2-p8-hardening`, **54** commits between it and HEAD | 23, **67** between it and HEAD | `git tag \| wc -l`; `git rev-list --count v0.7.2-p8-hardening..HEAD` |
+| Branches | **11** local | **12** -- `git branch \| wc -l` answers 12 and lists `baseline/v0.1.1-boot3.5.16`, `chore/repo-hygiene`, `master`, `p1/spring-boot-4.1.1`, `p1.1/dependency-patch`, `p2/frontend-toolchain`, `p3/quasar-cleanup`, `p4/split-browse`, `p4.9/typescript7-strict`, `p5/data-api-correctness`, `p5.1/ownership-and-login`, `wip/auth-session` | `git branch \| wc -l` |
+| Gate records | **156** | **156 -- MATCHES**, newest still `20261114-232127` | `ls logs/gate \| wc -l` |
+| DEPLOY-PLAN | "sections 0-43 at the last record" | **sections 0-45, 500 lines** (46 `## ` headings) | `grep -c '^## ' docs/DEPLOY-PLAN.md`; `wc -l < docs/DEPLOY-PLAN.md` |
+
+**The version strings in sec 0.1 / sec 0.2 stay as committed** -- they are the P0-P4-era stop's own measurements and the owner's word on this task holds dated history as history; the current dependency numbers live in `docs/DEPLOY-PLAN.md` sec 45.1 and in `docs/ARCHITECTURE.md` sec 9.2. 0 gate owed and 0 taken; 0 line above this block edited, moved or removed; ASCII only, 0 CR. -- 2026-11-15
