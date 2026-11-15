@@ -329,3 +329,60 @@ owed and 0 taken, re-measured not inherited (`grep -c 'docs' scripts/gate.sh` an
 nothing). 0 code, 0 test, 0 build, 0 SQL, 0 database, 0 credential value read or printed, 0 browser act, 0 container or
 process touched, 0 clean, 0 purge, 0 git rm, 0 rename, 0 tag / branch / merge / push, 0 history rewrite, 0 rotation.
 `.pi/` neither staged nor edited nor moved -- only named in `.gitignore`. ASCII only, 0 CR.
+
+## 15. SECTION 5 OPENED ON THE OWNER'S WORD -- ASK 220 AND ASK 221 CONSUMED: the tree was scrubbed, a public start exists, and THE ROTATION IS STILL HIS TO DO. Sections 0-14 above stand exactly as committed
+
+**THE THREE WORDS, VERBATIM.** 1) **"Yes, perform the real ones and rewrite the history"** (15 Nov 2026, opening section
+5). 2) `ASK 220` -- three ways (A rewrite in place / B a fresh public start, this repo's history untouched / C rotate
+first) -- answered **"B and C"**. 3) `ASK 221` -- the blocker found while preparing B -- answered **"1 then 2"**: scrub
+the tracked tree, build the public start, then he rotates. Rotation was named at the ask as his hands alone and it is
+still not done: 0 login typed by this hand, 0 `setup/sql` applied.
+
+**WHAT A REWRITE WOULD COST, measured at 22:34 and kept here because it prices any later change of mind.** Oldest file
+line carrying a real value: `a4c096c` "Add template", 18 Dec 2024 (1 password-shaped line, 0 placeholders). Commits that
+would take new hashes: **1,223 of 1,260** (`git rev-list --count a4c096c..HEAD`). Citations that would break: **7,135**
+hash mentions over **853** distinct hashes in tracked markdown, plus **1,222** tag-name mentions over 31 distinct names.
+Refs to re-point: 24 tags, 12 branches. Tooling: `git-filter-repo` absent and installing it is a fetch, leaving only the
+deprecated built-in `git filter-branch`. Safety bundle: 6.32 MiB. **Option A was declined for now, not closed.**
+
+**THE BLOCKER (`ASK 221`).** The value quoted at `a4c096c` was still present in **today's** tracked tree: **14 occurrences
+in 5 files** -- `REPO_ANALYSIS.md` 2 (lines 222, 265), `docs/DEPLOY-PLAN.md` 8 (185, 188, 189, 201, 210, 254),
+`docs/MASTER_PLAN.md` 1 (177), `docs/P8-PLAN.md` 1 (2666), `docs/SECRETS.md` 2 (16, 32 -- the credential inventory quoted
+the live value itself). A snapshot of that tree would have published it, so the act stopped at an ask.
+
+**LANDED 1 -- THE SCRUB, `590f937`.** Every occurrence replaced with the ASCII token
+`REDACTED-2026-11-15-see-docs-SECRETS-md-sec2` -- plain text, no angle brackets, no link syntax, so no table cell or code
+span changes shape. 0 line added or removed by the replacements (`git diff --numstat` 2/2, 6/6, 1/1, 1/1, 2/2), so every
+`:NNN` citation other documents carry into these files still lands where it was written. `docs/SECRETS.md` also gained a
+21-line `REDACTION` block as new text, naming the act and saying out loud that the value **remains in git history** and
+that 0 rotation happened. Method, value-blind: the value was read from the committed blob into a temp file under `/tmp`,
+used only as a match string, never printed in any output, diff or file, and the temp file was deleted in the same command
+block that used it. Verified after the edit: `git grep -F -l` over the tree answers **0 files**.
+
+**LANDED 2 -- THE PUBLIC START, branch `publish/public-start` at `856977e`.** ONE commit with **no parent**, built with
+`git commit-tree` from `master`'s tree at `590f937` -- 0 checkout, 0 index work, 0 touch of the working tree, and `master`
+was never left. Measured at 15 Nov 2026 22:41: **1** commit reachable, **775** tracked files, **855** objects reachable,
+**0** dump-shaped file, **0** file containing the old value, `setup/dumps` carrying only `README.md` and `backup.bat`.
+`master` keeps all 1,261 commits and all 24 tags; 0 tag created, moved or deleted; the new branch carries no tag -- a
+first public tag is his call.
+
+**THE PUSH RULE THIS LEAVES, written because it is the whole point.** Pushing `publish/public-start` publishes that one
+commit's tree. Pushing `--mirror`, `--all` or `--tags` from this repository would publish 1,261 commits and with them the
+dump blobs and the credential line. Drawing that line is his, and no hand here pushes: 0 remotes exist today.
+
+**STILL OPEN, HIS HALF FIRST.** (1) **The rotation** -- Keycloak client secret, the database roles, the object-store
+credentials, and `setup/sql` by his hand under the standing ASK 3 ruling; the rows live in `docs/SECRETS.md` section 2 and
+are not duplicated here (facts never live twice). (2) The **full sweep** for every credential-shaped value ever committed
+-- this pass checked only the one line section 5 names, and that limit is stated rather than glossed. (3) A public **tag**
+for `publish/public-start`. (4) Whether the record of this act belongs **inside** the public snapshot too -- it does not:
+the branch was built from `590f937`, before this section existed. (5) The docs index rows and the two stale committed
+lines named in section 14. `ASK 222` is the next free number and is not put by this pass.
+
+**ACTS OF THIS PASS.** 2 commits on `master` plus 1 new branch commit, all by path or by name: `590f937` (5 docs paths,
+the scrub), this section (1 docs path), and `publish/public-start` at `856977e` (1 commit object, no parent, off `master`). A refs snapshot was written
+outside the repository at `/tmp/refs_before_20261115.txt` (36 lines) as a safety net before any ref moved. 0 gate owed and
+0 taken, re-measured not inherited (`grep -c 'docs' scripts/gate.sh` answers 0; the five frontend runs and their
+`prettier --check .` live inside `frontend/notenode-app` and read nothing outside it). 0 code, 0 test, 0 build, 0 SQL,
+0 database read or write, 0 login typed, 0 credential value printed anywhere, 0 browser act, 0 container or process
+touched, 0 clean, 0 purge, 0 git rm, 0 rename, 0 checkout, 0 tag, 0 merge, 0 push, 0 history rewrite, 0 rotation; `.pi/`
+neither staged nor edited; ASCII only, 0 CR in every line written by this pass.
