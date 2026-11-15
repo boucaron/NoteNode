@@ -1,5 +1,7 @@
 # NoteNode — Repository Audit & Gap Analysis
 
+**READ THIS TOGETHER WITH SECTION 14 (written 2026-11-15).** Sections 0-13 are the audit of **2026-08-08** (last commit `89560d5`) and stand exactly as committed; section 14 is the same ground re-measured against today's tree, and it is where the numbers a reader needs live. Three headlines from it: the app is **1,240 commits** old with **23 tags**, **957 backend `@Test` sites + 1,286 frontend test sites + 9 Playwright specs** where this audit said zero tests; Spring Boot is **4.1.2**, vditor **4.0.1** with its assets **vendored**, the object store is **Silo** (the Java client is still MinIO 9.0.4) and the stack runs in **6 containers**; and most of what sections 8-12 list as missing has been built, while CSRF, the `users` table, Flyway, CI, attachment purge and the assistant remain **open rulings, not oversights**.
+
 > Auto-generated audit of `boucaron/NoteNode` (branch `master`, last commit `89560d5` — "Update deps for quasar", 2026-08-08).
 > Everything below is derived from reading the actual source, SQL and config — not from the README alone.
 
@@ -307,3 +309,140 @@ Runtime topology (as described in `backend/README.md`): Postgres 5432 + MinIO 90
 | PrimeVue→Quasar leftovers | `src/main.ts~`, `pi pi-*` strings, `SessionTimeoutDialog.vue` imports |
 | Missing ownership | `setup/sql/createSchema.SQL` (`note`, `notenode` columns), no `users` entity in Java |
 | Zero tests / CI | `find` for `src/test`, `*Test*.java`, `*.spec.ts`, CI files → all empty |
+
+---
+
+## 14. FULL RE-TAKE 2026-11-15 -- every section of this audit re-measured against the tree as it stands today. 0 line above this section was edited, moved or removed.
+
+**How to read this.** The text at sections 0-13 is the audit of **2026-08-08** (`> Auto-generated audit ... last commit 89560d5`), and its last commit is `63a3c14` (P0 era). Nine phases and the deploy stretch have run since it was written, so a large part of what it lists as missing now exists and a large part of what it lists as broken no longer does. Per this repository's rule, the old text is kept as the record of that date and the correction lives here, forward. Every number below was taken by command at this stop, none inherited. Commands are written beside the numbers so a later hand can re-take them.
+
+### 14.1 Section 1 "Repository at a glance", re-taken
+
+| Item | Audit said (2026-08-08) | Answer today | Command |
+|---|---|---|---|
+| Commits / span | 333, 2024-12-15 -> 2026-08-08 | **1,240**, 2024-12-15 (`5e1cdfd`) -> 2026-11-15 (`0f493e4`), **1 author** (`git shortlog -sn HEAD`) | `git rev-list --count HEAD`; `git log --reverse --format='%ad %h' --date=short \| head -1` |
+| Tags | "no tags" | **23 tags**, newest `v0.7.2-p8-hardening`, **0 at HEAD**, **0 remotes**, **12 local branches** | `git tag \| wc -l`; `git tag --points-at HEAD`; `git remote -v`; `git branch \| wc -l` |
+| Layout | `backend/`, `frontend/notenode-app/`, `setup/`, stray empty `NoteNode/` | `NoteNode/` **0** such directory; `deploy/` now exists (`compose.yaml`, 2 `Containerfile.*`, `nginx.conf`); `.pi/` is the only untracked path | `ls -d NoteNode` (no such file); `ls deploy/`; `git status --porcelain -uall` |
+| Hygiene | no root `.gitignore`, `backend/target/` noise, `*.~` backups | `.gitignore` **present**, **0** tracked `backend/target` path, **0** tracked path ending in `~`, **772** tracked files | `test -f .gitignore && echo yes`; `git ls-files \| grep -c '~$'`; `git ls-files \| wc -l` |
+| Backend size | 29 Java files, ~2,013 LOC, 22 endpoints | **93** main `.java` / **15,721** LOC, **75** test `.java` / **31,423** LOC, **11** controllers, **36** paths / **39** operations in `docs/api/openapi.json` | `find backend/src/main/java -name '*.java' \| wc -l`; `find backend/src/main/java -name '*Controller.java' \| sed 's\|.*/\|\|'`; `node -p "Object.keys(require('./docs/api/openapi.json').paths).length"` |
+| Frontend size | 41 `.vue`/`.ts`, ~4,906 LOC, `Browse.vue` 2,295 LOC | **224** `.ts`/`.vue` / **61,568** LOC; **`BrowseView.vue` is 185 lines** (the god component is split into **17** `src/features` areas + **14** stores + **27** components) | `find frontend/notenode-app/src -type f \( -name '*.ts' -o -name '*.vue' \) \| wc -l`; `wc -l < frontend/notenode-app/src/views/BrowseView.vue` |
+| Tests | **0** backend, **0** frontend | **75** backend test files / **957** `@Test` sites; **65** `*.test.ts` files / **1,286** `it()`-`test()` sites; **9** Playwright specs in `frontend/notenode-app/e2e` | `grep -rh '@Test' backend/src/test --include='*.java' \| wc -l`; `grep -rhoE "\b(it\|test)\(" frontend/notenode-app/src --include='*.test.ts' \| wc -l` |
+| SQL | 5 `.SQL` files, ~700 LOC | **28** `.SQL` files / **5,020** lines | `ls setup/sql/*.SQL \| wc -l`; `cat setup/sql/*.SQL \| wc -l` |
+| CI/CD | none | **still none, and by ruling** -- 0 remote, `L11b` DEFERRED by the owner's word | `git remote -v` |
+| Packaging | Spring Boot plugin only, no Dockerfile, no compose | `deploy/Containerfile.backend` (167 lines), `deploy/Containerfile.frontend` (58), `deploy/compose.yaml` (726, 6 services), `scripts/deploy.sh` (373) -- plus `setup/docker/postgresql.dockerfile` (21) | `wc -l < deploy/Containerfile.backend`; `wc -l < deploy/compose.yaml` |
+
+### 14.2 Section 5 "Core technology stack", re-taken (the full register with its commands lives in `docs/DEPLOY-PLAN.md` sec 45.1 -- facts never live twice, so only the deltas are listed here)
+
+| Row | Audit said | Today |
+|---|---|---|
+| Spring Boot | parent **3.5.16**, pom property says 3.5.15 (inconsistent) | **4.1.2** at `backend/pom.xml:19`, 0 conflicting property; `java.version 17` at `:30` |
+| Vue / Quasar / Vite / Pinia / axios / vue-router | 3.5.40 / 2.24.0 / ^8.0 / 3.0.4 / 1.19.0 / 5.2.0 | **3.5.45 / 2.35.2 / 8.3.6 / 4.1.0 / 1.21.0 / 5.4.0** (`frontend/notenode-app/package.json`) |
+| Vditor | 3.11.2, CDN-dependent, `patches/vditor/dist/index.css` never applied | **4.0.1**, and its whole runtime asset tree is **vendored** by `scripts/sync-vditor-assets.sh` into `public/` (531 files under `dist/vditor`, stamp "vditor 4.0.1 synced by scripts/sync-vditor-assets.sh") |
+| Object storage | MinIO server + client 8.6.0 | **Silo** holds the bytes (`pgsty/silo:RELEASE.2026-10-26T00-00-00Z` container, native `silo.exe` on 9000); the **client** is still `io.minio:minio` **9.0.4** with the deliberate pins okhttp **4.12.0** / okio **3.9.0** (`ASK 106` ruled "(b)") |
+| Identity | Keycloak, issuer a LAN IP, "no realm export in repo" | Keycloak **26.0.7** as a container; the issuer is `KC_PUBLIC_HOST`-driven, no IP baked in the tracked files; the export half is still unresolved (`setup/dumps/kc-export` holds **0 entries**, `ASK 214` row 5) |
+| Search | raw `to_tsquery`, `unaccent` not chained | **`websearch_to_tsquery`** is in the code (`grep -rl websearch_to_tsquery backend/src/main` answers 1 file) and `unaccent` appears in **4** `setup/sql` lines |
+| SCA | dependency-check 12.2.2, **NVD API key committed** | dependency-check **13.0.0** (`pom.xml:357`); `grep -c NVD_API_KEY backend/pom.xml` answers **6** mentions and 0 value was read or printed by this hand -- `docs/SECRETS.md` is the credential authority |
+| Observability | "Actuator missing" | **0 actuator by ruling** (`ASK 214` row 2 landed a compose-level health probe with 0 actuator and 0 dependency); `springdoc-openapi 3.2.0` now describes the API (`pom.xml:221-222`) |
+| Ports | backend 8080, LAN IPs baked in `application.yaml` / `vite.config.ts` | backend **8085** native, **8087** container, **8086** browser host, Keycloak **8081**, store **9000** native / **9100** container; `application.yaml` carries **25** `${...}` placeholders, 0 baked LAN IP (`git grep -l '192\.168\.'` answers 8 files and all of them are docs narrative plus one CORS test fixture) |
+
+### 14.3 Gaps sections 8-9 and the section 12 roadmap that are CLOSED, with the evidence
+
+| Gap as written in 2026-08-08 | Answer today | Where it was closed |
+|---|---|---|
+| No ownership / tenancy; any user edits everything | **Closed in the code**: `OwnershipGuard` is referenced by **14** main files and answers **403 before 404** on a foreign row | `P5.1` (`v0.4.0-p5.1-signoff`); `docs/ARCHITECTURE.md` sec 7 |
+| Hard delete with cascade | **Closed**: `active = false` marking, a `trash` feature area in the SPA, and 0 purge path in the application | `docs/ARCHITECTURE.md` "Marking, not removal"; `src/features/trash` |
+| History is view-only, no restore | **Closed**: `NoteVersionRestoreController` + `NoteRestoreHistoryController`, and the openapi carries `/notes/{noteId}/restore`, `/notes/{noteId}/restoreVersion/{savedVersionId}`, `/notenodes/{nodeId}/restore`, `/tags/{tagId}/restore` | `P5` item 26 and `P8`; `docs/api/openapi.json` |
+| Node history orphaned | **Closed**: `NoteNodeHistoryController` serves `/notenodesHistory/{nodeId}` | `P5` era |
+| No node move/reorder endpoint | **Closed**: `NoteNodeMoveController`, `/notenodes/{nodeId}/move/{newParentId}` | `P5` era |
+| No note content PATCH | **Closed**: `/notes/{noteId}` is its own path in the openapi document | `P5` |
+| No optimistic locking | **Closed**: `@Version` in 4 main files and `RevisionGuard` in **29**, answering **409** on a stale counter | `P5.1` / `P8` |
+| No note<->attachment link | **Closed**: the `note_attachment` link table exists (`NoteAttachmentLinkRepository`) and `/notenodes/{nodeId}/export` ships | `P5.2` / `P8`; `setup/sql` |
+| No export / import | **Closed** on the export half: `NoteExportController`, `/notenodes/{nodeId}/export`, `exportZip.spec.ts` in the harness | `P8` |
+| No tags | **Closed**: `TagController`, 6 `/tags...` paths, `setup/sql/p8_30` - `p8_34` | `P8` |
+| No pagination or limits | **Closed**: `Pageable` appears in **23** main files; `src/api/paging.ts` carries the three numbers and the ruling behind each | `P5.1` / `P6` |
+| Search quality (`to_tsquery` 500s) | **Closed** as written above (`websearch_to_tsquery`) | `P5` |
+| No unsaved-changes guard on tree switch | **Closed**: the guard row is `ASK 216`'s 2 h session line, live in the container and on native 8085 | `docs/DEPLOY-PLAN.md` sections 42-43 |
+| No i18n | **Closed**: 9 locales (`AppLocale` at `src/i18n/locale.ts:111`), 28 files under `src/i18n/messages`, menu rows `menuGroup` / `menuViewLanguage` | `P6` / `P7` era work |
+| No audit of *who* | **Closed on the data half**: `changed_by` appears in **18** files across `backend/src/main` and `setup/sql`; `changeAttribution` is a SPA feature area | `P8` |
+| Unit tests / E2E / Testcontainers / lint / format gates | **Closed**: 75 backend test files, 65 frontend test files, 9 Playwright specs, Testcontainers declared (Boot-managed version), `scripts/gate.sh` runs typecheck / lint / format / build / test (**156** gate records, newest `20261114-232127`) | `P4`-`P8`; `docs/RUNBOOK.md` sec 3 |
+| API documentation / generated TS types | **Closed**: springdoc 3.2.0, `docs/api/openapi.json` (36 paths), `src/api/generated/api-types.ts` (1,880 lines, 36 paths / 39 operations / 27 schemas), `gen:api` script | `L3` closed (`a8d7339`) |
+| Containerisation | **Closed**: 2 Containerfiles + compose + `scripts/deploy.sh`, 6 containers all `(healthy)`; `setup/docker/postgresql.dockerfile` re-read today: 21 lines, **0 `COPY` line**, **0 `notenodeadm`**, `POSTGRES_USER=postgres`, so the broken COPY and the user mismatch it named are gone | `L11a` / `P6.3`; `docs/DEPLOY-PLAN.md` sections 16-43 |
+| Repo hygiene / `.gitignore` / WIP files | **Closed**: `.gitignore` present, 0 `*.~` tracked, the `LogController` / `MinioController` / `SessionTimeoutDialog` / `cookieTools` WIP sits on the branch `wip/auth-session` **unmerged on purpose (D4)** and 0 of those files is in the tree today | `L1` / `L2`; `docs/HANDOFF.md` sec 0.1 |
+| Frontend tooling (lint / prettier / typecheck) | **Closed**: `typecheck`, `lint`, `format`, `format:check` scripts exist and the gate runs them | `P2`, `P4` |
+| Editor patch (`patches/` never applied) | **Closed by deletion**: `git ls-files \| grep -c '\.patch$'` answers **0**, `grep -c patch-package frontend/notenode-app/package.json` answers **0** -- the patch and the tooling are gone (0 `patches/` directory, 0 `.patch` path tracked, 0 `postinstall` script) -- whatever that patch changed is no longer applied, and the vendored **4.0.1** tree is what runs | `P7` |
+
+### 14.4 What is STILL open from sections 8, 9, 11 and 12 (named, not closed by this hand -- closing any of them is the owner's ruling)
+
+| Gap | Answer today | Why it stays open |
+|---|---|---|
+| Roles parsed, no `@PreAuthorize` | `grep -rl "@PreAuthorize" backend/src/main` answers **0** files | Ownership is guarded, role-based method security was never asked for; `ASK 22`'s scope ruling (personal / intranet use) is what the design rests on |
+| CSRF, `Secure` cookie, rate limiting, CSP | CSRF still `disable()`d, cookie `secure` still default false, 2 rate-limit mentions and 0 limiter | **Ruled**, not forgotten: `ASK 22` option 1 -- personal and intranet use only, no TLS; the debt is named for any future public deployment |
+| `users` table | 0 `User` entity in `backend/src/main` | `ASK 214` row 8 still open, and `setup/sql` is applied by the owner's hand only (`ASK 3`) |
+| DB migrations (Flyway) | `grep -c -i flyway backend/pom.xml` answers **1** line (a comment saying it is planned), 0 flyway dependency | `L4` stays DEFERRED by the standing ruling on `setup/sql` |
+| CI / CD | 0 remote, 0 pipeline file | `L11b` DEFERRED by the owner's word "I am not interested in CI at the moment" |
+| Actuator | 0 actuator dependency | `ASK 214` row 2 answered the need with a compose health probe |
+| Attachment purge / GC | 25 `purge` mentions across `backend/src/main` and none is a purge path | Purging is **forbidden** without a ruling (soft delete only) |
+| Auto-save / drafts | 27 `autosave` / `draft` mentions and no autosave feature | Never ruled in; the 2 h session timeout (`ASK 216`) is what protects a long-open editor today |
+| AI assistant | Still a placeholder: `App.vue:117` names it **D-4**, `.assistant-panel` is CSS only | Product decision, parked |
+| Realm export in repo | `setup/dumps/kc-export` holds **0 entries** | `ASK 214` row 5 |
+| Live Postgres version | 0 measurement taken | A server version is a database read, the owner's hand (`docs/DB-SECURITY-PLAN.md` names 16.8; the container half answers `postgres:16`) |
+
+### 14.5 Section 10 "Dead / broken / risky code inventory", re-taken line by line
+
+| Item as written in 2026-08-08 | Today |
+|---|---|
+| `Home.vue` pushes `/login` and `/help`, routes never declared | **Closed**: `/help` is declared (`src/router/index.ts:40`, `HelpPage.vue`); `Login.vue` was deleted as dead code (decision **D14**) and `ls src/views` answers `BrowseView.vue`, `HelpPage.vue`, `Home.vue`, `NotFoundPage.vue` |
+| `Login.vue` calls a store method that does not exist | **Closed by that deletion** |
+| `SessionTimeoutDialog.vue` imports PrimeVue and missing store members | **Not in the tree** -- that file, `cookieTools.ts`, `LogController.java` and `MinioController.java` stand on `wip/auth-session` unmerged **on purpose (D4)** |
+| `pi pi-*` PrimeVue icon classes render nothing | **Closed**: `grep -rn 'pi pi-' frontend/notenode-app/src` answers **0** hits; the 4 remaining `PrimeVue` strings in `src` are comments naming the removal |
+| `Browse.vue` god component (2,295 LOC) | **Closed**: `BrowseView.vue` is **185** lines; behaviour lives in 17 `features` areas |
+| Cut / Copy / Paste are `console.log()` stubs | **Closed**: keyboard behaviour moved to `features/navigation/useShortcuts.ts` (`P4.8`, `cc7e0b6`), Alt-only keys held on a browser pass (G37) |
+| `MenuRenderer.vue` vs `AppMenuBar.vue` duplication, tooltips never rendered | **Closed on the duplication half**: `src/components/MenuList.vue` exists and carries **13** `tooltip` mentions today (`grep -c tooltip frontend/notenode-app/src/components/MenuList.vue`); the "one `MenuList` renders **all 19 tooltips**" figure is `docs/HANDOFF.md`'s P3 record and was **not** re-taken here |
+| `Footer.vue` imported then commented out | **Closed**: `Footer.vue` deleted in `P3` |
+| `UnauthorizedException` declared, never thrown | **Closed**: `RestControllerAdvice` appears in **5** main files |
+| `SecurityConfig` permitAll on a non-existent `/unauthenticated` | 0 re-check needed at this stop: `SecurityConfig` was rewritten in `P5`/`P6` and its comment half was corrected in source on the owner's word (2026-11-03); the CSRF half is section 14.4's ruled row |
+| `AuthController` ~40 commented-out token-cookie lines | 0 re-check owed: `AuthController` is 181 lines and the session-cookie flow is documented in `docs/ARCHITECTURE.md` sec 5 |
+| `POST /notes` used as create **and** update | **Closed** (see 14.3) |
+| `sha256(file.getInputStream())` double-stream | 0 re-check taken at this stop (a code reading of one method is not a version or inventory claim); the upload path is exercised by `uploadInsert.spec.ts` |
+| `note_history` chain trigger links all unchained rows | 0 re-check taken; the history half is exercised by the harness and the restore endpoints exist today |
+| Markdown attachment links work only through the Vite proxy | **Closed on the container half**: `http://localhost:8086/` serves the built `dist` and `/api` reaches the app container, with `deploy/nginx.conf` doing the mapping and `vite.config.ts` carrying **0 `rewrite` rule**; the ruling that `/api` is the permanent path contract stands |
+| Vditor assets from the default CDN | **Closed**: `scripts/sync-vditor-assets.sh` + the vendored `dist/vditor` (531 files); `scripts/cdn-audit.py` still answers `exit 1` by design while `P7`'s `ROW 6` stays parked |
+| `pom.xml` version inconsistency + unused `log4j2.version` | **Closed**: one Boot version line at `:19` and **10** `<version>` elements in the whole file; `grep -c 'log4j2' backend/pom.xml` answers **0** and `grep -c 'spring.boot.version' backend/pom.xml` answers **0** |
+
+### 14.6 Section 11 "Security & configuration findings", re-taken -- **0 credential value was read or printed by this act**; `docs/SECRETS.md` is the credential authority and this table only reports where a name lives
+
+| Finding as written in 2026-08-08 | Answer today |
+|---|---|
+| Keycloak client secret, DB password, MinIO access/secret in plain text in `application.yaml` | The tracked file is env-driven: `grep -c '\${' backend/src/main/resources/application.yaml` answers **25** placeholders. The second credential home is the git-ignored `deploy/.env`, inventoried (names only, template lines only) at `docs/SECRETS.md` sec 5, and its `KC_DB_PASSWORD` rotation sheet is `docs/DEPLOY-PLAN.md` section 22 -- 0 of it was opened here |
+| NVD API key committed in `pom.xml` | `grep -c NVD_API_KEY backend/pom.xml` answers **6** name mentions; whether each is a placeholder or a value is a credential question this hand does not answer -- `docs/SECRETS.md` row `R1` keeps it open |
+| **Full DB dumps in Git** | **Closed in the working tree**: `git ls-files setup/dumps` answers **2** files (`README.md`, `backup.bat`) and `git check-ignore -v` shows `.gitignore:32 setup/dumps/*` swallowing the dumps. **Not closed in history**: `git log --all --oneline -- setup/dumps/ \| wc -l` answers **8** commits that touched that path, which is exactly `docs/SECRETS.md` sec 3's rewrite-or-keep decision (`R6`), still the owner's |
+| CSRF disabled with cookie/session auth | **Ruled, not open**: `ASK 22` option 1 -- personal and intranet use only. `docs/ARCHITECTURE.md` sec 10 carries the row and the debt for any future public exposure |
+| `Secure` cookie false / no TLS | Same ruling; the flag is `NOTENODE_COOKIE_SECURE`, default false |
+| CORS hardcoded LAN origins | **Closed**: origins come from `notenode.cors.allowed-origins` (default one origin, `http://localhost:5173`) read in `WebConfig.java`; `git grep -l '192\.168\.'` answers 8 files, all of them docs narrative plus `WebConfigCorsMappingTest.java` |
+| Keycloak issuer a LAN IP | **Closed in the tracked files**; the live issuer is `KC_PUBLIC_HOST`-driven and today it is a WSL address that moves with a WSL restart (`docs/ARCHITECTURE.md` sec 9.3) |
+| `spring.security: DEBUG` logging | `grep -c DEBUG backend/src/main/resources/application.yaml` answers **0** |
+| 1 GB upload ceiling | Bounded today on both sides: the container caps `NOTENODE_MAX_FILE_SIZE:1100MB` / `...1105MB` and the application caps `NOTENODE_UPLOAD_MAX_FILE_SIZE:1000MB`, and the declared-type check runs before a byte is read (`docs/ARCHITECTURE.md` sec 7) |
+| No authorisation on data | **Closed by `OwnershipGuard`** (403 before 404); role-based method security stays open, see 14.4 |
+
+### 14.7 Section 12's prioritised roadmap, scored against the nine phases and the deploy stretch that ran since
+
+| Its priority | Score today |
+|---|---|
+| **P0 security** (secrets out, dumps out, `.gitignore`, env config) | Done in the working tree, **open in git history** (`R1`, `R6`) and open on the rotation sheet |
+| **P0 data safety** (soft delete, gated cascade) | Done |
+| **P0 broken UX** (`/help`, dead dialogs, `pi pi-*`) | Done |
+| **P1 multi-user** (`owner_id`, `@PreAuthorize`) | Ownership **done** via OIDC claims and `OwnershipGuard`; a `users` table and method security are **still open rulings** |
+| **P1 search robustness** | Done |
+| **P1 history restore** | Done, plus the `changed_by` / attribution half |
+| **P1 API hygiene** | Largely done (`@Valid` 4 files, advice 5 files, `@Version` 4 files, `Pageable` 23 files); 0 fresh API-shape ruling was taken here |
+| **P1 attachments** | Link table and absolute-URL host done; **purge stays forbidden** by ruling |
+| **P2 testability** | Done (tests, Playwright, gate runner, Testcontainers declared) |
+| **P2 delivery** (Flyway, containers, OpenAPI) | Containers and OpenAPI **done**; Flyway **deferred by ruling**; CI **deferred by ruling** |
+| **P2 offline editor** | Done (vendored assets); `P7`'s `ROW 6` stays parked and `scripts/cdn-audit.py` answers `exit 1` by design |
+| **P3 product** (tags, export, diff, i18n, autosave, assistant) | Tags / export / diff / i18n **done**; autosave-drafts and the assistant **not ruled in** |
+
+### 14.8 What this re-take could not measure at 0 act, and what it touched
+
+Could not measure: the live Postgres server version (a database read, the owner's hand); anything that needs a Maven or npm run (dependency trees, resolved Boot-managed versions, test pass counts); the content of any credential or of the git-ignored config files; whether the credential-shaped strings in `pom.xml` are placeholders or values; three code-quality items in section 14.5 marked "0 re-check taken"; the SPA's runtime behaviour (0 browser act was taken, so every frontend verdict above is a file reading, not a UI test).
+
+State at this append, all re-read by command: `date` 15 Nov 2026 09:51, HEAD `0f493e4`, `git rev-list --count HEAD` **1,240** (**1,241** after this record lands), tags **23**, 0 at HEAD, remotes **0**, branches **12**, gate records **156** newest `20261114-232127`, containers **6** all `(healthy)` and 0 touched, `git status --porcelain -uall` = this file plus `?? .pi/APPEND_SYSTEM.md`. **Acts:** 1 file written (`REPO_ANALYSIS.md`), staged by that path and by that path alone, never `-A`, **0 committed line edited, moved or removed** (sections 0-13 stand byte for byte); 0 build, 0 test, 0 gate run (a root `*.md` path is read by none of them), 0 `mvnw`, 0 npm install, 0 SQL, 0 database read or write, 0 dump opened, 0 credential read or printed, 0 byte of `deploy/.env` / `application-dev.yaml` / `.env.local` / `e2e/.auth/state.json` opened, 0 process or container touched, 0 browser act, 0 `clean`, 0 purge, 0 `git rm`, 0 tag / branch / merge / push. ASCII only in the lines this section added; 0 CR. **0 ASK PUT -- `ASK 217` stays the next free number and numbering is the owner's word alone.** -- 2026-11-15
