@@ -33,17 +33,17 @@ the measurement.
 
 ## Scripts
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | vite dev server (5173) with the `/api` proxy |
-| `npm run build` | `vue-tsc -b` type check, then the production build |
-| `npm run preview` | serve the production build |
-| `npm run typecheck` | `vue-tsc -b --force`, no build |
-| `npm run test` / `npm run test:watch` | vitest, unit and component tests |
-| `npm run lint` / `npm run lint:fix` | eslint over the whole app |
-| `npm run format` / `npm run format:check` | prettier write / check |
-| `npm run test:e2e` | Playwright browser harness (`playwright test`); `npm run test:e2e:report` shows its report |
-| `npm run gen:api` | regenerate `src/api/generated/api-types.ts` from `docs/api/openapi.json` with the pinned generator |
+| Command                                   | What it does                                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `npm run dev`                             | vite dev server (5173) with the `/api` proxy                                                       |
+| `npm run build`                           | `vue-tsc -b` type check, then the production build                                                 |
+| `npm run preview`                         | serve the production build                                                                         |
+| `npm run typecheck`                       | `vue-tsc -b --force`, no build                                                                     |
+| `npm run test` / `npm run test:watch`     | vitest, unit and component tests                                                                   |
+| `npm run lint` / `npm run lint:fix`       | eslint over the whole app                                                                          |
+| `npm run format` / `npm run format:check` | prettier write / check                                                                             |
+| `npm run test:e2e`                        | Playwright browser harness (`playwright test`); `npm run test:e2e:report` shows its report         |
+| `npm run gen:api`                         | regenerate `src/api/generated/api-types.ts` from `docs/api/openapi.json` with the pinned generator |
 
 `bash scripts/gate.sh frontend` from the repository root runs the five checks the gate owes (test, typecheck,
 lint, format:check, build), reads every exit directly, writes the run under `logs/gate/` and adds the frontend
@@ -54,18 +54,18 @@ The browser harness is a separate act and it drives the **live** stack: vite 517
 
 ## Layout today
 
-| Path | Content |
-| --- | --- |
-| `src/views/` | four files. `BrowseView.vue` is the note-taking screen (it was `Browse.vue` until the P4 split renamed and cut it); `Home.vue`, `HelpPage.vue`, `NotFoundPage.vue`. Routes are `/`, `/home`, `/help`, `/browse`, `*:catchAll` -- there is **no `/login`**: `Login.vue` was orphaned dead code and is deleted (decision D14); the only login path is `${VITE_BACKEND_URL}/check-auth?redirect=...` |
-| `src/features/` | the behaviour, in one folder per concern: attachments, browse, changeAttribution, editor, export, history, move, navigation, node, note, search, table, tags, trash, tree, ui |
-| `src/components/` | Quasar dialogs and layouts (desktop and mobile), tree panel, notes panel, search bar, tag dialogs, one `MenuList.vue` (`variant: 'bar' \| 'drawer'`, renders `item.tooltip`) |
-| `src/api/` | the HTTP half: `client.ts`, `paging.ts`, `permissionRefusal.ts`, `revisionAdoption.ts`, `endpoints/` (one thin wrapper per address group), `generated/api-types.ts` (typed shapes generated from `docs/api/openapi.json` -- tracked, and not yet imported by the app) |
-| `src/stores/` | Pinia, one store per concern: `session`, `user`, `notes`, `tree`, `editor`, `properties`, `tags`, `trash`, `ui` |
-| `src/models/` | hand-written mirrors of the Java DTOs -- these are what the app actually imports today. The generated `api-types.ts` beside them is the shape the OpenAPI half produces; which one becomes authoritative is an open ruling, not a finished migration |
-| `src/i18n/` | `messages.ts` reading the `messages/` folder the words are split into, plus `locale.ts`, which names the **nine** locales (`en`, `fr`, `de`, `es`, `pt-BR`, `zh-CN`, `ru`, `ja`, `ko-KR`). Hand-rolled on purpose: `grep -c vue-i18n package.json` answers 0, exactly as ruled |
-| `src/flags.ts` | the feature-flag mechanism: a feature is chosen by name and read once per feature, never inherited |
-| `src/mappers/`, `src/router/`, `src/utils/`, `src/assets/` | the small supporting halves |
-| `e2e/` | the Playwright specs and `e2e/helpers/` |
+| Path                                                       | Content                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/views/`                                               | four files. `BrowseView.vue` is the note-taking screen (it was `Browse.vue` until the P4 split renamed and cut it); `Home.vue`, `HelpPage.vue`, `NotFoundPage.vue`. Routes are `/`, `/home`, `/help`, `/browse`, `*:catchAll` -- there is **no `/login`**: `Login.vue` was orphaned dead code and is deleted (decision D14); the only login path is `${VITE_BACKEND_URL}/check-auth?redirect=...` |
+| `src/features/`                                            | the behaviour, in one folder per concern: attachments, browse, changeAttribution, editor, export, history, move, navigation, node, note, search, table, tags, trash, tree, ui                                                                                                                                                                                                                     |
+| `src/components/`                                          | Quasar dialogs and layouts (desktop and mobile), tree panel, notes panel, search bar, tag dialogs, one `MenuList.vue` (`variant: 'bar' \| 'drawer'`, renders `item.tooltip`)                                                                                                                                                                                                                      |
+| `src/api/`                                                 | the HTTP half: `client.ts`, `paging.ts`, `permissionRefusal.ts`, `revisionAdoption.ts`, `endpoints/` (one thin wrapper per address group), `generated/api-types.ts` (typed shapes generated from `docs/api/openapi.json` -- tracked, and not yet imported by the app)                                                                                                                             |
+| `src/stores/`                                              | Pinia, one store per concern: `session`, `user`, `notes`, `tree`, `editor`, `properties`, `tags`, `trash`, `ui`                                                                                                                                                                                                                                                                                   |
+| `src/models/`                                              | hand-written mirrors of the Java DTOs -- these are what the app actually imports today. The generated `api-types.ts` beside them is the shape the OpenAPI half produces; which one becomes authoritative is an open ruling, not a finished migration                                                                                                                                              |
+| `src/i18n/`                                                | `messages.ts` reading the `messages/` folder the words are split into, plus `locale.ts`, which names the **nine** locales (`en`, `fr`, `de`, `es`, `pt-BR`, `zh-CN`, `ru`, `ja`, `ko-KR`). Hand-rolled on purpose: `grep -c vue-i18n package.json` answers 0, exactly as ruled                                                                                                                    |
+| `src/flags.ts`                                             | the feature-flag mechanism: a feature is chosen by name and read once per feature, never inherited                                                                                                                                                                                                                                                                                                |
+| `src/mappers/`, `src/router/`, `src/utils/`, `src/assets/` | the small supporting halves                                                                                                                                                                                                                                                                                                                                                                       |
+| `e2e/`                                                     | the Playwright specs and `e2e/helpers/`                                                                                                                                                                                                                                                                                                                                                           |
 
 ## The editor's assets are local
 
