@@ -187,3 +187,45 @@ and is unasked; `PB5` and `PB6` follow, each its own ask. Section 5's two items 
 credential value read or printed (the e2e helper was read for the NAMES `E2E_USER` / `E2E_PASSWORD` only, never for a
 value), 0 browser act, 0 container or process touched, 0 clean, 0 purge, 0 git rm, 0 tag / branch / merge / push, 0
 history rewrite, 0 rotation; `.pi/` neither staged nor edited; ASCII only, 0 CR in 152 new lines.
+
+## 12. PB4 LANDED 2026-11-15 -- `deploy/README.md` NEW (140 lines / 11,082 B). Sections 0-11 above stand exactly as committed, section 2's PB4 row untouched
+
+**THE OWNER'S WORD, VERBATIM: "do PB4"** (15 Nov 2026). Row PB4 needs nothing to be written first -- its own row in
+section 2 says "none to write; his word only to accept the wording" -- so the file was written on that word and **`ASK 219`
+was NOT put**. Acceptance stays his: a hold on this file is one soft-delete commit away, on his word alone.
+
+**WHAT LANDED.** `deploy/README.md` -- eight sections: the folder map (6 tracked files now, `deploy/.env` named as
+UNTRACKED at `.gitignore:22`); the six services with their published ports and which two stand behind `profiles:`
+(`frontend_host` on 8086, `backend` on 8087 -- the door that opens on 8087 because 8085 belongs to the native backend);
+the four named volumes no script here ever removes, and the `down -v` REFUSAL; the two pinned `ARG` base images
+(`eclipse-temurin:17`, `nginx:1.31.8-alpine`); `nginx.conf` read off its own five `location` blocks;
+`scripts/preflight.sh` and its `--resolve` form; `scripts/deploy.sh` **twelve verbs** each with its cost, including
+`down-backend` answering REFUSED and `seed` printing SQL text and running 0 of it; what this half needs (a container
+engine, a built `dist/`, your own `.env`, free ports, `.dockerignore`'s re-include); the order that costs least; and what
+is not here. Every number is dated at the stop that took it, with the command beside it (G40). 0 credential value read or
+printed: `deploy/.env.example` was counted by key-name pattern (20 active key lines, 10 commented-out key lines) and no
+value was printed from it or from the untracked `deploy/.env`.
+
+**MEASURED AT THIS STOP, 0 inherited (G40):** 15 Nov 2026 19:58, HEAD `6abc18d`, 1,257 commits, 24 tags (0 at HEAD), 0
+remotes, 12 branches. `deploy/` tracked before this file: `compose.yaml` 726 / 62,371 B, `Containerfile.backend`
+167 / 14,775 B, `Containerfile.frontend` 58 / 4,527 B, `nginx.conf` 141 / 10,605 B, `.env.example` 252 / 19,704 B.
+`scripts/` holds 11 scripts. `.dockerignore` tracked at the root, 5,293 B. `frontend/notenode-app/dist` today: 538 files,
+25,312 KiB. `docs/DEPLOY-PLAN.md` today: 47 `## ` sections, 565 lines, 360 KiB -- the rulings live there, not here.
+
+**STANDING CLAIM NAMED, NOT REWRITTEN.** Section 2's PB4 row still reads "`deploy/` has 0 README and 8 scripts carry no
+index row". Today `deploy/` answers **1** README (this file). The re-taken index answer is: `docs/README.md` carries one
+row naming `stack.sh`, `smoke.sh` and `shapes.sh` (its line 21) and **no row** for `deploy.sh`, `preflight.sh`,
+`api-contract.sh`, `sync-vditor-assets.sh`, `osv-scan.py`, `schema-freshness.py` or `cdn-audit.py` -- `grep -c` against
+that file answers **0** for five of them, and the mentions of `gate.sh`, `deploy.sh` and `cdn-audit.py` are sentences
+inside other documents' rows. That row's "8" is left exactly as committed; this paragraph is the correction beside it.
+
+**WHAT PB4 DOES NOT CLOSE.** `PB5` (the "what this app is not" statement in the root README) is next in section 2's order
+and is unasked -- it needs his word on the wording, because it is a public claim about his own rulings. `PB6` follows.
+Section 5's two items stay the owner's half, untouched. `ASK 219` remains the next free number.
+
+**ACTS OF THIS PASS.** 1 new path (`deploy/README.md`) + this plan block, each staged by its own path, never `-A`; 0
+committed line of any file edited, moved or removed. 0 gate owed and 0 taken, re-measured not inherited (`grep -c 'docs'
+scripts/gate.sh` answers 0; a new markdown file at `deploy/` is read by nothing that runs). 0 script run, 0 code, 0 test,
+0 build, 0 SQL, 0 database, 0 credential value read or printed, 0 browser act, 0 container or process touched, 0 clean, 0
+purge, 0 git rm, 0 tag / branch / merge / push, 0 history rewrite, 0 rotation; `.pi/` neither staged nor edited; ASCII
+only, 0 CR in 140 new lines.
