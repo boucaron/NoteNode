@@ -267,3 +267,28 @@ A NEW section, appended after sec 7: 0 line of sections 1-7 was edited, moved or
 | `:188` / `:240` | `application.yaml`, **154 lines** | **154 -- MATCHES** | `wc -l < backend/src/main/resources/application.yaml` |
 
 **One thing this file cannot answer at 0 act:** the live PostgreSQL server version (`docs/DB-SECURITY-PLAN.md:92` names 16.8, `scripts/stack.sh:166` still prints "the PostgreSQL 16 service" in its own message). A server version is a database read and the read is the owner's hand; the container half answers `postgres:16` by `wsl.exe -d Ubuntu -- podman ps`. `scripts/stack.sh` is **235 lines** today (222 after `e906d75`, +13 at `f73a778`), which is the same citation shift `docs/DEPLOY-PLAN.md` sections 15 and 46 carry. 0 gate owed and 0 taken; docs path only, staged by that path alone, never `-A`; ASCII only, 0 CR. -- 2026-11-15
+
+---
+
+## 10. FINDING 2026-11-15 -- THIS FILE CARRIES SECTION 8 TWICE. New text only: 0 line of sections 1-9 was edited, moved or removed to write it.
+
+`grep -c '^## 8\. ADDED FORWARD 2026-11-14 (A3)' docs/RUNBOOK.md` answers **2**. The two copies are `:156`-`:203` (`8.1`-`8.6` at 158 / 173 / 177 / 190 / 194 / 198, closed by its own `---` at `:202`) and `:204`-`:257` (`8.1`-`8.6` at 206 / 221 / 225 / 242 / 246 / 250, plus `8.7` at `:254`, which the first copy does not have). `grep -c '^### 8\.' docs/RUNBOOK.md` answers **13** sub-headings for **6** sub-sections. This file also now carries `## 9` twice: `:144` and `:258`.
+
+**WHERE IT CAME FROM -- one commit wrote both copies.** `36503a0` ("A3 -- docs/RUNBOOK.md GETS NEW SECTION 8") answers `git show --numstat -- docs/RUNBOOK.md` = **100 added / 0 removed**, and `git show 36503a0 -- docs/RUNBOOK.md | grep -c '^+## 8\. ADDED FORWARD'` answers **2**. The version before it (`1a5fa31`, 152 lines) had **0** such headings. Later passes only built on top of the duplicate: `d3c63b9` added the ASCII note, `d162e89` added sec 9, and this file's own sec 9 cites **both** copies as if that were intended (`:188` / `:240` for `application.yaml`, `:196` / `:248` for `docs/CHANGELOG.md`).
+
+**THE TWO COPIES DO NOT DISAGREE ABOUT ANY MEASUREMENT.** Same doors, same pids, 6 containers, 5 volumes, the same script line counts (235 / 373 / 408 / 139 / 179 / 128 / 294 / 387 / 160 / 77), the same `application.yaml` 154 lines, the same `2h` session row. Only wording differs: the second copy splits the five checker rows into five rows where the first keeps them in one. So this is not a re-take beside a dated reading -- the shape every other correction in this repository takes -- it is the same reading written twice at the same stop.
+
+**THREE THINGS IT BREAKS.** (1) `docs/README.md`'s own convention: "Facts never live twice ... a pointer is not a second copy". (2) This file's own `8.6` sentence "A NEW section, appended after sec 7" -- singular. (3) `8.7`'s claim that the four `U+00A7` lines "written by the pass that added sec 8" are named correctly: all four (`:190`, `:192`, `:194`, `:200`) live in the FIRST copy only, while `8.7` itself sits in the second -- so the note explains lines that a reader meets 50 lines earlier, under a heading that repeats.
+
+**ONE DEFECT THE DUPLICATE CARRIES.** `:166` prints `wslrelay.exe` pid `**13348`` -- an asterisk-backtick where a closing `**` was meant, so the cell renders malformed -- and names `:9100` "the container silo console". `:214` prints the same row cleanly (`**13348**`) and names it "the container object-store console". Today the only difference between the two `## 8` blocks in substance is which of these two lines a reader trusts.
+
+**COST OF EACH WAY OUT, MEASURED.**
+
+| Way out | Committed lines it takes | Citations it moves |
+|---|---|---|
+| Leave it, keep this record | **0** | none. A reader meets `## 8` twice and `## 9` twice |
+| Cut the FIRST copy, `:156`-`:203` | **48** | every sec 9 row that cites a line above 204 shifts down by 48 (`:240` -> `:192`, `:248` -> `:200`, `:188` dies with the cut); the four `U+00A7` lines named by `8.7` leave the file and `8.7` then describes 0 line; the malformed `:166` cell goes with it |
+| Cut the SECOND copy, `:204`-`:257` | **54** | `:188` and `:196` stand, `:240` and `:248` die with the cut; `8.7` (the ASCII note) goes; the malformed `:166` stays as the only reading of that row |
+| Citations elsewhere in `docs/` | -- | `docs/DEPLOY-PLAN.md:482` cites `docs/RUNBOOK.md:16`, `docs/SECRETS.md:107` cites `:65`, `docs/RULING-LEDGER-2026-11-06.md:1786` cites `:136`. All three sit above `:156` and **no cut of either copy moves them** |
+
+**WHAT THIS RECORD DOES NOT DO.** It rules nothing, cuts nothing, closes nothing, asks nothing. Removing either copy is 48 or 54 committed lines and that is the owner's word, not this hand's -- committed text is never rewritten by a hand, and deletions here are soft, never purged: both copies read back with `git show 36503a0:docs/RUNBOOK.md`. 0 process, container, volume, image, door, database, object store, credential or `setup/sql` touched; 0 test run, 0 gate run owed and 0 taken (`scripts/gate.sh` reads no `docs/` path); 0 tag, branch, merge or push (23 tags, 0 remotes); `ASK 217` stays the next free number and this block does not put it. Docs path only, staged by `docs/RUNBOOK.md` alone, never `-A`. ASCII only, 0 CR. -- 2026-11-15
