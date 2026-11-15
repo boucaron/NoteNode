@@ -1,0 +1,79 @@
+# PUBLISH-PLAN -- making this repository fit to put on a public host
+
+Written 2026-11-15 at the owner's word verbatim **"Create that as a plan, and we start it in the next session"**.
+The plan is the public-facing half of the publish review. It opens nothing, does nothing, and rules nothing: every row
+below waits for the owner's word, and the two heaviest items are his hands alone (section 5).
+
+## 0. The resume point, every number re-taken at this stop (0 inherited, G40)
+
+| Item | Answer today | Command to re-take it |
+|---|---|---|
+| Date / HEAD | 15 Nov 2026 15:32, `5210667` | `date`; `git rev-parse --short HEAD` |
+| Tag at HEAD | **1** -- `v0.7.3-doc-review-and-pins` (tag object `6c3c0ba`, its commit `5210667`) | `git tag --points-at HEAD` |
+| Tags / remotes / branches | **24** tags, **0** remotes, **12** branches, nothing ever pushed | `git tag \| wc -l`; `git remote -v`; `git branch \| wc -l` |
+| Commits | **1,253** | `git rev-list --count HEAD` |
+| Tracked files / repo size | **772** files, **6.32 MiB** pack | `git ls-files \| wc -l`; `git count-objects -vH` |
+| `docs/` weight | **7,959 KiB** over **44** `.md` files; tallest `P8-PLAN.md` 2,946 lines / 1,592 KiB, `RULING-LEDGER-2026-11-06.md` 3,415 / 1,324 KiB, `P5-PLAN.md` 6,693 / 700 KiB, `P5.1-PLAN.md` 3,162 / 464 KiB, `DEPLOY-PLAN.md` 546 / 360 KiB | `du -sk docs`; `du -sk docs/*.md \| sort -rn \| head -6` |
+| Gate | **158** records, newest `logs/gate/20261115-134805` **GATE GREEN** (5 frontend runs 0 failed, 65 test files / 1,289 tests, dist 538 of 538) | `ls logs/gate \| wc -l` |
+| Code census | **93** main + **75** test `.java`; **224** `.ts`/`.vue`; **9** Playwright specs | `find backend/src -name '*.java' \| wc -l`; `find frontend/notenode-app/src -type f \( -name '*.ts' -o -name '*.vue' \) \| wc -l`; `ls frontend/notenode-app/e2e/*.spec.ts \| wc -l` |
+| Personal paths named in tracked files | **15** files | `git grep -lE '[Cc]:[\\/][Uu]sers[\\/]' -- '*.md' \| wc -l` |
+| LAN/WSL-shaped addresses named in tracked files | **8** files | `git grep -lE '\b(192\.168\|172\.2[0-9]\|10\.[0-9]+)\.[0-9]+\.[0-9]+' -- '*.md' '*.yaml' '*.SQL' \| wc -l` |
+| `deploy/` instructions | **0** README in `deploy/` | `ls deploy \| grep -c -i readme` |
+| Worktree | clean beside `?? .pi/APPEND_SYSTEM.md` | `git status --porcelain -uall` |
+
+## 1. What this plan is for, in one sentence
+
+Make the repository fit to hand to strangers -- docs a stranger can read, instructions a stranger can run, a
+statement of what this app is and is not -- **without rewriting history, without rotating anything and without pushing**.
+
+## 2. The rows, in the order they should be worked
+
+| Row | What it is | What it needs from the owner first | Cost of a "yes" |
+|---|---|---|---|
+| **PB1** | **The public docs set.** `docs/` today is 7,959 KiB of session records that quote his words ruling by ruling. Decide which files the public sees (the short list: `README.md` index, `RUNBOOK.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `SECRETS.md` with values stripped, `baseline/README.md`) and what happens to the rest (kept in the tree, moved to a private branch, or moved out of the repo) | **His ruling on what stays and what goes.** A file is not deleted by a hand; a move out of `master` is his word | 0-1 docs commits, 0 code, 0 gate; nothing runs |
+| **PB2** | **Scrub machine details.** **15** tracked files name personal absolute paths (`C:\Users\...`, `Downloads`), **8** name LAN/WSL-shaped addresses. Replace them with placeholders (`<this box>`, `<object-store host>`) or leave them with PB1's decision | his ruling on the placeholder shape, and whether any of it is worth keeping readable | 1 docs commit, in-place on dated rows only if he says so; 0 code |
+| **PB3** | **"How to run everything" page.** Say plainly what runs offline (65 vitest files / 1,289 tests; `scripts/gate.sh`) and what needs a live stack and his login (9 Playwright specs; the backend Testcontainers suite needs Docker through WSL) | none -- this is a new file, no ruling needed to write it, only to accept it | 1 new docs file, 0 code, 0 gate |
+| **PB4** | **`deploy/README.md`.** `deploy/` has 0 README and 8 scripts carry no index row. It is the hardest half of this repo (compose, 2 Containerfiles, nginx host, `scripts/deploy.sh` verbs, `KC_PUBLIC_HOST` moving with a WSL restart) | none to write; his word only to accept the wording | 1 new file, 0 code, 0 gate |
+| **PB5** | **The "what this app is not" statement in the root README.** CSRF off, `Secure` cookie default false, no TLS, no rate limiting, ownership by OIDC claims -- all ruled for personal and intranet use (`ASK 22` option 1). The debt list for any public exposure is already written in `docs/ARCHITECTURE.md` sec 10 and sec 9 | his word on the wording, since it is a public claim about his own ruling | about 10 lines in `README.md`, 0 code, 0 gate |
+| **PB6** | **Small polish.** `LICENSE.md` vs `LICENSE` (scanner-friendly), no badges, no `CONTRIBUTING.md`, and `.pi/APPEND_SYSTEM.md` still untracked | his decision on the `.pi/` file (table row 9 of the publish review) and on badges (a badge without CI would be a lie) | 1 small commit, 0 code |
+
+## 3. Asks
+
+No ask is put by this plan. `ASK 217` is the next free number and numbering is the owner's word alone. When the next
+session starts, the first ask is PB1 -- what the public sees and what does not -- because PB2 sits on top of that answer.
+
+## 4. What this plan does NOT open
+
+`MASTER_PLAN` sec 12 product rows (903 / 904 / 905 deferred, 900 ditched, 898's import half), the leftovers board
+(`L4` / `L11b` deferred, `L16` parked), `P7` `ROW 6` parked, autosave and drafts (ruled out: "For 11 no autosave, no
+draft, you responsability", `REPO_ANALYSIS.md` sec 20) and the AI assistant (`D-4`). None of them is publish work.
+
+## 5. HIS HALF, named here and not scheduled by any hand
+
+| Item | Measured today | Why it is his |
+|---|---|---|
+| The personal data in history | **8** commits ever touched `setup/dumps/`; the blobs are `notenode_backup.tar` in 3 versions (up to 87,552 B) and `keycloak_backup.tar` (556,032 B). Today only `setup/dumps/README.md` and `backup.bat` are tracked and `.gitignore:32` hides the dumps | a push publishes them whatever the current tree says. A rewrite changes every hash and forces every one of the 24 tags to be recreated -- his word, never a hand's |
+| The credentials in history | the oldest committed `application.yaml` (`a4c096c`) answers **1** line with a literal secret value; today's answers **0** with 25 `${...}` placeholders; `docs/SECRETS.md` sec 2 carries the rotation rows | rotation is his hand, and so is the accept-or-rewrite decision |
+
+## 6. The rules this plan carries, unchanged
+
+Re-read state before acting, never inherit a number (G40). Committed text is never rewritten by a hand: a correction
+is new text beside it, and an in-place edit happens only on the owner's explicit word. Stage by path, never `-A`.
+Never `clean`. Soft delete only, never purge. No tag, branch, merge or push without his explicit word. ASCII only in
+new text, 0 CR. `.pi/` never staged and never edited by a hand. Docs paths owe no gate -- measured, not asserted:
+`scripts/gate.sh`'s five frontend runs live inside `frontend/notenode-app` and read nothing outside it.
+
+## 7. When this plan can be called finished
+
+PB1 through PB6 each landed and recorded, `docs/` carrying a public-facing half that a stranger can read without
+meeting a session diary, a run-everything page and a `deploy/README.md` in place, the root README saying out loud
+what the app is and is not, and **0** push, **0** history rewrite and **0** rotation taken by any hand. The repo is
+publishable in the "safe to push" sense only when section 5's two items are ruled by him -- that is outside this plan.
+
+## 8. Paste-ready resume prompt
+
+```
+Read docs/PUBLISH-PLAN.md. Start at section 2 row PB1 and put it as one plain, self-contained ask
+(what the public sees, what does not, cost, recommendation). One ask at a time, no side jobs, no babble.
+0 history rewrite, 0 rotation, 0 push, 0 tag without my explicit word. ASCII only. Re-read state before acting.
+```
