@@ -174,7 +174,7 @@ open. See `docs/PHASE_RECORDS.md` §1 (the P3 block, moved out of `HANDOFF.md` �
 |---|---|
 | `git status --short` | **clean** — 0 tracked changes, 0 untracked; 10 ignored entries only |
 | `git check-ignore` | `application-dev.yaml`, `.env.local`, `setup/dumps/*.tar`, `setup/dumps/*` dirs all ignored; only `setup/dumps/README.md` + `backup.bat` tracked |
-| Secret audit (`docs/SECRETS.md` §1) | **no hit in the tracked tree** — `git grep` for the burned values (`changeme`, `notenodeminio`, `5O3SEjDENd…`, `d72e3ab0-…`, the `192.168.178.` host) exits 1 once the four analysis docs are excluded; working-tree hits are confined to the ignored `application-dev.yaml`, `.env.local` and the dump binaries |
+| Secret audit (`docs/SECRETS.md` §1) | **no hit in the tracked tree** — `git grep` for the burned values (`REDACTED-2026-11-15-see-docs-SECRETS-md-sec2`, `notenodeminio`, `5O3SEjDENd…`, `d72e3ab0-…`, the `192.168.178.` host) exits 1 once the four analysis docs are excluded; working-tree hits are confined to the ignored `application-dev.yaml`, `.env.local` and the dump binaries |
 | `./mvnw -q -DskipTests compile` | **green** (wrapper: Maven 3.9.9, JDK Temurin 17.0.14) |
 | Nothing untracked left on `master` (P0.4) | WIP parked on branch **`wip/auth-session`** = `1be4f45` (`LogController`, `MinioController`, `SessionTimeoutDialog.vue`, `cookieTools.ts`) |
 

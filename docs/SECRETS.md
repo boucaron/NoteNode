@@ -13,7 +13,7 @@ exposed**, **what to rotate**, and **what still sits in git history**.
 | OWASP dependency-check NVD API key | `backend/pom.xml` | `NVD_API_KEY` env var (auto-activated Maven profile) or `-Denv.NVD_API_KEY=...` |
 | Keycloak DB role | `setup/sql/userKeycloak.SQL` | `KEYCLOAK_DB_PASSWORD` env var consumed by `scriptKeycloak.bat` |
 | Postgres container password | `setup/docker/postgresql.dockerfile` | `-e POSTGRES_PASSWORD=...` at run time (nothing baked into the image) |
-| Keycloak admin password | documented as `set KEYCLOAK_ADMIN_PASSWORD=changeme` in `backend/README.md` | documented as "supply your own", no literal value in the repo |
+| Keycloak admin password | documented as `set KEYCLOAK_ADMIN_PASSWORD=REDACTED-2026-11-15-see-docs-SECRETS-md-sec2` in `backend/README.md` | documented as "supply your own", no literal value in the repo |
 | LAN hosts (`192.168.178.x` — the last octet is deliberately not written in a tracked file) in `application.yaml`, `WebConfig.java`, `vite.config.ts` | tracked source | `application-dev.yaml` (ignored) + `notenode.cors.allowed-origins` property + `VITE_BACKEND_URL` in `.env.local` (ignored) |
 
 ### Audit commands
@@ -29,7 +29,7 @@ git grep -nIE "(client-secret|secret-key|access-key|password)[ ]*:[ ]*[^$ ]" -- 
   | grep -v '^scripts/stack.sh:'   # harness that READS the ignored dev yaml: names keys, never values
 
 # B) the burned values of section 2, matched by PREFIX only - never write them in full here
-git grep -nE "5O3SEjDENd|d72e3ab0-|notenodeminio|changeme|192\.168\.178\." -- . \
+git grep -nE "5O3SEjDENd|d72e3ab0-|notenodeminio|REDACTED-2026-11-15-see-docs-SECRETS-md-sec2|192\.168\.178\." -- . \
   | grep -vE "docs/(SECRETS|MASTER_PLAN|HANDOFF)\.md|REPO_ANALYSIS\.md"
 ```
 
@@ -129,3 +129,24 @@ It adds rows to the **credential inventory only**, and every row names a **name*
 | -- (unnamed there) | present today | `backup.bat` **144 B**, `README.md` **2,320 B**, and the directory `kc-export/`, which holds **0 entries** (`ls -A setup/dumps/kc-export \| wc -l` = **0**) -- the same 0-entry fact `docs/DEPLOY-PLAN.md` section 44 names under `ASK 214` row 5 |
 
 **Why this matters to a hand, not to a file:** a restore recipe read off sec 3 today points at names that `setup/dumps/` does not answer. The dated rows stand as the 2026-10-17 record; the names above are the 2026-11-15 answer, taken by `ls -l setup/dumps/`. 0 dump was read, moved, renamed, copied or deleted by this act; 0 `psql`, 0 SQL, 0 credential read or printed. Docs path only, staged by that path alone, never `-A`; ASCII only, 0 CR. -- 2026-11-15
+
+## REDACTION 2026-11-15 -- THIS FILE NO LONGER QUOTES THE LIVE VALUE (ASK 221 answered "1 then 2")
+
+**THE OWNER'S WORD, VERBATIM: "1 then 2"** (15 Nov 2026), answering `ASK 221` in `docs/PUBLISH-PLAN.md`: option 1 = replace
+the credential occurrences in the tracked tree, then build a fresh public start; option 2 = the rotation itself, which is
+the owner's hand and follows.
+
+What was replaced, and only that: **14 occurrences of one credential value across 5 tracked files** -- `REPO_ANALYSIS.md`
+2, `docs/DEPLOY-PLAN.md` 8 (on 6 lines), `docs/MASTER_PLAN.md` 1, `docs/P8-PLAN.md` 1, and this file 2 (lines 16 and 32 as
+they were committed). The replacement is the literal token `REDACTED-2026-11-15-see-docs-SECRETS-md-sec2`. 0 line was added
+or removed by those replacements -- `git diff --numstat` answered 2/2, 6/6, 1/1, 1/1, 2/2 -- so every `:NNN` citation other
+files carry into these ones still lands where it was written.
+
+Why this file carries the note instead of a silent edit: it is the file the replacement points at. Anyone who opens it
+after the edit must be able to see that the quoting happened, that it is gone from the working tree, and that it is **still
+in git history** -- the value entered at `a4c096c` (18 Dec 2024) and every commit that quoted it since stands as committed.
+
+**What this act does NOT do: 0 rotation.** Changing the credential in Keycloak, in the database roles and in the object
+store is the owner's hand -- his logins, and `setup/sql` by his hand under the standing ASK 3 ruling. The rotation rows
+above stand exactly as committed. Until he types new values, the token that replaced the quoting names a credential that
+is still live, and that is written here rather than implied. -- 2026-11-15

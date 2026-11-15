@@ -219,7 +219,7 @@ Runtime topology (as described in `backend/README.md`): Postgres 5432 + MinIO 90
 | Error handling | No `@RestControllerAdvice`; services swallow exceptions and return `null`/`false`; mixed `String` vs JSON bodies | Global handler + problem-detail DTOs + correct status codes |
 | Validation | no `@Valid`/`jakarta.validation` anywhere | Title length/blank rules, content limits, UUID validation |
 | Configuration | Hardcoded IPs (`192.168.178.x`) in `application.yaml`, `vite.config.ts`, CORS list, `postLogoutRedirectUri`, `.env.local` | `.env.example` + profile-based configs (`dev`, `prod`) + all values env-driven |
-| Secrets | DB `changeme`, Keycloak client secret, MinIO access/secret, NVD API key — all committed; DB dumps committed | Externalise (Vault/env), rotate what is in history, add `.gitignore` |
+| Secrets | DB `REDACTED-2026-11-15-see-docs-SECRETS-md-sec2`, Keycloak client secret, MinIO access/secret, NVD API key — all committed; DB dumps committed | Externalise (Vault/env), rotate what is in history, add `.gitignore` |
 | Repo hygiene | no root `.gitignore`; untracked `LogController.java`, `MinioController.java`, `SessionTimeoutDialog.vue`, `cookieTools.ts`, `utils/`, `public/`; `*.~` backups; stray empty `NoteNode/`; `backend/output*`, `target/` | `.gitignore`, remove backups, commit or delete WIP |
 | Architecture | `Browse.vue` = 2 295 LOC doing everything; stores only hold session/user | Split into composable-based feature modules + Pinia stores for tree/notes/attachments |
 | Observability | `application.yaml` logging levels only | Actuator health/metrics, structured logging, correlation IDs |
@@ -262,7 +262,7 @@ Runtime topology (as described in `backend/README.md`): Postgres 5432 + MinIO 90
 | Finding | Where | Risk | Action |
 |---|---|---|---|
 | Keycloak client secret in plain text | `application.yaml` | Credential leak (repo history) | Externalise to env/secret store, **rotate** |
-| DB password `changeme` | `application.yaml`, `setup/sql/user.SQL`, Dockerfile | Weak + committed | Env-driven, unique per env |
+| DB password `REDACTED-2026-11-15-see-docs-SECRETS-md-sec2` | `application.yaml`, `setup/sql/user.SQL`, Dockerfile | Weak + committed | Env-driven, unique per env |
 | MinIO `notenodeminio/notenodeminio` | `application.yaml` | Weak + committed | Rotate, restrict bucket policy |
 | NVD API key | `pom.xml` | Quota leak | Move to CI secret |
 | Full DB dumps in Git (`setup/dumps/*.tar`) | repo | Notes + Keycloak data exposed | Remove from history, back up out-of-band |
