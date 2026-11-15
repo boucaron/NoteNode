@@ -386,3 +386,44 @@ outside the repository at `/tmp/refs_before_20261115.txt` (36 lines) as a safety
 0 database read or write, 0 login typed, 0 credential value printed anywhere, 0 browser act, 0 container or process
 touched, 0 clean, 0 purge, 0 git rm, 0 rename, 0 checkout, 0 tag, 0 merge, 0 push, 0 history rewrite, 0 rotation; `.pi/`
 neither staged nor edited; ASCII only, 0 CR in every line written by this pass.
+
+## 16. ASK 222 RULED -- "FRANKLY I WILL JUST ROTATE LOCALLY, IT IS NOT A BIG DEAL AT ALL". Option 2 taken: 0 scrub, `publish/public-start` left exactly as it is. Sections 0-15 above stand as committed
+
+**THE VALUE THAT THE CHECK FOUND** (15 Nov 2026 22:46, value never printed -- 13 characters, not one of the weak guesses I
+named): the object-store credential `BACKEND_OBJECT_SECRET_KEY`, held live in `deploy/.env`, is quoted in **7 lines across
+5 tracked files** -- `REPO_ANALYSIS.md:266`, `docs/MASTER_PLAN.md:177`, `docs/P7-PLAN.md:435` and `:479`,
+`docs/RULING-LEDGER-2026-11-06.md:2591` and `:2649`, `docs/SECRETS.md:32` -- it appears in the diffs of **8 commits**, and
+it stands in **5 files inside the public branch `publish/public-start`**.
+
+**THE RULING, VERBATIM: "Frankly I will just rotate locally, it is not a big deal at all"** -- option 2 of `ASK 222`. Taken
+as: **0 scrub** (those 7 lines keep their text), **the snapshot branch is not rebuilt and not moved**, and the fix is the
+local one -- a new object-store credential typed by the owner in `deploy/.env` and in the object store itself. The owner's
+position is stated in his words rather than softened: the quoted value is treated as throwaway, and changing it locally is
+what makes it dead. This row is a ruling, not a finding, and the finding is not dropped either: until that rotation
+happens, `publish/public-start` carries a credential that works on this machine. **Publish after the rotation, not
+before.** That sentence is the whole cost of option 2, written where a later hand cannot miss it.
+
+**THE REST OF THE SWEEP, measured the same stop, value-blind, reported with names only:** the native backend's database
+password -- `backend/src/main/resources/application-dev.yaml` line 9, the `password:` key under `spring.datasource` -- still
+carries the same weak default that section 15 redacted out of the docs, so a value quoted in old documentation is still a
+value that opens something today; `deploy/.env` line 121 `KC_DB_PASSWORD` carries that same weak default (Keycloak's own
+database); `NOTENODE_DB_PASSWORD` and `NOTENODE_APP_DB_PASSWORD` in `deploy/.env` carry DIFFERENT values that are not that
+default -- worth a look by the owner, because the same role name is being fed two different passwords by the native half
+and the container half of this stack; `POSTGRES_ADMIN_PASSWORD`, `MINIO_ROOT_PASSWORD` and `NOTENODE_KEYCLOAK_CLIENT_SECRET`
+are not among the guesses I tested and 0 tracked file carries any of them; `frontend/notenode-app/.env.local` holds 0
+credential-shaped key; and the three credential names the tracked configuration reads (`NOTENODE_DB_PASSWORD`,
+`NOTENODE_KEYCLOAK_CLIENT_SECRET`, `BACKEND_OBJECT_SECRET_KEY`) carry **no default at all** in `application.yaml`,
+`deploy/compose.yaml` or `deploy/.env.example` -- nothing in this repository guesses a credential for you.
+
+**STILL OPEN AFTER THIS ROW, in the owner's order:** the rotation itself (object-store key, the database passwords, the
+Keycloak client secret -- his logins, `setup/sql` by his hand under the standing ASK 3 ruling; the checklist rows live in
+`docs/SECRETS.md` section 2); whether to publish at all and from which ref (`publish/public-start` is the one, and 0 remote
+exists today); a first public tag, which is his call; the smaller leftovers named in section 14. `ASK 223` is the next free
+number and is not put by this pass.
+
+**ACTS OF THIS PASS.** 1 docs path (`docs/PUBLISH-PLAN.md`) staged by its own path, never `-A`. 0 scrub, 0 line of
+`REPO_ANALYSIS.md`, `docs/MASTER_PLAN.md`, `docs/P7-PLAN.md`, `docs/RULING-LEDGER-2026-11-06.md` or `docs/SECRETS.md`
+touched by this act; `publish/public-start` not moved, not rebuilt, not tagged. 0 gate owed and 0 taken, re-measured not
+inherited. 0 code, 0 test, 0 build, 0 SQL, 0 database read or write, 0 login typed, 0 credential value printed, 0 browser
+act, 0 container or process touched, 0 clean, 0 purge, 0 git rm, 0 rename, 0 checkout, 0 tag, 0 branch, 0 merge, 0 push, 0
+history rewrite, 0 rotation; `.pi/` neither staged nor edited; ASCII only, 0 CR.
