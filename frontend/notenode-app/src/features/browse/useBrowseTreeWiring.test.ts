@@ -806,3 +806,82 @@ describe('the move, pinned as a move (G39 / G50)', () => {
     expect(count(wiringSource, 'revealNode(key)')).toBe(1);
   });
 });
+
+/* ------------------------------------------------------------------ *
+ * THE FOLDER CLICK AND THE UNSAVED EDITOR (2026-11-15, `../../../REPO_ANALYSIS.md` section 15).
+ *
+ * What was found, in plain words: `REPO_ANALYSIS.md:364` says the app loses what you had typed but not saved when you
+ * click another folder, and marks that gap CLOSED on `ASK 216`'s 2 h session timeout. Both halves were measured at this
+ * stop and both were wrong or wrong-justified, so this block pins the mechanism that actually protects the text.
+ *
+ *  - The ONE door that puts text into the editor is `../editor/useMarkdownEditor.ts`'s `loadRowContent` (its `setValue`
+ *    + `setContentBaseline` + `setCurrentNote`, in that order). It is reached from three places and no more:
+ *    `../note/useNoteRowSelection.ts` (its two writes) and `../search/useSearch.ts` (its one pick). All three wrap the
+ *    write in the shared `guard(...)` -- pinned in `../note/useNoteRowSelection.test.ts` (the row path, the checkbox
+ *    path, the dirty + Discard and dirty + Cancel cases) and in `../search/useSearch.test.ts`.
+ *  - A folder click is `onNodeSelect` below. It is handed NEITHER the guard, NOR an editor, NOR `loadRowContent`:
+ *    the composition's call of this composable names seven deps and none of them is an editor name. An action that
+ *    opens no note has nothing to guard -- which is why the audit's "reuse `hasContentChanged()` in node select"
+ *    recommendation is not the fix, and why a dialog here today would ask you to discard text that nothing discards.
+ *  - What a folder click DOES take is the table's PICK. That is pinned above ("its tail CLEARS the selection") and in
+ *    `../../stores/notesStore.ts`, and it is not text: the editor keeps its note, its content and its baseline.
+ *
+ * So this block pins the guarantee the audit believed was missing, and it is the pin that fires the day someone gives
+ * a folder click the row path -- because on that day the dialog has to arrive with it.
+ * ------------------------------------------------------------------ */
+
+/* Two slices, both off the shipped files, both named so no claim below reads a header comment (G50): the composition's
+   CALL of this composable, and this file's own `onNodeSelect` body. `at` throws if an anchor moves -- G52. */
+const wiringCallStart = at(compositionSource, '} =\n    useBrowseTreeWiring({');
+const wiringCall = compositionSource.slice(wiringCallStart, at(compositionSource, '\n    });', wiringCallStart));
+const nodeSelectStart = at(wiringBody, 'const onNodeSelect = async (key: string | null) => {');
+const nodeSelectBody = wiringBody.slice(nodeSelectStart, at(wiringBody, '\n  };', nodeSelectStart));
+
+describe('the folder click and the unsaved editor (REPO_ANALYSIS.md sec 15)', () => {
+  it('a folder click hands NOTHING to the row path, which is the only door into the editor', async () => {
+    const h = makeHarness();
+    h.treeStore.loadTree(nodeRecords());
+    // The state the audit feared: a note is open, its editor holds text the save has not written, and the table's pick
+    // is what shows that note. The pick is the only visible sign of it, so it is what this test seeds.
+    h.notesStore.applyLoadedNotes([noteRow('note-1')]);
+    h.notesStore.selectRow(h.notesStore.rows[0]!);
+    noteServiceMock.getNotesByParent.mockResolvedValue(pageOf([noteRow('note-2', 'child-1')], 0, TABLE_PAGE_SIZE));
+
+    await h.wiring.onNodeSelect('child-1');
+
+    expect(h.onRowClick).toHaveBeenCalledTimes(0);
+    // the click did its own job, and only its own job: selected, ancestors revealed, that folder's rows loaded
+    expect(h.treeStore.selectedKey).toBe('child-1');
+    expect(h.treeStore.expandedKeys).toEqual(['root-1']);
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['note-2']);
+  });
+
+  it('and the harness can answer YES: the jump path calls the row path once, so the 0 above is the path and not the harness', async () => {
+    const h = makeHarness();
+    h.treeStore.loadTree(nodeRecords());
+    noteServiceMock.getNotesByParent.mockResolvedValue(pageOf([noteRow('note-2', 'child-1')], 0, TABLE_PAGE_SIZE));
+
+    await h.wiring.findAndSelectNode('child-1', 'note-2');
+
+    expect(h.onRowClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('the wiring is handed no guard, no editor and no row loader -- so a folder click has nothing to guard', () => {
+    for (const name of ['guard', 'editor', 'loadRowContent', 'hasContentChanged', 'setCurrentNote']) {
+      expect(count(wiringCall, name), name).toBe(0);
+    }
+    // the seven deps it IS handed, counted so an empty slice cannot pass this block (G52's shape again)
+    for (const name of ['treeStore,', 'treeData,', 'notesStore,', 'showNetworkErrorDialog,', 'onRowClick,']) {
+      expect(count(wiringCall, name), name).toBe(1);
+    }
+  });
+
+  it('its own body writes a key, a reveal and a list -- and names no editor half at all', () => {
+    expect(count(nodeSelectBody, 'treeStore.selectNodeKey(key)')).toBe(1);
+    expect(count(nodeSelectBody, 'treeStore.revealNode(key)')).toBe(1);
+    expect(count(nodeSelectBody, 'await loadNotesFor(key, 0)')).toBe(1);
+    for (const name of ['loadRowContent(', 'onRowClick(', 'setCurrentNote', 'editor.', 'guard(']) {
+      expect(count(nodeSelectBody, name), name).toBe(0);
+    }
+  });
+});
