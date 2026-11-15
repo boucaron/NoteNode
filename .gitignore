@@ -81,3 +81,11 @@ test-results/
 playwright-report/
 blob-report/
 frontend/notenode-app/e2e/.auth/
+
+# --- Assistant session folder (PUBLISH-PLAN row PB6, ASK 219 answered "yes" = option 2, 15 Nov 2026) ---
+# `.pi/` is this assistant's own working folder: today it holds one file, `APPEND_SYSTEM.md` (2,215 B), which carries
+# session instructions and is deliberately untracked. It was never ignored before this line, so `git status` answered
+# `?? .pi/` at every stop and a broad `git add -A` could have swept it in -- which this repository's rules refuse.
+# Ignoring it is honest bookkeeping, not concealment: 0 file is moved, nothing in it is deleted, and a hand never stages
+# or edits anything under `.pi/`. If the owner wants it published, he removes this line and stages it himself.
+.pi/

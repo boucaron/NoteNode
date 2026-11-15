@@ -278,3 +278,54 @@ and config comments quoted above, 0 script run, 0 test, 0 build, 0 SQL, 0 databa
 0 browser act, 0 container or process touched, 0 clean, 0 purge, 0 git rm, 0 tag / branch / merge / push, 0 history
 rewrite, 0 rotation; `.pi/` neither staged nor edited; ASCII only, 0 CR (`file README.md` answers "ASCII text", a CR scan
 over it answers 0 lines).
+
+## 14. PB6 RULED AND LANDED 2026-11-15 -- ASK 219 PUT AND ANSWERED `yes` (= as recommended). `.gitignore` +8 / 0. Sections 0-13 above stand exactly as committed, section 2's PB6 row untouched
+
+**THE ASK AND THE WORD.** `ASK 219` was put at 15 Nov 2026 22:25 with four parts (A `LICENSE.md` vs `LICENSE`, B badges,
+C `CONTRIBUTING.md`, D the `.pi/APPEND_SYSTEM.md` ruling) and each part carried a recommendation. **THE OWNER'S WORD,
+VERBATIM: "yes"** -- read as the recommendations taken: **A keep `LICENSE.md`** as it is, **B 0 badges**, **C no
+`CONTRIBUTING.md`**, **D `.pi/` added to `.gitignore`**.
+
+**WHAT LANDED (the only act this row needed).** `.gitignore` gains a named block and the line `.pi/` -- 8 added / 0
+removed, 83 -> 91 lines. Measured after the edit: `git check-ignore -v .pi/APPEND_SYSTEM.md` answers
+`.gitignore:91:.pi/`; `git status --porcelain -uall` now answers **1 line** (` M .gitignore`) where it answered
+`?? .pi/APPEND_SYSTEM.md` at every stop since this plan opened; 0 file moved, 0 file deleted, and `.pi/APPEND_SYSTEM.md`
+stands on disk exactly as it was -- 2,215 B, dated 5 Nov 2026, its contents unread and unstaged by this hand, as the
+house rule requires.
+
+**THE THREE REFUSALS, RECORDED AS DECLINED AND NOT AS OVERSIGHTS.** **A:** the rename was declined because the row's
+"scanner-friendly" premise could not be tested here (0 network, no scanner run, and no claim is made about what a scanner
+prefers), `LICENSE.md` (1,074 B, MIT, "Copyright (c) 2024 Julien BOUCARON") is already named by `README.md:212` and by
+`REPO_ANALYSIS.md:28`, and a rename would leave a committed line pointing at a name that no longer exists. **B:** 0
+badges stay 0 -- 0 remotes and no CI, so a build badge would be a claim about a service this repository does not have.
+**C:** no `CONTRIBUTING.md` -- the flow it would describe (branch, push, review) does not exist on this machine; the gate
+commands a contributor would need are already in `README.md`'s `# Checks` section and in `docs/RUN-EVERYTHING.md`.
+
+**THE SIX ROWS, AT THIS STOP.** **PB1 `a` landed `8a5b38d`. PB2 `A` closed `43d132a`. PB3 landed `6abc18d`
+(`docs/RUN-EVERYTHING.md`, 152 lines). PB4 landed `8aa184e` (`deploy/README.md`, 141 lines / 11,190 B). PB5 landed
+`9d68fbc` (`README.md` 222 -> 267 lines). PB6 ruled and landed here.** Section 2 is worked through. `ASK 219` is consumed;
+**`ASK 220` is the next free number and is not put by this pass.**
+
+**WHAT STILL OWES HIS WORD, NAMED NOT ASKED.** (1) **Section 5 -- his half, and the only thing standing between this
+repository and a safe push:** the 8 commits that touched `setup/dumps/` (`notenode_backup.tar` in 3 versions up to 87,552 B,
+`keycloak_backup.tar` 556,032 B) and the 1 literal secret line in the oldest committed `application.yaml` (`a4c096c`),
+against today's 0 with 25 `${...}` placeholders. Accept, rewrite history, or rotate -- all three are his hand. (2) The
+index offers this plan refused as side jobs: no row yet in `docs/README.md` for `docs/RUN-EVERYTHING.md`, and no row for
+`deploy.sh`, `preflight.sh`, `api-contract.sh`, `sync-vditor-assets.sh`, `osv-scan.py`, `schema-freshness.py` or
+`cdn-audit.py`; its PB1 block still says 47 `.md` where today answers 48. (3) Two committed-text staleness items with
+forward corrections available and not taken: `README.md:216` carries `https://github.com//boucaron` (a double slash, a
+broken link) and `REPO_ANALYSIS.md:28` still says a `LICENSE.md~` backup file "is also committed" where
+`git ls-files | grep '~'` answers **0**. (4) The two held findings: `baseline/smoke-ui.md` unnamed in the public list, and
+`frontend/notenode-app/pi_count.py:9` pointing at `C:\Users\admin\.pi\agent\sessions` -- which now sits beside a `.pi/`
+line in `.gitignore` and is not covered by it, because that script is a tracked file.
+
+**MEASURED AT THIS STOP, 0 inherited (G40):** 15 Nov 2026 22:26, HEAD `9d68fbc`, 1,259 commits, 24 tags / **0** at HEAD /
+**0** remotes / 12 branches, 775 tracked files, `docs/` 48 `.md`, `deploy/` 6 files, 158 gate records (newest
+`logs/gate/20261115-134805`, a frontend-mode run: 65 test files, 1,289 tests, dist 538 of 538; newest holding both
+backend logs `logs/gate/20261113-171731`), `.gitignore` 83 lines before this act.
+
+**ACTS OF THIS PASS.** 2 paths, each staged by its own path, never `-A`: `.gitignore` (+8 / 0) and this plan block. 0 gate
+owed and 0 taken, re-measured not inherited (`grep -c 'docs' scripts/gate.sh` answers 0; a `.gitignore` edit runs
+nothing). 0 code, 0 test, 0 build, 0 SQL, 0 database, 0 credential value read or printed, 0 browser act, 0 container or
+process touched, 0 clean, 0 purge, 0 git rm, 0 rename, 0 tag / branch / merge / push, 0 history rewrite, 0 rotation.
+`.pi/` neither staged nor edited nor moved -- only named in `.gitignore`. ASCII only, 0 CR.
