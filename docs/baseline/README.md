@@ -296,3 +296,47 @@ name is `JSESSIONID`. Authenticated probes must be diffed against an authenticat
 an anonymous snapshot only proves the security filter chain is unchanged. Re-running the authenticated
 pass after every phase (P2, P3, each P4 step) is what catches a session/cookie regression, which no
 anonymous probe can see.
+
+## PRUNED 2026-11-16 -- 99 uncited snapshots left this folder, at the owner's word `do 1`
+
+Everything written above this line stands exactly as it was written. This is new text beside it, appended at the end,
+0 line of what is above edited, moved or removed.
+
+WHAT WAS REMOVED: 99 of the 237 `.txt` snapshots this folder held. It now holds **138 `.txt` files** (140 files
+counting this README and `smoke-ui.md`) and **357,310 B** of snapshot text where it held 492,553 B. The repository
+goes 777 tracked files -> 678, and `docs/` 288 -> 189. The 99 names are the deletion list of the commit that carries
+this section: `git show --name-only HEAD` answers all of them.
+
+THE RULE, measured before anything was touched, 0 inherited (G40):
+
+1. a file left only if **no tracked path in the repository named its own file name** -- `git grep -c -F` over every
+   tracked path with the file itself excluded. 137 of the 237 were named; 100 were not.
+2. a pair travels whole or not at all: `scripts/shapes.sh:108` writes `auth-shapes-<date>-<label>.txt` and
+   `scripts/smoke.sh:171` writes the matching `smoke-...-anonymous.txt`, so an uncited half whose twin IS named stays.
+   That rule saved exactly one file: `auth-shapes-20261017-boot3.5.16-v0.1.1-authsession.txt`, uncited, kept beside its
+   cited sibling `auth-shapes-20261017-boot3.5.16-v0.1.1.txt`. Kept by the rule, not by need.
+3. result, re-taken after the removal: **138 kept (137 of them named by a surviving document), 99 removed, 0 pair
+   broken, and 0 surviving tracked path names any removed file.**
+
+BY DATE, the removed 99: 17 Oct 12, 18 Oct 21, 19 Oct 6, 20 Oct 12, 21 Oct 4, 22 Oct 4, 23 Oct 13, 24 Oct 1, 25 Oct 18,
+28 Oct 2, 29 Oct 2, 4 Nov 4. These are intermediate runs between the named ones -- the readings they hold are already
+quoted inside the phase plans, which is why removing the dumps costs no reading.
+
+WHAT WAS KEPT, and why: every snapshot a phase plan or a sign-off record names, including the comparison pair the
+tooling compares against today -- `auth-shapes-20261105-silo-after-upload.txt` with
+`smoke-20261105-silo-after-upload-anonymous.txt` -- and the named sign-off pairs such as `p6.x`, `p5.2.x`,
+`p5.1merged`, `p5.39merged`, the `boot3.5.16-v0.1.1` HTTP baseline this file's own table describes, and every
+`deps-`, `diff-`, `transport-`, `frontend-`, `format-` and `ui-walk-` file a document cites. 21 individual file names
+appear in the table above and every one of them is still here.
+
+WHAT THIS IS NOT. Not a purge and not a history act: 0 commit rewritten, no `filter-repo`, no `filter-branch`, no
+`git gc`, 0 tag made moved or deleted, 0 branch moved, 0 push (0 remotes exist). **Every removed file is readable byte
+for byte at `git show fa3d901:docs/baseline/<name>`** and at every commit that ever held it -- 24 tags, 1,264 commits,
+all intact. The pack is unchanged, so a clone still carries all 237: this act changes the tree a hand reads, not the
+size of the repository.
+
+WHAT THIS ACT DID NOT TOUCH, named so it is not read as an oversight: the four closed-phase plans `docs/DEPLOY-PLAN.md`
+names as condensation debt (`P5-PLAN`, `P8-PLAN`, `P5.1-PLAN`, `RULING-LEDGER-2026-11-06`), the 23
+`docs/P5-ITEM26-STOP-*` diaries (15 citations from surviving documents point at them, so they stay where they are), and
+`logs/gate/` (git-ignored, outside this folder). 0 code path, 0 test, 0 script, 0 SQL, 0 config, 0 container, 0 process
+and 0 browser was touched, and no gate is owed by a docs path (`grep -c 'docs' scripts/gate.sh` answers 0).
