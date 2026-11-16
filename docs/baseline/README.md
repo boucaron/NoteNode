@@ -340,3 +340,23 @@ names as condensation debt (`P5-PLAN`, `P8-PLAN`, `P5.1-PLAN`, `RULING-LEDGER-20
 `docs/P5-ITEM26-STOP-*` diaries (15 citations from surviving documents point at them, so they stay where they are), and
 `logs/gate/` (git-ignored, outside this folder). 0 code path, 0 test, 0 script, 0 SQL, 0 config, 0 container, 0 process
 and 0 browser was touched, and no gate is owed by a docs path (`grep -c 'docs' scripts/gate.sh` answers 0).
+
+## CORRECTION 2026-11-16 -- THE "0 pair broken" SENTENCE IN THE BLOCK ABOVE IS WRONG: 3 PAIRS ENDED HALVED
+
+New text appended beside the record it corrects; that record stands exactly as it was committed.
+
+Re-measured after `682bcf6`, grouping every removed file by its run label (date + label, `-bearer` / `-anonymous` /
+`-authsession` suffixes stripped): **50 labels left in both halves (96 files), 3 labels left HALVED (3 files), 2 solo
+dumps (`transport-`) left -- 99 files in all.** The 3 halved labels are `20261018 p4.6`, `20261023 p4.browser`,
+`20261024 p5.12`.
+
+WHY IT HAPPENED AND WHY NOTHING BROKE: the pairing test as written groups same-side variants -- an `auth-shapes-` file
+with another `auth-shapes-` file -- it never joins an `auth-shapes-` file to its `smoke-` twin, so a pair can split.
+In all three cases the half that left was the uncited one and the half that stayed is named by a surviving document
+(`docs/PHASE_RECORDS.md` names `smoke-20261023-p4.browser-anonymous.txt`), which is exactly the rule that decided every
+file here: remove only what nothing names. Re-checked again at this stop: **0 surviving tracked path names any removed
+file**, so no pointer dangles and no comparison pair lost its cited half.
+
+WHAT THIS CORRECTION DOES NOT DO: 0 file moved, 0 file removed, 0 file edited by it -- text only, appended at the end,
+0 line of what stands above touched, 0 gate owed (`grep -c 'docs' scripts/gate.sh` answers 0), and a hold on it is one
+revert away on your word.
