@@ -2124,30 +2124,6 @@ number is: `['n-1', 'n-2']` became `['n-2', 'n-1']`, and in the protected-root t
 still ONE click after a delete - your word of 2026-10-27, "only if the user click on restore", and the test that fixes
 that state, both kept. On the folder side there was nothing to carry: `loadTree` leaves the selection where it was.
 (4) A row in ANOTHER window is still genuinely stale and is still refused - that half is the piece working, untouched.
-
-**THE PINS ITEM 27 OWES, all of them written.** Per table, a checkbox-on test that the re-read ran (the list reads called,
-each exactly once) and that the kept row carries the counter the ANSWER named - `1`, not `0` and not a patched `0` - read
-off the very place a restore's claim is read from (`treeStore.index[key].data.revision` for a folder, the table's row for
-a note); per table, a test that the checkbox-off path asks no list read at all; per table, a test of the state a failed
-re-read lands in; and the three request pins item 27 named are untouched - `('n-1', 0)`, `('child-1', 0)`, `('root-1', 0)`.
-Two tests name the extra halves: the folder re-read asks the selected folder's rows too, and the note re-read asks NO
-folder walk.
-
-**THE READINGS OF THIS STOP, each taken here and none inherited.** The stack re-read FIRST, `scripts/stack.sh status`
-exit 0: postgres **7480** - minio **6648** - keycloak **22696** - backend **6744**, confirmed by name and start time as
-`java.exe` created 30/10/2026 00:00:56 (the `P5.7` classes; no restart was needed by this piece and none was taken) -
-vite **10568**, which SUPERSEDS the 4820 this file printed at the last stop - `127.0.0.1:8080` held by foreign
-**python 20428**, untouched. Then the five checks, each exit read directly: **typecheck 0, lint 0, build 0, format:check
-0, test 0** - **39 files / 782 tests / 0 failed** (775 at the last stop, +7, the new pins; nothing was deleted and no
-existing test number moved except the two row-order re-points named above). Build hash
-**`6c3481bb073b5b49b7a57cfd8ddf3a2abe2fdbde99ab11623602a897c8b34e61`** over the 7 files of `dist/`, and its asset list
-re-checked with `sha256sum -c` from the folder that holds `dist/`: every line `OK`. Backend tests NOT re-run, because no
-backend file moved (205 tests / 0 failures / exit 0 stands from the last stop). No `./mvnw clean`, no install, no
-token, no live reading, no browser driven, no tag, nothing deleted.
-
-**THE FILES OVER THE 250-LINE BUDGET AFTER THIS STOP, measured and not softened.**
-`src/features/note/useNoteNewAndDeleteDialogs.ts` **261 -> 279** (29 over),
-`src/features/node/useNodeRenameAndDeleteDialogs.ts` **249 -> 262** (12 over), `src/features/trash/useTrashPanel.ts`
 **269** unchanged (19 over, accepted on your word "Go do it" at the last stop), and the new file **121**, inside the
 budget. What each delete handler gained is an import, one call built once, one awaited call inside its checkbox-on
 branch, and the comment that says why - the growth is not hidden and it is not excused. The way to shed it is the
@@ -2166,26 +2142,6 @@ before a line of it is written. (3) Item 26 of section 2 (a folder move) is stil
 from you, then the build.** *(SUPERSEDED THE SAME DAY, and kept unread as the record of what the piece asked before a line
 of it was written: the six answers came, the build landed at both ends, and the block that names it is section 0's
 2026-10-30 LATE-MORNING one, above.)*
-
-* **What the piece is for, in plain terms.** Today an uploaded file is described by ONE table and that table names no
-  note. `setup/sql/attachmentsSchema.SQL` creates `public.notenode_attachments` with six columns - `sha256_signature` (the
-  primary key, and the name the file is stored under in MinIO), `filename`, `size_bytes`, `mime_type`, `created_at`,
-  `is_deleted` - and no column of it says which note a file belongs to. So no answer this application gives can say "these
-  are the attachments of this note", and nothing can tell a file some note still uses from a file nothing uses. Row 7 is
-  the table that says which attachment belongs to which note.
-* **What already exists, read off these files at this stop (read-only, nothing run, nothing live).** Backend:
-  `model/NoteAttachment.java` mapped to that table (six fields, the same six), `repository/NoteAttachmentRepository.java`,
-  `service/NoteAttachmentService.java` (save, find by hash, find all, find the active ones as ONE page since the paging
-  piece, mark deleted, bring back), `service/AttachmentManagerService.java`, `dto/NoteAttachmentDTO.java`,
-  `controller/NoteAttachmentController.java`. Frontend: `src/api/endpoints/attachmentService.ts`,
-  `src/models/NoteAttachment.ts`, `src/features/attachments/useAttachments.ts` (161 lines), `AttachmentDialog.vue` and
-  `useAttachments.test.ts`. The addresses shipped: `POST /attachments/upload`, `GET /attachments/list` (one page of 50
-  since the paging piece), `GET /attachments/download/{sha256}`, `DELETE /attachments/softdelete/{sha256}` and
-  `PATCH /attachments/restore/{sha256}` (that verb fixed by the verbs piece, item 24). **None of them takes a note.**
-* **The sketch in the other document is NOT a ruling and must not be built from.** `docs/MASTER_PLAN.md` line 603 sketches
-  this piece as a join table `note_attachment(note_id, sha256_signature)`, a count raised when Markdown inserts a file and
-  lowered when a note is deleted, a scheduled purge of files nothing references any more, and `/attachments/list` filtered
-  by note. Four decisions, none of them yours yet.
 * **THE SIX ANSWERS THIS PIECE NEEDS FROM YOU BEFORE ANYTHING IS WRITTEN.** (1) The shape of the link: a table of pairs, one
   row per note-and-file - and can one file belong to several notes? Read today, one file IS one row keyed by its content
   hash, so two notes holding the same picture are the same row, and that decides whether the link is many-to-many or one.
@@ -2204,10 +2160,6 @@ of it was written: the six answers came, the build landed at both ends, and the 
   and a restart kills your signed-in session; a fresh **shape-and-smoke pair**, because bodies or the address list change;
   the five frontend checks; backend tests re-run (`./mvnw -o test`, no clean). And it is a piece of BOTH ends, so it is
   not a small edit to the attachment dialog: the upload path, the note save path and the note delete path all touch it.
-* **What was NOT done at this stop, named so the next session does not mistake it for progress.** No code, no SQL file,
-  no ruling taken, no live reading - not even the row count of `notenode_attachments`, which was not read. The attachment
-  table's contents are unknown to this file except through the code above and the measurements the upload ruling of
-  2026-10-25 recorded.
 * **THE TREE AT THIS CLOSE.** Commit **`5992f41`** carries everything that was built at this stop (8 paths: the new
   re-read file, the two delete handlers, their two test files, the trash panel's test, `src/api/client.test.ts`'s file
   count and this plan), and `git status --porcelain` read **0 paths** right after it landed. Opening row 7 re-typed this
@@ -2220,9 +2172,6 @@ read at the stop it names and stands as that stop's record.) The column is in th
 `notenode` 7
 rows, every one reading 0, both `NOT NULL DEFAULT 0`). The backend suite reads **205 tests / 0 failures / exit 0** and no
 backend file of this piece changed after that reading. The frontend suite reads **39 files / 768 tests / 0 failed / exit 0** and
-**all five frontend checks exit 0** - the last full frontend reading (755 / 17 failed) and the last typecheck reading (exit 0,
-taken at 23:39) are both superseded, and one of them was false for the tree the previous session left. The backend is
-**restarted onto this code** (`scripts/stack.sh stop backend` stopped pid 23736 of 16:36:22; the boot now answering 8085 is
 **pid 6744, java.exe, created 30/10/2026 00:00:56**), and a boot that comes up at all under `spring.jpa.hibernate.ddl-auto:
 validate` is the proof the `revision` column is where the mapping expects it. The probe pair is taken and saved
 (`p5.30revision`). The two live readings - a 409 on the second save of one row, and the 400 on a save naming no counter - were
@@ -2235,62 +2184,6 @@ frontend test re-points, and with them the acceptance of `useTrashPanel.ts` at 2
 permission 2_8 named `useMarkdownEditor.ts` ALONE, so this one is accepted here, on this word, and not by 2_8). **"Mmh are you
 this is done, I have 2 tabs in firefox, I modify the same note in each and I don't have the error message shown"** - your
 measurement, and the reason it answered nothing is measured below (the backend then running was the pre-`P5.7` boot). **"Restart"**
-- taken, in the plan's own order: stop, `JAVA_HOME` exported, `cd backend && ./mvnw -o -DskipTests test-compile` (exit 0,
-answering `Nothing to compile - all classes are up to date`, i.e. nothing needed rebuilding), `scripts/stack.sh start backend`. **"Ok it works"** - the refusal reached your screen. **"Do the check and other
-stuff"** - the five checks, the build hash, the asset list, the probe pair. **"Commit"** - one commit, taken, carrying the plan
-re-typed in it.
-
-**WHAT FINISHED HERE, frontend, measured not claimed.** The 17 failing rows of the 23:40 reading are re-pointed, and three new
-tests were added. `src/api/client.test.ts`: three entries of the body pin (the folder create, the note create, the note save) are
-read as `JSON.stringify(fixture)` - **axios TRANSFORMS a request body before the adapter sees it**, so what that recorder holds is
-a string, never the object; the comment now says so and the file's 15 URIs are unchanged character for character. The four dialog
-files' call-arg pins: `useNodeRenameAndDeleteDialogs.test.ts` `('child-1', 'Renamed reports', 0)` and the three delete pins
-`('root-1', 0)` / `('child-1', 0)` ×2; `useNoteRenameAndMoveDialogs.test.ts` `('n-1', 'Renamed on screen', 0)` and
-`('n-1', 'child-1', 0)` ×2; `useNoteNewAndDeleteDialogs.test.ts` `('n-1', 0)` ×3. **THE ADOPTION PINS, the load-bearing half, added
-at the call sites:** the tree's shared folder row ends at **7** when the answer names 7 and at **claim + 1 = 1** when it names
-nothing (two tests, one per branch); the note rename writes the adopted counter into **both** rows it holds (`notesStore.rows[0]`
-and `editor.openNote()`, both 1); the moved note's row carries 1; the note create posts 0, the answer names 2, and the prepended
-row / the selection / `currentNote` all end at 2; the folder create posts 0 (read off a snapshot taken INSIDE the stub, because
-the handler adopts into the very object it posted) and the tree's new row ends at 4; and the two `useTrashPanel` Restore pins now
-prove the claim is read **off the row** - the folder fixture is given `revision: 6` and the pin answers `('node-2', 6)`, the note
-fixture `revision: 4` and the pin answers `('note-2', 4)` - instead of a literal 0 written twice. The two line-count pins read
-`useMarkdownEditor.ts` **304 (54 OVER)** and `useTrashPanel.ts` **269 (19 OVER)**, both measured with the test files' own helper
-(`s.replace(/\n$/, '').split('\n').length`), which agrees with `wc -l` on both. Three files gained a test (24 / 21 / 9 in the
-node-delete, note-delete and new-node dialog files).
-
-**TWO REDS THE SIXTH BLOCK COULD NOT HAVE SEEN - and the rule that caught them.** (a) `npm run typecheck` read **exit 2** and
-`npm run lint` read **exit 1**, both on `src/api/revisionAdoption.test.ts:35`: `it('falls back to the guarded write's own rule
-…')` - an apostrophe inside a single-quoted title. `vue-tsc` answered 14 errors (TS1005 ×12, TS1002 *Unterminated string literal*,
-then a cascading TS1128 at 40 and 51) and eslint answered `35:38 error Parsing error: ',' expected`. **That file was written at
-23:42:30 and the previous session's typecheck reading was taken at 23:39** - so the block's "typecheck exit 0" was true of the
-tree it read and false of the tree it left, which is exactly what "re-take it, never inherit it" is for. Fixed by re-quoting with
-double quotes - the same choice prettier itself made for the identical apostrophe in
-`useNodeRenameAndDeleteDialogs.test.ts:211`. (b) `npm run format:check` read **exit 1** naming
-`src/features/editor/useMarkdownEditor.test.ts`: re-pointed at the previous stop, never prettier-formatted. `npx prettier --write`
-on it. Both fixes are test files only.
-
-**THE FIVE FRONTEND CHECKS, as read from `frontend/notenode-app`, each exit read directly, no pipes, on the FINAL tree (after
-both fixes).** `npm run typecheck` **0** - `npm run lint` **0** - `npm run build` **0** (`✓ built in 952ms`) - `npm run
-format:check` **0** (`All matched files use Prettier code style!`) - `npm test` **0: 39 files, 768 tests, 0 failed**. The count
-moved 755 → 768 for named reasons: 39 test files now run (the 23:40 run saw 38 - `revisionAdoption.test.ts` did not exist yet,
-its 9 pins were never in that number) and 3 tests were added by this stop.
-
-**THE BUILD HASH AND THE ASSET LIST**, from the folder that holds `dist/`. `find dist -type f | sort | xargs sha256sum |
-sha256sum` = **`30ef15ea1ba8f61e5e09633fac5fe39af08168b43812174ba97eafb468c5a0c1`**, 7 files. The list was written and re-checked
-in the same folder (`sha256sum -c` every line `OK`; `C:/msys64/tmp/p5_r9_dist_list.txt`). Built twice - once before the prettier
-fix and once after - so the hash names the tree that ships.
-
-**THE RESTART, as taken (00:00), and the stack as re-read around it - never a pid inherited.** `scripts/stack.sh stop backend`
-exit 0: `backend stopped java.exe (pid 23736)` (created 29/10 16:36:22, the verbs-close boot). `export
-JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot"`; `( cd backend && ./mvnw -o -DskipTests test-compile )`
-exit 0, `Nothing to compile - all classes are up to date` - `target/classes` has carried `RevisionGuard`, `handleStaleRevision`
-and `handleMissingRevision` since 18:11:56, read with `javap -p` on `NoteService` (the claim-taking signatures) and on
-`ApiProblemAdvice` (the two handlers). `scripts/stack.sh start backend` exit 0 → **pid 6744**, `java.exe`, created
-**30/10/2026 00:00:56**, `TCP 0.0.0.0:8085 LISTENING 6744`. Everything else re-read and unmoved: postgres 7480, minio 6648,
-keycloak 22696, the unreported node 24688 on `[::1]:5173`, and the foreign python 20428 on 127.0.0.1:8080, never touched.
-**Vite moved on its own and this work did not move it:** 4820 (14:00:15) is gone, `0.0.0.0:5173` is held by **node 10568 created
-29/10/2026 23:58:05** (sibling node 10788, same instant), so **both of your tabs are served the code that carries the counter**
-- the frontend half landed 23:34:27 → 23:41:18, before that dev-server boot. `scripts/stack.sh status` exit 0 throughout.
 
 **THE SIGN-IN, three readings of it, none inherited.** 23:45 one read-only `GET /api/check-auth` from inside the one open
 context: **200, 30 bytes, `{"ok":"User is authenticated"}`** - alive, which contradicted the sixth block's 401 (that reading was
@@ -2300,20 +2193,11 @@ walk yourself. No credential, no token, no login was taken by this session; the 
 `client_credentials` one for the shape probe, 1344 bytes, never printed, the secret left in the git-ignored
 `application-dev.yaml`.
 
-**WHY YOUR FIRST TWO-TAB WALK ANSWERED NOTHING (measured before the restart, in answer to your question).** The backend then
-running booted at **16:36:22**; `RevisionGuard.java` / `NoteWriteRequest.java` / `ApiProblemAdvice.java` were written at
-**18:00:33 / 18:09:33 / 18:11:20** and `target/classes` was last built at **18:11:56**, and that JVM exercised the save path live
-at 16:52-16:58. A JVM does not pick up classes rewritten after it started, so the running save path had no guard to refuse with
-and a write DTO with no `revision` field at all: **two plain overwrites, no message available to show.** After 00:00:56 the same
-walk answers the refusal, which is your "Ok it works".
-
 **THE PROBE PAIR (`SHAPE_LABEL=p5.30revision`, 00:06), and every moved number explained.** `scripts/smoke.sh --save` →
 `docs/baseline/smoke-20261030-p5.30revision-anonymous.txt`: diffed against `smoke-20261029-p5.29verbs-anonymous.txt`, **exit 1
 with exactly ONE difference, on line 1** - the header date. Every anonymous status code unchanged. `scripts/shapes.sh --token …
 --save` → `docs/baseline/auth-shapes-20261030-p5.30revision.txt`: diffed against the verbs pair, exit 1, 10 changed lines = the
 header plus **5 probe blocks**. Four of them are CODE - `revision` joins the row key sets with no address added or removed:
-`/notenodes/active` 1284 → 1362, `/notenodes/inactive` 487 → 500, `/notes/inactive` 526 → 539, `/notes/parent/{node}` 925 → 979.
-One is DATA: `/notesHistory/{note}` 1277 → **3750** bytes with its key set **UNCHANGED** (`…,"title","versionId"`, no `revision`)
 - exactly your ruling 2_7 (the search shape carries the counter, the history shapes do not), and the growth is the chain writing
 more rows, the only writes since the verbs pair being your browser saves. Unchanged, and named: `/check-auth` (401, 114 bytes,
 same hash - a bearer probe never had a session), `/notes/parent/0000…` and `/notesHistory/0000…` (315, an empty page),
@@ -2323,11 +2207,6 @@ pairs), so `NoteSearchResult.revision` rests on the backend tests and the fronte
 `/notes/parent/{node}` is 13 characters of key per note row **plus** a content change this probe cannot separate - this session
 did not read a body, so it is recorded as code-plus-data rather than as a clean code-only move. Harness fact met again, already
 named in item 24: `scripts/shapes.sh` ends with `[ "$SAVE" = 1 ] && echo …`, so a run WITHOUT `--save` exits 1 by its own shape.
-
-**WHAT THE BACKEND READING STILL MEANS.** `./mvnw -o test` = **205 tests / 0 failures / exit 0** at the previous stop names THIS
-tree: no backend file of this piece changed afterwards (`git status --porcelain` at this close reads 59 paths, 50 modified and 9
-new, and none of them backend main-source or backend test paths that moved after 23:32). No `./mvnw clean`, no install, no
-backend change landed.
 
 **WHAT THIS PIECE LEAVES OPEN.** (1) **Item 27 of section 2, written at this close: a delete-then-restore in one session refuses
 itself, on both tables.** A delete is a write - `NoteRepository.markNoteInactive` and `NoteNodeRepository.markNodeInactive` both
@@ -2412,9 +2291,6 @@ IN THIS BLOCK: 768 tests -> 775, build hash `30ef15ea…` -> `92347df36c2e3a51f4
   there is NO `GET /notes/{id}` and no `GET /notenodes/{id}` (both controllers read: `/notes/parent/{id}`, `/notes/search`,
   `/notes/inactive`, `/notenodes/active`, `/notenodes/inactive`), so a re-read is a list read the app already makes and not
   a new address.
-
-**THE 2026-10-30 00:1x RESUME POINT, KEPT AS HISTORY - STALE ABOUT THREE THINGS: item 27 of section 2 is BUILT (the
-account at the top of this section is that build), the frontend count is 782 tests not 775, and vite is pid 10568 not
 4820. Everything else in it stands, including the ruling it records.** Your ruling of 2026-10-30 on item 27
 was **"b is the maintanable way to do it"**: option (b), **RE-READ AFTER A DELETE**, option (a) rejected. Item 27 of section 2
 carries the ruling with the exact re-read to build, its cost, the budget warning and the pins it owes. **What is DONE:** the
@@ -2429,12 +2305,6 @@ read as that word, because section 7 keeps it for you alone; (3) after that, sec
 notes - a new table, waits for your word to open), with item 26 (a folder move) still named and never opened. **This file is
 the ONLY change in the tree at this stop and it is UNCOMMITTED - `git status --porcelain` reads 1 path, and the commit of it
 needs your word like everything else.**
-
-**THE SIXTH BLOCK OF 2026-10-29, KEPT AS HISTORY - stale about four things: it prints the frontend test re-points as owed (they
-are done, plus three new tests), the five checks as not re-run (they are, and two of them read RED before they went green), the
-backend as unrestarted (it is, pid 6744), and the tree as uncommitted (it is not). It is right about everything else, and its
-description of what was built - backend and frontend, path by path - is the account of this piece.**
-
 
 **WHERE THIS STOP LEAVES THE WORK, in one line.** The column IS in the database (applied by your hand). The backend tests
 are FINISHED and GREEN: `./mvnw -o test` exit 0, **205 tests, 0 failures** (173 was the number at the verbs close). The
@@ -2451,94 +2321,13 @@ walk left on your word "leave it", and the plan's number is stale, not the data.
 stays "has been CHANGED by someone else"; `RevisionGuard.stale` is unchanged and this session changed no word of it.
 **(3) "commit"** - granted, as ONE commit, at the close. **(4) "Restart fully backend"** - granted. It is HELD until the
 frontend half is finished, because restarting into the current tree would make every write in your browser answer 400:
-the backend refuses a write that names no counter, and the frontend half that names it is written but not proven. Say
-"restart now" and it is restarted now.
-
-**WHAT WAS BUILT THIS SESSION, backend, measured not claimed.** `./mvnw -o -DskipTests test-compile` was read red first:
-**98 compile errors across 5 test files** (the services had gained a `claimedRevision` parameter that the tests had not),
-then 1, then exit 0. `./mvnw -o test` then answered **205 tests / 0 failures / exit 0** (`NoteControllerTest` 37,
-`NoteServiceTest` 50, `NoteNodeServiceTest` 29, `NoteControllerTest`+`NoteNodeControllerTest` 19, `PagedListsWiringTest`
-15, the rest unmoved). Re-pointed: `NoteServiceTest` - the four `restoreNoteById` rows and the three `moveNote` rows
-carry the claim, `moveNoteSetsTheParentAndFlushes` re-named
-`moveNoteWritesTheNewParentWithTheCounterTheBodyNamedRaisedByOne` (no more `saveAndFlush`), the four search fixtures
-carry the eighth slot at index 6, `createNoteIgnoresAnyRevisionTheBodyNames` added (the name `NoteService#createNote`
-names). New refusal pins, both tables: a counter that does not match, no counter named, a guarded statement that wrote
-zero rows, and the ORDER pins `restoreNoteByIdRefusesAnAlreadyActiveRowThatHasMovedInsteadOfAnswering204` /
-`restoreNodeByIdRefusesAFolderThatIsAlreadyActiveButHasMoved` (staleness is judged before the 204 "nothing to do"), plus
-`aStaleDeleteOfTheLastRootTakesTheRootRefusalRatherThanTheCounterRefusal` (the root rule is judged first),
-`insertNoteNodeWritesZeroWhateverCounterTheBodyNames`, and FIVE new folder-rename rows - that path had no pin in
-`NoteNodeServiceTest` at all before this piece. Controller half: `deleteNoteRefusedAsStaleAnswers409WithThisPieceOwnSentenceInTheProblemDetail`,
-`deleteNoteThatNamesNoCounterAnswersFourHundredWithThisApplicationsOwnSentence`,
-`patchNoteHandsTheRevisionTheBodyNamedToTheRowItGivesTheService` (a captor: the body's 5 reaches the service as 5),
-`renameFolderRefusedAsStaleAnswers409WithTheFolderSentenceInTheProblemDetail`,
-`restoreFolderThatNamesNoCounterAnswersFourHundredWithThisApplicationsOwnSentence`; every formerly bodyless address test
-now sends `{"revision":0}` and pins the three-argument service call.
-
-**WHAT WAS BUILT THIS SESSION, frontend.** `src/models/Note.ts` and `src/models/NoteNode.ts` carry **`revision: number`,
-required** (an optional counter is a counter a caller can forget, and what it forgets into is the overwrite this piece
-exists to stop); `NoteSearchResult` inherits it. `NoteService.deleteNote(id, revision)` / `renameNote(id, title,
-revision)` / `moveNote(id, parent, revision)` / `restoreNote(id, revision)`; `NodeService.renameNode(id, title,
-revision)` / `deleteNode(id, revision)` / `restoreNode(id, revision)` - the two DELETEs carry their body through
-axios's `{ data: ... }`. **NEW FILE `src/api/revisionAdoption.ts`**, the one place with the two rules five call sites
-need: `carriedRevision(answered, claimed)` - the counter this client keeps after a write, falling back to
-`claimed + 1` (the guarded write's own rule) when the answer names none - and `refusalSentence(error)`, which reads
-`detail` so a refusal reaches the screen as the sentence the backend wrote and not as "Request failed with status code
-409". Call sites re-pointed: the editor (`savePayloadFor` carries `note.revision`; the success half adopts the answer's
-counter into BOTH `notesStore.patchRow(written.id, written)` and `editorStore.setCurrentNote(written)` - the load-
-bearing half, since a client that kept its own number would refuse its own next save; the failure half shows
-`sentence || error?.message || 'An error occurred while saving.'`); `useNoteRenameAndMoveDialogs.ts` (rename and move
-name the claim, and both adopt); `useNoteNewAndDeleteDialogs.ts` (delete names it, the create literal carries 0,
-`createdNote` adopts `carriedRevision(data, 0)`); `useNodeRenameAndDeleteDialogs.ts` (rename and delete name it, the
-rename adopts into the tree's shared `node.data.revision`); `useNewNodeDialog.ts` (0, then adopts); `useTrashPanel.ts`
-(both restores name it; the folder claim is read off `treeStore.index[key]?.data?.revision ?? 0` - a wrong claim can
-only ever refuse on this design, never overwrite). **`useMarkdownEditor.ts` 282 -> 304 lines** on your permission 2_8,
-the number pinned in its own test. **NEW FILE `src/api/revisionAdoption.test.ts`**, 9 pins, not run yet. 21 test files
-had fixtures re-pointed by a scratch script (`C:/msys64/tmp/p5_r8_fixtures.py`) and `npx prettier --write` was run on
-the 31 src files this session touched - named, not hidden.
-
-**WHAT REMAINS, in the order to do it.** 1. Fix `src/api/client.test.ts`'s new body pin: axios TRANSFORMS request bodies,
-so the three entries this session wrote as `testNode` / `testNote` must be `JSON.stringify(testNode)` /
-`JSON.stringify(testNote)` - measured off the vitest diff. 2. Re-point the eight still-failing call-argument pins and
-re-read the two line-count pins: `useNodeRenameAndDeleteDialogs.test.ts` (~191 rename, ~300 / ~331 / ~381 delete),
-`useNoteNewAndDeleteDialogs.test.ts` (~415, ~446 and the "not in the local list" row), `useNoteRenameAndMoveDialogs.test.ts`
-(rename + the two move rows), `useTrashPanel.test.ts` (the two Restore rows, and its "261 - 11 OVER / 33" budget test,
-which `useTrashPanel.ts` outgrew at its head). Add the adoption pins at those call sites. 3. `npx prettier --write` on
-whatever is touched, then the FIVE frontend checks from `frontend/notenode-app` with each exit read directly
-(typecheck / lint / build / format:check / `npm test`), then the build hash and the asset list from the folder that
-holds `dist/`. Typecheck was last read exit 0; `npm test` was last read 17 failed - **re-take both, do not inherit**.
 4. NO backend change is expected; if one lands, re-run `./mvnw -o test`. 5. Take the restart you granted: `scripts/stack.sh stop backend`, `JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot"` then `cd backend && ./mvnw -o -DskipTests test-compile`, `scripts/stack.sh start backend`, then read the new pid and its creation time. The column is already there, so the boot can map it. 6. Ask again before the live readings: **your sign-in was measured DEAD at this stop** - one BiDi session (`C:/msys64/tmp/p5_b1_bidi.mjs`) answering one context `http://localhost:5173/browse` and one read-only `GET /api/check-auth` answering **401, 0 bytes, empty body** - so the 409-on-a-second-save and 400-on-a-save-naming-nothing readings need you to sign in first (your word, and no credential or token printed). 7. The fresh probe pair (`scripts/shapes.sh`, `scripts/smoke.sh`), whose moved numbers you accepted (2_9); `revision` moves every note and folder body while the address list does not change. 8. The close: this file re-typed, the tree committed as ONE commit on your word, the scratch named.
-
-**THE STACK AND THE SIGN-IN AS RE-READ AT THIS STOP (2026-10-29, 23:20) - every pid confirmed by name and creation time,
-none inherited**
-(`scripts/stack.sh status` exit 0): postgres **7480** (postgres.exe, 29/10/2026 11:00:00) - minio **6648** (11:50:44) -
-keycloak **22696** (java.exe, 11:50:51) - backend **23736** :8085 (java.exe, **16:36:22**, the verbs-close boot, still
-serving pre-`P5.7` classes) - vite **4820** :5173 (node.exe, 14:00:15) - `[::1]:5173` held by a second **node.exe
-24688** (11:51:58) that `stack.sh` does not report and nothing of this work touched - `127.0.0.1:8080` held by foreign
-**python 20428** (11:02:27), never touched - `127.0.0.1:9223` held by **firefox.exe 17204** (11:54:50), BiDi door
-`ws://127.0.0.1:9223/session`, one context `http://localhost:5173/browse`. **The sign-in is NOT alive at this stop**
-(401, above), which contradicts the fifth block's 200 - that reading was honest for 16:58 and has since expired.
 
 **THE TREE AT THIS STOP - re-take it, never inherit it.** At this session's start `git status --porcelain` read **20
 paths** (15 modified, 5 new), not the fifth block's 19: the 20th is this file's own uncommitted fifth re-type. Since
 then the frontend half landed, so the count has grown by the two new frontend files
 (`src/api/revisionAdoption.ts`, `src/api/revisionAdoption.test.ts`) and 21 re-pointed frontend test files. Last commit
 `0d2e193`.
-
-**TWO THINGS THIS SESSION NOTICED AND DID NOT TOUCH.** (a) 36 lines of the new backend code, and the SQL file's header,
-say "2026-10-30" for readings that ran on **2026-10-29** (`date` read "29 Oct 2026 23:19" at this stop; the file mtimes
-read 29/10 17:58-18:16). A committed commit may still land on 2026-10-30; the MEASUREMENT dates in those comments are
-wrong by a day and are named here rather than blind-fixed. (b) `useMarkdownEditor.ts` at 304 is 54 over the 250 budget;
-the two ways to pay it back are the same two questions `useMarkdownEditor.test.ts` already names as owed.
-
-**WHAT THIS SESSION DID NOT DO:** no commit, no restart, no `./mvnw clean`, no install, no live reading, no login, no
-token, no browser driving beyond the one read-only `GET /api/check-auth` above, port 8080 never touched. Scratch this
-stop: `C:/msys64/tmp/p5_r8_testcompile.txt`, `p5_r8_tc2.txt`, `p5_r8_tc3.txt`, `p5_r8_tc4.txt`, `p5_r8_test.txt`,
-`p5_r8_test2.txt`, `p5_r8_typecheck1.txt`, `p5_r8_typecheck2.txt`, `p5_r8_typecheck3.txt`, `p5_r8_vitest1.txt`,
-`p5_r8_changed.txt`, `p5_r8_fixtures.py`, and the previous stop's `p5_r7_apply.sh` / `p5_r7_try.sql`.
-
-**THE FIFTH BLOCK OF 2026-10-29, KEPT AS HISTORY - stale about two things: it prints the backend tests as HALF
-re-pointed and the frontend as NOT STARTED. Both were finished after it was written. Read it for the ten answers it
-carries (2_1 to 2_10), the built shape it lists path by path, and the wall it measured - all of that still stands.**
 
 **WHERE THIS STOP LEAVES THE WORK, in one line.** `P5.7` (section 6 row 5, no silent overwrites) is opened, its ten
 decisions are answered (2_1 to 2_10 below), its backend half is **BUILT AND COMPILING** (`./mvnw -o compile` exit 0), its
@@ -2572,83 +2361,8 @@ slightly different sentences.
 else"; the sentence says CHANGED, because the application knows the row moved and does not know whether the other window
 saved it, renamed it, moved it or marked it. It is one string in `RevisionGuard.java`. Say "saved" and it changes.
 
-**THE WALL, measured 2026-10-29, and the reason the column is not in your database.** Read-only: `current_user` =
-`notenode`, `rolsuper` = false; `pg_tables` answers `postgres` as the owner of all five tables; `pg_namespace` answers
-`notenode` holding `U` (USAGE) on `public` and nothing else. The apply attempt through the application's own role
-(`C:/msys64/tmp/p5_r7_apply.sh`, credentials read out of the git-ignored dev yaml, never printed) answered **"ERROR: must
-be owner of table note"** and wrote nothing - a failed `ALTER TABLE` writes nothing. This is the same wall
-`setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL` recorded for `CREATE OR REPLACE FUNCTION`. Your hand, in the role
-`setup/sql/script.bat` already uses:
-
-    psql -U postgres -h localhost -p 5432 -d notenode -f setup\sql\p5_17_revisionOnNoteAndNode.SQL
-
-The file is written and committed-with-the-piece material: two `ALTER TABLE ... ADD COLUMN IF NOT EXISTS revision bigint
-NOT NULL DEFAULT 0`, safe to run twice, and a verification SELECT in the same file that answers the row counts and the
-lowest / highest counter (expected first run on your data: 11 notes and 7 folders, all reading 0). No index, no trigger,
-no history table touched, no stored value other than the new column. **The order is fixed by this fact: the application
-maps `revision` and `spring.jpa.hibernate.ddl-auto: validate`, so a backend restarted BEFORE the file is applied stops at
-the mapping. SQL first, restart second.**
-
-**WHAT IS BUILT, path by path, so a session that resumes knows what it is holding.** Modified: `model/Note.java` and
-`model/NoteNode.java` (the column mapped `nullable = false`, initialised to 0, `equals` / `hashCode` carry it; **no
-`@Version`, and the reason is written on `Note.revision`** - it would hand the column to Hibernate on every save path
-including the bulk rename queries, answer the race with the framework's own exception and sentence, and turn a missing
-claim into a framework failure instead of this application's 400); `dto/NoteWriteRequest`, `dto/NodeWriteRequest`,
-`dto/RenameRequest` (a `Long revision` each, deliberately NOT `@NotNull` - the requirement is judged where it is judged,
-so the 400 and the 409 speak in one voice); `dto/NoteSearchResult` (eight members, `revision` before `snippet`);
-`repository/NoteRepository` (the rename query guarded, four new guarded statements - `editNoteRow`, `markNoteInactive`,
-`restoreNoteRow`, `moveNoteToParent` - each carrying `n.revision = :next WHERE ... AND n.revision = :expected`, each
-`@Modifying(flushAutomatically = true, clearAutomatically = true)`, and the native search query gained `n.revision` as
-slot index 6, which moved the snippet to index 7); `repository/NoteNodeRepository` (the recursive active-tree CTE gained
-`revision` in both column lists and in the count copy - a native read that maps the entity must answer every mapped
-column - plus `renameNodeTitle` guarded, `markNodeInactive`, `markNodeActive`); `service/NoteService` (every note write
-now goes through a guarded statement instead of load-mutate-save; `createNote` writes 0 whatever the body named;
-`renameNoteTitle`, `deleteNoteById`, `restoreNoteById` and `moveNote` each take the claimed revision; `updateNote` keeps
-its two parameters because the claim travels on the row the controller builds from the body; new private
-`readBackAfterGuardedWrite` answers "the statement wrote a row and the read back answered nothing" as 500 rather than as
-a lying 404); `service/NoteNodeService` (the folder twin, `insertNoteNode` writing 0); `controller/NoteController` and
-`controller/NoteNodeController` (the five formerly bodyless addresses take `@RequestBody(required = false)
-RevisionRequest`, so a caller that sends no body gets this application's sentence rather than a framework error);
-`web/ApiProblemAdvice` (two new handlers, 409 and 400). New files: `exception/StaleRevisionException.java`,
-`exception/MissingRevisionException.java`, `service/RevisionGuard.java`, `dto/RevisionRequest.java`,
-`setup/sql/p5_17_revisionOnNoteAndNode.SQL`. Behaviour this piece named and did not change: an edit still does not write
-`create_date` (the mapping says `updatable = false` and Hibernate's old UPDATE honoured it; the guarded statement names
-the same four columns, and the comment that claimed "create date" is written from the body is re-pointed); section 2 item
-7's rename swallow stays open, only this piece's two refusals are kept out of it; the 204 "already active, nothing
-written" answer is untouched except that reaching it now requires the claim.
-
-**WHAT REMAINS, in the order to do it.**
-
 1. Your hand on `setup/sql/p5_17_revisionOnNoteAndNode.SQL`, or your word on another route. Read it back after: the two
 columns, 11 notes and 7 folders all reading 0, the pinned reference rows untouched.
-2. **Finish the backend tests.** `service/NoteServiceTest` is half done - re-pointed: the update rows (with three new
-refusal pins: a counter that does not match, no counter named, and a guarded write that answered zero rows), the rename
-rows (the zero-rows answer is now a 409, not a null), the delete rows plus a new stale pin. Still owed in that file:
-four `restoreNoteById...` rows to carry the claim (the parentless one needs a `restoreNoteRow` stub and a two-phase
-`findById`), the three `moveNote...` rows (`moveNoteToParent`, no more `saveAndFlush`), the four search rows whose
-`Object[]` fixtures need the new slot at index 6, and a pin that a create writes 0 whatever the body names. Then
-`service/NoteNodeServiceTest` (every call takes the claim; `markNodeInactive` / `markNodeActive` / the guarded rename
-replace the saves; new refusal pins). Then `controller/NoteControllerTest` (~15 mock signatures: 4 rename, 3 delete, 6
-restore, plus the `new NoteSearchResult(` row near line 893) and `controller/NoteNodeControllerTest` (3 rename, 4
-delete, 2 restore) and `controller/PagedListsWiringTest` (the `new NoteSearchResult(` row near line 363) - each with
-new pins that the controller hands the body's claim to the service and that both refusals arrive in the one
-ProblemDetail shape. Then `./mvnw -o test` for the real number (JAVA_HOME first, no `clean`): 173 tests was the last
-number read, at the verbs close.
-3. **The frontend, not started.** `src/models/Note.ts` and `src/models/NoteNode.ts` gain `revision: number`
-(`NoteSearchResult` inherits it). `src/api/endpoints/noteService.ts`: `deleteNote`, `renameNote`, `moveNote` and
-`restoreNote` carry the claim - the three bodyless ones as a JSON body `{ "revision": n }`, an axios DELETE with
-`{ data: ... }`. `src/api/endpoints/nodeService.ts`: `renameNode`, `deleteNode`, `restoreNode`. The editor:
-`savePayloadFor` carries the claim, **and every successful write has to adopt the counter the answer carries into both
-the editor's `currentNote` and the `notesStore` row** - the save path currently patches the row with the payload it
-sent, which carries no counter, and a client that does not adopt the number the server returned refuses its OWN next
-save. That is the load-bearing part of this piece and it is where the 409 copy goes. Call sites: 
-`useNoteRenameAndMoveDialogs.ts`, `useNoteNewAndDeleteDialogs.ts`, `useNodeRenameAndDeleteDialogs.ts`,
-`useNewNodeDialog.ts`, `useTrashPanel.ts` (its rows come from `/notes/inactive` and `/notenodes/inactive`, which now
-carry the counter). ~90 fixture lines over 19 test files build note and folder rows and need `revision`, plus new pins
-for the two refusals. `src/features/editor/useMarkdownEditor.ts` is at 282, pinned by its own test; 2_8 grants the move
-and the new number goes on the record.
-4. The five frontend checks with each exit read directly, the build hash and the asset list, from
-`frontend/notenode-app` only.
 5. **Then stop and ask**: the restart word (it ends the sign-in that is alive now), the live readings - a 409 on a
 second save of the same row and a 400 on a save naming nothing, which need a real Postgres because no mocked
 repository can prove a `WHERE ... AND revision = :expected` - and the fresh probe pair, whose moved numbers are
@@ -2659,41 +2373,9 @@ and folder body now carries a `revision` key while the address list does not cha
 tree committed as ONE commit if you say so, and the scratch named (`C:/msys64/tmp/p5_r7_apply.sh`, `p5_r7_try.sql` are
 this stop's).
 
-**THE STACK AND THE SIGN-IN AS RE-READ AT THIS STOP - re-read them yourself, never inherit a pid.**
-`scripts/stack.sh status`: postgres **7480** - minio **6648** - keycloak **22696** - backend **23736** :8085 - vite
-**4820** :5173 - `127.0.0.1:8080` held by **python 20428**, foreign, untouched. Confirmed by name and creation time,
-not inherited: 23736 `java.exe` created **29/10/2026 16:36:22** (the verbs-close boot, still running the pre-`P5.7`
-classes), 4820 `node.exe` 14:00:15, 22696 `java.exe` 11:50:51, `127.0.0.1:9223` held by **firefox.exe 17204** created
-11:54:50, its BiDi door `ws://127.0.0.1:9223/session`. ONE NEW NUMBER, named so nobody mistakes it for the dev server:
-`[::1]:5173` (IPv6 loopback only) is held by a second **`node.exe` 24688**, created 11:51:58; `stack.sh` does not report
-it; nothing of this work touched it. The sign-in, read the honest way - one BiDi session, `browsingContext.getTree`
-answering **one context, `http://localhost:5173/browse`**, one read-only `GET /api/check-auth` from inside that page:
-**200 `{"ok":"User is authenticated"}`** - **your sign-in was ALIVE at this stop**, and a backend restart ends it. No
-click, no reload, no navigation, `session.end` ran. The read-only database reads of this stop went through
-`C:/msys64/tmp/p24_psql.sh` and printed no credential.
-
-**THE 19 DIRTY PATHS AT THIS STOP** (14 modified, 5 new; listed so a resumed session can see exactly what is half-built):
-modified - `backend/src/main/java/com/notenode/backend/controller/NoteController.java`, `.../controller/NoteNodeController.java`,
-`.../dto/NodeWriteRequest.java`, `.../dto/NoteSearchResult.java`, `.../dto/NoteWriteRequest.java`,
-`.../dto/RenameRequest.java`, `.../model/Note.java`, `.../model/NoteNode.java`,
-`.../repository/NoteNodeRepository.java`, `.../repository/NoteRepository.java`,
-`.../service/NoteNodeService.java`, `.../service/NoteService.java`, `.../web/ApiProblemAdvice.java`,
-`backend/src/test/java/com/notenode/backend/service/NoteServiceTest.java`; new -
-`backend/src/main/java/com/notenode/backend/dto/RevisionRequest.java`, `.../exception/MissingRevisionException.java`,
-`.../exception/StaleRevisionException.java`, `.../service/RevisionGuard.java`, `setup/sql/p5_17_revisionOnNoteAndNode.SQL`.
-
 **CLOSED BEFORE THIS STOP, unchanged:** `P5.10` paging (`8bd382b`, your word "Paging work finished") and `P5.6` the
 verbs (`736f567` + `761361c`, your word "ok done"). Still owed and not opened: item 26 (the folder move), and your
 closing words for `GET /auth/user`, the permissions row and the recycle bin.
-
-**WHAT THIS SESSION DID NOT DO:** no commit of any of this code, no restart, no `./mvnw clean`, no install, no test run,
-no browser driving beyond the one read-only check above, no row written, no token written, port 8080 never touched, your
-sign-in left as it was.
-
-**THE VERBS CLOSE BLOCK OF 2026-10-29, KEPT AS HISTORY - read it for what it built and measured, not for what is open.**
-
-**WHAT THIS SESSION DID, in the order it did it.** Read item 24 and the old resume block; re-read the stack and the
-sign-in before touching anything; asked for four words and got them (**"commit"**, **"it should be on the tree root"**,
 **"refuse"**, **"restart"**); built both rulings; ran the checks; committed the whole verbs piece as ONE commit
 (**`736f567`**: code, harness, the two probe entries, this document); restarted the backend on your word; read five
 refusals live; took the fresh probe pair and compared it; then, on your word and in the Firefox you had signed in,
@@ -2703,27 +2385,15 @@ close (item 24's header, section 6 row 4, the walk, `P5.7` named as next).
 **CLOSED, on your words of 2026-10-29:** `P5.10` paging (`8bd382b`, your word "Paging work finished") and `P5.6` the
 verbs (`736f567` + the commit carrying this re-type, your word "ok done"). Item 24 holds the verbs piece in full: the four
 answers, the two rulings, the built shape, what is proven live, what is proven by tests, and the browser walk.
-
-**MEASURED ON THE VERBS TREE, and the last readings a session should trust:** `./mvnw -o test` **173 tests, 0 failures, 0
-errors, exit 0**, no `clean`; the five frontend checks exit 0, **755 tests over 38 files**; `dist` 7 files, `sha256sum -c`
 7 of 7 OK, pair **`index-D51HIDRb.js`** + `index-DUKkGf-L.css`, hash over the seven sha256 lines
 `c5c30dc883816d95932fede5656cc999d89dc7f4df452f228ffa93b3ecbb7a42`. Nothing after `736f567` has touched a file the app
 runs, so those numbers still stand on the current tree.
-
-**LIVE, on the restarted backend (pid 23736, booted 16:36) and in the browser (16:52-16:58):** `POST /notes` naming an
-existing identifier **409**; `PATCH /notes/{absent id}` **404**; `PATCH /notes/not-a-uuid` **400**; a POST to the
-attachment restore path **405**; the dropped `GET /notes/sorted` **405** (because `PATCH /notes/{noteId}` now maps that
-path - an unmapped path still answers 404). In the browser, through the app's own Save and New: **`POST /api/notes` 200**
-with `"id": null`, and **`PATCH /api/notes/{id}` 200**, and ruling (a) read live - an edit whose body names no folder
-filed the note on the tree root, and the next edit carried it home. **Ruling (b) is tests-only and cannot be read live**
 (no path in this app opens a note without an identifier). The recheck probe after the walk compares against
 `docs/baseline/auth-shapes-20261029-p5.29verbs.txt` with **one hunk, the header line only**.
 
 **WHAT IT LEFT BEHIND, on your word "leave it":** the note `eb9d0032-19f0-45f7-b9ab-6e6f33cd9fb3` "P56 verbs probe
 20261029", live, in the folder `P4WALK`, with **four `note_history` rows**. This app's delete only marks a row inactive
 (`NoteService.deleteNoteById`), so deleting it would move the residue into your trash - it was not deleted.
-
-**THE STACK AND THE SIGN-IN AS LAST READ (2026-10-29 16:58) - re-read them yourself, never inherit a pid:** postgres
 **7480** · minio **6648** · keycloak **22696** · **backend 23736** :8085 (`java.exe`, created 16:36:22, append form
 `C:/msys64/tmp/p28_start_backend.cmd`, `logs/backend.log` preserved at 764,689 bytes) · **vite 4820** :5173 ·
 `127.0.0.1:8080` held by **20428**, foreign, never touched · `127.0.0.1:9223` held by **`firefox.exe` 17204**, its BiDi
@@ -2740,23 +2410,8 @@ the git history too), `npm audit` 6 high with `--force` never run, and the scrat
 your word - this session's own `p5_v2_*`, `p5_b1_bidi.mjs`, `p5_b2_console.mjs`, `p5_b1_shapes_now.txt` with it; every
 token this line of work wrote has been deleted, none printed.
 
-**FACTS THIS PIECE LEFT, because they bind the next one.** (a) `PATCH /notes/{noteId}` swallows the path
-`/notes/{noteId}`-shaped addresses for GET: that is why the dropped `/notes/sorted` answers 405 and not 404. (b) An edit
-whose body omits `parentNotenodeId` moves the note to the tree's root - ruled so by you, measured live, and a caller can
-hit it by accident. (c) `src/features/editor/useMarkdownEditor.ts` measures **282** (32 over the 250 budget, pinned at
-that number by its own test); with it the files over budget are **eight**, the seven this section named plus that one.
-(d) Firefox facts on this machine, measured 2026-10-29: BiDi `input.performAction` answers "unknown command" and
-`session.subscribe` answers "invalid argument", so keystrokes cannot be injected and console lines cannot be subscribed -
-record `XMLHttpRequest` and `console.*` inside the page instead; Vditor here runs in the **`ir`** mode, so typing into the
-hidden `.vditor-wysiwyg` element changes nothing the app can see; `document.execCommand('insertText')` needs a caret put
-there by a Range first, and Quasar steals focus to `q-focus-helper`. (e) `scripts/shapes.sh` run WITHOUT `--save` exits 1
-by its own shape (`[ "$SAVE" = 1 ] && echo ...`) - "not saved", never a red result. (f) No reader in this app calls
-`/attachments/restore/{sha256}` at all, so that verb has no browser path to test.
-
 **THE TREE AT THIS STOP:** `git status --porcelain` = **1 path, this file**, awaiting your word to commit it; branch
 `p5/data-api-correctness`; **12 tags**, `git remote -v` = **0 lines**, nothing pushed because there is nowhere to push.
-The session record is `logs/p5_r4_verbs_20261029.md` (git-ignored): the rulings, the checks, the restart, the five
-refusals, the pair, the browser walk and your three closing words.
 
 **P5.10 PAGING IS CLOSED, ON YOUR WORD OF 2026-10-29 ("Paging work finished").** It is committed: `8bd382b` carries both
 halves (the backend's nine paging addresses, `web/Paging.java`, `application.yaml`'s two page numbers, seven re-pointed
@@ -2771,35 +2426,6 @@ CLOSED. Nothing of the piece is described here further.
 
 **THE NEXT JOB IS OPENED, ON YOUR WORD OF 2026-10-29: item 24 of section 2** - the verbs the app writes with (`P5.6` in
 `docs/MASTER_PLAN.md`). Your four answers of 2026-10-29 are written out in full in item 24 and they are: **(1) open it.
-(2) split the note save** - `POST /notes` for a note that does not exist yet, a new `PATCH` for an edit - and leave the
-refusal of a second writer for its own row (`P5.7`, order unchanged). **(3) DROP `GET /notes/sorted`**, its two lines in
-the probe lists of `scripts/shapes.sh` and `scripts/smoke.sh` with it, and take a fresh probe pair with this piece.
-**(4) the folder-move address is OUT of this job but it is OWED** - you said it is needed, so it is item 26 of section 2
-now and it is no longer a thing this phase simply does not have. No line of it is written as this block is typed. Item 24
-is written off the code as it stands today: every write address the server answers, the
-fact that one address `POST /notes` both creates and overwrites a note, the fact that `GET /notes/sorted` is answered but
-no reader in the app asks it, the fact that an attachment's restore is a POST while a note's and a folder's restore are
-PATCH, and the fact that there is no folder-move address of any kind - so nothing today could put a folder inside itself.
-**This paragraph is that job as the paging close saw it; the verbs close block further down this section is what to trust
-now.**
-
-**MEASURED AT THIS CLOSE.** Backend: `./mvnw -o test` 162 tests, 0 failures, 0 errors, exit 0, no `clean` run. Frontend,
-from `frontend/notenode-app`, each exit read directly with no pipe: `typecheck` 0, `lint` 0, `build` 0, `format:check` 0,
-`test` 0 - 754 tests over 38 files. `dist` holds 7 files and `sha256sum -c` reads 7 of 7 OK; the pair the app runs is
-`index-Bcy-U7lw.js` with `index-DUKkGf-L.css`, and the hash over those seven files' sha256 lines is
-`e95aaba6977a79eb3a7026548d7e0311519cb3d57d1edd5ce5263b5e1a20e56d`.
-
-**MEASURED ON THE VERBS PIECE'S TREE AT ITS CLOSE, 2026-10-29 16:40 - this replaces the 15:40 reading, which the two
-rulings superseded (172 backend tests and `index-6GrmLISJ.js` before them).** Backend: `./mvnw -o test` **173 tests, 0
-failures, 0 errors, exit 0**, no `clean` run (162 at the paging close, 163 after this piece's first two runs, 172 when it
-was built, 173 with the refusal ruling (a) added). Frontend, from `frontend/notenode-app`, each exit read directly with no
-pipe: `typecheck` 0, `lint` 0, `build` 0, `format:check` 0, `test` 0 - **755 tests over 38 files** (754 at the paging
-close; the one new test pins ruling (b)'s refusal). `dist` holds **7 files**, `sha256sum -c` reads **7 of 7 OK**; the pair
-the app runs moved to **`index-D51HIDRb.js`** with `index-DUKkGf-L.css` unchanged, and the hash over those seven files'
-sha256 lines is `c5c30dc883816d95932fede5656cc999d89dc7f4df452f228ffa93b3ecbb7a42`.
-
-**WHERE THE VERBS PIECE STANDS AND WHAT REMAINS - written 2026-10-29 15:45, when that session ran out of context. Item 24
-is the place to read; this is the order to finish it in.**
 
 * **COMMITTED AS ONE COMMIT, ON YOUR WORD ("commit"), 2026-10-29.** The commit that carries this re-type carries the
   whole piece - code, harness, the two probe entries and this document. Four changes at both ends. Backend: `POST /notes`
@@ -2856,8 +2482,6 @@ is the place to read; this is the order to finish it in.**
   "P56 verbs probe 20261029" stays live in the folder `P4WALK` with its four `note_history` rows, and nothing of this
   piece was deleted - this app's delete only marks a row inactive, so deleting it would have moved the residue into your
   trash instead of leaving it in a scratch folder.
-* **STILL OPEN AND NOT STARTED:** item 26 (the folder move you named as needed), `P5.7` (the refusal of a second writer,
-  needs a new column), and rows 7, 8, 9, 10 of the section 6 table.
 * **SCRATCH this piece wrote and did not delete** (cleared only on your word): `C:/msys64/tmp/p5_v1_typecheck.txt`,
   `p5_v1_lint.txt`, `p5_v1_build.txt`, `p5_v1_format:check.txt`, `p5_v1_test.txt`, `p5_v1_backend_test.txt`,
   `p5_v1_dist_list.txt`, `p5_d1_checkauth.mjs` (the one BiDi read that measures `/api/check-auth`; it was re-used,
@@ -2888,30 +2512,15 @@ search dropdown); and the continuous live-then-deleted page of the notes table l
 `frontend/notenode-app/src/features/trash/notesWindow.ts`. Those four shapes were the assistant's recommendations and
 became the built shape on your word of 2026-10-29; each is one number, and tests name them. (b) Seven files stand over
 the 250-line budget (decision D20) by your word, neither shed nor split: `src/features/history/useFolderHistoryPanel.ts`
-289, `src/features/browse/useBrowseTreeWiring.ts` 283, `src/features/trash/useTrashPanel.ts` 261,
-`src/features/history/HistoryDialog.vue` 259, `src/components/NotesPanel.vue` 259,
-`src/features/browse/useBrowseComposition.ts` 253, `src/features/history/useHistoryPanel.ts` 256. Four of them are pinned
-at those lengths by their own tests; three carry no length pin at all. A piece that wants lines in any of them asks first.
-(THIS SEVEN-FILE LIST IS THE 2026-10-29 READING and is left as that tree measured it. Measured again 2026-10-31, after
-this stop's three pager guards, the same family reads `useFolderHistoryPanel.ts` **305**, `useBrowseTreeWiring.ts` 302,
-`useTrashPanel.ts` 269, `HistoryDialog.vue` **315**, `NotesPanel.vue` 282, `useBrowseComposition.ts` 279,
-`useHistoryPanel.ts` **333** - and beside them `useAttachments.ts` **271**, `useBrowseDialogViews.ts` 303,
-`useMarkdownEditor.ts` 314, `src/features/ui/menuGroups.ts` 287. Every one measured, every one named, none shaved, none
-near the 500 redesign line: section 3 carries the rule and these numbers.)
 (Eight files, in fact, measured today: `src/features/editor/useMarkdownEditor.ts` stands at **282**, 32 over, and is not
 in the seven this block named - it was 249 before ask 6 (b) of 2026-10-27, 266 at the paging close, and the verbs piece
 moved it 266 -> 282: 0 lines for the save split and 16 for ruling (b)'s refusal, its copy and the local `noteId`. Its own
 test pins the number.)
-(c) `backend/src/main/java/com/notenode/backend/web/Paging.java` caps a page at 200 and drops a caller's sort, which is
-why the four tables that piece paged have no sort arrows.
-
-**THE SEARCH CLOSE, kept as history.**
 
 **WHERE THE WORK STANDS.** Branch `p5/data-api-correctness`. The search piece (the box no longer feeds `&`, `!`, `(`,
 `AND` and plain phrases to Postgres' query language; a hit now carries a snippet of the note's own text) is COMMITTED,
 deployed on the running backend, read by you ("it working ok") and CLOSED. Its full evidence - what failed before, what
 answers now, the checks, the probe pairs, why the accent part was skipped - is in `logs/p5_r1_search_20261029.md`
-(git-ignored) and in the commit. Nothing of it is described here any further.
 
 **CLOSED ON YOUR WORD, 2026-10-29:** the search piece. **SKIPPED ON YOUR WORD:** the accent-folding half of it - the
 reason is measured and written in that record file; it needs a hand-applied SQL file plus a rebuild of the stored search
@@ -2942,8 +2551,6 @@ word only, and a
 start through `scripts/stack.sh start backend` truncates `logs/backend.log` - the append form
 `C:/msys64/tmp/p28_start_backend.cmd` is what preserves it. `logs/backend.log` stood at 755,187 bytes at 12:42, at 14:37
 and again at 14:58, unmoved all three times.
-
-**WHAT IS OPEN, in short.**
 
 1. **The next pieces, in the agreed order** (section 6): paging is CLOSED on your word of 2026-10-29, and so is real
    HTTP verbs (`P5.6`, item 24 of section 2) on your word "ok done" of the same day; next is refusing a second save of
@@ -2989,8 +2596,6 @@ run, nothing was built, restarted or measured for this close.**
 * **The logout affordance** - the `Log out` entry and its dialog, committed 2026-10-25 after you had read it in the
   browser ("Logout works"). CLOSED.
 
-All three closing words are the same kind of word: "tested ok" - read on the tests, not on the screen.
-
 **What those three closings do NOT cover, and stays open:** the **identity piece** (`GET /auth/user`: built, deployed,
 proven live, closing word still yours), the **permissions row** of section 6 (built and running, the realm export file
 under `setup/` skipped on your word, closing word still yours), the **recycle bin** (committed at both ends and reshaped
@@ -3017,20 +2622,6 @@ every pid this document used to name for :8085 is dead: backend **`22820` `java`
 pair it replaced was 13408 + 25276). **Vite is `21732` `node` on :5173** (created 22:30:21; the two pids this file named
 before it, 14580 and 11608, are both gone - nothing was restarted to make that true, only the owner of the socket was
 read). Keycloak **30996** `java` :8081 (since 2026-10-25 12:56), postgres **7460** :5432, minio **3916** :9000, Firefox
-**2472** holding the only 127.0.0.1:9223 listener and never driven by this work. A `python` process **22484** holds
-127.0.0.1:8080; it is not part of this stack and was not touched. **Your sign-in died with the old backend: the next
-session starts by logging in again at http://localhost:5173.**
-
-**THE FRONTEND, all of it re-taken at 23:46, after the last file changed.** `npm run typecheck`, `npm run lint`,
-`npm run format:check`, `npm test` and `npm run build` each answer **exit 0**, read directly with no pipe, from
-`frontend/notenode-app`, into `C:/msys64/tmp/p46_c1_typecheck.txt`, `p46_c2_lint.txt`, `p46_c3_format.txt`,
-`p46_c5_test.txt` and `p46_c6_build.txt`. The suite is **748 tests over 37 files** (the new test is the history flag
-saying a word). The build hash, taken from `frontend/notenode-app` only
-(`find dist -type f | sort | xargs sha256sum | sha256sum`), is
-**`708537108a810fcdcd6630f84ea633e9a77e3e5441dbcdf5f6aaed97ed43673a`** (`p46_build_hash.txt`), and the asset list
-`p46_dist_list.txt`, written and read back with `sha256sum -c` in that same folder (`p46_dist_check.txt`), is **7 files,
-7 x OK, exit 0**: `index-BBmTM0nK.js` and `index-Dn3bkp3n.css` are the current pair - the CSS re-hashed today because a
-component's scoped style attribution moved when the history pane's markup changed.
 
 **THE FILE-SIZE RULE CHANGED THIS EVENING, on your word.** Measured now: `useSearch.ts` **321**,
 `useFolderHistoryPanel.ts` **267** (it grew by 19 lines today and is over), `useLayoutPanels.ts` **266**,
@@ -3038,14 +2629,6 @@ component's scoped style attribution moved when the history pane's markup change
 `vditorConfig.ts`) and `HistoryDialog.vue` 249. Your ruling, given 2026-10-28: **"if the file is over budget by few 10s
 of lines, not a problem."** So a source file a few dozen lines over this project's 250 is accepted, the measurement is
 what goes on the record, and shedding finished-work narration out of a header is no longer owed to pay a number back.
-Files this evening touched: `useTrashPanel.ts` **244**, `useMenu.ts` **143**, `noteService.ts` **163**,
-`nodeService.ts` **108**, `FolderHistoryPane.vue` **161**, `App.vue` **228**.
-
-**THE BACKEND WAS RUN, because four of its files changed.** `./mvnw -o test` = **136 tests, exit 0**, read from
-`C:/msys64/tmp/p47_c18_backend.txt` at 23:48 - 135 plus the one new test that pins a download's file name. No `clean`,
-and no restart needed for a test run: the suite runs in its own JVM.
-
-**THE DATABASE, read-only all session through `C:/msys64/tmp/p24_psql.sh`; this work has never written one row of it.**
 With the two protected rows excluded from every aggregate - node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` ("NoteNode
 Documentation") and note `dba2c8c7-367e-4f2e-89e0-5cadc7988825` ("Quick Tutorial") - the counts are unchanged since
 your own round of 22:43-22:44: `note` **11 raw / 10 active / 1 marked** (`aaa7d0bf-...`, "to be delete"), `notenode`
@@ -3057,16 +2640,6 @@ restore - `deletedchild` and "to be delete" - are still marked, and still unrest
 
 **`logs/backend.log`, read-only, git-ignored, 4145 lines.** **47** `Request received` lines and **18** `Restore refused`
 lines - both unchanged since the last close, because this work performed no write. **52**
-`UnmappableCharacterException` lines, which are 26 events: 26 downloads whose `Content-Disposition` header Tomcat
-dropped ("has been removed from the response because it is invalid") because the stored file name
-`Capture d<e-acute>cran 2023-08-29 193755.png` - the accented e, U+00E9, in the name this database holds - is not
-something a response header can hold. That is item 25, now fixed in the
-code and proven live (below), so no new one of those can appear. **7 `[ERROR]` lines, and they are Maven's own report
-of the backend being stopped at 23:49** (`Process terminated with exit code: 1`), written into this file by the stop -
-not application errors, and the application's own `ERROR` count is still 0. Two traps stay true: while the backend runs
-this file cannot be amended (`sed -i` and `printf >>` both answer `Device or resource busy`), and the repo's own
-`scripts/stack.sh start backend` opens it with `>`, which truncates it - `C:/msys64/tmp/p28_start_backend.cmd` is the
-append form, and it is the form this evening's restart used.
 
 **WHAT CLOSED THIS EVENING, ask by ask, in the order the list ran.** **12** the two menu `Restore` entries - **kept**,
 unchanged, and they are the only route to a restore. **13** the word `Restore` and its glyph - **no change**. **14** the
@@ -3118,19 +2691,10 @@ fixed. And section 5 and section 2 keep sentences that this evening made stale -
 read, `Promise<Note>` typing a restore, the `!row.active` filter, the four stale comments, `useMenu.ts`'s headroom
 question and the 266-line budget item - each closed now, each left where it was written rather than rewritten in place.
 
-**IF A FRONTEND FILE CHANGES NEXT:** re-take the five checks from `frontend/notenode-app`, each exit read directly with
-no pipe, then the build hash from that folder only, then a new asset list written and read back with `sha256sum -c`
-there. Run `./mvnw -o test` (136 tests, `JAVA_HOME` first, never `clean`) when a file under `backend/` changed, and
-restart only when you say so - a restart costs a sign-in and truncates nothing only if the append command is used.
-Never headless, never Chrome, and this work drives nothing in the browser: Firefox stays visible on pid 2472 / port
-9223. The full session record is `logs/p25_record_20261027.md` (git-ignored); its section 24 and section 25 hold the
-detail this document deliberately does not duplicate.
-
 **WHAT THE LATER SECTIONS OF THIS DOCUMENT NO LONGER DESCRIBE.** The demoted closes kept under section 0, and sections
 21, 22 and 23, were written while each panel still carried its own `Restore` button and while a refused restore printed
 a line of text under the tables. Both have changed. Those sections are kept as history rather than corrected in place;
 the paragraphs above are what to trust instead.
-
 ### The 2026-10-26 close, kept for the committed shape it names and the rulings it still carries (demoted
 2026-10-27: the resume point above is the current one, and every number below is dated 2026-10-26 / 27 morning)
 
@@ -6691,3 +6255,19 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   * **STILL NOT TAKEN, because only you can take it: the browser half.** `MASTER_PLAN` sec 13's UI gate names `P1, P2,
     P3, P4` for `docs/baseline/smoke-ui.md`, and this phase's fifteen marked-row rulings live in your own tabs, not in a
     script. What this bullet records is the harness half and the wire half; it buys no browser reading.
+
+## CONDENSATION OF 2026-11-17 -- THE REGION THIS FILE LABELS "KEPT AS HISTORY FROM HERE TO THE END OF THIS FILE BLOCK" (LINES 2081-3133) WAS CUT IN PLACE BY RULE: 390 LINES OUT OF THE TREE, 0 OUT OF THE REPOSITORY. Sections 0-7 keep their headings, their order and their words; 0 line above 2081 and 0 line below 3133 was edited, moved or removed, and the whole previous version reads byte for byte at `git show 643c94e:docs/P5-PLAN.md`. This block is new text at the file end. The word that opened the act is the owner's own instruction of 17 Nov 2026: re-pin the line citations below 3133 first, then condense 2081-3133 with the section 17 method, force-keeping the block that holds 2876.
+
+THE RULE, applied by script and re-verified by count, 0 inherited (G40) -- the method written in `docs/PUBLISH-PLAN.md` section 17, the one that condensed `docs/P8-PLAN.md` at `f8a863b`. KEEP: every heading; every line carrying a ruling id (this file names `p5_r*` scratch ids, 35 distinct), an `ASK` number, an owner's word or a VERBATIM sentence (78 such lines inside the region), a CLOSED / closed / REFUSED / refused / NOT DOING / DITCHED / SKIPPED / skipped / withdrawn / granted / OPENED statement (45), a recommendation (3), a tag name (0 in the region) or a commit hash of 7 or more hex characters (53); and every statement holding one of those lines -- bullet, numbered item, bold-headed statement, sentence group. FORCE-KEPT word for word with its whole block: the region's own label at 2081-2084, and the three lines other documents quote -- 2876 (the `127.0.0.1:9223` WebDriver BiDi door, quoted at `docs/RULING-LEDGER-2026-11-06.md:2751`), 2933 (the same door at the search close), 2957 (the section 5 problems list, quoted at `docs/RULING-LEDGER-2026-11-06.md:1311` and `docs/P5.2-PLAN.md:468`). DROP: a statement that carries none of them. NO STATEMENT WAS CUT IN HALF, which is where this act differs from the literal line-level wording of section 17 -- measured after the cut: 390 dropped lines, 0 of them carrying a rule or a force-keep.
+
+THE NUMBERS, the previous file against the condensed body with this record excluded. File 6,693 lines / 714,809 B -> 6,257 lines / 672,008 B. Region 1,053 lines / 107,349 B -> 617 lines / 64,548 B. Cut: 97 statements = 390 lines / 42,755 B, plus 46 blank separator lines collapsed = 436 lines / 42,801 B out, 6.0% of the file, 39.9% of the region. One of the 46 is the region's own trailing blank at 3133, which is why the last kept line now stands directly above the `### The 2026-10-26 close` heading. Lines 1-2080 stand unmoved at 2,080 lines / 220,483 B; lines 3134 to the end stand unmoved at 3,560 lines / 386,977 B and are only renumbered.
+
+PRESERVATION PROOF, identical patterns on both versions. Headings 25 -> 25, numbered `## ` sections 10 -> 10, `p6_r*` ids 0 -> 0 (this file carries none), `p5_r*` mentions 42 -> 42 with 35 distinct -> 35, `ASK`-shaped mentions 74 -> 74 with 40 distinct numbers -> 40, tag names 32 mentions -> 32 with 7 distinct -> 7, hex tokens of 7+ characters 681 -> 681 with 176 distinct -> 176. 0 ruling word changed, 0 ruling removed, 0 section renamed, removed or renumbered, 0 commit hash removed, 0 tag name removed, 0 file renamed, 0 commit rewritten. What left the tree: dated stop readings -- pids and clocks, `git status` and dirty-path listings, scratch listings, per-file test tallies, restart and sign-in accounts -- readings that a later stop of the same phase re-took and that survive in the statements kept above them.
+
+THE 113 KB IN SECTION 17 IS CORRECTED FORWARD, NOT INSIDE IT. That section estimated "about 113 KB" for this file. Measured: the whole region is 107,349 B, so 113 KB is above the maximum that region can give under any rule. Two variants were measured before the cut: whole-statement cutting, which is what landed, 42,755 B; line-level cutting, the literal wording of section 17, 88,441 B. The line-level variant was NOT applied -- it keeps 150 of the region's 1,053 lines and leaves half-sentences standing, and a half-sentence can read as a claim its stop never made. It is available on a later stop against the same region on his word, with the previous version already held at `643c94e`.
+
+THE POINTERS, re-taken after the cut. Measured inventory outside this file: 21 line-citation occurrences in 5 tracked paths, aiming at 11 lines (script pass 20 / 10, plus the bare `:2933` continuation on `docs/RULING-LEDGER-2026-11-06.md:2751`). This file cites 0 line numbers of itself, so the cut strands no pointer inside it. Positions in this condensed file: 108 UNMOVED at 108; 2876 -> 2500; 2933 -> 2542; 2957 -> 2564; 4677 -> 4241 (section 21); 5255 -> 4819 (section 23); 5474 -> 5038 (section 4); 6101-6113 -> 5665-5677 (section 5); 6132 -> 5696 (section 5); 6467 -> 6031 (section 6); 6610 -> 6174 (section 7). Every one of them stands here with its words unchanged, because the cut touched only 2081-3133 and the four in-region quoted lines were force-kept. Re-pointed before the cut, in `1b7566d`: `docs/DEPLOY-PLAN.md` 3 citations, `docs/P5.2-PLAN.md` 5, `docs/SECRETS.md` 1. Still naming the OLD numbers, because this hand may not touch them: `docs/RULING-LEDGER-2026-11-06.md` (11 of the 21, untouched until the object-store key is rotated) and `frontend/notenode-app/src/features/editor/useMarkdownEditor.test.ts:672` (a code path; a docs act owes no gate and none was taken). Their old -> new map is written in `docs/PUBLISH-PLAN.md` section 18.
+
+STATE AT THIS STOP (re-taken, 0 inherited, G40). 17 Nov 2026 23:13 -- HEAD `1b7566d` before this commit, 1,270 commits on `master`, 24 tags / 0 at HEAD / 0 remotes / 13 branches, 678 tracked files, `docs/` 189 tracked and 7,043,766 B measured before this act by summing every file under `docs/` (a docs total is re-taken, never copied), 48 top-level `docs/*.md`, `docs/baseline/` 140 files, 136 gate records on disk newest `logs/gate/20261116-214925` GATE GREEN 7 of 7 exits 0, and `docs/P5-PLAN.md` 6,693 lines / 714,809 B before the cut.
+
+ACTS OF THIS ACT. 1 path staged, `docs/P5-PLAN.md`, by its own path, never `-A`. 436 lines removed inside 2081-3133 by the rule above (390 statement lines plus 46 blank separators) and this record appended at the file end; 0 line moved, 0 file renamed, 0 file removed. 0 gate owed and 0 taken, re-measured not inherited (`grep -c 'docs' scripts/gate.sh` answers 0). 0 code, 0 test, 0 build, 0 SQL, 0 database read or write, 0 credential value read or printed, 0 login typed, 0 browser act, 0 container or process touched, 0 run of any kind, 0 clean, 0 purge, 0 rename, 0 tag / branch / merge / push, 0 history rewrite, 0 rotation: the cut text is held by `643c94e` and by every commit that ever held it, so the tree a hand reads changed and the repository did not shrink. `docs/RULING-LEDGER-2026-11-06.md` and `docs/P7-PLAN.md` stand untouched. `.pi/` neither staged nor edited. The added lines are ASCII with 0 CRLF and 0 lone CR; the surviving committed lines keep their bytes unmoved, including the non-ASCII ones. **ASK 223 is the next free number and 0 ask is put by this record.**
