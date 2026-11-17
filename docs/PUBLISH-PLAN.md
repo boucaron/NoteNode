@@ -427,3 +427,112 @@ touched by this act; `publish/public-start` not moved, not rebuilt, not tagged. 
 inherited. 0 code, 0 test, 0 build, 0 SQL, 0 database read or write, 0 login typed, 0 credential value printed, 0 browser
 act, 0 container or process touched, 0 clean, 0 purge, 0 git rm, 0 rename, 0 checkout, 0 tag, 0 branch, 0 merge, 0 push, 0
 history rewrite, 0 rotation; `.pi/` neither staged nor edited; ASCII only, 0 CR.
+
+## 17. DOCS CLEANUP STOP OF 2026-11-16 -- WHAT LANDED, WHAT IS BLOCKED, WHAT REMAINS. Sections 0-16 above stand exactly as committed
+
+Written at the owner's words, VERBATIM, in the order they came: `do 1`, `A`, `Ok do it`, `Ok do it`. This section is the
+resume record: everything a next session needs to continue without re-deriving it. 0 committed line of any file above
+this block was edited, moved or removed.
+
+STATE AT THIS STOP (re-taken, 0 inherited, G40). 17 Nov 2026 06:48 -- this stop ran past midnight, and the commit
+messages dated 16 Nov 2026 were written during it. HEAD `f8a863b`, 1,268 commits on `master`, 24 tags /
+0 at HEAD / 0 remotes / 13 branches (counting `publish/public-start`), 678 tracked files, `docs/` 189 tracked files and
+**7,023,941 B** (it was 7,591,581 B and 288 files at the opening of this job), top-level `docs/*.md` unchanged at 48,
+`docs/baseline/` 140 files, 136 gate records on disk newest `logs/gate/20261116-214925` GATE GREEN with 7 of 7 exits 0
+(backend 926 tests / 0 failures / 0 errors / 0 skipped, backend `verify` BUILD SUCCESS, frontend 65 files / 1,289 tests,
+census 148 + 65 + 11 = 224, dist 538 of 538 OK, list hash `c8267d716755beb76bfdd0096e14421f1c4a8844c93e98f620a682979af80f45`).
+0 gate owed by any act of this stop and 0 taken: `grep -c 'docs' scripts/gate.sh` answers 0.
+
+LANDED, five commits and one disk act.
+
+1. `682bcf6` -- **99 baseline snapshots removed** from `docs/baseline/`, the ones NO tracked path names. 237 `.txt` -> 138,
+   492,553 B -> 357,310 B, folder 239 -> 140 files, 135,243 B out. Rule: remove only what nothing names; a file whose
+   sibling is named stays (one such survivor: `auth-shapes-20261017-boot3.5.16-v0.1.1-authsession.txt`). Newest comparison
+   pair kept (`auth-shapes-20261105-silo-after-upload.txt` + its anonymous twin) and all 137 named snapshots kept. Verified
+   after: 0 surviving tracked path names any removed file. Not a purge: every one reads back at
+   `git show fa3d901:docs/baseline/<name>`.
+2. `a7773b4` -- correction block appended to `docs/baseline/README.md` (20 added / 0 removed, 342 -> 362 lines): the
+   "0 pair broken" sentence in 1's record was wrong. Measured by run label: 50 labels left whole (96 files), **3 labels
+   halved** (`20261018 p4.6`, `20261023 p4.browser`, `20261024 p5.12`), 2 solo `transport-` dumps -- 99 files. In each of
+   the 3 the removed half was the uncited one and the kept half is named by a surviving document. Nothing was orphaned.
+3. Disk act, outside git -- **23 gate-record folders removed** from `logs/gate/` (5,705 KiB), 159 -> 136 records. Measured
+   first: 133 of the 159 stamps are named by a tracked file and ALL 133 were kept, plus the 3 newest unnamed runs
+   (`20261111-084159`, `20261111-084418`, `20261116-214925`). Manifest of the 23 removed stamps: `logs/gate-PRUNED-20261116.txt`.
+4. `b9afc58` -- **the re-pin, done before the cut**: `docs/DEPLOY-PLAN.md` gains 16 lines (565 -> 581) re-pointing its
+   three citations of `docs/P8-PLAN.md:902` / `:903` to **section 49**, with the text as written readable at
+   `git show a7773b4:docs/P8-PLAN.md` lines 902 and 903.
+5. `f8a863b` -- **`docs/P8-PLAN.md` condensed in place**: 2,946 lines / 1,628,067 B -> 1,301 lines / 1,189,444 B, net
+   **438,623 B out (27%)**. `P8` is closed and tagged four times, so the blow-by-blow went into history, not out of the
+   repository: full previous version at `git show a7773b4:docs/P8-PLAN.md`. Counted proof on both versions, same patterns:
+   headings 139 -> 139, numbered sections 132 -> 132, distinct ruling ids `p6_r*` 108 -> 108, distinct `ASK` numbers
+   100 -> 100, distinct tag names 11 -> 11, distinct commit hashes 309 -> 309. 0 ruling word changed, 0 ruling removed,
+   0 section renamed or removed, 0 hash or tag name removed, 0 file renamed.
+
+THE METHOD THAT WORKED, write it down so a next session does not invent it. (a) Measure the pointers first, three kinds:
+name mentions, `section N` citations, and `file.md:NNN` line citations -- line citations are the dangerous ones because any
+cut above them moves them. (b) Re-pin first by appending in the CITING document (new text, committed text never edited).
+(c) Cut by rule, not by taste: keep every heading, keep the opening line of each block, keep every line carrying a ruling
+id, an `ASK` number, a decision word, a `your word` / `VERBATIM` sentence, a CLOSED / REFUSED / NOT DOING / DITCHED
+statement, a recommendation, a tag name or a commit hash, and force-keep the lines other documents quote. (d) Verify by
+counting the old file and the new file with the identical patterns, and re-check that no surviving path names a removed
+file. (e) Everything cheap: filename-level `git grep` counts, `wc`, `awk` -- 0 file body was read into the assistant's
+context.
+
+BLOCKED, DO NOT TOUCH UNTIL THE ROTATION IN SECTION 15 AND 16 HAPPENS. Value-blind count at this stop (the value read out
+of `deploy/.env` into a shell variable, used only as a match string, never printed): the live object-store credential
+stands in **5 files / 7 lines** -- `docs/RULING-LEDGER-2026-11-06.md` 2 lines with 3 occurrences, `docs/P7-PLAN.md` 2
+lines, `REPO_ANALYSIS.md` 1, `docs/SECRETS.md` 1, `docs/MASTER_PLAN.md` 1. That is the same inventory section 16 carries.
+So `RULING-LEDGER-2026-11-06.md` (3,415 lines / 1,353,333 B) and `docs/P7-PLAN.md` (747 lines / 303,883 B) are out of
+reach under the owner's option-2 ruling of 15 Nov 2026 (`0 scrub, rotate locally`). A dry run of the method on the ledger
+would have given 1,593 lines / 942,492 B (-410,841 B) keeping all 226 headings, all 465 `p6_r*` ids and all 111 `ASK`
+numbers -- and it was NOT applied, because it dropped a line `docs/PUBLISH-PLAN.md` quotes at ledger `:2649` and dropped
+one credential occurrence, which is a partial scrub the owner never ruled.
+
+REMAINS, in the order worth doing.
+
+1. **`docs/P5-PLAN.md`, 6,693 lines / 714,809 B.** 10 external line citations aim at it: `:108` and `:6101` / `:6132`
+   (from `docs/P5.2-PLAN.md` and the ledger), `:5255` (`DEPLOY-PLAN`), `:5474` (`SECRETS`), `:6467` (the ledger), and
+   **`:2876`, which sits inside the region the file itself labels "KEPT AS HISTORY FROM HERE TO THE END OF THIS FILE
+   BLOCK" (lines 2081-3133)**. So the re-pin must take the five citations below that region, and the cut must force-keep
+   the block holding `:2876`, because the ledger quotes its ruling text and does not restate it. Estimated saving after
+   the re-pin: about 113 KB.
+2. **`docs/P5.1-PLAN.md` 474,691 B** (16 section citations aimed at it, 15 line citations -- the highest line coupling in
+   the set), **`docs/P5.2-PLAN.md` 244,952 B** (43 / 1), **`docs/P6-PLAN.md` 271,165 B** (51 / 10), **`docs/P4-PLAN.md`**
+   151,419 B (0 / 2). Same method, one file per stop, one commit each.
+3. **The 23 `docs/P5-ITEM26-STOP-*` diaries, 4,488 lines / 411,580 B -- NOT removable, measured.** All 23 are named by a
+   file that survives, and 12 are named from LIVE code, test and SQL comments: `TitleGuard.java`, `NoteService.java`,
+   `NoteVersionRestoreService.java`, `ApiProblemAdvice.java`, `treeStore.ts`, `notesStore.ts`, `useNewNodeDialog.ts`,
+   `BadIdentifierAnswersTheOneErrorShapeTest.java`, `EntityEqualsToleratesTheNullableColumnsTest.java` and
+   `setup/sql/p5_21_stampTheRowsNobodyEverStamped.SQL`. Also the P5 row 10 handover ruling -- ownership handed to the
+   next phase with its acceptance test -- is read out of `docs/P5-ITEM26-STOP-20261101-1550.md` by both `docs/P5-PLAN.md`
+   and `docs/MASTER_PLAN.md`. Only a summarize-into-one-page act is on the table, and it needs a ruling.
+4. **Index and stale lines still owed, from section 14: `docs/README.md` says 47 `docs/*.md` where `ls` answers 48** and
+   carries 0 rows for `RUN-EVERYTHING.md`, `VDITOR-TABLES.md`, `VDITOR-FEATURES.md`; `docs/HANDOFF.md:3` says gotchas
+   G1-G56 while `docs/HANDOFF.md:635` measures G62; `docs/HANDOFF.md:230` still reads "P5 ... P8 | not started" against
+   five closed and tagged phases; `docs/ARCHITECTURE.md` carries two `## 9.` headings (lines 150 and 174). Additions and
+   forward corrections only.
+5. **Citation slips found in the two vditor docs on 15 Nov, owed as new correction blocks at the end of those two
+   files** (owner's word needed before either file is touched): the version is cited as `package.json:5` in both files,
+   it is `package.json:3`; `Help.ts` is cited as the "keyboard shortcuts" row pointing at
+   `ld246.com/article/1583308420519`, but that URL is the cheat-sheet row (`Help.ts:13`, same URL at the package's
+   `README.md:668`) and the keyboard-shortcuts row is `Help.ts:16 -> .../1582778815353`; the table auto-complete is
+   described as working "with or without the leading pipe" while the Enter branch requires leading AND trailing pipe
+   (`fixBrowserBehavior.ts:670`) and only `lute` accepts the pipe-free form at save; `mergeToolbar` is cited as
+   `Options.ts:429-445` while the function opens at `Options.ts:189` with its merge loop at 430-445; `removeBlockElement`
+   is cited as `wysiwyg/processKeydown.ts:401-410` while it opens at `:400`. All five are citation slips, not wrong
+   conclusions, and 0 line of either file was touched while checking them.
+6. **Two number slips in this stop's own commit messages, corrected forward and not inside.** `b9afc58` says its appended
+   block is 20 lines and takes `docs/DEPLOY-PLAN.md` 565 -> 585; measured 16 lines and 565 -> 581 -- corrected forward
+   inside `f8a863b`. `f8a863b` states the docs total as 7,017,715 B; measured **7,023,941 B**, because it subtracted from
+   a pre-append figure -- corrected forward here, and any later commit that quotes a docs total must re-take it, not copy it.
+
+WHAT REMAINS HIS, unchanged by this stop and unchanged by sections 15 and 16: the rotation itself (the object-store key,
+the two weak database passwords, the Keycloak client secret -- his logins, `setup/sql` by his hand under the standing
+ASK 3 ruling, rows in `docs/SECRETS.md` section 2); publishing at all and from which ref, with **PUBLISH AFTER THE
+ROTATION, NOT BEFORE** standing exactly as section 16 wrote it; a first public tag. **ASK 223 is the next free number and
+0 ask is put by this record.**
+
+WHAT THIS SECTION DOES NOT DO. It is new text appended after everything above, and 0 committed line of any file was
+edited, moved or removed by it. 0 file renamed, 0 file removed, 0 gate owed and 0 run, 0 code / test / build / SQL /
+database / credential value / login / browser / container / process touched, 0 clean, 0 purge, 0 tag, 0 branch move, 0
+merge, 0 push, 0 history rewrite, 0 rotation. `.pi/` stayed neither staged nor edited. ASCII only, 0 CR in the added lines.
