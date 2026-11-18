@@ -424,7 +424,6 @@ to be recorded somewhere, and a docs commit takes no pair, no browser check and 
 touched** (`grep -c 'G[0-9]' README.md` answers 0) and NO new gotcha is issued by this close: G55 / G56 did all the work
 here and were already issued.
 
-**NEXT, in this fixed order (`MASTER_PLAN` sec 8.2 / sec E.3 -- do not reorder).**
 1. **THE TAG: ASKED, ANSWERED "Tag it" 2026-10-22, AND CREATED -- on `bb0e4c3`, exactly as this item demanded** (not on
    the pair commit, not on a docs commit). Annotated: tag object `0da9dc6`, message written FIRST in `logs/msg_v030_tag.txt`
    (49 lines, `LC_ALL=C grep -c '[^ -~]'` = 0, `head -1`'d before use, G43), proof in `logs/g2h_p4_tag.txt`. Its message
@@ -818,11 +817,6 @@ work left, and its install question is ASKED before anything is installed (G30).
 
 ### E.4 Stage 8 -- after P4 is merged (not on the P4 branch)
 
-`p4.9/typescript7-strict`: TS 5.9.3 -> **7.0.2**, plus the strictness `strict` does not cover
-(`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, maybe `noPropertyAccessFromIndexSignature`) and rewriting
-`no-explicit-any`'s reason block in `eslint.config.mjs`. One commit per file cluster, same gates, `npm run lint` stays 0/0.
-Then P5 (never started).
-
 **CLOSED AS A CODE STEP 2026-10-22 (the `P4.9-stage8` docs close): 14 commits `9af573f` .. `e9b4bc9`; five gates green at
 every one of them; typecheck 67 errors -> 0; lint 0 errors 0 warnings (39 B = the npm header only) throughout; 29 test
 files / 544 tests unchanged.** TS 7.0.2 is aliased as `@typescript/native` and `typescript` is
@@ -1038,9 +1032,6 @@ pair `9aea7af` + its own docs close, this writing)**.
   `formatShortDate` stays as shipped; and whether candidate **D-14** is closed as a whole. The bullets below stay as the
   record of how each of those questions got here.
 
-- **The `2h` docs close is COMMITTED** (this file + `P4-LOG.md` sec 1 row and sec 5 link + `HANDOFF.md` sec 0.1 / 0.2 /
-  0.3 + `PHASE_RECORDS.md` new sec 2.5 ledger; `README.md` NOT touched -- it carries no G-count, measured). No capture pair
-  was taken (docs-only). `git ls-files` stays **312**.
 - **THE COLLAPSE AND ITS TWO NARROWING STEPS ARE CLOSED**: `2h` (`1852330` + pair `6890793` + its docs close), the
   chrome's D-17 narrowing (`2007a20` + pair `f15a189` + docs close `9b953bb`) and the `client.test.ts` glob
   (`b25c536` + pair `9aea7af` + docs close `e5230b5`). **There was NO STRUCTURAL code step left in P4 - and one NON-structural
