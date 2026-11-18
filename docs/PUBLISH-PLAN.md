@@ -98,13 +98,6 @@ works all 13; options **B** (a private branch) and **C** (out of the repo, soft 
 and would leave PB2 with 2. **PB3, PB4, PB5, PB6 each wait their own ask; none is asked or ruled here.** `ASK 218` is the
 next free number and is not put by this pass. Section 5's two items are untouched and remain the owner's half alone.
 
-**ACTS OF THIS PASS.** `docs/README.md` (+36 / 0) and `docs/PUBLISH-PLAN.md` (this block) each appended as NEW text at the
-file end and staged by their own paths, never `-A`; 0 committed line of any file edited, moved or removed. **0 gate owed
-and 0 taken**, re-measured rather than inherited: `grep -c 'docs' scripts/gate.sh` answers **0**. 0 code, 0 test, 0 build,
-0 SQL, 0 database, 0 credential value read or printed (`docs/SECRETS.md` was counted, not read), 0 browser act, 0 container
-or process touched, 0 clean, 0 purge, 0 git rm, 0 tag / branch / merge / push, 0 history rewrite, 0 rotation; `.pi/`
-neither staged nor edited; ASCII only, 0 CR.
-
 ## 10. PB2 RULED `A` 2026-11-15 -- THE MACHINE DETAIL IS PUBLISHED AS IT IS. Sections 0-9 above stand exactly as committed, section 2's PB2 row untouched
 
 **THE OWNER'S WORD, VERBATIM: `A`** (15 Nov 2026, answering `ASK 218` as put at row **PB2**). Option **A**: **nothing is
@@ -136,30 +129,12 @@ under `.pi/`, so row 9 of the publish review / PB6 does not already cover it), a
 in section 2's order and is unasked; `PB4`, `PB5`, `PB6` follow it, each its own ask. Section 5's two items are untouched
 and remain the owner's half alone. `ASK 219` is the next free number and is not put by this pass.
 
-**ACTS OF THIS PASS.** 1 docs path appended as new text at the file end and staged by that path alone, never `-A`; 0
-committed line of any file edited, moved or removed. 0 gate owed and 0 taken, re-measured rather than inherited (`grep -c
-'docs' scripts/gate.sh` answers **0**). 0 code, 0 test, 0 build, 0 SQL, 0 database, 0 credential value read or printed, 0
-browser act, 0 container or process touched, 0 clean, 0 purge, 0 git rm, 0 tag / branch / merge / push, 0 history rewrite,
-0 rotation, 0 scrub; `.pi/` neither staged nor edited; ASCII only, 0 CR.
-
 ## 11. PB3 LANDED 2026-11-15 -- `docs/RUN-EVERYTHING.md` NEW (152 lines / 12,267 B). Sections 0-10 above stand exactly as committed, section 2's PB3 row untouched
 
 **THE OWNER'S WORD, VERBATIM: "PB3 do it"** (15 Nov 2026). Row **PB3** needed no ruling to be written -- its own row in
 section 2 says "no ruling needed to write it, only to accept it" -- so this hand wrote it on that word and **`ASK 219`
 was NOT put**. Acceptance of the wording is still his: a hold on this file is one soft-delete commit away, on his word
 alone, never on this hand's.
-
-**WHAT THE NEW FILE IS.** A stranger's page: what a command costs before the stranger runs it. Nine sections -- the box's
-tools; the offline half (`scripts/gate.sh` seven runs and its four modes, `scripts/api-contract.sh status|check|gen`,
-`scripts/sync-vditor-assets.sh`, `python scripts/cdn-audit.py` answering `exit 1` BY DESIGN while `P7` `ROW 6` stays
-parked, `python scripts/schema-freshness.py` needing the database READ-ONLY); the stack half (`scripts/stack.sh`,
-`scripts/smoke.sh` read-only, `scripts/shapes.sh` needing a token); the login half (the 9 e2e specs / **35** tests and
-what `playwright.config.ts` commits to -- no `webServer` block, `workers: 1`, `retries: 0`, `trace: off`, `video: off`,
-`channel: 'chrome'`, `E2E_USER` / `E2E_PASSWORD` read as NAMES only); the container half (the 3 Testcontainers classes carrying
-`@Testcontainers(disabledWithoutDocker = true)`, `scripts/preflight.sh` refusing with a named reason, `KC_PUBLIC_HOST`
-moving with a WSL restart); the owner's-half list (`setup/sql`, every credential, his browser tab); a copy-paste block
-with the cost of each line; and what does not exist here. Its numbers are dated at the stop that took them, and the
-command to re-take each one is printed beside it (G40).
 
 **EVERY NUMBER IN IT RE-TAKEN AT THIS STOP, 0 inherited:** 15 Nov 2026 17:44, HEAD `43d132a`, 1,256 commits, 24 tags (0
 at HEAD), 0 remotes, 12 branches, **158** gate records, **75** test + **93** main `.java`, **224** `.ts`/`.vue` under
@@ -179,14 +154,6 @@ line to that index is a one-act offer, refused by this pass as a side job, exact
 **WHAT PB3 DOES NOT CLOSE.** `PB4` (`deploy/README.md`, `deploy/` still answers 0 README) is next in section 2's order
 and is unasked; `PB5` and `PB6` follow, each its own ask. Section 5's two items stay the owner's half, untouched.
 `ASK 219` remains the next free number.
-
-**ACTS OF THIS PASS.** 1 new docs path (`docs/RUN-EVERYTHING.md`) + this plan block, each staged by its own path, never
-`-A`; 0 committed line of any file edited, moved or removed. 0 gate owed and 0 taken -- re-measured, not inherited:
-`grep -c 'docs' scripts/gate.sh` answers **0**, and `prettier --check .` / `eslint .` / `vitest run` run inside
-`frontend/notenode-app` and read no path outside it. 0 script run, 0 code, 0 test, 0 build, 0 SQL, 0 database, 0
-credential value read or printed (the e2e helper was read for the NAMES `E2E_USER` / `E2E_PASSWORD` only, never for a
-value), 0 browser act, 0 container or process touched, 0 clean, 0 purge, 0 git rm, 0 tag / branch / merge / push, 0
-history rewrite, 0 rotation; `.pi/` neither staged nor edited; ASCII only, 0 CR in 152 new lines.
 
 ## 12. PB4 LANDED 2026-11-15 -- `deploy/README.md` NEW (140 lines / 11,082 B). Sections 0-11 above stand exactly as committed, section 2's PB4 row untouched
 
@@ -222,13 +189,6 @@ inside other documents' rows. That row's "8" is left exactly as committed; this 
 **WHAT PB4 DOES NOT CLOSE.** `PB5` (the "what this app is not" statement in the root README) is next in section 2's order
 and is unasked -- it needs his word on the wording, because it is a public claim about his own rulings. `PB6` follows.
 Section 5's two items stay the owner's half, untouched. `ASK 219` remains the next free number.
-
-**ACTS OF THIS PASS.** 1 new path (`deploy/README.md`) + this plan block, each staged by its own path, never `-A`; 0
-committed line of any file edited, moved or removed. 0 gate owed and 0 taken, re-measured not inherited (`grep -c 'docs'
-scripts/gate.sh` answers 0; a new markdown file at `deploy/` is read by nothing that runs). 0 script run, 0 code, 0 test,
-0 build, 0 SQL, 0 database, 0 credential value read or printed, 0 browser act, 0 container or process touched, 0 clean, 0
-purge, 0 git rm, 0 tag / branch / merge / push, 0 history rewrite, 0 rotation; `.pi/` neither staged nor edited; ASCII
-only, 0 CR in 140 new lines.
 
 ## 13. PB5 LANDED 2026-11-15 -- `README.md` gains "What this application is not" (+45 / 0, 222 -> 267 lines). Sections 0-12 above stand exactly as committed, section 2's PB5 row untouched
 
@@ -269,15 +229,6 @@ exactly as committed; this line is the correction beside it.
 decision) is the last row of section 2 and is unasked. Section 5's two items -- the `setup/dumps/` blobs and the one
 literal secret line in `a4c096c` -- stay the owner's half, untouched, and `README.md`'s own "Configuration and secrets"
 section (committed text, left as written) already names the dumps problem. `ASK 219` remains the next free number.
-
-**ACTS OF THIS PASS.** 2 paths, each staged by its own path, never `-A`: `README.md` (+45 / 0, appended as a new final
-section -- 0 committed line of it edited, moved or removed) and this plan block. 0 gate owed and 0 taken, re-measured not
-inherited: a root `README.md` is read by nothing the gate runs (`grep -c 'docs' scripts/gate.sh` answers 0; the five
-frontend runs and their `prettier --check .` live inside `frontend/notenode-app`). 0 code line read beyond the security
-and config comments quoted above, 0 script run, 0 test, 0 build, 0 SQL, 0 database, 0 credential value read or printed,
-0 browser act, 0 container or process touched, 0 clean, 0 purge, 0 git rm, 0 tag / branch / merge / push, 0 history
-rewrite, 0 rotation; `.pi/` neither staged nor edited; ASCII only, 0 CR (`file README.md` answers "ASCII text", a CR scan
-over it answers 0 lines).
 
 ## 14. PB6 RULED AND LANDED 2026-11-15 -- ASK 219 PUT AND ANSWERED `yes` (= as recommended). `.gitignore` +8 / 0. Sections 0-13 above stand exactly as committed, section 2's PB6 row untouched
 
@@ -323,12 +274,6 @@ line in `.gitignore` and is not covered by it, because that script is a tracked 
 **0** remotes / 12 branches, 775 tracked files, `docs/` 48 `.md`, `deploy/` 6 files, 158 gate records (newest
 `logs/gate/20261115-134805`, a frontend-mode run: 65 test files, 1,289 tests, dist 538 of 538; newest holding both
 backend logs `logs/gate/20261113-171731`), `.gitignore` 83 lines before this act.
-
-**ACTS OF THIS PASS.** 2 paths, each staged by its own path, never `-A`: `.gitignore` (+8 / 0) and this plan block. 0 gate
-owed and 0 taken, re-measured not inherited (`grep -c 'docs' scripts/gate.sh` answers 0; a `.gitignore` edit runs
-nothing). 0 code, 0 test, 0 build, 0 SQL, 0 database, 0 credential value read or printed, 0 browser act, 0 container or
-process touched, 0 clean, 0 purge, 0 git rm, 0 rename, 0 tag / branch / merge / push, 0 history rewrite, 0 rotation.
-`.pi/` neither staged nor edited nor moved -- only named in `.gitignore`. ASCII only, 0 CR.
 
 ## 15. SECTION 5 OPENED ON THE OWNER'S WORD -- ASK 220 AND ASK 221 CONSUMED: the tree was scrubbed, a public start exists, and THE ROTATION IS STILL HIS TO DO. Sections 0-14 above stand exactly as committed
 
