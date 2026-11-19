@@ -2,7 +2,7 @@
 
 Written 15 Nov 2026 23:3x at the owner's word, verbatim: **"now I want you to iterate on the veditor code and isolate all various features with associated short cuts and any issues you can find, and you document it."**
 
-Source read: `frontend/notenode-app/node_modules/vditor`, **vditor 4.0.1** (`package.json:5`), from the TypeScript the package ships in `src/` -- 0 reading done on a minified bundle. Every `file:line` points inside that package. Tables are NOT duplicated here: they live in `docs/VDITOR-TABLES.md` and are referenced by number.
+Source read: `frontend/notenode-app/node_modules/vditor`, **vditor 4.0.1** (the package's own `package.json:3`), from the TypeScript the package ships in `src/` -- 0 reading done on a minified bundle. Every `file:line` points inside that package. Tables are NOT duplicated here: they live in `docs/VDITOR-TABLES.md` and are referenced by number.
 
 Labels used, do not read them as one thing:
 

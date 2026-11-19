@@ -2,9 +2,9 @@
 
 Written 15 Nov 2026 23:2x at the owner's word, verbatim: **"Ok do it"** (the ask being: put the table reading into a vditor document).
 
-Source read: `frontend/notenode-app/node_modules/vditor`, **vditor 4.0.1** (`package.json:5`), using the TypeScript the package ships in `src/` -- nothing here comes from a minified bundle. Every `file:line` below points inside that package.
+Source read: `frontend/notenode-app/node_modules/vditor`, **vditor 4.0.1** (the package's own `package.json:3`), using the TypeScript the package ships in `src/` -- nothing here comes from a minified bundle. Every `file:line` below points inside that package.
 
-Nothing in this file comes from vditor's own documentation, because vditor ships almost none: `node_modules/vditor` carries 1 `README.md` (699 lines, Chinese) and 0 `docs/` and 0 CHANGELOG, and `grep` answers **0** mentions of any table shortcut in it. The only in-app route to them is 1 external link inside vditor's Help dialog (`src/ts/toolbar/Help.ts:13-16`, the "keyboard shortcuts" row pointing at `ld246.com/article/1583308420519`, also linked at `README.md:668`), and this app does carry that `help` button on both bars (`src/features/editor/vditorConfig.ts:124`, `:172`).
+Nothing in this file comes from vditor's own documentation, because vditor ships almost none: `node_modules/vditor` carries 1 `README.md` (699 lines, Chinese) and 0 `docs/` and 0 CHANGELOG, and `grep` answers **0** mentions of any table shortcut in it. The only in-app route to them is 1 external link inside vditor's Help dialog (`src/ts/toolbar/Help.ts:13-16`: the cheat-sheet row at `:13` points at `ld246.com/article/1583308420519`, the same URL the package's own `README.md:668` carries, and the keyboard-shortcuts row is `:16 -> ld246.com/article/1582778815353`), and this app does carry that `help` button on both bars (`src/features/editor/vditorConfig.ts:124`, `:172`).
 
 ---
 
@@ -26,7 +26,7 @@ Measured from the shipped source, re-taken at this stop:
 
 1. **Mode.** `frontend/notenode-app/src/features/editor/useMarkdownEditor.ts:149-194` never spells `mode`, so vditor's default applies: **`ir`** (`src/ts/util/Options.ts:47`). Both bars offer `edit-mode` (`vditorConfig.ts:116`, `:164`), so `wysiwyg` and `sv` are one click away, and `Ctrl+Alt+7/8/9` switches modes (`src/ts/util/editorCommonEvent.ts:206`).
 2. **Editing surface.** A table is a real HTML `<table>` in the editor in **both** `ir` and `wysiwyg`: the parser hands back `<table data-block="0" data-type="table">` with `<th>` / `<td>` cells (measured (M)). The pipes are **not** visible while editing -- they are written back only at save time by `lute`.
-3. **The button exists in both bars** (`vditorConfig.ts:110` desktop, `:155` mobile) and inherits vditor's defaults by name (`Options.ts:429-445` `mergeToolbar`): hotkey `Ctrl+M`, insert text `col1 / col2 / col3` header, one delimiter line, two empty data rows (`Options.ts:339-346`).
+3. **The button exists in both bars** (`vditorConfig.ts:110` desktop, `:155` mobile) and inherits vditor's defaults by name (`Options.ts:189` `mergeToolbar`, whose merge loop runs at `:430-452`): hotkey `Ctrl+M`, insert text `col1 / col2 / col3` header, one delimiter line, two empty data rows (`Options.ts:339-346`).
 4. **Style** (`src/assets/less/_reset.less:207-236`): `table { display:block; overflow:auto; width:100% }` and `td, th { white-space:nowrap; word-break:normal }`. A table wider than the column scrolls **horizontally inside** `pre.vditor-reset` -- the same chain `docs/P8-PLAN.md` sections 32-34 measured for the vertical scroller.
 
 ---
@@ -58,7 +58,7 @@ Windows spelling first (this machine). "Source" is vditor's own Mac notation; `i
 | 19 | Delete the current **column** | `Ctrl+Shift+-` (the underscore key) | `Shift+Cmd+-` | ir, wysiwyg | `:1011-1015` -> `deleteColumn` `:810-828` (S) |
 | 20 | Align the whole column left / center / right | `Ctrl+Shift+L`, `Ctrl+Shift+C`, `Ctrl+Shift+R` | `Shift+Cmd+L/C/R` | ir, wysiwyg | `:1018-1063` -> `setTableAlign` `:439-456` (S) |
 | 21 | Move the whole table block up / down among the blocks | `Ctrl+Shift+U`, `Ctrl+Shift+D` | `Shift+Cmd+U/D` | **wysiwyg only** | `wysiwyg/processKeydown.ts:265-283` -> `genUp` `:932-957`, `genDown` `:958-985` (S) |
-| 22 | Delete the whole table block | `Ctrl+Shift+X` | `Shift+Cmd+X` | **wysiwyg only** | `wysiwyg/processKeydown.ts:401-410` (`removeBlockElement`) -> `genClose` `:986-1010` (S) |
+| 22 | Delete the whole table block | `Ctrl+Shift+X` | `Shift+Cmd+X` | **wysiwyg only** | `wysiwyg/processKeydown.ts:400-410` (`removeBlockElement`) -> `genClose` `:986-1010` (S) |
 | 23 | Resize the table by typing a row count and a column count | click the two number fields; `Tab` jumps between them | same | **wysiwyg only** | `wysiwyg/highlightToolbarWYSIWYG.ts:486-541`, `updateTable` `:232-289` (S) |
 | 24 | Focus the "rows" number field from the keyboard | `Alt+Enter` | `Option+Enter` | **wysiwyg only** | `fixBrowserBehavior.ts:949-953` (S) |
 | 25 | Merge a paragraph sitting directly **below** a table into that table's last cell instead of deleting the table | `Backspace` at position 0 of the paragraph | `Backspace` | ir, wysiwyg | `:1343-1355` (S, vditor issue 243) |
@@ -70,7 +70,7 @@ Same row count and column count is also reachable by mouse: the hover toolbar ov
 
 ## 3. TABLE-ONLY BEHAVIOURS THAT ARE NOT SHORTCUTS
 
-1. **Auto-complete.** A line that starts and ends with a pipe and holds more than 2 pipes becomes a table on `Enter` (`fixBrowserBehavior.ts:666-676`). Works with or without the leading pipe: `lute` accepts `a | b` + `--- | ---` too (measured (M)).
+1. **Auto-complete.** A line that starts and ends with a pipe and holds more than 2 pipes becomes a table on `Enter` (`fixBrowserBehavior.ts:666-676`). The `Enter` branch needs BOTH pipes -- the test at `fixBrowserBehavior.ts:669` reads `startsWith("|") && endsWith("|") && length > 3` -- and the pipe-free form is accepted only later and only by `lute` at save: `lute` takes `a | b` + `--- | ---` (measured (M)).
 2. **The insert-text template** is markdown in `ir` and `sv` (`Options.ts:342-346`) and HTML in `wysiwyg` (`wysiwyg/toolbarEvent.ts:239`).
 3. **New rows keep the alignment** of the row they follow: `insertRow` reads each cell's `align` (`fixBrowserBehavior.ts:734-746`), `insertRowAbove` does the same (`:748-756`). **New columns do not** -- they arrive as an empty `th` / `td` with no `align` (`:772-786`).
 4. **The `table` button and its hotkey are refused while the caret is already inside a table or a code block**: the items are greyed (`ir/highlightToolbarIR.ts:91-94`, `wysiwyg/highlightToolbarWYSIWYG.ts:191-192`) and the click handler returns before acting (`toolbar/MenuItem.ts:40-42` checks the disabled class). So inserting a nested table is impossible in both directions.
@@ -126,7 +126,7 @@ A row continued onto the next line is re-read as two table rows. Reach: pasting 
 `insertRowAbove` on a `th` inserts a fresh empty `<thead>` row and rewrites the old header cells into `td`s moved into the body (`:759-766`). Nothing warns the user that their header text has become a body row. (Also note `setRangeByWbr` at `:766` is bound to `vditor.ir.element` in a shared helper used by wysiwyg too -- (R), worth a look if a wysiwyg cursor bug is ever chased.)
 
 **T8. `Ctrl+Shift+X` is swallowed everywhere in wysiwyg, even when nothing is removable. (S, low)**
-`removeBlockElement` (`wysiwyg/processKeydown.ts:401-410`) preventDefaults and returns `true` on the key match whether or not a `[data-type="remove"]` button exists -- unlike its up/down neighbours at `:265-283`, which act only when the button exists. It is also wired into the popover input handlers (`wysiwyg/highlightToolbarWYSIWYG.ts:500,533,594,667,735,895,916,1067,1088`), so typing it inside the rows/columns fields is eaten too.
+`removeBlockElement` (`wysiwyg/processKeydown.ts:400-410`) preventDefaults and returns `true` on the key match whether or not a `[data-type="remove"]` button exists -- unlike its up/down neighbours at `:265-283`, which act only when the button exists. It is also wired into the popover input handlers (`wysiwyg/highlightToolbarWYSIWYG.ts:500,533,594,667,735,895,916,1067,1088`), so typing it inside the rows/columns fields is eaten too.
 
 **T9. None of the table keys has a visible affordance in this app's default mode. (S, medium -- discoverability, matches the owner's complaint)**
 The row/column/align keys exist only in code plus hover tooltips; the hover toolbar itself is wysiwyg-only, and vditor's shipped `README.md` names the `table` toolbar item (line 233) but 0 of these keys. In `ir` -- this app's mode -- the only trace of them is a tooltip that is never drawn. This is the reason this file exists.
