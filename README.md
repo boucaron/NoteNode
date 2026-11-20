@@ -93,10 +93,10 @@ The version numbers below are the values the deciding file carries. If your read
 
 ## Frontend -- `frontend/notenode-app/package.json`
 
-- Runtime: **vue 3.5.45**, **quasar 2.35.2** (UI kit; PrimeVue is fully dropped), `@quasar/extras 2.1.0`, **pinia 4.1.0**, **vue-router 5.4.0**, **axios 1.21.0**, **vditor 4.0.1** (the editor; it brings KaTeX, Mermaid, Graphviz, highlight.js).
-- Build: **vite 8.3.6**, `@vitejs/plugin-vue 6.0.10`, `@quasar/vite-plugin 2.0.2`, `sass-embedded 1.105.2`.
+- Runtime: **vue 3.5.45**, **quasar 2.35.5** (UI kit; PrimeVue is fully dropped), `@quasar/extras 2.1.0`, **pinia 4.1.0**, **vue-router 5.5.1**, **axios 1.21.1**, **vditor 4.0.1** (the editor; it brings KaTeX, Mermaid, Graphviz, highlight.js).
+- Build: **vite 8.3.8**, `@vitejs/plugin-vue 6.0.11`, `@quasar/vite-plugin 2.0.2`, `sass-embedded 1.108.2`.
 - Types: **vue-tsc 3.3.14**, **typescript 6.0.2** -- installed under an alias: `typescript` is `npm:@typescript/typescript6@6.0.2`, and `@typescript/native` is `npm:typescript@7.0.2`.
-- Checks: **vitest 5.1.0** (unit), `@playwright/test 1.65.0` (browser), eslint 10.14.0 + eslint-plugin-vue 10.12.0 + `@vue/eslint-config-typescript` 14.9.0 + `@vue/eslint-config-prettier` 10.2.0, prettier 3.9.10.
+- Checks: **vitest 5.1.1** (unit), `@playwright/test 1.65.1` (browser), eslint 10.15.0 + eslint-plugin-vue 10.12.1 + `@vue/eslint-config-typescript` 14.9.0 + `@vue/eslint-config-prettier` 10.2.0, prettier 3.10.1.
 
 ## Backend -- `backend/pom.xml`
 
