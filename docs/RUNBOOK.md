@@ -163,54 +163,6 @@ Never done without the owner's word, and usually impossible for this assistant: 
 | `5432` | `postgres.exe` pid **5472**, Windows service `postgresql-x64-16` answers **Running** | **native**: the LIVE notes database, the one the native backend reads |
 | `8085` | `java.exe` pid **6056** (`profile is active: "dev"`) | **native** backend half |
 | `9000` | `silo.exe` pid **21896** | **native** object store -- the store that holds the attachment bytes |
-| `8081` `8086` `8087` `9100` | `wslrelay.exe` pid **13348` | **container** published doors: Keycloak, the browser host, the app container, the container silo console |
-| `9224` | pid **33748** (the documented Firefox debug window) | observation door only; 0 BiDi connection is owed by a runbook reading |
-
-**The container half, in the same minute** (`wsl.exe -d Ubuntu -- podman ps`): **6 containers, all 6 `(healthy)`** -- `notenode_postgres_1`, `notenode_silo_1`, `notenode_keycloak_db_1`, `notenode_keycloak_1`, `notenode_backend_1`, `notenode_frontend_host_1`. `podman volume ls` answers **5**: 4 named (`notenode_notenode_db_data`, `notenode_notenode_objects`, `notenode_keycloak_data`, `notenode_silo_image_data`) + 1 anonymous (`e81242ef...`). **A container `postgres` exists beside the native one, and the two are different databases** -- the ruling that decides which half writes where is `ASK 214` row 1, closed at `docs/DEPLOY-PLAN.md` section 41: the container half keeps the stack's own copy, the native app on his side keeps the one his ignored `application-dev.yaml` names.
-
-**Status codes, taken as probes of `http://localhost:<port>/`**: `5173` **200**, `8085` **401**, `8081` **302**, `9000` **403**, `8086` **200**, `8087` **401**, `9100` **403**.
-
-### 8.2 `podman` is NOT on the PATH of an MSYS shell (measured: `command -v podman` -> not found, same for `docker`)
-
-Every container act of this project runs through WSL: `wsl.exe -d Ubuntu -- podman ps` / `-- podman-compose ...`, or through `scripts/deploy.sh` and `scripts/preflight.sh`, which know how to reach it. A hand that types bare `podman` in this shell gets `command not found`, and that is a fact about the shell, not about the stack.
-
-### 8.3 The verbs a run actually uses (names and line numbers read out of the scripts at this stop, not out of memory)
-
-| Script | Lines | What it carries |
-|---|---|---|
-| `scripts/stack.sh` | 235 | the **native** half: start / stop / status / logs, its own `stop_component` guard that checks what really holds the port before it stops anything (vite is the owner's and is not managed here) |
-| `scripts/deploy.sh` | 373 | the **container** half: `up-host` `:209`, `down-host`, `up-backend` `:37`, `recreate-backend` `:43`, `stop-backend` `:45` -- and **`down-backend` REFUSED with the reason printed** `:48`, measured, not inferred: `podman-compose 1.5.0` has no `--no-deps` half for `down`, and `backend` declares three `depends_on` edges, so the shape that was first written removed four standing containers. `recreate-backend` pairs the app recreate with a host recreate because `deploy/nginx.conf` resolves `notenode_backend` once, at its own start-up |
-| `scripts/preflight.sh` | 408 | the refusal list before a bring-up (it knows `KC_PUBLIC_HOST` and the published ports); `PREFLIGHT READY` is what a clean answer looks like |
-| `scripts/gate.sh` | 157 | **exports `JAVA_HOME` itself** at `:137-140` (gotcha **G11**: an MSYS shell does not carry it). A hand that calls `./mvnw` directly in this shell gets `The JAVA_HOME environment variable is not defined correctly` and 0 test run -- `docs/DEPLOY-PLAN.md` section 42 measured exactly that wall. The house way is `bash scripts/gate.sh backend` or `bash scripts/gate.sh frontend` |
-| `scripts/shapes.sh` / `scripts/smoke.sh` | 139 / 179 | the anonymous + bearer capture pair (described in `docs/baseline/README.md`); newest pair names are re-taken with `ls -t docs/baseline/*bearer* \| head -2`, never inherited |
-| `scripts/api-contract.sh`, `scripts/cdn-audit.py`, `scripts/schema-freshness.py`, `scripts/osv-scan.py`, `scripts/sync-vditor-assets.sh` | 128 / 294 / 387 / 160 / 77 | the checkers. **`cdn-audit.py` answers `exit 1` by design** while `P7` `ROW 6` stays parked (`docs/P7-PLAN.md`); a red answer from it is a record, not a defect |
-
-**The session fact a runbook reader needs today** (`backend/src/main/resources/application.yaml`, 154 lines): `:33` now carries `timeout: ${NOTENODE_SESSION_TIMEOUT:2h}`, landed at `c472572`, measured alive at 1 h 53 m 53 s of quiet and gone at 4 h 30 m 54 s (`docs/DEPLOY-PLAN.md` section 43). Before that line 0 line of that file set a timeout and Spring's own 30-minute default stood, which is why a captured login used to die mid-harness.
-
-### 8.4 The harness half that did not exist when §1-7 were written
-
-`frontend/notenode-app/e2e/` holds **9 spec files** (`auth`, `exportZip`, `noExternalHost`, `noLogin`, `noteSave`, `richBlocks`, `treeCrud`, `uiRead`, `uploadInsert`) plus `helpers/session.ts`. Run it with `npm run test:e2e` from `frontend/notenode-app`. **The session file is a secret object**: `e2e/.auth/state.json` is read by NAME, SIZE and TIMESTAMP only (`ls -l`), never opened, printed or hashed -- the same discipline §5 of this file applies to `deploy/.env` and `application-dev.yaml`. When the run answers 4 passed / 22 failed and every failure line names `No usable Playwright session`, that is a **dead session**, not a code defect: the fix is a fresh login at the owner's hand, not a code change.
-
-### 8.5 Four rows of §7 ("what does not exist") that no longer hold, named here rather than edited there
-
-Written 2026-11-03 and superseded by measured acts since: **"no container"** (6 stand today), **"no `CHANGELOG.md`"** (`docs/CHANGELOG.md`, 358 lines), **"no OpenAPI document, no typed client"** (`docs/api/openapi.json` 36 paths, `src/api/generated/api-types.ts` 1,880 lines, refreshed together from the spec the owner saved), **"no browser-test runner"** (Playwright, 26 tests). Two rows of that same table **still hold**: 0 actuator (`/actuator/health` answers **401**, not 404 -- the security filter speaks before the router), and no migration tool (`setup/sql` is applied by the owner's hand alone, `ASK 3`'s standing ruling; `ASK 26` Flyway has never been put).
-
-### 8.6 What this section does not do
-
-A NEW section, appended after §7; 0 line of §1-§7 was edited, moved or removed, and the rows it supersedes stand as committed. It starts, stops, restarts or recreates **nothing**: no process was touched, no container was touched, 0 volume, 0 image, 0 `deploy` verb, 0 `setup/sql`, 0 SQL, 0 read or write of either database or either object store, 0 credential read or printed, 0 byte of `deploy/.env` / `application-dev.yaml` / `.env.local` / `state.json` opened, 0 login typed, 0 browser act, 0 BiDi connection. Docs path only, staged by that path and by that path alone, never `-A`. **0 gate run owed and 0 taken** (`scripts/gate.sh` reads no `docs/` path). No tag, branch, merge or push (23 tags, 0 at HEAD, 0 remotes). ASCII only, 0 CR.
-
----
-
-## 8. ADDED FORWARD 2026-11-14 (A3) -- THE STACK AS IT STANDS ON THIS BOX TODAY, EVERY NUMBER OFF A COMMAND. Sections 1-7 above stand exactly as committed. They were written 2026-11-03 at `P6` row 2, for the **native** stack, and several of their rows are now history rather than fact -- which they themselves say ("re-read it, never trust a pid written here"). The load-bearing change since then: this project now runs **two halves at once**, and the container half is where the browser and the harness go.
-
-### 8.1 Who holds which door, re-taken at 23:35 on 2026-11-14 (`netstat -ano` + `tasklist`, pid names only, 0 process started or stopped by this hand)
-
-| Door | Holder today | Half |
-|---|---|---|
-| `5173` | `node.exe` pid **2756** (vite, `npm run dev -- --host`) | the owner's, native -- `scripts/stack.sh` does not manage it (G30) |
-| `5432` | `postgres.exe` pid **5472**, Windows service `postgresql-x64-16` answers **Running** | **native**: the LIVE notes database, the one the native backend reads |
-| `8085` | `java.exe` pid **6056** (`profile is active: "dev"`) | **native** backend half |
-| `9000` | `silo.exe` pid **21896** | **native** object store -- the store that holds the attachment bytes |
 | `8081` `8086` `8087` `9100` | `wslrelay.exe` pid **13348** | **container** published doors: Keycloak, the browser host, the app container, the container object-store console |
 | `9224` | pid **33748** (the documented Firefox debug window) | observation door only; a runbook reading owes it 0 connection |
 
