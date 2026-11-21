@@ -189,7 +189,10 @@ resolve_compose_cmd() {   # needs TOOL and RUNNER already resolved
 if [ ! -f "$ENV_FILE" ]; then
   refuse "deploy/.env is missing -- copy the template (cp deploy/.env.example deploy/.env) and fill its credential lines at your hand; the template holds no value on purpose"
 else
-  for v in POSTGRES_ADMIN_PASSWORD MINIO_ROOT_USER MINIO_ROOT_PASSWORD; do
+  # KC_DB_PASSWORD joins this loop 2026-11-21 (ASK 232, owner's word "Yes add those"). Before this
+  # line the name was checked only by deploy/compose.yaml's own :? refusal, i.e. at bring-up, after
+  # images and doors had already been probed; here it is caught before 0 thing is started.
+  for v in POSTGRES_ADMIN_PASSWORD MINIO_ROOT_USER MINIO_ROOT_PASSWORD KC_DB_PASSWORD; do
     val="$(env_val "$v")"
     [ -n "$val" ] || refuse "$v is empty in deploy/.env -- no credential is defaulted and none is invented; deploy/compose.yaml carries the same refusal as \${$v:?...}"
     case "$val" in
