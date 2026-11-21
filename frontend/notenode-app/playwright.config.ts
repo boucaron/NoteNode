@@ -19,6 +19,26 @@ import { defineConfig, devices } from '@playwright/test';
  * holds 0 entries, so the channel form needs 0 browser download. Choosing Playwright's own Chromium instead is
  * `npx playwright install chromium`, and a download is its own fetch and its own ask.
  *
+ * WHY A SECOND PROJECT NAMED `firefox-installed` (21 Nov 2026, the owner's words VERBATIM "Open a firefox if you
+ * want, don't touch my chrome" then "Yes do it"): his own Chrome is out of this hand's reach, and
+ * `~/AppData/Local/ms-playwright` still holds 0 browser build today, so the same branded-channel trick pointed at
+ * his own Firefox 160 (`C:/Program Files/Mozilla Firefox/firefox.exe`, measured) is the one shape that runs this
+ * harness with 0 Chrome process and 0 download. Playwright 1.65.1 spells that channel `moz-firefox`, and it
+ * REFUSES `--browser` outright when the config defines projects ("Cannot use --browser option when configuration
+ * file defines projects"), so the browser choice has to live in a project block rather than on a command line.
+ * The `chrome-installed` block below stands exactly as committed and 0 line of it moved; one run picks one
+ * project: `npm run test:e2e -- --project=firefox-installed` or `--project=chrome-installed`.
+ *
+ * WHY A THIRD PROJECT NAMED `chromium-bundled` (21 Nov 2026, after the Firefox run of the 26 answered 9 passed /
+ * 11 failed / 6 not run in 7.9 m and two of its rows died as "worker process exited unexpectedly"): his word put his
+ * own Chrome out of this hand's reach, and Playwright 1.65.1 answers a BRANDED Firefox through BiDi, which this
+ * harness's own rows (its `waitForResponse` waits, its `blob NO-HOST` resource-set reading at
+ * `e2e/richBlocks.spec.ts:182`) were never written against. `npx playwright install chromium` ran at his word "Fix
+ * and rerun the end to end test" and landed `chromium-1255` plus `chromium_headless_shell-1255` in
+ * `~/AppData/Local/ms-playwright`, so this project asks 0 channel and gets Playwright's OWN Chromium -- the same
+ * engine family every baseline of this harness was measured on, in a copy of its own, and 0 byte of his Chrome is
+ * read or launched by it.
+ *
  * WHY `workers: 1` AND `retries: 0`: one writer against one live stack (postgres - silo - keycloak - backend -
  * vite). A parallel or retrying run against a real database turns a real defect into a flake that passed on the
  * second try, which is worse than a red run.
@@ -58,6 +78,20 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         channel: 'chrome',
+      },
+    },
+    {
+      name: 'firefox-installed',
+      use: {
+        ...devices['Desktop Firefox'],
+        browserName: 'firefox',
+        channel: 'moz-firefox',
+      },
+    },
+    {
+      name: 'chromium-bundled',
+      use: {
+        ...devices['Desktop Chrome'],
       },
     },
   ],
