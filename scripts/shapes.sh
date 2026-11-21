@@ -28,6 +28,10 @@
 # ---------------------------------------------------------------------------
 set -uo pipefail
 
+# BASE_URL default is the NATIVE application door. Measured 2026-11-21: that door answers 401 to
+# this probe today, and the door that answered 14 x 200 / 2 x 404 is the CONTAINER door 8087, the
+# target the SPA actually uses through the vite proxy (frontend/notenode-app/vite.config.ts reads
+# VITE_BACKEND_URL). Run BASE_URL=http://localhost:8087 bash scripts/shapes.sh ... for the live half.
 BASE_URL="${BASE_URL:-http://localhost:8085}"
 SAVE=0
 LIST_ONLY=0
@@ -106,6 +110,14 @@ fi
 command -v jq >/dev/null || { echo "jq is required (canonical JSON comparison, G21)" >&2; exit 2; }
 
 out="docs/baseline/auth-shapes-$(date '+%Y%m%d')-${RUN_LABEL}.txt"
+# The name is date + auth label only, so a second run the same day in the same auth mode used to
+# CLOBBER the first capture (measured 2026-11-21: a 16 x 401 run was overwritten by a 14 x 200 run
+# before either was committed). Now a collision adds -2, -3, ... and 0 capture is ever overwritten.
+if [ "$SAVE" = 1 ] && [ -e "$out" ]; then
+  n=2
+  while [ -e "docs/baseline/auth-shapes-$(date '+%Y%m%d')-${RUN_LABEL}-${n}.txt" ]; do n=$((n+1)); done
+  out="docs/baseline/auth-shapes-$(date '+%Y%m%d')-${RUN_LABEL}-${n}.txt"
+fi
 [ "$SAVE" = 1 ] && { mkdir -p docs/baseline; : > "$out"; }
 
 emit() { printf '%s\n' "$1"; [ "$SAVE" = 1 ] && printf '%s\n' "$1" >> "$out"; }
