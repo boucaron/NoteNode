@@ -1,0 +1,51 @@
+# NoteNode AUTHENTICATED shape probe - session side - 2026-11-21 17:31:52
+# base=http://localhost:8087  auth=session cookie
+# method: jq -Sc . | s/2[0-9]{3}-[0-9]{2}-[0-9]{2}[T ][0-9:]+(\.[0-9]+)?(Z|\+00:00)?/TS/g | sha256 (first 16 hex)
+== /check-auth
+   code=200 bytes=30 canonical_sha256=edf3b005b093464c canonical=json
+   keys=[["ok"]]
+== /notenodes/active
+   code=200 bytes=3133 canonical_sha256=dd5860a3c1b93592 canonical=json
+   keys=[["active","createDate","id","lastChangedAt","lastChangedBy","name","ownerId","parentId","revision"],["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notenodes/inactive
+   code=200 bytes=602 canonical_sha256=a8d46421ece37523 canonical=json
+   keys=[["active","createDate","id","lastChangedAt","lastChangedBy","name","ownerId","parentId","revision"],["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notes/inactive
+   code=200 bytes=3298 canonical_sha256=5dc0b396b95f560c canonical=json
+   keys=[["active","content","createDate","id","lastChangedAt","lastChangedBy","ownerId","parentNotenodeId","revision","title"],["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notes/search?query=documentation
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a
+   code=200 bytes=2092 canonical_sha256=8320783ab079529c canonical=json
+   keys=[["active","content","createDate","id","lastChangedAt","lastChangedBy","ownerId","parentNotenodeId","revision","title"],["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notes/parent/00000000-0000-0000-0000-000000000000
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notesHistory/dba2c8c7-367e-4f2e-89e0-5cadc7988825
+   code=200 bytes=5525 canonical_sha256=60b6169782c90b8f canonical=json
+   keys=[["active","content","createDate","id","noteId","operation","parentNoteNodeId","title","versionId"],["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notesHistory/00000000-0000-0000-0000-000000000000
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notenodesHistory/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a
+   code=200 bytes=1377 canonical_sha256=7caf57e273befbc2 canonical=json
+   keys=[["active","createDate","id","name","notenodeId","operation","parentId","versionId"],["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notenodesHistory/00000000-0000-0000-0000-000000000000
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notesVersionRestores/dba2c8c7-367e-4f2e-89e0-5cadc7988825
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notesVersionRestores/00000000-0000-0000-0000-000000000000
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /attachments/list
+   code=200 bytes=4293 canonical_sha256=19dfafee8ffad697 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["createdAt","filename","isDeleted","mimeType","ownerId","sha256Signature","sizeBytes"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /attachments/download/00000000-0000-0000-0000-000000000000
+   code=404 bytes=153 canonical_sha256=5139ee824a6716a8 canonical=json
+   keys=[["detail","instance","status","title"]]
+== /this-route-does-not-exist
+   code=404 bytes=131 canonical_sha256=c89596a2b788cf2b canonical=json
+   keys=[["detail","instance","status","title"]]
