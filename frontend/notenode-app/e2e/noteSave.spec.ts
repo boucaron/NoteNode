@@ -56,6 +56,30 @@ import {
  * where the act is, at the `editor` locator below.
  */
 
+/**
+ * THE ONE GLOBAL THIS FILE DECLARES, AND WHY IT IS DECLARED INSTEAD OF INHERITED (21 Nov 2026, `ASK 249` answered
+ * VERBATIM "B, then A"). Option B asks this row to REPORT a measured number instead of asserting it, and this project
+ * has 0 way to inherit a printing global: `tsconfig.node.json` -- the config whose `include` covers the whole `e2e`
+ * tree -- carries `lib: ["ES2023"]` and this project installs no `@types/node` (`node_modules/@types` answers `chai`,
+ * `deep-eql`, `esrecurse`, `estree`, `json-schema`). The first attempt at a plain `console.info` here therefore
+ * answered `error TS2584: Cannot find name 'console'. Do you need to change the 'lib' compiler option to include
+ * 'dom'` at `e2e/noteSave.spec.ts(454,3)`, which is what made the gate of 21 Nov 22:49 answer `frontend:typecheck=2`
+ * and `frontend:build=2` (`logs/gate/20261121-224920`). `e2e/helpers/session.ts:82-84` already records the same wall
+ * for `process` and `node:fs`, and the wall is the house's own reason: 0 file system, 0 environment and 0 secret file
+ * reachable from a spec.
+ *
+ * SO THE DECLARATION IS NARROW AND IT NAMES ONE WORD: one function, one string argument, 0 return value, reaching 0
+ * path and 0 env -- only this harness's own stdout. Read off the installed runner (1.65.1) rather than assumed:
+ * `node_modules/playwright/lib/worker/workerProcessEntry.js:1382` replaces `process.stdout.write` for the duration of
+ * the test and hands the chunk to the driver, and `ListReporter.onStdOut` -> `_dumpToStdio`
+ * (`node_modules/playwright/lib/runner/index.js:4987` / `:4879`) writes that chunk to the run's own console whatever
+ * the verdict is -- the printing does not wait for a failure. So a number printed through this one word is readable in
+ * the run's own output, and the annotation at the delta below carries the same sentence into
+ * `playwright-report/index.html` for a reader of the report. 0 other global is declared here and 0 `@types/node` is
+ * installed by this act.
+ */
+declare const console: { info: (message: string) => void };
+
 const MARKER = `zz-e2e-saved-${Date.now()}`;
 
 /** The words the app itself wrote into the dialog that is open, for a write this harness is not entitled to. Read from
@@ -249,6 +273,12 @@ const CLOSE = 'Close';
  *  deliberately not matched on): the number after `of` is the total the backend answered. */
 const VERSION_TOTAL = /(\d+)\s+of\s+(\d+)/;
 
+/** The app's own empty-table sentence, added 21 Nov 2026 at the owner's word VERBATIM "A fix it" (ASK 248 option A). It
+ *  is Quasar's own `QTable` no-data text -- `grep -rn "No data available" src` answers 0 line, so 0 string of this
+ *  repository writes it -- and it is what the saved-version table answers when the note carries no saved state yet. The
+ *  red of 19 Nov read as "answered no pager line" because this file had no shape for it (`docs/PUBLISH-PLAN.md:830`). */
+const NO_DATA_ANSWER = /no data available/i;
+
 /** The text this test types into the note, stamped per run for the same reason `MARKER` above is: only a save made in
  *  THIS run can answer an assertion of THIS run. */
 const SECOND_MARKER = `zz-e2e-twice-${Date.now()}`;
@@ -277,6 +307,15 @@ async function savedVersionTotal(page: Page): Promise<number> {
   const total = VERSION_TOTAL.exec(line);
 
   if (total === null) {
+    // AN EMPTY TABLE IS AN ANSWER AND NOT A FAILURE (21 Nov 2026, ASK 248 option A, his word VERBATIM "A fix it"). When
+    // the note holds no saved state yet the dialog answers Quasar's own no-data sentence and writes 0 "N of M" pager,
+    // and this helper threw on exactly that shape -- which is how 19 Nov's red arrived as "no pager line" over a row
+    // that was really being told "this note has none yet". 0 other shape is accepted: a line that is neither the pager
+    // nor the app's own empty sentence still throws, carrying the line it saw.
+    if (NO_DATA_ANSWER.test(line)) {
+      return 0;
+    }
+
     throw new Error(`The saved-version table answered no pager line -- line was "${line}"`);
   }
 
@@ -364,6 +403,27 @@ test('row 9: the same note saved twice -- the second save is stopped inside the 
 
   await expect(editor).toBeVisible();
 
+  // THE NUMBER BEFORE THE SAVE, added 21 Nov 2026 at his word VERBATIM "A fix it" (ASK 248 option A), because it is
+  // the half that makes this row its own. What the row asserted until this line was `> 0` AFTER its own save, and a
+  // note of a FIXED name can borrow that number from any run before it: `SCRATCH_NOTE` is `ZZ E2E Note`, the same row
+  // every run finds by name instead of making a second mess (`docs/P6-E2E-PLAN.md` section 7 leaves a crashed run's
+  // scratch on purpose), and `note_history` keeps what the earlier runs wrote. The sentence this row tells is about
+  // the save THIS run performs, so the number it needs is the one read BEFORE that save.
+  //
+  // WHY "PLUS ONE" IS THE APP'S OWN MECHANISM AND NOT THIS HARNESS'S WISH: `setup/sql/createSchema.SQL:539` puts
+  // `after_note_update` on `insert_note_history_on_update()`, and that function (`:166-192`) writes ONE `note_history`
+  // row per accepted UPDATE of `public.note` and nothing else this read can see; the read the dialog answers from is
+  // `NoteHistoryRepository.findAllByNoteId` (`:84-88`), which filters by the note identifier and by the caller's name
+  // and by NOTHING else -- no `active`, no `operation`, no `version_id`. A save the app accepts therefore moves that
+  // table's own total by exactly one, and a save the app refuses moves it by none.
+  //
+  // WHY THE READ SITS HERE AND NOT EARLIER, MEASURED ON ITS FIRST PLACEMENT THE SAME EVENING: put between the setup
+  // and the note's own click it answered `0` over a note the very next read of the same dialog said held 49 saved
+  // states -- the History dialog had been opened on a page that did not yet have the note picked, and
+  // `savedVersionTotal`'s own header says the app opens that table on nothing. Read from a page standing on a picked
+  // note with its editor open, and before any character of this run's text is typed, it reads the table the save moves.
+  const versionsBeforeFirstSave = await savedVersionTotal(page);
+
   await editor.click();
   await page.keyboard.type(SECOND_MARKER);
 
@@ -385,7 +445,41 @@ test('row 9: the same note saved twice -- the second save is stopped inside the 
   // THE SAVED-VERSION TOTAL, as the app's own table answers it, AFTER the first save and BEFORE the second press.
   const versionsAfterFirstSave = await savedVersionTotal(page);
 
-  expect(versionsAfterFirstSave).toBeGreaterThan(0);
+  // THE DELTA, REPORTED AND NOT ASSERTED (21 Nov 2026, `ASK 249` answered VERBATIM "B, then A"). Both hands of the
+  // 21 Nov fix stand exactly as they were put: `NO_DATA_ANSWER` answering 0 over an empty table, and this row's number
+  // read BEFORE its own save. Only the claim moves. What this line asserted in its committed shape --
+  // `expect(versionsAfterFirstSave).toBeGreaterThan(0)` -- keeps its wording quoted here, 0 line of the dated comment
+  // above it moved, and the `+ 1` assertion that `ASK 248` option A put in its place threw twice on 21 Nov with the
+  // same numbers -- `before 50, after 50` over a save the app accepted, logged, and moved the note's own `revision`
+  // 472 -> 473 through (`docs/PUBLISH-PLAN.md` sec 56 carries the 4 runs and that output verbatim).
+  //
+  // WHY A REPORT AND NOT AN ASSERTION TODAY: the `+ 1` is the shipped mechanism's own sentence and not this harness's
+  // wish -- `setup/sql/createSchema.SQL:539` puts `after_note_update` on `insert_note_history_on_update()`
+  // (`:166-192`), and `NoteHistoryRepository.findAllByNoteId` (`:84-88`) filters that table by the note identifier
+  // and by the caller's name and NOTHING else. That mechanism is exactly what F44 measured as not holding on the
+  // live table, and a harness row cannot close a backend mechanism by throwing inside it: the cause waits for the
+  // read-only `psql` over `note_history` and `pg_trigger` that `ASK 249` option A names, and that read is the owner's
+  // hand alone. So the number is PRINTED, with its evidence -- 0 cookie, 0 header, 0 token, 0 response body, only the
+  // request paths this harness already counts and the app's own console sentences -- and the row goes on asserting
+  // everything THIS run can answer by itself: `contentSaves`, the two `Save action triggered!` lines, the app's own
+  // refusal sentence, 0 notification, and 0 write beyond the first save. 0 leftover buys this row a green: the number
+  // it prints is this run's own before / after pair, taken over its own save.
+  const deltaOfThisSave = versionsAfterFirstSave - versionsBeforeFirstSave;
+  const shippedMechanismAnswer =
+    deltaOfThisSave === 1 ? 'the shipped plus one holds' : 'NOT the shipped plus one of createSchema.SQL:539';
+  const measuredSavedVersionDelta =
+    `MEASURED, NOT ASSERTED (ASK 249 option B -- F44 stays open): the save this run pressed moved the saved-version ` +
+    `table by ${deltaOfThisSave} -- ${shippedMechanismAnswer} (before ${versionsBeforeFirstSave}, after ` +
+    `${versionsAfterFirstSave}). contentSaves of this run: ${JSON.stringify(contentSaves)}. Writes since setup: ` +
+    `${JSON.stringify(writes.slice(writesAtSetup))}. App sentences naming the save: ` +
+    `${JSON.stringify(logs.filter((line) => line.includes('Save action') || line.includes('handleSave')))}. This run ` +
+    `typed the marker ${SECOND_MARKER} into the note's own editor.`;
+
+  console.info(measuredSavedVersionDelta);
+  test.info().annotations.push({
+    type: 'measured-not-asserted (F44 open): saved-version delta of this run',
+    description: measuredSavedVersionDelta,
+  });
   expect(contentSaves).toHaveLength(1);
 
   // SAVE 2 -- the same note, the same text, 0 character typed in between. Nothing is pressed twice in a row here on
