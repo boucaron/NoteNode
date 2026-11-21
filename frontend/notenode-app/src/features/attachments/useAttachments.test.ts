@@ -164,7 +164,13 @@ describe('showAttachmentDialog (the one request this feature makes)', () => {
     expect(h.attachments.value).toEqual([attachment(), pdf]);
     // P5.10: the count of the whole list travels with the page, because the table's pager is drawn from it.
     expect(h.attachmentsTotal.value).toBe(2);
-    expect(h.attachmentsPagination.value).toEqual({ page: 1, rowsPerPage: TABLE_PAGE_SIZE });
+    /* `rowsNumber` JOINS THE OBJECT 21 Nov 2026 at `ASK 255` answered "A" (F49): Quasar 2.35.5 reads the pager's total
+     * from `pagination.rowsNumber` and not from a `rowsNumber` prop, so a table served by `useServerPage` without this
+     * field drew its total from the page length instead of the count above it. The line that stood here --
+     * `toEqual({ page: 1, rowsPerPage: TABLE_PAGE_SIZE })` -- is quoted rather than dropped, and the count it sits
+     * beside on the line above is the number this field now carries. `docs/PUBLISH-PLAN.md` sec 58 holds the
+     * measurement; `src/features/table/useServerPage.test.ts` pins the helper itself. */
+    expect(h.attachmentsPagination.value).toEqual({ page: 1, rowsPerPage: TABLE_PAGE_SIZE, rowsNumber: 2 });
   });
 
   it('writes in the shipped order: list first, previous pick cleared, dialog opened last', async () => {
