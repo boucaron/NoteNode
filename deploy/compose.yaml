@@ -253,7 +253,7 @@ services:
     # Qualified on purpose: this box refuses unqualified short names in a pull AND in a build (measured
     # twice, `short-name ... did not resolve to an alias and no unqualified-search registries are defined
     # in /etc/containers/registries.conf`). The default below is the reference the pull actually used.
-    image: ${KC_IMAGE:-docker.io/keycloak/keycloak:26.0.7}
+    image: ${KC_IMAGE:-docker.io/keycloak/keycloak:26.8.2}
     # `start-dev` mirrors the native launch this repository already runs (scripts/stack.sh:103,
     # `kc.bat start-dev`), including its development-mode warning -- `logs/keycloak.log:13` carries the
     # vendor's own "DO NOT use this configuration in production" line for the service running today, and
