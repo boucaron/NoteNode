@@ -1520,3 +1520,236 @@ test('row 12: the unsaved-changes guard is walked on BOTH paths -- the other not
 // this stop is APPEND ONLY and 0 committed line of it is moved -- an import declaration is legal at module top level
 // anywhere in the module, and prettier / eslint / vue-tsc were all run against this shape before it was committed.
 import { type Locator } from '@playwright/test';
+
+/**
+ * ROW 13, ADDED AT THE OWNER'S WORD VERBATIM "A" (`ASK 260` option A, 21 Nov 2026): the measurement `F51` was left as
+ * a reading instead of a fact.
+ *
+ * WHAT F51 ASKED (written in `docs/PUBLISH-PLAN.md` sec 59): `node_modules/quasar/src/components/table/QTable.js
+ * :327-343` returns the handed rows untouched when `isServerSide` is true and otherwise slices them with
+ * `rows.slice(firstRowIndex, lastRowIndex)`. Before the `F49` repair every server-paged dialog of this app sat on the
+ * false half -- so the reading said that the SECOND page of the History dialog would have sliced the single 50-row
+ * page it was handed down to NOTHING. 0 row of this harness, and of any earlier harness, has ever pressed a second
+ * page, so it was a vendor reading and not a measurement of this stack.
+ *
+ * WHAT THIS ROW SETTLES, AND WHAT IT DELIBERATELY DOES NOT LOOK AT: three numbers and a row count -- how many rows the
+ * table paints on page 1 and on page 2, which range the pager names on each, and whether the total the pager prints
+ * stays the number the backend answered. 0 cell of any saved version is read, printed or asserted on: the saved states
+ * of this note are the harness's own writes (F45) and their CONTENT is nobody's business in a log or a failure message
+ * (the rule F46 names). The row presses 0 save, types 0 character, and its own window asserts 0 write between its
+ * setup and its cleanup -- so the only writes this row makes are the `Restore` its setup may need and the `Delete`
+ * that puts the note back DELETE-MARKED, exactly as row 9 leaves it.
+ *
+ * WHY IT SITS AT THE END OF THE FILE, AFTER THE IMPORT ABOVE: this file's own committed rule at the last stop was
+ * APPEND ONLY -- 0 committed line moved -- and an import declaration is legal anywhere at module top level. The row
+ * runs last for the same reason it can reuse row 9's setup shape: `workers: 1` runs this file in order, and the row
+ * that makes `ZZ E2E Note` (row 1) has already run by now.
+ */
+
+/** Quasar's bottom line for a paged table: `<from>-<to> of <total>`. The dash itself is deliberately NOT spelled here
+ *  -- it is Quasar's own glyph (an en dash, outside `0x20-0x7E`) and 0 non-ASCII byte enters this file, exactly as
+ *  `VERSION_TOTAL` above refuses to match on it. `\D{1,2}` spans whatever dash the vendor uses. */
+const PAGER_RANGE = /\b(\d+)\D{1,2}(\d+)\s+of\s+(\d+)/;
+
+/** The row count one page of this table answers, named as a MEASURED SHAPE and not as an import: it is
+ *  `src/api/paging.ts`'s `TABLE_PAGE_SIZE`, and `e2e/**` is type-checked by `tsconfig.node.json`, which imports 0 file
+ *  of `src/` (the same reason `e2e/helpers/session.ts` names a path instead of resolving one). */
+const ONE_PAGE_OF_ROWS = 50;
+
+/** The four nav buttons the pager paints, by the ACCESSIBLE NAME Quasar gives them. Read off the DOM snapshot this
+ *  row's own first run left behind (`test-results/.../error-context.md` at 23:26): the bottom bar of the saved-version
+ *  table carried `1 record selected.` then the range `1-50 of 555` (the vendor's own dash written as a hyphen) and four
+ *  BUTTONS named `First page` (disabled on page 1), `Previous page` (disabled on page 1), `Next page` and `Last page`. The first shape of this row asked
+ *  `.q-pagination button` and the table answered **0** -- Quasar 2.35.5 paints these as `q-btn` buttons carrying a
+ *  label, and 0 element of the History dialog's bottom bar matched that class chain. A name this row read from the
+ *  app's own answer, not a guess. */
+const PAGER_BUTTON_NAMES = ['First page', 'Previous page', 'Next page', 'Last page'];
+
+/** The page-2 press: index 2 of the names above. */
+const PAGER_NEXT_BUTTON = 2;
+
+function pagerRange(line: string): { from: number; to: number; total: number } {
+  const range = PAGER_RANGE.exec(line);
+
+  if (range === null) {
+    throw new Error(`No pager range in the saved-version bottom line -- line was "${line}"`);
+  }
+
+  return {
+    from: Number(range[1] ?? ''),
+    to: Number(range[2] ?? ''),
+    total: Number(range[3] ?? ''),
+  };
+}
+
+async function openSavedVersionPageOne(page: Page): Promise<{
+  dialog: Locator;
+  line: string;
+  range: { from: number; to: number; total: number };
+  rows: number;
+  apiTotal: number;
+}> {
+  const read = page.waitForResponse((response) => response.url().includes('/api/notesHistory/'));
+
+  await menuCommand(page, WORD.groupNote, HISTORY);
+
+  const answer = await read;
+
+  expect(answer.status()).toBe(200);
+
+  const body = (await answer.json()) as { totalElements?: unknown };
+  const apiTotal = typeof body.totalElements === 'number' ? body.totalElements : Number.NaN;
+  const dialog = openDialog(page);
+  const line = (await dialog.locator('.q-table__bottom').first().innerText()).replace(/\s+/g, ' ');
+  const rows = await dialog.locator('tbody tr').count();
+
+  return { dialog, line, range: pagerRange(line), rows, apiTotal };
+}
+
+test('row 13: the saved-version table answers its SECOND page with rows, and the total it prints stays the backend count', async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  const contentSaves: string[] = [];
+  const historyReads: string[] = [];
+
+  page.on('request', (request) => {
+    const path = (request.url().split('?')[0] ?? '').replace(/^[a-z]+:\/\/[^/]+/, '');
+
+    if (request.method() === 'GET' && path.includes('/api/notesHistory/')) {
+      historyReads.push(`${request.url().split('?')[1] ?? '0 query params'}`);
+      return;
+    }
+
+    if (request.method() !== 'GET' && request.url().includes('/api/')) {
+      writes.push(`${request.method()} ${path}`);
+
+      if (request.method() === 'PATCH' && path.includes('/api/notes/') && !path.endsWith('/restore')) {
+        contentSaves.push(path);
+      }
+    }
+  });
+
+  await openSignedIn(page);
+  await ensureScratchFolder(page);
+  await selectTreeRow(page, SCRATCH_FOLDER);
+  await showMarkedNotes(page);
+
+  // THE SAME SETUP ROW 9 USES, because this row needs the SAME SUBJECT: the harness's own note, LIVE on the notes table.
+  const rowIsThere = await notesRowPresent(page, SCRATCH_NOTE);
+  const rowIsMarked = rowIsThere && (await notesRowIsMarked(page, SCRATCH_NOTE));
+
+  if (rowIsMarked) {
+    await markedNotesRow(page, SCRATCH_NOTE).click();
+
+    const restored = waitForWrite(page, 'PATCH', '/restore');
+
+    await menuCommand(page, WORD.groupNote, WORD.restore);
+
+    const restoredAnswer = await restored;
+
+    if (!restoredAnswer.ok()) {
+      throw new Error(
+        `Note -> Restore answered ${restoredAnswer.status()} for ${SCRATCH_NOTE}: ${await refusalWords(page)}`,
+      );
+    }
+
+    await expect(markedNotesRows(page, SCRATCH_NOTE)).toHaveCount(0);
+  }
+
+  if (!rowIsThere) {
+    throw new Error(`Row 13 has no subject: no ${SCRATCH_NOTE} row was found on the notes table of ${SCRATCH_FOLDER}.`);
+  }
+
+  const note = notesRow(page, SCRATCH_NOTE);
+
+  await expect(note).toBeVisible();
+
+  // THE WINDOW THIS ROW MEASURES starts after that setup and ends before its own cleanup delete: inside it this row
+  // presses 0 save and 0 write, and the census below says so.
+  const writesAtWindow = writes.length;
+
+  await note.click();
+
+  const pageOne = await openSavedVersionPageOne(page);
+
+  // THE NAV THE PAGER PAINTS IS COUNTED BEFORE IT IS PRESSED, by the name each button carries, because "press the next
+  // page" is meaningless if the bottom bar painted no next page -- and how many it paints is a fact about the total it
+  // was given.
+  const nav = PAGER_BUTTON_NAMES.map((name) => pageOne.dialog.getByRole('button', { name, exact: true }));
+  const navCount = await Promise.all(nav.map((button) => button.count()));
+
+  expect(navCount).toEqual([1, 1, 1, 1]);
+
+  const pageTwoRead = page.waitForResponse((response) => response.url().includes('/api/notesHistory/'));
+
+  await nav[PAGER_NEXT_BUTTON]!.click();
+
+  const pageTwoAnswer = await pageTwoRead;
+
+  expect(pageTwoAnswer.status()).toBe(200);
+
+  // THE ASK THE PRESS MADE, read off its own URL: the backend counts pages from 0, so the SECOND page is `page=1`, at
+  // the same size. 0 body of that answer is read here beyond its `totalElements`.
+  const asked = pageTwoAnswer.url().split('?')[1] ?? '0 query params';
+
+  expect(asked).toContain('page=1');
+  expect(asked).toContain('size=50');
+
+  const pageTwoBody = (await pageTwoAnswer.json()) as { totalElements?: unknown };
+  const pageTwoApiTotal = typeof pageTwoBody.totalElements === 'number' ? pageTwoBody.totalElements : Number.NaN;
+  const pageTwoLine = (await pageOne.dialog.locator('.q-table__bottom').first().innerText()).replace(/\s+/g, ' ');
+  const pageTwoRange = pagerRange(pageTwoLine);
+  const pageTwoRows = await pageOne.dialog.locator('tbody tr').count();
+
+  // THE CLAIM OF F51, ASSERTED: BOTH pages paint a full page of rows -- 0 slice-to-nothing -- and the pager names the
+  // SECOND range it is supposed to name, over the SAME total the first page printed.
+  expect(pageOne.rows).toBe(ONE_PAGE_OF_ROWS);
+  expect(pageTwoRows).toBe(ONE_PAGE_OF_ROWS);
+  expect(pageOne.range.from).toBe(1);
+  expect(pageOne.range.to).toBe(ONE_PAGE_OF_ROWS);
+  expect(pageTwoRange.from).toBe(ONE_PAGE_OF_ROWS + 1);
+  expect(pageTwoRange.to).toBe(ONE_PAGE_OF_ROWS * 2);
+  expect(pageTwoRange.total).toBe(pageOne.range.total);
+
+  // AND THE TOTAL IS THE BACKEND'S OWN NUMBER ON BOTH READS, which is what the `F49` repair put there (sec 59): the
+  // pager is not printing the length of what it was handed.
+  expect(pageOne.range.total).toBe(pageOne.apiTotal);
+  expect(pageTwoRange.total).toBe(pageTwoApiTotal);
+  expect(pageTwoApiTotal).toBe(pageOne.apiTotal);
+
+  // THE WINDOW ANSWERED 0 WRITE: this row typed nothing, saved nothing and moved nothing.
+  expect(writes.slice(writesAtWindow)).toEqual([]);
+  expect(contentSaves).toEqual([]);
+  expect(historyReads).toHaveLength(2);
+
+  const measuredSecondPage =
+    `MEASURED (ASK 260 option A, F51): the saved-version table answers its SECOND page. Page 1 painted ` +
+    `${pageOne.rows} rows and printed "${pageOne.line}" (backend totalElements ${pageOne.apiTotal}); after pressing ` +
+    `the pager's next button (nav buttons counted ${JSON.stringify(navCount)}) page 2 painted ${pageTwoRows} rows and ` +
+    `printed "${pageTwoLine}" (backend totalElements ${pageTwoApiTotal}); the second ask carried "${asked}". Writes ` +
+    `in the measured window: ${JSON.stringify(writes.slice(writesAtWindow))}. 0 cell of any saved version was read, ` +
+    `printed or asserted on.`;
+
+  console.info(measuredSecondPage);
+  test.info().annotations.push({
+    type: 'measured: the second page of the saved-version table answers rows (F51)',
+    description: measuredSecondPage,
+  });
+
+  // THE DIALOG CLOSED THE WAY THE APP CLOSES IT, then the note put back DELETE-MARKED by its own `Delete` and its own
+  // Confirm -- the state row 9 leaves it in and the state this harness's scratch rule keeps it in.
+  await pageOne.dialog.getByRole('button', { name: CLOSE, exact: true }).click();
+
+  await expect(page.locator('.q-dialog:visible')).toHaveCount(0);
+
+  await note.click();
+
+  const removed = waitForWrite(page, 'DELETE', '/api/notes/');
+
+  await menuCommand(page, WORD.groupNote, WORD.del);
+  await confirmDialog(page);
+  await removed;
+
+  await expect(page.locator('tr.note-deleted:visible').filter({ hasText: SCRATCH_NOTE })).toHaveCount(1);
+});

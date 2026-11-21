@@ -67,6 +67,7 @@
             :pagination="historyPagination"
             :rows-per-page-options="[historyPagination.rowsPerPage]"
             @update:pagination="onHistoryPagination"
+            @request="onHistoryRequest"
           >
             <template v-slot:body-cell-createDate="props">
               <q-td>
@@ -294,6 +295,22 @@ export default defineComponent({
       restoreTotal,
     } = useHistoryPanel({ selectedNote, preview });
 
+    /* THE PAGER'S OWN REQUEST, ADDED 21 Nov 2026 AT THE OWNER'S WORD VERBATIM "A" (`ASK 261` option A, F53). Once this
+       table carries a `rowsNumber` (sec 59), Quasar answers a nav press in SERVER-SIDE mode: `setPagination` calls
+       `sendServerRequest` and RETURNS -- `node_modules/quasar/src/components/table/table-pagination.js:92-95` -- so the
+       vendor emits its `request` event (`:66-77`) and NO `update:pagination`, and the binding this dialog already
+       carried answered 0 press. Measured red twice by `e2e/noteSave.spec.ts` row 13, 21 Nov 23:26 and 23:28: the press
+       made 0 request and left the bar naming `1-50 of 571` over the same 50 rows of page 1. So the vendor's payload is
+       carried to the owner that already decides the page -- `useHistoryPanel`'s `onHistoryPagination`, whose own guard
+       still answers "the page you name is the page on screen" with 0 ask. 0 decision is made in this file: the page
+       number is taken, the rest of the payload is dropped, and `unknown` is the parameter because the vendor's shape is
+       not this file's to type. */
+    function onHistoryRequest(payload: unknown) {
+      const request = payload as { pagination?: { page?: number } };
+
+      onHistoryPagination(request.pagination ?? {});
+    }
+
     /* P8 ROW R8.1 (2026-11-06): the diff view's own state, built beside the panel and NOT inside it - the panel owns the
        rows, the selection and the page (./useHistoryPanel.ts, at its pinned 250 lines) and hands its `historyEntries` in
        here, so the pair being diffed has one owner (./useHistoryDiff.ts) and the table's single selection - D-13,
@@ -398,6 +415,7 @@ export default defineComponent({
       historyTotal,
       historyPagination,
       onHistoryPagination,
+      onHistoryRequest,
       canRestoreSavedVersion,
       restoreSavedVersion,
       restoringSavedVersion,

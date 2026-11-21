@@ -755,8 +755,16 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
        the `229 / 342` and `271 / 229` above stand exactly as those two earlier acts recorded them -- a number is corrected
        in NEW text beside the record, never by rewriting the record. */
     expect(500 - lines(attachmentsSource)).toBe(221);
-    expect(500 - lines(attachmentDialogSource)).toBe(336);
+    /* RE-POINTED 21 Nov 2026 (`ASK 261` answered VERBATIM "A", F53 -- the pager's own `request` event wired): the dialog
+       went 164 -> 182 lines, `git diff --numstat` 18 / 0 -- APPEND ONLY, 0 line of it removed or re-wrapped. What the 18
+       are, read off that diff: ONE template line (`@request="onRequest"`), the 13-line comment naming the vendor lines
+       it answers (`node_modules/quasar/src/components/table/table-pagination.js:92-95` and `:66-77`), the 4 lines of
+       `onRequest` and the blank prettier puts after it, and the ONE name added to what this component returns. The
+       dialog stands INSIDE the 250-line aim still (68 lines of headroom) and 318 short of the 500-line redesign line.
+       `useAttachments.ts` is NOT part of this act and its 279 / 221 above stand untouched, as do the `158` and the
+       `229 / 342` and `271 / 229` the earlier acts recorded -- a number is corrected in NEW text beside the record. */
+    expect(500 - lines(attachmentDialogSource)).toBe(318);
     expect(lines(attachmentDialogSource)).toBeLessThanOrEqual(250);
-    expect(250 - lines(attachmentDialogSource)).toBe(86);
+    expect(250 - lines(attachmentDialogSource)).toBe(68);
   });
 });

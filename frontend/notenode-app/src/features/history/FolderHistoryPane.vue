@@ -16,6 +16,7 @@
         :pagination="folderHistoryPagination"
         :rows-per-page-options="[folderHistoryPagination.rowsPerPage]"
         @update:pagination="onFolderHistoryPagination"
+        @request="onFolderHistoryRequest"
       >
         <template v-slot:body-cell-active="props">
           <!-- THE FLAG, SAYING A WORD INSTEAD OF `true` / `false` (ask 23 and ask 24, 2026-10-28): the helper this
@@ -140,11 +141,25 @@ export default defineComponent({
       { immediate: true },
     );
 
+    /* THE PAGER'S OWN REQUEST, ADDED 21 Nov 2026 AT THE OWNER'S WORD VERBATIM "A" (`ASK 261` option A, F53) -- the same
+       half the note table got in ./HistoryDialog.vue, because this pane is the OTHER body of that dialog and its table
+       is served by the same `useServerPage` page state. With a `rowsNumber` on the pagination object Quasar answers a
+       nav press by calling `sendServerRequest` and returning (`table-pagination.js:92-95`), emitting `request`
+       (`:66-77`) and NO `update:pagination` -- the binding this pane already carried answered 0 press. The page number
+       goes to the owner that decides it, `useFolderHistoryPanel`'s `onFolderHistoryPagination`, and 0 decision is made
+       in this file. `unknown` is the parameter because the vendor's shape is not this pane's to type. */
+    function onFolderHistoryRequest(payload: unknown) {
+      const request = payload as { pagination?: { page?: number } };
+
+      onFolderHistoryPagination(request.pagination ?? {});
+    }
+
     return {
       folderHistoryEntries,
       folderHistoryTotal,
       folderHistoryPagination,
       onFolderHistoryPagination,
+      onFolderHistoryRequest,
       folderHistoryColumns,
       selectedFolderHistoryEntry,
       selectedFolderHistoryText,

@@ -11,6 +11,7 @@
         :rows-number="attachmentsTotal"
         :pagination="attachmentsPagination"
         @update:pagination="onPagination"
+        @request="onRequest"
         selection="single"
         v-model:selected="selected"
         @row-click="onRowClick"
@@ -146,6 +147,22 @@ export default defineComponent({
       emit('pagination', payload);
     };
 
+    /* THE PAGER'S OWN REQUEST, RELAYED -- the same act and the same word (`ASK 261` answered VERBATIM "A", F53, 21 Nov
+       2026). With `rowsNumber` on the pagination object (`src/features/table/useServerPage.ts`, sec 59) Quasar answers
+       a nav press in server-side mode: `setPagination` calls `sendServerRequest` and RETURNS
+       (`node_modules/quasar/src/components/table/table-pagination.js:92-95`), emitting `request` (`:66-77`) and NO
+       `update:pagination` -- so the binding above answers 0 press. The page number is relayed on the SAME `pagination`
+       emit the non-server-side shape already used, and the owner that decides the page (`useAttachments.ts`'s
+       `onAttachmentPagination`, handed down through `BrowseOtherDialogs.vue`) is the one that receives it. As above:
+       the page is taken, the rest of the payload is dropped, and `unknown` is the parameter because the vendor's shape
+       is not this dialog's to type -- 0 decision is made here, which is what `useAttachments.test.ts` pins this file
+       for. */
+    const onRequest = (payload: unknown) => {
+      const request = payload as { pagination?: { page?: number } };
+
+      emit('pagination', request.pagination ?? {});
+    };
+
     return {
       model,
       selected,
@@ -154,6 +171,7 @@ export default defineComponent({
       onClose,
       onInsert,
       onPagination,
+      onRequest,
       onScopeToggle,
       // `R8.3` (2026-11-07, the owner's word "The dialogs are not done, do it"): the heading, the chip's two words, the
       // scope switch and both buttons are asked from `src/i18n/messages.ts` at RENDER time.

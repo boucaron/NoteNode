@@ -528,8 +528,20 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        line here. No line was deleted and no line re-wrapped: prettier left this file's formatting alone. `Live` and
        `Deleted` are NOT part of this act -- they belong to
        `features/history/historyActiveWords.ts` and `features/trash/trashLabels.ts`, which group B owns. */
-    expect(lines(historyDialogSource)).toBe(436);
-    expect(lines(historyDialogSource) - 250).toBe(186);
-    expect(500 - lines(historyDialogSource)).toBe(64);
+    /* RE-POINTED 21 Nov 2026 (`ASK 261` answered VERBATIM "A", F53 -- the pager's own `request` event wired): 436 ->
+       454, `git diff --numstat` 18 / 0 -- APPEND ONLY, 0 line removed and 0 line re-wrapped, prettier left the file's
+       formatting alone. What the 18 are: ONE template line (`@request="onHistoryRequest"` beside the `@update:pagination`
+       it already carried), the comment naming the vendor lines this answers
+       (`node_modules/quasar/src/components/table/table-pagination.js:92-95` -- server-side `setPagination` emits
+       `request` and RETURNS, and `:66-77` -- the payload of that event), the `onHistoryRequest` function itself, and the
+       ONE name added to what this Options-API component returns (G39 / TS18004 again). WHY IT HAD TO BE WRITTEN: the
+       `rowsNumber` field of `ASK 255` (sec 59) moved this table into Quasar's server-side mode, and a nav press then
+       made 0 ask -- `e2e/noteSave.spec.ts` row 13 measured it red twice on 21 Nov (23:26 and 23:28), the bottom bar
+       naming `1-50 of 571` over the same 50 rows of page 1. The file now stands 204 lines OVER the 250-line aim and 46
+       short of the 500-line redesign line, carried as a measurement. The 436 / 186 / 64 above and every older pair in
+       this block stand exactly as those acts recorded them. */
+    expect(lines(historyDialogSource)).toBe(454);
+    expect(lines(historyDialogSource) - 250).toBe(204);
+    expect(500 - lines(historyDialogSource)).toBe(46);
   });
 });
