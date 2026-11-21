@@ -50,7 +50,7 @@ LOG_DIR="${NOTE_NODE_LOG_DIR:-$REPO_ROOT/logs}"   # 'logs/' is already git-ignor
 # (Downloads/silo/storage), deliberately NOT the old MinIO directory, so the old bytes stay whole.
 SILO_DIR="${SILO_HOME:-${MINIO_HOME:-/c/Users/admin/Downloads/silo}}"
 SILO_DATA="${SILO_DATA:-${MINIO_DATA:-$SILO_DIR/storage}}"
-KC_DIR="${KEYCLOAK_HOME:-/c/Users/admin/Downloads/keycloak-26.0.7/keycloak-26.0.7/bin}"
+KC_DIR="${KEYCLOAK_HOME:-/c/Users/admin/Downloads/keycloak-26.8.2/bin}"   # MOVED 21 Nov 2026 on the owner's word VERBATIM "Do 1 and 2": the default stood on the 26.0.7 install (finding F26) while 26.8.2 sat unpacked one folder away and was named by 0 script line. The 26.0.7 folder now stands RENAMED as keycloak-26.0.7.RETIRED-20261121 (soft delete: 0 byte removed, reversible by renaming it back). Note the shape of the two installs differs: the old one was NESTED (Downloads/keycloak-26.0.7/keycloak-26.0.7/bin) and this one is FLAT (Downloads/keycloak-26.8.2/bin) -- the path was re-taken from the folder, not copied from the line it replaces. Re-take the version, never inherit it: cat /c/Users/admin/Downloads/keycloak-26.8.2/version.txt
 DEV_YAML="$REPO_ROOT/backend/src/main/resources/application-dev.yaml"
 BACKEND_PORT="${NOTENODE_SERVER_PORT:-8085}"
 JDK_PARENT="${JDK_PARENT:-/c/Program Files/Eclipse Adoptium}"
