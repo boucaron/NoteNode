@@ -288,7 +288,29 @@ const SECOND_MARKER = `zz-e2e-twice-${Date.now()}`;
  * way the app closes it. THE NOTE MUST BE PICKED FIRST (`useHistory.ts`'s guard: no note picked, nothing opens), so the
  * row is clicked here rather than assumed still picked from the save before it.
  */
-async function savedVersionTotal(page: Page): Promise<number> {
+/**
+ * WHAT ONE OPENING OF THE SAVED-VERSION TABLE ANSWERS, in the numbers it carries and the shapes it prints (added 21
+ * Nov 2026 at the owner's word VERBATIM "Ok do it", `ASK 253` option A). The helper used to hand back one number --
+ * the total read off Quasar's own pager line -- and that single number is what row 9 asserted with, what made 19 Nov
+ * red, and what three runs tonight read as `50` over a note the database says holds 490 saved states
+ * (`SELECT count(*) FROM note_history` answered 490 at 23:20 the same evening). So the helper now hands back the two
+ * NUMBERS side by side and the two SHAPES that decide whether they are the same number: the pager's own bottom line
+ * verbatim, and how many `.q-table__bottom` elements the open dialog carries. 0 row, 0 cell, 0 cookie, 0 header and 0
+ * token is carried by this shape -- `totalElements` is a count, and it is the one field of the response this probe is
+ * entitled to name.
+ */
+interface SavedVersionReading {
+  /** The total read off Quasar's bottom line -- `N of M`'s `M`. */
+  pagerTotal: number;
+  /** That bottom line, verbatim after whitespace folding. */
+  pagerLine: string;
+  /** How many `.q-table__bottom` elements the open dialog carries; this reading takes the first of them. */
+  bottomsInDialog: number;
+  /** What the backend itself answered for this read (`totalElements`), or `NaN` if the answer names none. */
+  apiTotalElements: number;
+}
+
+async function savedVersionTotal(page: Page): Promise<SavedVersionReading> {
   await notesRow(page, SCRATCH_NOTE).click();
 
   const read = page.waitForResponse((response) => response.url().includes('/api/notesHistory/'));
@@ -297,9 +319,22 @@ async function savedVersionTotal(page: Page): Promise<number> {
 
   const answer = await read;
   const dialog = openDialog(page);
-  const line = (await dialog.locator('.q-table__bottom').innerText()).replace(/\s+/g, ' ');
+  // HOW MANY pager bottoms the dialog carries is part of the measurement, not decoration (`ASK 253` option A): the
+  // helper reads ONE of them, and a bottom belonging to another table would answer a page length while a reader
+  // believed it was the saved-versions count. The committed shape called `innerText()` on the unqualified locator,
+  // which Playwright's strict mode only answers when exactly one element matches -- measured true in every run so far.
+  const bottoms = dialog.locator('.q-table__bottom');
+  const bottomsInDialog = await bottoms.count();
+  const line = (await bottoms.first().innerText()).replace(/\s+/g, ' ');
 
   expect(answer.status()).toBe(200);
+
+  // THE COUNT THE BACKEND ANSWERED, taken from the response this helper already waited for and naming ONE field of it
+  // (`ASK 253` option A, 21 Nov 2026): `totalElements` is the number `src/features/history/useHistoryPanel.ts:161`
+  // stores as `tablePage.total` and `HistoryDialog.vue:66` hands to the table as `historyTotal`. 0 row, 0 cell, 0
+  // cookie, 0 header and 0 token is read out of the answer -- a count, 0 content.
+  const answerBody = (await answer.json()) as { totalElements?: unknown };
+  const apiTotalElements = typeof answerBody.totalElements === 'number' ? answerBody.totalElements : Number.NaN;
 
   await dialog.getByRole('button', { name: CLOSE, exact: true }).click();
   await expect(page.locator('.q-dialog:visible')).toHaveCount(0);
@@ -313,7 +348,7 @@ async function savedVersionTotal(page: Page): Promise<number> {
     // that was really being told "this note has none yet". 0 other shape is accepted: a line that is neither the pager
     // nor the app's own empty sentence still throws, carrying the line it saw.
     if (NO_DATA_ANSWER.test(line)) {
-      return 0;
+      return { pagerTotal: 0, pagerLine: line, bottomsInDialog, apiTotalElements };
     }
 
     throw new Error(`The saved-version table answered no pager line -- line was "${line}"`);
@@ -325,7 +360,7 @@ async function savedVersionTotal(page: Page): Promise<number> {
     throw new Error(`The saved-version table pager line carried no total -- line was "${line}"`);
   }
 
-  return totalNumber;
+  return { pagerTotal: totalNumber, pagerLine: line, bottomsInDialog, apiTotalElements };
 }
 
 test('row 9: the same note saved twice -- the second save is stopped inside the browser and writes no second saved version', async ({
@@ -422,7 +457,7 @@ test('row 9: the same note saved twice -- the second save is stopped inside the 
   // states -- the History dialog had been opened on a page that did not yet have the note picked, and
   // `savedVersionTotal`'s own header says the app opens that table on nothing. Read from a page standing on a picked
   // note with its editor open, and before any character of this run's text is typed, it reads the table the save moves.
-  const versionsBeforeFirstSave = await savedVersionTotal(page);
+  const readingBeforeFirstSave = await savedVersionTotal(page);
 
   await editor.click();
   await page.keyboard.type(SECOND_MARKER);
@@ -443,7 +478,7 @@ test('row 9: the same note saved twice -- the second save is stopped inside the 
   }
 
   // THE SAVED-VERSION TOTAL, as the app's own table answers it, AFTER the first save and BEFORE the second press.
-  const versionsAfterFirstSave = await savedVersionTotal(page);
+  const readingAfterFirstSave = await savedVersionTotal(page);
 
   // THE DELTA, REPORTED AND NOT ASSERTED (21 Nov 2026, `ASK 249` answered VERBATIM "B, then A"). Both hands of the
   // 21 Nov fix stand exactly as they were put: `NO_DATA_ANSWER` answering 0 over an empty table, and this row's number
@@ -464,16 +499,30 @@ test('row 9: the same note saved twice -- the second save is stopped inside the 
   // everything THIS run can answer by itself: `contentSaves`, the two `Save action triggered!` lines, the app's own
   // refusal sentence, 0 notification, and 0 write beyond the first save. 0 leftover buys this row a green: the number
   // it prints is this run's own before / after pair, taken over its own save.
-  const deltaOfThisSave = versionsAfterFirstSave - versionsBeforeFirstSave;
+  // AND THE OLD SENTENCE OF THIS BLOCK, kept standing and quoted rather than quietly reworded: it said "the cause
+  // waits for the read-only `psql` over `note_history` and `pg_trigger` that `ASK 249` option A names, and that read
+  // is the owner's hand alone". His word "Run those, you are allowed" opened that read to this hand for two
+  // statements, and those statements answered: `count(*)` over `note_history` for this very note = **490**, and
+  // `after_note_update` present with `tgenabled = O` (`docs/PUBLISH-PLAN.md` sec 58 writes both). So the shipped
+  // trigger is NOT missing on the live database, and the number this row reads as `50` is not that note's count of
+  // saved states. The probe added by `ASK 253` option A prints both halves below so the fork is measured and not
+  // argued: what Quasar's bottom line says, and what the backend answered in the very same read.
+  const deltaOfThisSave = readingAfterFirstSave.pagerTotal - readingBeforeFirstSave.pagerTotal;
+  const apiDeltaOfThisSave = readingAfterFirstSave.apiTotalElements - readingBeforeFirstSave.apiTotalElements;
   const shippedMechanismAnswer =
     deltaOfThisSave === 1 ? 'the shipped plus one holds' : 'NOT the shipped plus one of createSchema.SQL:539';
   const measuredSavedVersionDelta =
-    `MEASURED, NOT ASSERTED (ASK 249 option B -- F44 stays open): the save this run pressed moved the saved-version ` +
-    `table by ${deltaOfThisSave} -- ${shippedMechanismAnswer} (before ${versionsBeforeFirstSave}, after ` +
-    `${versionsAfterFirstSave}). contentSaves of this run: ${JSON.stringify(contentSaves)}. Writes since setup: ` +
-    `${JSON.stringify(writes.slice(writesAtSetup))}. App sentences naming the save: ` +
-    `${JSON.stringify(logs.filter((line) => line.includes('Save action') || line.includes('handleSave')))}. This run ` +
-    `typed the marker ${SECOND_MARKER} into the note's own editor.`;
+    `MEASURED, NOT ASSERTED (ASK 249 option B + ASK 253 option A probe -- F44 stays open): this run's save moved the ` +
+    `pager total by ${deltaOfThisSave} ${shippedMechanismAnswer} and moved the backend's own totalElements by ` +
+    `${apiDeltaOfThisSave}. BEFORE this save -- pager line "${readingBeforeFirstSave.pagerLine}", pager total ` +
+    `${readingBeforeFirstSave.pagerTotal}, backend totalElements ${readingBeforeFirstSave.apiTotalElements}, ` +
+    `.q-table__bottom elements in the dialog ${readingBeforeFirstSave.bottomsInDialog}. AFTER this save -- pager ` +
+    `line "${readingAfterFirstSave.pagerLine}", pager total ${readingAfterFirstSave.pagerTotal}, backend ` +
+    `totalElements ${readingAfterFirstSave.apiTotalElements}, .q-table__bottom elements ` +
+    `${readingAfterFirstSave.bottomsInDialog}. contentSaves of this run: ${JSON.stringify(contentSaves)}. Writes ` +
+    `since setup: ${JSON.stringify(writes.slice(writesAtSetup))}. App sentences naming the save: ` +
+    `${JSON.stringify(logs.filter((logLine) => logLine.includes('Save action') || logLine.includes('handleSave')))}. ` +
+    `This run typed the marker ${SECOND_MARKER} into the note's own editor.`;
 
   console.info(measuredSavedVersionDelta);
   test.info().annotations.push({
@@ -495,11 +544,11 @@ test('row 9: the same note saved twice -- the second save is stopped inside the 
   await expect(page.locator('.q-notification')).toHaveCount(0);
 
   // AND THE TWO THINGS THE SKIPPED SAVE DID NOT MAKE: no request of any kind, and no second saved version.
-  const versionsAfterSecondSave = await savedVersionTotal(page);
+  const readingAfterSecondSave = await savedVersionTotal(page);
   const writesSinceSetup = writes.slice(writesAtSetup);
 
   expect(contentSaves).toHaveLength(1);
-  expect(versionsAfterSecondSave).toBe(versionsAfterFirstSave);
+  expect(readingAfterSecondSave.pagerTotal).toBe(readingAfterFirstSave.pagerTotal);
   expect(writesSinceSetup).toHaveLength(1);
 
   // The note is put back DELETE-MARKED -- the state the test above leaves it in and the state this harness's own scratch
