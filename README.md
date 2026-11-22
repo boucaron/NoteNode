@@ -113,7 +113,7 @@ The version numbers below are the values the deciding file carries. If your read
 |---|---|---|
 | PostgreSQL **16** | `localhost:5432` | `deploy/compose.yaml` (`postgres:16`), `backend/src/main/resources/application.yaml` |
 | Object store **pgsty/silo** (S3-compatible, MinIO fork) | `localhost:9000` | `deploy/compose.yaml`, `application.yaml` (`minio:` block -- not renamed) |
-| Identity **Keycloak 26.0.7**, realm `notenode` | `localhost:8081`, issuer `.../realms/notenode` | `deploy/compose.yaml`, `application.yaml` |
+| Identity **Keycloak**, realm `notenode` | `localhost:8081`, issuer `.../realms/notenode` | the container image is `keycloak:26.8.2` (`deploy/compose.yaml:256`); the native install on this box is 26.0.7 (`docs/RUNBOOK.md`) |
 | Backend HTTP | **8085** -- never 8080 on the machine this was built on, that port belongs to an unrelated local server | `application.yaml` (`NOTENODE_SERVER_PORT`) |
 | SPA dev server | **5173** (vite, with the `/api` proxy) | `frontend/notenode-app/vite.config.ts` |
 
@@ -191,21 +191,27 @@ The browser harness is separate and it drives the live stack, so it writes to th
 
 # Docs
 
+Rows re-pointed 22 Nov 2026 after the docs cut: `docs/README.md` names the 12 documents in the tree, and its section 4 gives the commit that holds each removed one whole.
+
 | Document | What it is for |
 |---|---|
-| [docs/README.md](docs/README.md) | **the documentation index** -- start here, it names every document and when to read it |
-| [docs/RUNBOOK.md](docs/RUNBOOK.md) | running the repository without changing it: what is listening, status first, the gate, the probe scripts |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | the measured shape of the application: the address map, the layers, the guards, the live schema |
-| [docs/DEPLOY-PLAN.md](docs/DEPLOY-PLAN.md) | the live work sheet of the container stack, and the resume point of any interrupted deploy session |
-| [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) | the phased plan (P0 hygiene ... P8 features) and each phase's exit gate |
-| [docs/CHANGELOG.md](docs/CHANGELOG.md) | what changed at each versioned tag |
-| [docs/HANDOFF.md](docs/HANDOFF.md) | the gotchas G1...G62 -- the authority every other doc points at |
-| [docs/SECRETS.md](docs/SECRETS.md) | credential inventory, rotation checklist, what is still in git history |
-| [REPO_ANALYSIS.md](REPO_ANALYSIS.md) | the audit: features, API map, data model, stack, the gaps found, the gaps closed |
+| [docs/README.md](docs/README.md) | **the documentation index** -- start here: every document, when to open it, and where the removed ones read |
+| [docs/STATE.md](docs/STATE.md) | **a session was interrupted -- resume here**: repo state, what the last session did, what is ordered and not done, whose hand holds each open item |
+| [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) | the plan and the phase board -- P0 to P8 all closed, signed off and tagged, how a phase lands, the rules and rulings, what is still open |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | the shape of the application as it is: the two halves and their ports, the address map, the layers and the guard order, the 9 tables, and what this application does not have |
+| [docs/DEPLOY-PLAN.md](docs/DEPLOY-PLAN.md) | the container half as it stands: compose, nginx, the `deploy.sh` verbs, the `/api` mapping, the session lifetime, and what waits on the owner |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | running the repository without changing it: what is listening, status first, the gate and what a green answer does not mean, who alone may write SQL |
+| [docs/RUN-EVERYTHING.md](docs/RUN-EVERYTHING.md) | you cloned the repository: what runs offline, what needs this box's stack, what needs the owner's own hand |
+| [docs/SECRETS.md](docs/SECRETS.md) | credential inventory, the rotation checklist (**5 of its 6 rows still open**), and what is still in git history |
+| [docs/DB-SECURITY-PLAN.md](docs/DB-SECURITY-PLAN.md) | the database-role question as drafted: what the runtime role may and may not do |
+| [docs/VDITOR-FEATURES.md](docs/VDITOR-FEATURES.md) / [docs/VDITOR-TABLES.md](docs/VDITOR-TABLES.md) | the editor's behaviour read off the installed `vditor` 4.0.1 source -- what this app turns on, the shortcut behind it, the findings, a `file:line` beside each claim |
+| [docs/RULING-LEDGER-2026-11-06.md](docs/RULING-LEDGER-2026-11-06.md) | **one** ruling, read in its order. It is not meant to be read end to end |
+| [docs/api/openapi.json](docs/api/openapi.json) | the committed API spec -- **36 paths, 27 schemas** -- with its generated client at `frontend/notenode-app/src/api/generated/api-types.ts` |
+| [docs/baseline/README.md](docs/baseline/README.md) | the smoke and shape captures that prove "no regression", and the manual UI walk (`smoke-ui.md`) |
+| [REPO_ANALYSIS.md](REPO_ANALYSIS.md) | the audit this plan came from: features, API map, data model, stack, the gaps found |
 | [setup/README.md](setup/README.md) | bootstrapping Postgres / Keycloak / the object store, backups and restores |
 | [backend/README.md](backend/README.md) | backend environment variables, profiles, `mvnw` builds |
 | [frontend/notenode-app/README.md](frontend/notenode-app/README.md) | the SPA: setup, npm scripts, the folder layout |
-| [docs/baseline/README.md](docs/baseline/README.md) | the smoke and shape captures that prove "no regression" |
 
 # License
 
@@ -219,11 +225,11 @@ Feel free to add your name or the names of contributors here as they join the pr
 
 # A note on this file
 
-This page was condensed on 2026-11-15 at the owner's word ("check the dependencies and the stale comments, update it, and remove unneeded stuff in it"). What it used to carry -- the dated snapshot blocks of 2026-11-14 and 2026-11-15 and their counts, pids and line numbers -- was removed from here, not purged: every line is readable in git (`git log --follow README.md`), and the running record of those passes lives on in `docs/DEPLOY-PLAN.md` and `docs/RULING-LEDGER-2026-11-06.md`. Numbers that decide this project are deliberately pointed at the file that owns them rather than copied here.
+This page was condensed on 2026-11-15 at the owner's word ("check the dependencies and the stale comments, update it, and remove unneeded stuff in it"), and its Docs table was re-pointed on 2026-11-22 after the docs cut that removed `docs/CHANGELOG.md` and `docs/HANDOFF.md` -- the gotchas G1-G62 those files carried are cited by number across the remaining docs and read whole in git (`git show a5cb2d1^:docs/HANDOFF.md`). What this page used to carry -- the dated snapshot blocks of 2026-11-14 and 2026-11-15 and their counts, pids and line numbers -- was removed from here, not purged: every line is readable in git (`git log --follow README.md`), and the running record of those passes lives on in `docs/DEPLOY-PLAN.md`, `docs/README.md` section 4 and `docs/RULING-LEDGER-2026-11-06.md`. Numbers that decide this project are deliberately pointed at the file that owns them rather than copied here.
 
 # What this application is not
 
-Written 2026-11-15 at the owner's word verbatim **"ok do PB5"** (`docs/PUBLISH-PLAN.md` section 2 row **PB5**). This is
+Written 2026-11-15 at the owner's word verbatim **"ok do PB5"** (`docs/PUBLISH-PLAN.md` section 2 row **PB5** -- that file left the tree 22 Nov 2026 at `a5cb2d1` and reads whole at `git show a5cb2d1^:docs/PUBLISH-PLAN.md`). This is
 not a new rule and not a warning label invented by a hand: it is the ruling that already stands in
 `backend/src/main/java/com/notenode/backend/config/SecurityConfig.java:47-61` (ASK 22 option 1, 2026-11-03) and in its
 neighbouring code, quoted from those lines and re-checked against the config at 15 Nov 2026 21:59.
@@ -257,11 +263,4 @@ internet.
 Secure cookie, CSRF re-evaluated, rate limiting on `/attachments/upload`, and the `docs/SECRETS.md` section 2 rotations
 closed first. **None of that is done here, and this file authorises none of it.**
 
-**Where the wider debt list lives, with its date:** `docs/ARCHITECTURE.md` section 10 ("what this application does not
-have, so nobody designs around it twice") and section 9 (the load-bearing rulings a change must not quietly undo).
-Section 10 was written 2026-11-03 and several of its items are history today -- measured at this stop: a changelog exists
-(`docs/CHANGELOG.md`, 378 lines), an OpenAPI document and its typed client exist (`docs/api/openapi.json`,
-`frontend/notenode-app/src/api/generated/api-types.ts` 49,041 B), a correlation-id filter exists
-(`web/CorrelationIdFilter.java`), and the Testcontainers and browser-test runners exist (3 backend test classes, 9 Playwright
-specs). Read section 10 as a dated record and re-take anything you lean on (gotcha G40). Still absent and measured so:
-no actuator (`grep -c spring-boot-starter-actuator backend/pom.xml` answers 0), no rate limiter, no purge path.
+**Where the wider debt list lives:** `docs/ARCHITECTURE.md` section 10 ("what this application does not have, so nobody designs around it twice"), rewritten 22 Nov 2026 at `2129d41`, and the rulings a change must not quietly undo stand in `docs/MASTER_PLAN.md` section 4. Re-take anything you lean on (gotcha G40) -- measured at this stop: `grep -c spring-boot-starter-actuator backend/pom.xml` answers **0**, `docs/CHANGELOG.md` **does not exist** (removed 22 Nov at `ac411d6`; every tag still stands and its own annotation carries its entry), `find backend/src/test -name '*UnderTestcontainers*'` answers **2**, `docs/api/openapi.json` carries **36 paths / 27 schemas**, `frontend/notenode-app/src/api/generated/api-types.ts` is **49,041 B**, and 9 Playwright spec files stand under `frontend/notenode-app/e2e/`. One item of that section is measured FALSE today and is named rather than copied: a correlation-id filter DOES exist -- `backend/src/main/java/com/notenode/backend/web/CorrelationIdFilter.java` **102** lines, registered by `config/CorrelationIdFilterConfig.java`, with `CorrelationIdFilterTest` in the gate.
