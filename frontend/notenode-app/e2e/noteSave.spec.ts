@@ -175,6 +175,22 @@ test('a note is made under the scratch folder, saved through the editor, read ba
   // Open the note in the app's own editor and write one line into it.
   await note.click();
 
+  // THE NOTE IS OPENED, SAID BY THE APP, AND IT IS ASKED BEFORE ANY CARET IS TOUCHED (added 22 Nov 2026, the Firefox
+  // half of the row section 72 names as its residual -- `ASK 299` answered `"may be it is just a test to change"`).
+  // What the red run showed: the editor held ~3 KB of this harness's own markers from runs since 10 Nov on all 14
+  // polls of the failed assertion, and 0 of those polls carried the marker that run typed. `loadRowContent`
+  // (`src/features/editor/useMarkdownEditor.ts:251-260`) is what writes a row's content into the editor and it is the
+  // only thing that could have put those words there, and the element answered `contenteditable="true"` on every poll,
+  // so the note stood OPEN and EDITABLE (not the read-only half `readOnlyNote.applyFor` draws over a marked row) --
+  // what never landed was the caret. So the two claims the app itself makes about this state are asked first, in the
+  // words the app uses, in 0 engine: the editor panel's own expansion header names the note (`DesktopLayout.vue`'s
+  // `:label="currentNote?.title"`, the same read `editorHolds` already answers for row 10), and the `Note -> Save`
+  // entry stands LIVE, which `menuGroups.ts`'s `noteActionBlocked` greys over 0 open note and over a marked one --
+  // `noteEntryIsDark` is the read row 10 and row 12 already use for exactly that question.
+  await expect(editorHolds(page, SCRATCH_NOTE)).toHaveCount(1);
+
+  expect(await noteEntryIsDark(page, WORD.save)).toBe(false);
+
   // THE EDITOR ELEMENT, MEASURED -- and this measurement SUPERSEDES section 97's diagnosis, said plainly rather than
   // smoothed. `#vditor .vditor-reset` matches FOUR elements, because Vditor 4.0.1 builds all three of its editors plus
   // its preview into the same container and CSS hides the modes the app does not use (`node_modules/vditor/dist/index.js`,
@@ -196,7 +212,19 @@ test('a note is made under the scratch folder, saved through the editor, read ba
   // and `document.activeElement` becomes `pre.vditor-reset[contenteditable]` at 935 x 60, and what is typed after it is
   // what the element holds. `page.keyboard.type` and not `insertText`: the caret came from a real press, so the harness
   // types the way the app's own user does (`insertValue` / Vditor's `input` path, `useMarkdownEditor.ts`).
-  await editor.click();
+  //
+  // THE CARET IS TAKEN FROM THE ELEMENT ITSELF SINCE 22 Nov 2026, and 0 part of the measurement above is retracted --
+  // it is about the LOCATOR and it stands. What moved is the route to the caret, and the reason is the red row above:
+  // a coordinate press is the one act in this file the branded Firefox channel is known to return 0 effect from
+  // (`p8_r1985_tick_dom_probe.cjs` caught exactly that on the tree tick, and `p8_r1998_caret_probe.cjs` output
+  // `p8_r1998_caret_out.txt` shows both routes working 8 of 8 times on a QUIET page, where the editor holds its 9-char
+  // mount copy `"# Loading"` -- the failure only ever appears over the 3 KB of carried content). `element.focus()` asks
+  // the DOM for the caret instead of asking a mouse position to find it, `p8_r1998` measured the focus route landing on
+  // `PRE.vditor-reset` in 2 of 2 Chromium and 4 of 4 Firefox iterations, and the read-back below is 1 added claim and
+  // 0 weakened: if the caret is not on the element, this names it in 5 s as itself instead of leaving it to show up as
+  // text that never appears.
+  await editor.focus();
+  await expect(editor).toBeFocused();
   await page.keyboard.type(MARKER);
 
   await expect(editor).toContainText(MARKER);
