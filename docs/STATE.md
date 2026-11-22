@@ -4,9 +4,9 @@ Every number here was re-taken by command at this stop. Re-take one before you l
 
 ## 1. The repo, taken by command
 
-HEAD `cbc3d4e` at **1,388** commits (the count before the commit this act makes). `git status --porcelain -uall` **0 lines** before this write. Tags **24**, **0** at HEAD (newest `v0.7.3-doc-review-and-pins`, **135** commits after it). Remotes **0**. Branches **13**. Tracked files **616**. Under `docs/` **126** tracked files = **12** top-level `.md` (each one's own length is printed in `docs/README.md` section 1) + **111** `baseline/*.txt` (**4,092** lines) + `api/openapi.json` (51,378 B). `logs/gate` **157** folders, newest `20261122-172031` (GATE GREEN, 7 runs / 0 failed). Scratch: `ls -d /c/msys64/tmp/p8_r*` answers **0 files** -- the family this session wrote is gone from disk, 0 act by this hand.
+HEAD `278e49d` at **1,392** commits (the count before the commit this act makes). `git status --porcelain -uall` **0 lines** before this write. Tags **24**, **0** at HEAD (newest `v0.7.3-doc-review-and-pins`, **135** commits after it). Remotes **0**. Branches **13**. Tracked files **616**. Under `docs/` **126** tracked files = **12** top-level `.md` (each one's own length is printed in `docs/README.md` section 1) + **111** `baseline/*.txt` (**4,092** lines) + `api/openapi.json` (51,378 B). `logs/gate` **158** folders, newest `20261122-203430` (GATE GREEN, 5 frontend runs / 0 failed, dist 538 of 538 OK). Scratch: `ls -d /c/msys64/tmp/p8_r*` answers **0 files** -- the family this session wrote is gone from disk, 0 act by this hand.
 
-## 2. What this session did -- the docs cut, 6 commits, 8 paths out, 1 rewritten
+## 2. What this session did -- the cut first: 6 commits, 8 paths out, 1 rewritten
 
 | Commit | What left | Lines out |
 |---|---|---|
@@ -19,7 +19,7 @@ HEAD `cbc3d4e` at **1,388** commits (the count before the commit this act makes)
 
 **5,620 lines out. `docs/*.md` went 21 files / 12,775 lines -> 13 files / 6,980 lines.** 0 byte purged -- every removed file reads byte for byte in the commit named above it and returns by `git checkout <commit> -- docs/<name>` (`PUBLISH-PLAN`, `HANDOFF` and `P6-E2E-PLAN` last stand at `6f8a186`). 0 gate owed and 0 taken by any of it (`grep -c 'docs' scripts/gate.sh` answers **0**), 0 Playwright run, 0 code path, 0 test path touched.
 
-## 3. THE DOCS CUT IS DONE -- 5 rewrites and 5 removals, every one on his word
+## 3. THE DOCS CUT IS DONE -- 6 rewrites and 5 removals, every one on his word
 
 Each was one named file he ordered, each staged by its own path. "Was" is read out of the commit before the rewrite; "Now" is `wc -l` at this stop.
 
@@ -28,10 +28,13 @@ Each was one named file he ordered, each staged by its own path. "Was" is read o
 | `docs/ARCHITECTURE.md` | 271 / 41,940 | **96** (one line re-worded later at `35bc840`) | `2129d41` |
 | `docs/MASTER_PLAN.md` | 1,122 / 181,293 | **100** | `d1e37c2` |
 | `docs/README.md` | 256 / 62,325 | **62** | `494ed61` |
-| `docs/DEPLOY-PLAN.md` | 643 / 386,260 | **91** | `63e2c86`, then `cbc3d4e` and `df4d8e5` |
-| `docs/DB-SECURITY-PLAN.md` | 118 / 33,825 | **66** | `aabac1e`, then `7144084` |
+| `docs/DEPLOY-PLAN.md` | 643 / 386,260 | **91** | `63e2c86`, `cbc3d4e`, `df4d8e5` |
+| `docs/DB-SECURITY-PLAN.md` | 118 / 33,825 | **66** | `aabac1e`, `7144084` |
+| `docs/RUN-EVERYTHING.md` | 163 / 18,039 | **87** | `278e49d` |
 
-Facts live once, and none of these five repeats another: shape and numbers -> `docs/ARCHITECTURE.md`; recipes and who holds each door -> `docs/RUNBOOK.md`; credentials and the rotation checklist -> `docs/SECRETS.md`; the container half -> `docs/DEPLOY-PLAN.md`; the runtime database role -> `docs/DB-SECURITY-PLAN.md`; the phase board, the tags and how a phase lands (`git merge --no-ff` after a `git merge-tree --write-tree` dry run, so a phase revert is one `git revert -m 1 <merge>`) -> `docs/MASTER_PLAN.md`.
+Beside the rewrites, in the order they landed: root `README.md` two sentences (`0d98aef`), `docs/ARCHITECTURE.md` section 10 fixed (`35bc840`), the drifted citations answered where they stand (`6f85279`, `a575c6d`), and `docs/README.md`'s own index rows re-pinned each time a rewrite moved a length.
+
+Facts live once, and none of these six repeats another: shape and numbers -> `docs/ARCHITECTURE.md`; recipes and who holds each door -> `docs/RUNBOOK.md`; credentials and the rotation checklist -> `docs/SECRETS.md`; the container half -> `docs/DEPLOY-PLAN.md`; the runtime database role -> `docs/DB-SECURITY-PLAN.md`; the phase board, the tags and how a phase lands (`git merge --no-ff` after a `git merge-tree --write-tree` dry run, so a phase revert is one `git revert -m 1 <merge>`) -> `docs/MASTER_PLAN.md`.
 
 ## 4. The container side, whose hand read it
 

@@ -8,7 +8,7 @@ Rewritten minimal on the owner's word of 22 Nov 2026 ("commit. Update the README
 
 | File | Lines | Open it when... |
 |---|---|---|
-| `STATE.md` | 55 | **A session was interrupted -- start here.** The resume point: repo state, what the last session did, what is ordered and not done, whose hand holds each open item, what a frontend edit owes |
+| `STATE.md` | 58 | **A session was interrupted -- start here.** The resume point: repo state, what the last session did, what is ordered and not done, whose hand holds each open item, what a frontend edit owes |
 | `MASTER_PLAN.md` | 100 | You want the plan: P0-P8 all closed and tagged, how a phase lands, the rules a next phase runs under, the rulings a change may not quietly undo, the landed / NOT DOING / DITCHED / DEFERRED product rows, and what is still open |
 | `ARCHITECTURE.md` | 96 | You want the shape as it is: the two halves and their non-overlapping ports, the address map read off the 11 controllers, the layer path with the guard order, identity and the session cookie, the 9 tables, the two upload caps, and the section on what this application does not have |
 | `RUNBOOK.md` | 239 | You are **running** the repository, not changing it: the processes and who owns them, status first, `scripts/gate.sh` and what a green answer does NOT mean, the endpoint pair, who may read SQL and who alone may write it, the record habits |
