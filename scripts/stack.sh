@@ -141,7 +141,7 @@ stop_component() {
   local pid
   case "$1" in
     silo|minio) pid=$(port_pid 9000);;
-    keycloak)   pid=$(port_pid 8081);;
+    keycloak)   pid=$(port_pid 8082);;
     backend)    pid=$(port_pid "$BACKEND_PORT");;
   esac
   if [ -z "$pid" ]; then say "$1" "not running"; return 0; fi
@@ -183,16 +183,24 @@ status() {
   # `java.exe` on 8081 is the native `kc.bat`; anything else is the container's relay, and this script's own
   # `start keycloak` / `stop keycloak` must not be run against it. The stop guard already refuses a holder
   # that is not `java.exe` (that is what the guard is for) and 0 line of that guard is moved here.
+  # NATIVE DOOR RE-PINNED 22 Nov 2026 ON THE OWNER'S WORD VERBATIM "We should have a set of ports for the
+  #   container and another set for the native one without overlap" -- the two sets and the 0 shared number are
+  #   written in docs/PUBLISH-PLAN.md section 70. The native `kc.bat` answers on 8082 (its own conf `:43
+  #   http-port=8082`, new `:44 http-management-port=9001` because 9000 is silo's door on this box), and 8081
+  #   belongs to the CONTAINER half (`KC_PORT`). The two reads below take 8082; the paragraph above them stands
+  #   exactly as committed. `start_keycloak` is left UNMOVED on purpose: its `port_pid 8081` guard is what keeps
+  #   `start keycloak` answering "already up - 0 start taken" while the container relay holds 8081, and a native
+  #   start is the owner's hand alone (measured 22 Nov: a native start reaches the live native keycloak database).
   local kc_pid kc_name
-  kc_pid=$(port_pid 8081 || true)
+  kc_pid=$(port_pid 8082 || true)
   if [ -z "$kc_pid" ]; then
-    say "keycloak" "down - native kc.bat down (the container service is a separate read: podman ps)"
+    say "keycloak" "down - native kc.bat down (container half: 8081, read it by podman ps)"
   else
     kc_name=$(proc_name "$kc_pid")
     if [ "$kc_name" = "java.exe" ]; then
-      say "keycloak" "$kc_pid on 8081 - native kc.bat ($kc_name)"
+      say "keycloak" "$kc_pid on 8082 - native kc.bat ($kc_name)"
     else
-      say "keycloak" "$kc_pid on 8081 - $kc_name: the CONTAINER relay, native kc.bat is DOWN - 0 start/stop here"
+      say "keycloak" "$kc_pid on 8082 - $kc_name: NOT the native kc.bat - 0 start/stop here"
     fi
   fi
   say "backend"   "$(port_pid "$BACKEND_PORT" || echo 'down')"
