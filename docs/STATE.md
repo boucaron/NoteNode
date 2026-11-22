@@ -28,7 +28,7 @@ Each was one named file he ordered, each staged by its own path. "Was" is read o
 | `docs/ARCHITECTURE.md` | 271 / 41,940 | **96** (one line re-worded later at `35bc840`) | `2129d41` |
 | `docs/MASTER_PLAN.md` | 1,122 / 181,293 | **100** | `d1e37c2` |
 | `docs/README.md` | 256 / 62,325 | **62** | `494ed61` |
-| `docs/DEPLOY-PLAN.md` | 643 / 386,260 | **107** | `63e2c86`, then this act |
+| `docs/DEPLOY-PLAN.md` | 643 / 386,260 | **91** | `63e2c86`, then `cbc3d4e` and `df4d8e5` |
 | `docs/DB-SECURITY-PLAN.md` | 118 / 33,825 | **66** | `aabac1e`, then `7144084` |
 
 Facts live once, and none of these five repeats another: shape and numbers -> `docs/ARCHITECTURE.md`; recipes and who holds each door -> `docs/RUNBOOK.md`; credentials and the rotation checklist -> `docs/SECRETS.md`; the container half -> `docs/DEPLOY-PLAN.md`; the runtime database role -> `docs/DB-SECURITY-PLAN.md`; the phase board, the tags and how a phase lands (`git merge --no-ff` after a `git merge-tree --write-tree` dry run, so a phase revert is one `git revert -m 1 <merge>`) -> `docs/MASTER_PLAN.md`.
