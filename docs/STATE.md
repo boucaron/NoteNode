@@ -1,10 +1,10 @@
-# STATE -- the resume point. Written 22 Nov 2026 17:5x, re-taken in sections 1, 3, 4 and 6 on 22 Nov at the stop after `cbc3d4e`.
+# STATE -- the resume point. Written 22 Nov 2026 17:5x; sections 1-3 and 5-6 re-taken at the stop after `36696a9`.
 
 Every number here was re-taken by command at this stop. Re-take one before you lean on it: a number is only as true as the command that took it, and 0 number is inherited.
 
 ## 1. The repo, taken by command
 
-HEAD `278e49d` at **1,392** commits (the count before the commit this act makes). `git status --porcelain -uall` **0 lines** before this write. Tags **24**, **0** at HEAD (newest `v0.7.3-doc-review-and-pins`, **135** commits after it). Remotes **0**. Branches **13**. Tracked files **616**. Under `docs/` **126** tracked files = **12** top-level `.md` (each one's own length is printed in `docs/README.md` section 1) + **111** `baseline/*.txt` (**4,092** lines) + `api/openapi.json` (51,378 B). `logs/gate` **158** folders, newest `20261122-203430` (GATE GREEN, 5 frontend runs / 0 failed, dist 538 of 538 OK). Scratch: `ls -d /c/msys64/tmp/p8_r*` answers **0 files** -- the family this session wrote is gone from disk, 0 act by this hand.
+HEAD `36696a9` at **1,395** commits (the count before the commit this act makes). `git status --porcelain -uall` **0 lines** before this write. Tags **24**, **0** at HEAD (newest `v0.7.3-doc-review-and-pins`, **135** commits after it). Remotes **0**. Branches **13**. Tracked files **616**. Under `docs/` **126** tracked files = **12** top-level `.md` (**each one's length is printed in `docs/README.md` section 1**) + **111** `baseline/*.txt` (**4,092** lines) + `api/openapi.json` (51,378 B). `logs/gate` **159** folders, newest `20261122-224502` (GATE GREEN, 5 frontend runs / 0 failed, vitest 1,295 passed, dist 538 of 538 OK, list hash `78876f7a1f6654e215df2bb6ea2c33d3e77fece552a8337afc2b593b3420012e`). Scratch: `ls -d /c/msys64/tmp/p8_r*` and `ls /c/msys64/tmp/p5_r*` both answer **0 files** -- the scratch families are gone from disk, 0 act by this hand.
 
 ## 2. What this session did -- the cut first: 6 commits, 8 paths out, 1 rewritten
 
@@ -19,9 +19,9 @@ HEAD `278e49d` at **1,392** commits (the count before the commit this act makes)
 
 **5,620 lines out. `docs/*.md` went 21 files / 12,775 lines -> 13 files / 6,980 lines.** 0 byte purged -- every removed file reads byte for byte in the commit named above it and returns by `git checkout <commit> -- docs/<name>` (`PUBLISH-PLAN`, `HANDOFF` and `P6-E2E-PLAN` last stand at `6f8a186`). 0 gate owed and 0 taken by any of it (`grep -c 'docs' scripts/gate.sh` answers **0**), 0 Playwright run, 0 code path, 0 test path touched.
 
-## 3. THE DOCS CUT IS DONE -- 6 rewrites and 5 removals, every one on his word
+## 3. DONE -- 7 rewrites and 5 removals, every one ordered by name
 
-Each was one named file he ordered, each staged by its own path. "Was" is read out of the commit before the rewrite; "Now" is `wc -l` at this stop.
+Each was one named file he ordered, each staged by its own path. "Was" is read out of the commit before the rewrite; "Now" is `wc -l` at this stop. **`2129d41..HEAD` answers 16 commits.**
 
 | Rewritten | Was (lines / B) | Now (lines) | Commit |
 |---|---|---|---|
@@ -29,8 +29,9 @@ Each was one named file he ordered, each staged by its own path. "Was" is read o
 | `docs/MASTER_PLAN.md` | 1,122 / 181,293 | **100** | `d1e37c2` |
 | `docs/README.md` | 256 / 62,325 | **62** | `494ed61` |
 | `docs/DEPLOY-PLAN.md` | 643 / 386,260 | **91** | `63e2c86`, `cbc3d4e`, `df4d8e5` |
-| `docs/DB-SECURITY-PLAN.md` | 118 / 33,825 | **63** | `aabac1e`, `7144084`, then this act |
+| `docs/DB-SECURITY-PLAN.md` | 118 / 33,825 | **63** | `aabac1e`, `7144084`, `fc2a99c` |
 | `docs/RUN-EVERYTHING.md` | 163 / 18,039 | **87** | `278e49d` |
+| `docs/RUNBOOK.md` | 239 (at `a575c6d`) | **93** | `36696a9` |
 
 Beside the rewrites, in the order they landed: root `README.md` two sentences (`0d98aef`), `docs/ARCHITECTURE.md` section 10 fixed (`35bc840`), the drifted citations answered where they stand (`6f85279`, `a575c6d`), and `docs/README.md`'s own index rows re-pinned each time a rewrite moved a length.
 
@@ -43,7 +44,14 @@ Facts live once, and none of these six repeats another: shape and numbers -> `do
 
 ## 5. Open items, whose hand named
 
-**His alone:** every login; all `setup/sql`, any `psql`, both live databases (the harness's own scratch rows `ZZ E2E Note` and `ZZ E2E Guard` stand delete-marked and `ZZ E2E Note` grows one marker per run); the Keycloak rotation and the `KC_DB_PASSWORD` row; the Keycloak realm export (`setup/dumps/kc-export` empty); the `users` table ruling; the two object-store keys and the weak database passwords; `chrome-installed` (it opens his own Chrome); tags / branches / merges / pushes / publishing. **Mine if ordered:** anything else that is a docs or code edit -- the rewrites section 3 lists are landed. **Ruled already, 0 re-ask:** container half writes the stack's copy database, native half writes his own; `down-backend` refused; CSRF off; soft delete only, no purge path; personal and intranet use only; setup/sql by his hand; 403 before 404; the 250-line aim is not a limit.
+**His alone:** every login; all `setup/sql`, any `psql`, both live databases (the harness's own scratch rows `ZZ E2E Note` and `ZZ E2E Guard` stand delete-marked and `ZZ E2E Note` grows one marker per run); the Keycloak rotation and the `KC_DB_PASSWORD` row; the Keycloak realm export (`setup/dumps/kc-export` empty); the `users` table ruling; the two object-store keys and the weak database passwords; `chrome-installed` (it opens his own Chrome); tags / branches / merges / pushes / publishing. **Mine if ordered:** anything else that is a docs or code edit. **The docs cut is landed -- 0 rewrite is pending.** What is left in this house, in the order a reader would take it:
+
+* **Docs still long:** `docs/VDITOR-FEATURES.md` **208**, `docs/SECRETS.md` **171**, `docs/VDITOR-TABLES.md` **143** (then `docs/RULING-LEDGER-2026-11-06.md` **3,415**, pure history, awaiting his word -- see section 6). Every other top-level `docs/*.md` stands at or below 100.
+* **Open in `docs/DB-SECURITY-PLAN.md` section 4:** the live census on both databases (`psql`, his hand); `deploy/compose.yaml:613` defaulting `NOTENODE_DB_USER` to `notenode`, the role that HOLDS DELETE; `setup/sql/user.SQL:21` re-widening `notenode` forward; the unfiltered `note_attachment` read at `NoteAttachmentRepository.java:135-136` and `:141-142`; 0 `notenode_app` row in `docs/SECRETS.md`; `L4` Flyway deferred.
+* **Open in `docs/DEPLOY-PLAN.md` section 8:** the literal `KC_PUBLIC_HOST` IP at `compose.yaml:313`; `podman-compose` unable to build `frontend_host` here and `deploy.sh` carrying 0 build verb; the served `dist/vditor/.p7-vditor-sync.stamp`; Postgres 16-vs-17 (`pg_restore` absent from this PATH); the backend image carrying the ignored dev file; the unexplained 404-then-200 window in the host access log.
+* **Unasked code decision:** the `focus()`-then-read-back caret route in `noteSave.spec.ts` (`:490-491`, `:1318-1319`), recommendation LEAVE.
+
+**Ruled already, 0 re-ask:** container half writes the stack's copy database, native half writes his own; `down-backend` refused; CSRF off; soft delete only, no purge path; personal and intranet use only; setup/sql by his hand; 403 before 404; the 250-line aim is not a limit.
 
 ## 6. Findings named, 0 repaired
 
