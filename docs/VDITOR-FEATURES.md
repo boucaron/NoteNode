@@ -146,3 +146,15 @@ vditor's own item table (name + hotkey) is `util/Options.ts:190-429`. This app's
 - 0 fix, 0 patch, 0 option added, 0 config line. F1 and F6 each have a one-line app-side answer; both are the owner's rulings, not this hand's.
 - 0 live measurement: 0 browser, 0 keystroke, 0 note opened. Every (R) row still owes a live reading if the owner wants one. 0 BiDi act was taken.
 - Not read, therefore not documented: `src/ts/preview/index.ts` past the options, `src/ts/export/index.ts` (what each format actually carries), the `src/ts/markdown/*` renderers one by one, `src/ts/outline/index.ts` click behaviour, `src/ts/ir/expandMarker.ts` marker rules, the three `dist/js` bundles, and this app's own Escape / dialog wiring.
+
+---
+
+## 8. THE OWNER'S RULING ON F1. 22 Nov 2026 23:2x. 0 change.
+
+**The owner's word, verbatim:** "We don't address any bug in vditor, it is a different outside project, write notes of your finding in the appropriate document and just close it."
+
+**What it decides.** `F1` is **CLOSED**, by his pen alone, with **0** line of `src/` written, **0** option added, **0** gate run, **0** code commit. The note itself stands as committed in section 5 (`:121`), untouched; its proof was re-taken at this stop against the installed package: `sv/processKeydown.ts:30` is unguarded; `Options.ts` carries 0 `tab` default (`grep -n "\btab\b" src/index.ts src/ts/util/Options.ts` answers **0** hits); the only spelling in the package is the type, `dist/types/index.d.ts:797` -- `tab?: string;`; and this app spells 0 `tab` anywhere (`grep -n "tab" src/features/editor/vditorConfig.ts` answers **2** hits, both the word `table`, `:110` and `:155`; `grep -n "tab:" src/features/editor/useMarkdownEditor.ts` answers **0**).
+
+**The frame this ruling puts on both vditor files.** `vditor` is an outside project, so 0 of its bugs is this app's to fix and 0 patch path is owed to any of them (`patches/` does not exist in the tree). Every `F` row of this file and every `T` row of `docs/VDITOR-TABLES.md` is a **note** with its `file:line` proof -- a record of what the installed editor does, never a work item for this hand. Section 5's heading "0 applied" and section 7's "0 fix, 0 patch, 0 option added, 0 config line" now carry his word behind them; F1's one-line candidacy, named in `:121` and in the `tab` **unset** entry of section 6 (`:140`), is withdrawn by this ruling and stands no more.
+
+**0 closure is claimed here for any other row.** Only the owner closes a row. `F2`-`F12` and `T1`-`T9` stand open as notes unless his word closes them; `F6` is named beside them and its question -- what this app asks of its own options, not a fault to mend in vditor -- is still his ruling to give.
