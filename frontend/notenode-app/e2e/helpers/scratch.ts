@@ -245,7 +245,24 @@ export async function expandTreeRow(page: Page, name: string): Promise<void> {
 
 /** The tree panel's own show-deleted tick (`common.tick.showDeleted.label`). MEASURED: the accessibility snapshot
  *  renders it as `checkbox "Show deleted"`, and the notes panel carries its OWN twin, so the tree's is the first of the
- *  two in the page's own order. Pressed only when it is not already on -- the wait below is owed only then. */
+ *  two in the page's own order. Pressed only when it is not already on -- the wait below is owed only then.
+ *
+ *  HOW IT IS PRESSED SINCE 22 Nov 2026, and the measurement that changed it: a mouse `click()` on this control is the
+ *  one act in this helper that the two engines do not answer the same way. Caught in the act in the branded Firefox
+ *  channel (`C:/msys64/tmp/p8_r1985_tick_dom_probe.cjs`, output `p8_r1985_tick_dom_out.txt`, iteration 2): the click
+ *  RETURNED, the control's own `aria-checked` stayed `false`, the app's `loadNodeNodes called` never ran, 0 request left
+ *  the page and the marked-walk wait below then sat until the test timeout -- while the same iteration in Chromium
+ *  answered `aria-checked=true`, the watch ran and `/notenodes/inactive` came back 200. It is rare and it is not the
+ *  network: 80 presses of the same control on a quiet page moved 80 times in both engines
+ *  (`p8_r1990_press_flake_rate_probe.cjs`), and every request of the marked walk is reported in both engines
+ *  (`p8_r1988_walk_events_probe.cjs`: REQ 2 / RESP 2 / FINISHED 2 / FAILED 0 in each). What the Firefox half of the
+ *  real runs costs is a click that lands 0 place -- this control carries a `q-tooltip` of its own
+ *  (`src/components/TreePanel.vue:144`, the word `tree.panel.showDeleted.tip`, the one still on screen in the snapshot
+ *  of a hung run) over the very point a coordinate press aims at, and the branded channel boots for ~20 s instead of
+ *  ~0.4 s. So the press goes through the control's OWN keyboard act -- focus, then Space, which is how a person moves a
+ *  Quasar checkbox without pointing at it (`src/components/TreePanel.vue` is 0 part of this: 0 line of `src/` moved).
+ *  Measured on the same quiet page in both engines: 24 of 24 Space presses moved the tick (`p8_r1986`, `p8_r1990`). A
+ *  keyboard act has no coordinate to miss and 0 tooltip standing over it. */
 async function pressShowDeletedTick(page: Page): Promise<void> {
   const tick = page.getByRole('checkbox', { name: WORD.showDeleted, exact: true }).first();
 
@@ -253,7 +270,8 @@ async function pressShowDeletedTick(page: Page): Promise<void> {
     return;
   }
 
-  await tick.click();
+  await tick.focus();
+  await page.keyboard.press('Space');
 }
 
 /**
@@ -276,6 +294,14 @@ export async function showMarkedRows(page: Page): Promise<void> {
   const inactiveWalk = page.waitForResponse((response) => response.url().includes('/api/notenodes/inactive'));
 
   await pressShowDeletedTick(page);
+
+  // THE TICK, READ BACK BEFORE THE WALK IS WAITED FOR (added 22 Nov 2026, the other half of the Firefox fix named in
+  // `pressShowDeletedTick`). `src/features/browse/useBrowseTreeWiring.ts:334-340` watches the two tick values and re-asks
+  // BOTH walks when one of them moves, so the tick's own state is the app saying it took the press. Reading it here is
+  // 0 weakened claim and 1 added claim: if a press ever lands 0 place again, this names it in 5 s as "the tick did not
+  // move" instead of spending the run's whole wall-clock on a network answer that no longer has a reason to arrive.
+  await expect(tick, `${WORD.showDeleted} did not move when it was pressed`).toBeChecked();
+
   await inactiveWalk;
   await expandTreeRow(page, SCRATCH_FOLDER);
 }

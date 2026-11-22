@@ -88,9 +88,26 @@ function writeCensus(page: Page): string[] {
  *  near its scheme**, so a single match of `/^([a-z][a-z0-9+.-]*):\/\/([^/?#]*)/` never fires on it and calls it
  *  `no-scheme`. A scheme is read first from `/^([a-z][a-z0-9+.-]*):/` (a `:` is enough) and the host is read only from
  *  the `://` form, which is the way `new URL()` itself reads it -- that probe reports protocol `blob:` with 0 host, and
- *  this helper now answers the same two numbers: `blob` and 0 host. */
-function offMachineRequests(page: Page): string[] {
-  const seen: string[] = [];
+ *  this helper now answers the same two numbers: `blob` and 0 host.
+ *
+ *  WHAT IT ANSWERS SINCE 22 Nov 2026, and it is the Firefox half of this row, said in the file rather than in a run:
+ *  the census counts its OWN origin beside the off-machine words, because the two engines answer this walk 0 the same
+ *  way about the one off-machine entry. Measured on this exact walk in both engines
+ *  (`C:/msys64/tmp/p8_r1992_richblocks_census_probe.cjs`, output `p8_r1992_richblocks_census_out.txt`, 2 iteration each):
+ *  Playwright's own Chromium answers **202 own-origin requests and 1 off-machine entry `blob NO-HOST`**; the branded
+ *  Firefox channel answers **205 own-origin requests and 0 off-machine entry**, because it reports 0 network request for
+ *  an in-page `blob:` object address at all. An empty off-machine list therefore means nothing on its own -- the count
+ *  beside it is what says the census saw the walk happen, and it is the same guard `e2e/noExternalHost.spec.ts:151`
+ *  already puts on its own census. */
+interface HostCensus {
+  ownOriginRequests: number;
+  offMachine: string[];
+}
+
+function offMachineRequests(page: Page): HostCensus {
+  // The census object itself is what the listener writes into, and it is the object the test reads: a number handed
+  // back as a value is the count of 0 requests taken at the moment the listener was ATTACHED, which is 0 always.
+  const census: HostCensus = { ownOriginRequests: 0, offMachine: [] };
 
   page.on('request', (request) => {
     const url = request.url();
@@ -99,19 +116,23 @@ function offMachineRequests(page: Page): string[] {
     const scheme = schemeMatch ? (schemeMatch[1] ?? 'no-scheme') : 'no-scheme';
     const host = hostMatch ? (hostMatch[2] ?? '') : '';
 
-    if (host !== 'localhost:5173') {
-      seen.push(scheme + ' ' + (host === '' ? 'NO-HOST' : host));
+    if (host === 'localhost:5173') {
+      census.ownOriginRequests += 1;
+
+      return;
     }
+
+    census.offMachine.push(scheme + ' ' + (host === '' ? 'NO-HOST' : host));
   });
 
-  return seen;
+  return census;
 }
 
 test('the app renders math, mermaid, graphviz and java in its own Preview, asks 0 host outside this machine for it, and writes nothing', async ({
   page,
 }) => {
   const writes = writeCensus(page);
-  const offMachine = offMachineRequests(page);
+  const census = offMachineRequests(page);
 
   await openSignedIn(page);
 
@@ -176,10 +197,22 @@ test('the app renders math, mermaid, graphviz and java in its own Preview, asks 
 
   expect(javaTokens).toBeGreaterThan(0);
 
-  // THE HOST RULE, asserted for this walk and not inherited from `e2e/noExternalHost.spec.ts`: measured
-  // `http localhost:5173` x203 and `blob` (no host) x1 -- a `blob:` URL is an in-page object address and asks nothing of
-  // any machine -- so the set of scheme + host pairs that are NOT the app's own origin is exactly that one.
-  expect(Array.from(new Set(offMachine)).sort()).toEqual(['blob NO-HOST']);
+  // THE HOST RULE, asserted for this walk and not inherited from `e2e/noExternalHost.spec.ts`, and asserted in the one
+  // shape BOTH engines answer the same way. The old shape of this line pinned the off-machine set to
+  // `['blob NO-HOST']` -- measured `http localhost:5173` x203 and `blob` (no host) x1 -- and that ONE entry is a
+  // Chromium witness, not a property of the walk: a `blob:` URL is an in-page object address that asks nothing of any
+  // machine, but only Chromium reports it as a request (measured 22 Nov 2026 above and beside `offMachineRequests`:
+  // Chromium 202 own-origin + `blob NO-HOST` x1, branded Firefox 205 own-origin + 0 off-machine entry). What 0 engine
+  // may differ on is the claim this row exists to make: 0 request of this walk carries a host that is not its own
+  // origin. The census count is the guard that keeps an empty off-machine list from standing for a census that saw
+  // nothing -- the same guard `e2e/noExternalHost.spec.ts:151` puts on its own census, at the same number.
+  const hostCarrying = census.offMachine.filter((entry) => !entry.endsWith(' NO-HOST')).sort();
+
+  expect(
+    census.ownOriginRequests,
+    `this walk asked ${census.ownOriginRequests} request of its own origin`,
+  ).toBeGreaterThan(50);
+  expect(hostCarrying, `an off-machine request carried a host: ${hostCarrying.join(' , ')}`).toEqual([]);
 
   // AND 0 WRITE: 0 `Save`, 0 note open, 0 upload, 0 request that changes anything.
   expect(writes).toEqual([]);

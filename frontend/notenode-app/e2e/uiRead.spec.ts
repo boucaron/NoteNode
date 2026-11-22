@@ -286,7 +286,20 @@ test('below 1024 px the chrome names the active panel, the drawer opens with the
   // BEFORE any reload, the accessibility snapshot of the chrome still read `NoteNode Desktop` while the layout halves
   // had already switched. THIS FILE ASSERTS THE MOBILE HALF AFTER THE RELOAD and names the live-resize case as
   // UNPROVEN -- it is a finding about the chrome's mode word, not a claim this harness has pinned.
+  // THE WAIT THAT STANDS WITH THE RELOAD (added 22 Nov 2026, and it is the Firefox half of this row). The reload is
+  // what re-builds the app's model at the new width, and the app says out loud when it has done so: `onMounted` calls
+  // `handleRefresh`, which asks its own folder read (`src/features/browse/useBrowseTreeWiring.ts`, seen as
+  // `GET /api/notenodes/active`). Measured in both engines on this exact sequence
+  // (`C:/msys64/tmp/p8_r1991_chip_gate_probe.cjs`, output `p8_r1991_chip_gate_out.txt`, 2 iteration each): the reload
+  // call resolves at +74 ms in Playwright's own Chromium and at +420 ms in the branded Firefox channel, but the app's
+  // OWN answer lands at +74 ms against +19 645 ms -- and the chip's word is attached 86 ms / 36 ms after that answer,
+  // reading "Tree" in both. So the chip claim is put BEHIND the read the app makes itself instead of in front of it on
+  // this file's 5 s ceiling, in 0 engine: the wait is registered before the reload for the reason every wait in this
+  // harness is registered before the act that starts it, and 0 timeout number of any existing assertion moved.
+  const narrowWalk = page.waitForResponse((response) => response.url().includes('/api/notenodes/active'));
+
   await page.reload();
+  await narrowWalk;
 
   // The chrome half of step 20: `modeLabelFor` answers `layout.mode.tree.label` = "Tree" for a narrow screen -- the word
   // that names WHICH panel the mobile layout is on -- and `mobileMode` starts at `'tree'` (`useLayoutPanels.ts:199`).
