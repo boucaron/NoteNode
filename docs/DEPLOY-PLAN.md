@@ -88,4 +88,4 @@ Every login and browser act. Both live databases, all `setup/sql`, any `psql`, a
 
 ## 10. DRIFTED POINTERS
 
-Some lines of `docs/RUNBOOK.md`, `docs/STATE.md` and `frontend/notenode-app/README.md` quote a line number of this file or of `docs/DB-SECURITY-PLAN.md` that no longer exists; both files were cut. They stand as written (dated text is not rewritten in this house), each answered beside itself. The count and the map are recorded at `docs/STATE.md` section 6 and `docs/RUNBOOK.md` section 13 -- this file keeps no copy.
+Some lines of `docs/STATE.md` and `frontend/notenode-app/README.md` still quote a line number of this file or of `docs/DB-SECURITY-PLAN.md` that no longer exists; both files were cut. They stand as written (dated text is not rewritten in this house unless he names that file), each answered beside itself. The count and the map are recorded at `docs/STATE.md` section 6, and 0 copy is kept here.
