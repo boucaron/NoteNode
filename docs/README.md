@@ -17,7 +17,7 @@ Rewritten minimal on the owner's word of 22 Nov 2026 ("commit. Update the README
 | `DB-SECURITY-PLAN.md` | 63 | You want the database-role question: what the runtime role may and may not do, the target shape (that role holds 0 `DELETE`), what already landed, and what still waits on the owner |
 | `SECRETS.md` | 171 | You need the credential inventory, where each credential lives today, and the rotation checklist -- **5 of its 6 rows still open** |
 | `RULING-LEDGER-2026-11-06.md` | 3,415 | You need **one** ruling, read in its order. Nobody reads this shelf end to end and it is not meant to be |
-| `VDITOR-FEATURES.md` | 208 | You want the editor's behaviour read off the installed `vditor` 4.0.1 source instead of off vditor's own documentation: what this app actually turns on, the shortcut behind it, the issues found, a `file:line` beside every claim |
+| `VDITOR-FEATURES.md` | 148 | You want the editor's behaviour read off the installed `vditor` 4.0.1 source instead of off vditor's own documentation: what this app actually turns on, the shortcut behind it, the issues found, a `file:line` beside every claim. Rewritten minimal 22 Nov 2026; its 208-line version reads whole at `git show 871f966:docs/VDITOR-FEATURES.md` |
 | `VDITOR-TABLES.md` | 143 | The same reading for tables -- the commands and shortcuts, findings T1-T9, what this app patches and what it leaves alone |
 | `README.md` | -- | You are looking for which of the above to open |
 
