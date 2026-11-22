@@ -29,7 +29,7 @@ Each was one named file he ordered, each staged by its own path. "Was" is read o
 | `docs/MASTER_PLAN.md` | 1,122 / 181,293 | **100** | `d1e37c2` |
 | `docs/README.md` | 256 / 62,325 | **62** | `494ed61` |
 | `docs/DEPLOY-PLAN.md` | 643 / 386,260 | **91** | `63e2c86`, `cbc3d4e`, `df4d8e5` |
-| `docs/DB-SECURITY-PLAN.md` | 118 / 33,825 | **66** | `aabac1e`, `7144084` |
+| `docs/DB-SECURITY-PLAN.md` | 118 / 33,825 | **63** | `aabac1e`, `7144084`, then this act |
 | `docs/RUN-EVERYTHING.md` | 163 / 18,039 | **87** | `278e49d` |
 
 Beside the rewrites, in the order they landed: root `README.md` two sentences (`0d98aef`), `docs/ARCHITECTURE.md` section 10 fixed (`35bc840`), the drifted citations answered where they stand (`6f85279`, `a575c6d`), and `docs/README.md`'s own index rows re-pinned each time a rewrite moved a length.
