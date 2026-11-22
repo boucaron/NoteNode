@@ -8,13 +8,13 @@ Rewritten minimal on the owner's word of 22 Nov 2026 ("commit. Update the README
 
 | File | Lines | Open it when... |
 |---|---|---|
-| `STATE.md` | 48 | **A session was interrupted -- start here.** The resume point: repo state, what the last session did, what is ordered and not done, whose hand holds each open item, what a frontend edit owes |
+| `STATE.md` | 55 | **A session was interrupted -- start here.** The resume point: repo state, what the last session did, what is ordered and not done, whose hand holds each open item, what a frontend edit owes |
 | `MASTER_PLAN.md` | 100 | You want the plan: P0-P8 all closed and tagged, how a phase lands, the rules a next phase runs under, the rulings a change may not quietly undo, the landed / NOT DOING / DITCHED / DEFERRED product rows, and what is still open |
 | `ARCHITECTURE.md` | 96 | You want the shape as it is: the two halves and their non-overlapping ports, the address map read off the 11 controllers, the layer path with the guard order, identity and the session cookie, the 9 tables, the two upload caps, and the section on what this application does not have |
 | `RUNBOOK.md` | 233 | You are **running** the repository, not changing it: the processes and who owns them, status first, `scripts/gate.sh` and what a green answer does NOT mean, the endpoint pair, who may read SQL and who alone may write it, the record habits |
 | `RUN-EVERYTHING.md` | 163 | You cloned this repository and want the price of each command before running one -- what runs offline, what needs this box's stack, what needs the owner's own hand |
-| `DEPLOY-PLAN.md` | 643 | You are working the container half (`deploy/`, `scripts/deploy.sh`, `deploy/nginx.conf`, the two port sets, the 2 h session) or the browser harness. **This file is still the long dated kind -- it is the next one named for the same rewrite** |
-| `DB-SECURITY-PLAN.md` | 118 | You want the database-role question as drafted: what the runtime role may and may not do, and the target shape (that role holds 0 `DELETE`) |
+| `DEPLOY-PLAN.md` | 107 | You are working the container half (`deploy/`, `scripts/deploy.sh`, `deploy/nginx.conf`, the two port sets, the 2 h session) or the browser harness. Rewritten minimal 22 Nov 2026; its 643-line version reads whole at `git show 494ed61:docs/DEPLOY-PLAN.md` |
+| `DB-SECURITY-PLAN.md` | 66 | You want the database-role question: what the runtime role may and may not do, the target shape (that role holds 0 `DELETE`), what already landed, and what still waits on the owner |
 | `SECRETS.md` | 171 | You need the credential inventory, where each credential lives today, and the rotation checklist -- **5 of its 6 rows still open** |
 | `RULING-LEDGER-2026-11-06.md` | 3,415 | You need **one** ruling, read in its order. Nobody reads this shelf end to end and it is not meant to be |
 | `VDITOR-FEATURES.md` | 208 | You want the editor's behaviour read off the installed `vditor` 4.0.1 source instead of off vditor's own documentation: what this app actually turns on, the shortcut behind it, the issues found, a `file:line` beside every claim |
@@ -34,7 +34,7 @@ Rewritten minimal on the owner's word of 22 Nov 2026 ("commit. Update the README
 - **A phase is done when its exit gate passes** (`MASTER_PLAN.md` section 3), and behaviour-preserving work is proved against `docs/baseline/`, never by eyeballing.
 - **Never write a count, a pid or a hash into a doc as if it stayed true later** (gotcha **G40**). Take it by command and date it.
 - **A docs cut is the owner's word.** Files leave by soft delete, 0 byte purged, and the commit holding each whole version is named in section 4.
-- **Rewriting committed text is his naming too**; otherwise new text goes beside the old line. This file, `ARCHITECTURE.md` and `MASTER_PLAN.md` were each rewritten because he named that one file.
+- **Rewriting committed text is his naming too**; otherwise new text goes beside the old line. This file, `ARCHITECTURE.md`, `MASTER_PLAN.md`, `DEPLOY-PLAN.md` and `DB-SECURITY-PLAN.md` were each rewritten because he named that one file.
 - ASCII in new text, 0 CR. Stage by path, never `-A`. A docs-only commit owes 0 gate run (`grep -c docs scripts/gate.sh` answers **0**).
 
 ## 4. What left the tree, and where it reads whole

@@ -93,6 +93,15 @@ Every login and every browser act. Both live databases, all `setup/sql`, any `ps
 
 And the question this file cannot answer: **whether the container half is meant to become the primary route at all**, with 0 registry, 0 pushed image and 0 hosted CI.
 
-## 9. POINTERS THIS REWRITE LEAVES WHERE THEY ARE
+## 9. THE POINTERS THAT DRIFTED, AND WHERE A READER LANDS TODAY
 
-Six citations name line numbers of this file that no longer exist -- `docs/RUNBOOK.md:190`, `:211` and `:229` (x2) naming `:482`, `docs/RUNBOOK.md:229` naming `:594`, `docs/STATE.md:40` naming `:445`, `frontend/notenode-app/README.md:89` naming `:482`. All six were already stale before this act: `63e2c86` cut this file 643 -> 97 lines and none was re-pinned then. `docs/README.md:16` still prints **643** as this file's length. 0 re-pin written here, 0 other path touched.
+Nine citations, on five lines, name a line number of this file or of `docs/DB-SECURITY-PLAN.md` that no longer exists. Every one drifted from a rewrite the owner ordered -- this file 643 -> 97 at `63e2c86`, `docs/DB-SECURITY-PLAN.md` 118 -> 66 at `aabac1e` -- and from nothing else. 0 citing line was edited: each sits inside a dated record this house keeps as written (**G40**). The map is written here so a reader who follows a stale number still lands somewhere true.
+
+| Where the stale number stands | What it named | What reads true today |
+|---|---|---|
+| `docs/RUNBOOK.md:190` (`:482`), `:211` (`:482`, `:594`, `:600`), `:229` (`:594`, `:600`) and `frontend/notenode-app/README.md:89` (`:482`) | this file's three CITATION MAP blocks -- its own inbound-citation rows | 0 such block survives in this file; `63e2c86` dropped them, and no rewrite since has brought one back. The lines they quoted still read in their own files: `docs/RUNBOOK.md:16` (the Keycloak row), `:65` (the client-secret recipe), `:136` (the absent-dependencies row) were each read at this stop |
+| `docs/RUNBOOK.md:167` and `:229` (`DB-SECURITY-PLAN.md:92`) | that plan's old measurements block, the one naming PostgreSQL 16.8 | the fact reads at `setup/sql/p8_34_activeFlagOnTagLinks.SQL:47` -- "16.8, read off the boot log of 2026-11-10", line read whole at this stop |
+
+**ONE OF THEM LANDS ON A BLANK LINE, AND THAT IS A FINDING, NOT A SLIP.** The old `DEPLOY-PLAN.md:482` row claimed `frontend/notenode-app/README.md:51` as its target. That file stands **91** lines and its line **51** is **empty** (`sed -n '51p' ... | cat -A` answers `$`). Named here, 0 repaired, 0 line of that file touched -- it sits under `frontend/notenode-app`, where editing a `.md` owes a gate run this act does not owe.
+
+`docs/README.md` prints this file's true length and `docs/STATE.md` carries the re-taken count of every dangling citation. Both were updated by the same ordered act that produced this section.
