@@ -84,7 +84,7 @@ Not here, because facts live once: the application's shape (`ARCHITECTURE.md`), 
 
 ## 9. WHAT WAITS ON THE OWNER ALONE
 
-Every login and browser act. Both live databases, all `setup/sql`, any `psql`, and every line `deploy.sh seed` prints. The `KC_DB_PASSWORD` rotation and the two object-store keys -- the checklist itself is `docs/SECRETS.md` section 5.3, not copied here. A realm export if `--import-realm` is ever wanted (`setup/dumps/kc-export/` holds 0 entries today and an export carries client-secret material). The `users` table and auto-provisioning. Tags, branches, merges, pushes. And the question this file cannot answer: **whether the container half is meant to become the primary route at all**, with 0 registry, 0 pushed image and 0 hosted CI.
+Every login and browser act. Both live databases, all `setup/sql`, any `psql`, and every line `deploy.sh seed` prints. The `KC_DB_PASSWORD` rotation and the two object-store keys -- the checklist itself is `docs/SECRETS.md` section 2, not copied here. A realm export if `--import-realm` is ever wanted (`setup/dumps/kc-export/` holds 0 entries today and an export carries client-secret material). The `users` table and auto-provisioning. Tags, branches, merges, pushes. And the question this file cannot answer: **whether the container half is meant to become the primary route at all**, with 0 registry, 0 pushed image and 0 hosted CI.
 
 ## 10. DRIFTED POINTERS
 

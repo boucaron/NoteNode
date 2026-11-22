@@ -1,171 +1,117 @@
 # Secrets & credential handling
 
-P0 (repo hygiene) moved every credential out of tracked files. This file records **what was
-exposed**, **what to rotate**, and **what still sits in git history**.
+Written at P0 (repo hygiene moved every credential out of tracked files). Rewritten minimal 22 Nov 2026 23:0x at the owner's word, verbatim: "Ok do next item" -- this file, same treatment as `docs/VDITOR-FEATURES.md` got at `765d0e3`. The 171-line / 24,595 B version this replaces reads whole at `git show 765d0e3:docs/SECRETS.md` and returns with `git checkout 765d0e3 -- docs/SECRETS.md`.
 
-## 1. Current state after P0
+**What this file is.** A name inventory and a rotation checklist. It names names, never values. 0 credential value was read, printed, hashed, minted, typed or rotated by this rewrite, and none is printed anywhere in it -- 0 byte of `deploy/.env`, `backend/src/main/resources/application-dev.yaml`, `frontend/notenode-app/.env.local` or `setup/dumps/*` was opened. Rule 6 below is why a burned credential may be named here at all.
 
-| Credential | Where it used to be | Where it is now |
+**Every number below was taken by command at this stop (G40).** Re-take it before leaning on it.
+
+---
+
+## 1. WHERE EACH CREDENTIAL LIVES TODAY
+
+**Three ignored files hold the live values**, and each is ignored by a named rule: `backend/src/main/resources/application-dev.yaml` (`.gitignore:26`), `frontend/notenode-app/.env.local` (`frontend/notenode-app/.gitignore:13`, `*.local`), `deploy/.env` (`.gitignore:22`) -- the container half's own credential file, read by `compose.yaml` at its start-up. Measured: `deploy/.env` exists, 13,339 B, stamped 21 Nov 2026 17:1x, and it carries 1 `KC_DB_PASSWORD=` line and 1 `NOTENODE_APP_DB_PASSWORD=` line and 0 empty `MINIO_ROOT_USER=` line (count-only greps, 0 value printed).
+
+**Three tracked templates carry the names with placeholders:** `backend/src/main/resources/application-dev.yaml.example`, `deploy/.env.example` (**271** lines today: 20 uncommented `NAME=` lines, 230 `#` lines, 21 blank -- each counted with `grep -c`), `frontend/notenode-app/.env.example`.
+
+| Name | Tracked template (line) | Live home, and who reads it |
 |---|---|---|
-| PostgreSQL app role `notenode` | `backend/src/main/resources/application.yaml`, `setup/sql/user.SQL` | `backend/src/main/resources/application-dev.yaml` (**git-ignored**) + `NOTENODE_DB_PASSWORD` env var for the bootstrap script |
-| Keycloak client secret (`notenode_backend`) | `application.yaml` | `application-dev.yaml` (ignored) / `NOTENODE_KEYCLOAK_CLIENT_SECRET` |
-| MinIO access + secret key | `application.yaml` | `application-dev.yaml` (ignored) / `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` |
-| OWASP dependency-check NVD API key | `backend/pom.xml` | `NVD_API_KEY` env var (auto-activated Maven profile) or `-Denv.NVD_API_KEY=...` |
-| Keycloak DB role | `setup/sql/userKeycloak.SQL` | `KEYCLOAK_DB_PASSWORD` env var consumed by `scriptKeycloak.bat` |
-| Postgres container password | `setup/docker/postgresql.dockerfile` | `-e POSTGRES_PASSWORD=...` at run time (nothing baked into the image) |
-| Keycloak admin password | documented as `set KEYCLOAK_ADMIN_PASSWORD=REDACTED-2026-11-15-see-docs-SECRETS-md-sec2` in `backend/README.md` | documented as "supply your own", no literal value in the repo |
-| LAN hosts (`192.168.178.x` — the last octet is deliberately not written in a tracked file) in `application.yaml`, `WebConfig.java`, `vite.config.ts` | tracked source | `application-dev.yaml` (ignored) + `notenode.cors.allowed-origins` property + `VITE_BACKEND_URL` in `.env.local` (ignored) |
+| `NOTENODE_DB_PASSWORD` -- Postgres app role `notenode` | `application-dev.yaml.example:11` (`CHANGE_ME_DB_PASSWORD`) | the ignored dev yaml + the env var; `setup/sql/script.bat:11` exits 1 when it is empty and `:19` hands it to `psql` |
+| `NOTENODE_APP_DB_PASSWORD` -- the app database's own role | `deploy/.env.example:162` | `setup/sql/script.bat:161` (same gate), `scripts/preflight.sh:203` checks both names. **The checklist below carries 0 row for this name** -- the gap `docs/STATE.md` section 5 names beside `docs/DB-SECURITY-PLAN.md` section 4 (the role itself: `docs/DB-SECURITY-PLAN.md` section 1, `application-dev.yaml:8`) |
+| `NOTENODE_KEYCLOAK_CLIENT_SECRET` | `application-dev.yaml.example:19`, `deploy/.env.example:136` (empty on purpose) | `application.yaml:105` `client-secret: ${NOTENODE_KEYCLOAK_CLIENT_SECRET:}` |
+| `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` (native half) | `application-dev.yaml.example:30`, `:31` | `application.yaml:121`, `:122` |
+| `BACKEND_OBJECT_ACCESS_KEY` / `BACKEND_OBJECT_SECRET_KEY` (container half) | `deploy/.env.example:251`, `:252` -- **both stand commented, 0 default in the tracked file** | `compose.yaml:665`, `:666` map them onto `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` **with an empty default** (`${...:-}`); the store URL at `:653` defaults to `http://silo:9000`. **0 row in the checklist -- this pair is owed, `ASK 214` row 6, and its pen is the owner's** |
+| `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` (the container object store's own pair) | `deploy/.env.example:81`, `:82` (empty) | `compose.yaml:185`, `:186` -- refusal form, an unset name stops the bring-up |
+| `KC_DB_PASSWORD` -- the container Keycloak's database role | `deploy/.env.example:112` (empty on purpose) | `compose.yaml:233` (`POSTGRES_PASSWORD` of `keycloak_db`) and `:269` (`KC_DB_PASSWORD` of `keycloak`), both refusal form; the identity port is published at `:239` `${KC_DB_PORT:-5434}:5432` |
+| `KEYCLOAK_DB_PASSWORD` -- the native Keycloak role, a different database at 5432 | `setup/sql/scriptKeycloak.bat` | hands it to `psql` as `-v keycloak_db_password=...`, consumed at `setup/sql/userKeycloak.SQL:8` `CREATE USER keycloak WITH PASSWORD :'keycloak_db_password';` -- a second route, never the same command as the row above |
+| `KEYCLOAK_ADMIN_PASSWORD` | no template line | `backend/README.md:95`: "set from your own secrets, not from a file". 0 literal value in the repo |
+| Postgres container password | `setup/docker/postgresql.dockerfile:6` names `-e POSTGRES_PASSWORD=<strong>` in a run recipe and `:8` states "No password is baked into the image" | `-e POSTGRES_PASSWORD=...` at run time only |
+| `NVD_API_KEY` | `backend/pom.xml:396-411` (a profile that activates itself when the env name exists, or `-Denv.NVD_API_KEY=...`) | measured at this stop: **absent** in this shell. The substitute `scripts/osv-scan.py` (160 lines) calls itself a "keyless STOPGAP" at its line 3 |
+| LAN hosts (`192.168.178.x`) | `frontend/notenode-app/.env.example:6` `VITE_BACKEND_URL`; `application.yaml:127`, `:129` `allowed-origins: ${NOTENODE_CORS_ALLOWED_ORIGINS:http://localhost:5173}` | the ignored `application-dev.yaml:33` holds the 4 origins. **Correction to the old row:** the claim that the last octet is never written in a tracked file no longer holds -- `WebConfigCorsMappingTest.java:89`, `:90` pin two `192.168.178.x` origins (on `5173` and `8085`) in a **tracked test**, and `REPO_ANALYSIS.md` names that address 3 times (both counted this stop). Its own last octet is not typed here, per this file's rule.
 
-### Audit commands
+**Not a secret, but it decides every token:** `KC_PUBLIC_HOST` -- the address this stack's Keycloak calls itself by, therefore the `iss` of every token issued. `deploy/.env.example:218` and `:271` carry it commented with no value; `compose.yaml:313` carries a literal machine address as its default, and `docs/DEPLOY-PLAN.md` section 8 names that against its own "0 literal IP" rule. It moves with a WSL restart.
 
-Run both before pushing. They look at the **tracked** tree only (`git grep`), which is what a
-remote would see.
+**Also absent on purpose:** `NOTENODE_SESSION_TIMEOUT` -- 0 name in `deploy/.env.example` and 0 name in `compose.yaml`, because a compose line passing an empty value would hand Spring an empty string where a duration is expected. `backend/src/main/resources/application.yaml:33` carries `${NOTENODE_SESSION_TIMEOUT:2h}` with the default in the file (`docs/DEPLOY-PLAN.md` section 6).
+
+---
+
+## 2. ROTATION CHECKLIST -- these values are burned in git history
+
+The old values sit in commits since 2024-12-15. Treat them as burned even though they now live in ignored files. Row numbering is unchanged from the 15 Nov version, because `docs/RULING-LEDGER-2026-11-06.md`, `docs/baseline/README.md:280` and the root `README.md` all cite these row numbers.
+
+| # | What to rotate | How, and its state today |
+|---|---|---|
+| 1 | Postgres role `notenode` | `psql -U postgres -d postgres -c "ALTER ROLE notenode WITH PASSWORD '<new>'";` then update the ignored dev yaml (or `NOTENODE_DB_PASSWORD`). **OPEN.** `docs/DB-SECURITY-PLAN.md` section 4 keeps the wider question open: `compose.yaml:613` still defaults `NOTENODE_DB_USER` to `notenode`, the role that HOLDS DELETE (measured at this stop) |
+| 2 | Keycloak client secret | **DONE 2026-10-17**, as written: the DB held one secret while the ignored yaml carried the burned `5O3S...`, the OIDC exchange failed with `invalid_client` (gotcha G20, closed), the owner regenerated it in Keycloak Admin -> Realm `notenode` -> Clients -> `notenode_backend` -> Credentials -> Regenerate, pasted it into the yaml, restarted the backend, and `client_credentials` plus a browser login both work. **The burned `5O3S...` is still in git history** (measured today: the prefix appears 2 times, in this file only) |
+| 3 | Object-store root credentials | regenerate the `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` pair the server starts with, then update the yaml. Row's own longer-term note -- "give the backend its own user limited to `notenodebucket` instead of root" -- has since arrived in shape: the container half has its own `BACKEND_OBJECT_*` pair. **OPEN as a rotation**, and the two native root keys stay open beside it |
+| 4 | NVD API key | revoke / reissue on the NVD portal, then export as `NVD_API_KEY`. **OPEN** -- the name is absent in this shell today, so the OWASP half stays gated and `scripts/osv-scan.py` stands in for it |
+| 5 | Keycloak admin + Keycloak DB role | `ALTER ROLE keycloak WITH PASSWORD '<new>';` plus the admin credentials. Two routes, two acts: the **container** half (`KC_DB_PASSWORD`, `compose.yaml:233` / `:269`) was set at the owner's own word on 13 Nov 2026 with a throwaway value and its **rotation is SCHEDULED, not done** -- tied to the next planned stack bring-down (`ASK 196` "Option 3"); the **native** half (`KEYCLOAK_DB_PASSWORD` -> `scriptKeycloak.bat` -> `userKeycloak.SQL`) was never touched. What a hand cannot tell from tracked text: which value sits in `deploy/.env` today -- a count-only check answers 1 line, and it is neither the redaction token below nor the burned `5O3S...` prefix. **OPEN** |
+| 6 | Database dumps in history | see section 4. **OPEN** |
+
+**Two names have 0 row here and both are owed:** `NOTENODE_APP_DB_PASSWORD` (section 1) and the `BACKEND_OBJECT_*` pair (`ASK 214` row 6). 0 rotation of any kind was performed by this hand and none is claimed: every `ALTER ROLE`, every Keycloak admin click, every object-store key is the owner's typing.
+
+---
+
+## 3. THE TWO PUSH AUDITS -- run at this stop, and both PRINT
+
+Run both before pushing, whenever a config file changed. They read the **tracked** tree only (`git grep`), which is what a remote would see.
 
 ```bash
-# A) any credential-looking literal in a tracked file - only the *.example CHANGE_ME
+# A) any credential-looking literal in a tracked file -- only the *.example CHANGE_ME
 #    placeholders may remain
-#    (this is the replacement for the old grep that used to paste the real secret here)
 git grep -nIE "(client-secret|secret-key|access-key|password)[ ]*:[ ]*[^$ ]" -- . | grep -v CHANGE_ME \
   | grep -v '^scripts/stack.sh:'   # harness that READS the ignored dev yaml: names keys, never values
 
-# B) the burned values of section 2, matched by PREFIX only - never write them in full here
+# B) the burned values of section 2, matched by PREFIX only -- never write them in full here
 git grep -nE "5O3SEjDENd|d72e3ab0-|notenodeminio|REDACTED-2026-11-15-see-docs-SECRETS-md-sec2|192\.168\.178\." -- . \
   | grep -vE "docs/(SECRETS|MASTER_PLAN|HANDOFF)\.md|REPO_ANALYSIS\.md"
 ```
 
-Expected: **A prints nothing**, **B prints nothing** (after the four docs that legitimately name
-the burned prefixes). The full values exist only in the ignored `application-dev.yaml` /
-`.env.local`. Rule 6 of §4: a prefix is allowed in a doc, the full value is not.
+**Both were run at this stop and neither prints nothing.** The old sentence "Expected: A prints nothing, B prints nothing" is history, not today's answer.
 
-## 2. Rotation checklist (these values are **already public in git history**)
-
-Even though they are now in ignored files, the old values remain in commits since 2024-12-15.
-Treat them as burned.
-
-| # | What to rotate | How |
-|---|---|---|
-| 1 | Postgres role `notenode` | `psql -U postgres -d postgres -c "ALTER ROLE notenode WITH PASSWORD '<new>'";` then update `application-dev.yaml` (or `NOTENODE_DB_PASSWORD`) |
-| 2 | Keycloak client secret | **DONE 2026-10-17.** Keycloak's DB had held a different secret (`lZi3…`, `client.secret.creation.time` = 2025-04-01) while the ignored `application-dev.yaml` still carried the burned `5O3S…`, which broke the OIDC code-for-token exchange (`invalid_client`, gotcha G20). The user regenerated it in Keycloak Admin → Realm `notenode` → Clients → `notenode_backend` → Credentials → **Regenerate secret**, pasted it into `application-dev.yaml` (`client-secret`), the backend was restarted (Boot reads the secret at startup) and `client_credentials` now returns a token; browser login verified. **The burned `5O3S…` is still in git history** — only history rewriting changes that (§3) |
-| 3 | MinIO root credentials | regenerate `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` used to start MinIO (`minio server MYDATADIR` with new env), update `application-dev.yaml`. Longer term: give the backend its own MinIO user limited to `notenodebucket` instead of root |
-| 4 | NVD API key | revoke/reissue on the NVD portal, then export as `NVD_API_KEY` (CI secret in P6) |
-| 5 | Keycloak admin + Keycloak DB role | `kc.bat` admin credentials + `ALTER ROLE keycloak WITH PASSWORD '<new>';` |
-| 6 | Database dumps in history | see §3 |
-
-⚠️ Nothing is exposed **publicly today**: this repository has **no git remote configured**
-(`git remote -v` is empty). The urgency rises the moment a remote/public mirror is added.
-
-## 3. Dumps that are already in history
-
-```
-setup/dumps/notenode_backup.tar   (old versions: 87 KB, 74 KB, 65 KB)  commits 3156282, dc605eb, b6335d6
-setup/dumps/keycloak_backup.tar   (556 KB)                             commit b6335d6
-```
-
-They contain real notes and Keycloak user rows. Working-tree copies (41 MB) are now untracked.
-Before publishing this repo (or when a remote is added), decide:
-
-| Option | Command | Consequence |
-|---|---|---|
-| Rewrite history (recommended before going public) | `git filter-repo --path setup/dumps --invert-paths` (install: `pip install git-filter-repo`) | rewrites every commit SHA → force-push, everyone re-clones. **Do it before P1 so the phase tags stay meaningful** |
-| Keep history private | do nothing, keep the repo private | the 2025 dumps stay readable to anyone with repo access |
-
-## 4. Rules going forward
-
-1. Credentials live in `application-dev.yaml`, `.env.local`, or environment variables — never in
-   `application.yaml`, `pom.xml`, `*.SQL`, `*.bat`, or docs.
-2. Templates are committed as `*.example` / `.env.example` with `CHANGE_ME` placeholders.
-3. `git push` is preceded by **both** audit commands of §1 whenever a config file changed.
-4. Any credential that appears in a diff is rotated, not just removed.
-5. From P6 on, CI reads secrets from repository secrets — never from the working tree.
-6. Docs and plans may name a burned credential **by prefix only** (≤ 10 characters, written with an
-   ellipsis, e.g. `5O3SEjDENd…`); the full value appears only in the ignored
-   `application-dev.yaml` / `.env.local`. That is what lets the §1 greps run without their own
-   pattern re-publishing the secret.
-7. Harness code (`scripts/stack.sh`) may **name** the keys it reads out of the ignored dev yaml, but it
-   must never contain or print a **value**. That is why audit A excludes that one file — the exclusion
-   is documented here rather than hidden inside the script.
+- **A:** 10 raw matches, **3** after its own two filters: `docs/DEPLOY-PLAN.md:73` (a sentence about what a loopback test proves), `scripts/schema-freshness.py:250` (reads a `password:` line out of the ignored yaml to name it, prints 0 value), `setup/sql/appRole.SQL:62` (a SQL comment). The other 7 raw hits are the 4 `CHANGE_ME` placeholders in `application-dev.yaml.example`, the 2 `scripts/stack.sh` lines the recipe excludes by design, and 1 line of this file. **0 of them is a credential value.** Named, not repaired: the recipe's own `grep -v CHANGE_ME` drops a doc line merely for *containing* the word `CHANGE_ME`, and this file's own summary line does that today.
+- **B:** 19 raw matches over 4 files, **8** after its exclusion list: `WebConfigCorsMappingTest.java:89`, `:90` (the LAN origin a test pins) and 6 lines of `docs/RULING-LEDGER-2026-11-06.md` quoting its own history. Per pattern, counted this stop on the tree this rewrite lands into: the token 2 (`REPO_ANALYSIS.md`) + 2 (this file), `notenodeminio` 1 + 2 + 2, `192.168.178.` 3 + 2 + 5 + 2, and `5O3SEjDENd` 2 plus `d72e3ab0-` 2 (each one standing in this file only: the recipe line above, plus this file's own prose). **0 of them is a value** -- rule 6 is what keeps them readable.
+- **The exclusion list is stale in both directions:** it names `docs/HANDOFF.md`, which left the tree on 22 Nov 2026, and it does not name the ledger above or the test file above. A run today prints them and a reader may read that as a finding.
+- **Audit A cannot see the container shape at all.** Its pattern is the YAML colon form; `deploy/.env.example` is the equals form. The matching equals-form check today is `git grep -nE "^(KC_DB_PASSWORD|MINIO_ROOT_USER|MINIO_ROOT_PASSWORD|BACKEND_OBJECT_ACCESS_KEY|BACKEND_OBJECT_SECRET_KEY)=" -- deploy`, which answers `:81`, `:82`, `112` of `deploy/.env.example` (all empty) and 0 match for the `BACKEND_OBJECT_*` pair because they stand commented. A push gate running only audit A would say "clean" while a filled-in equals line sat in a tracked file. Naming that gap is documentation; **widening the recipe is the owner's call.**
 
 ---
 
-## 5. ADDED FORWARD 2026-11-14 (A5) -- WHAT HAS MOVED SINCE 2026-10-17, AND WHAT sec 1 AND sec 2 NOW UNDER-REPORT. Sections 1 to 4 above stand exactly as committed, including sec 1's table, sec 2's six rotation rows and the audit recipes. Both audits were RUN at this stop; what they answered is written below, which is a correction of the sentence "Expected: A prints nothing, B prints nothing" and it is written forward rather than typed over that sentence.
+## 4. WHAT SITS IN HISTORY, AND WHAT SITS ON DISK
 
-### 5.1 A second credential home now exists, and it is not `application-dev.yaml`
+**0 remote, so nothing has ever been pushed.** `git remote -v` answers **0** names at this stop (24 tags, 0 of them at HEAD, 13 branches). Nothing in section 2 is urgent yet; it becomes urgent at the first remote.
 
-sec 1 was written when the only credential files were the git-ignored `backend/src/main/resources/application-dev.yaml` and `frontend/notenode-app/.env.local`. Since the stack went onto containers, **`deploy/.env` (git-ignored at `.gitignore`, tracked by 0 commit) is a credential file too**, and it is the one the container half reads at its own start-up. A hand that audits only the two files sec 1 names misses it. Measured at this stop: `deploy/.env.example` is **252** lines: **20** uncommented `NAME=` lines, **212** lines beginning with `#`, **20** blank lines (20 + 212 + 20 = 252, each figure taken with `grep -c` at this stop; the first draft of this line said "50 comment lines", which was a narrower grep and is corrected here BEFORE this text was ever committed); the values themselves live only in `deploy/.env`, and **0 byte of it was opened, printed or hashed to write this section**.
+**Burned values are reachable through history, not through the working tree.** The values entered the tree at `a4c096c` (18 Dec 2024) and every commit since stands as committed. The 15 Nov 2026 act (ASK 221, answered "1 then 2") replaced **14 occurrences of one credential value across 5 tracked files** with the literal token `REDACTED-2026-11-15-see-docs-SECRETS-md-sec2`, and added or removed 0 line while doing it, so every `:NNN` citation other files carried into those ones still landed. Today the token reads 2 times in `REPO_ANALYSIS.md` and 2 in this file (counted at this stop). The token is not the value and the value is not gone: it is still in history, and **0 rotation happened** -- the token names a credential that is still live.
 
-| Name | Where the template stands today (line numbers re-taken at this stop) | What it is |
+**Dumps.** `setup/dumps/` today: **5 files, 42,667,105 B** -- `nodenode_backup` 42,254,336 B (the misspelled 2026-10-17 original), `notenode_backup_14052026.tar` 318,308 B, `notenode_live_20261112.dump` 91,997 B, `README.md` 2,320 B, `backup.bat` 144 B -- plus the directory `kc-export/`, which holds **0 entries**, and an export would carry client-secret material. Only `README.md` and `backup.bat` are tracked (measured: `git ls-files setup/dumps`). In history, `b6335d6` carries `notenode_backup.tar` and `keycloak_backup.tar` (the family opened at `3156282` and `dc605eb`), and they hold real notes and Keycloak user rows.
+
+**Named, not repaired:** the 15 Nov re-take named `keycloak_backup` (557,056 B), `keycloak_backup_14052026.tar` (557,056 B) and `keycloak_live_20261112.dump` (210,270 B) in this directory. Today `ls -l setup/dumps/` answers **0** of the three. 0 hand here removed them; `docs/STATE.md` section 6 already records that the `softdelete-20261122` quarantine folder vanished the same day, also with 0 act by this hand.
+
+**Before a remote exists, the decision is his** (it is unforced today):
+
+| Option | Command | Consequence |
 |---|---|---|
-| `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` | `deploy/.env.example:81` and `:82`, both **empty** | the container object-store service's own pair. It is **not** the pair the app container signs with today |
-| `KC_DB_PASSWORD` | `deploy/.env.example:112`, **empty on purpose**; `deploy/compose.yaml` reads it in the refusal form `${KC_DB_PASSWORD:?...}` | the Keycloak database role's password, and sec 5.2 below says what is scheduled on it |
-| `KC_PUBLIC_HOST` | `deploy/.env.example:218`, **COMMENTED OUT** | not a secret. It is the address this stack's Keycloak calls itself by, and it decides the `iss` string of every token -- measured live at `http://172.28.171.126:8081/realms/notenode` on 2026-11-14. It moves with a WSL restart, which is why the template names it and 0 value |
-| `BACKEND_OBJECT_STORE_URL` | `deploy/.env.example:239`, **COMMENTED OUT** | which object store the app container talks to |
-| `BACKEND_OBJECT_ACCESS_KEY` / `BACKEND_OBJECT_SECRET_KEY` | `deploy/.env.example:251` and `:252`, **COMMENTED OUT with 0 default in the tracked file** | the pair the APP CONTAINER signs into the object store with, ruled in at `b453576` on the owner's word. **sec 1 and sec 2 carry no row for these two names. This is the row that was owed and it is still owed** -- it is `ASK 214` row 6, and its pen is the owner's |
-| `NOTENODE_SESSION_TIMEOUT` | **0 name** in `deploy/.env.example` and 0 name in `deploy/compose.yaml`, on purpose | `backend/src/main/resources/application.yaml:33` carries `timeout: ${NOTENODE_SESSION_TIMEOUT:2h}` with the default written in the file. A compose line passing an EMPTY value would hand Spring an empty string where a duration is expected -- the reason is written at `docs/DEPLOY-PLAN.md` section 42 |
+| Rewrite history | `git filter-repo --path setup/dumps --invert-paths` | every commit SHA moves, and with it all 24 tags; force-push, everyone re-clones. Do it before publishing, not after |
+| Keep it private | do nothing | the dumps stay readable to anyone with repo access |
 
-### 5.2 The audit recipes were run at this stop. Both print. The "prints nothing" sentence is history
+**One live exposure worth naming beside the checklist:** `compose.yaml:239` publishes the identity database as `${KC_DB_PORT:-5434}:5432`, and the password guarding it is row 5 -- a value chosen as a throwaway word on 13 Nov 2026. On localhost with no route to it, that is a convenience; the moment anything on the LAN may reach 5434, `pg_hba.conf`'s `scram-sha-256` line is the only thing between it and the identity database. A loopback test proves nothing about a database password (`docs/DEPLOY-PLAN.md` section 8).
 
-- **Audit A** (`git grep -nIE "(client-secret|secret-key|access-key|password)[ ]*:[ ]*[^$ ]"`) answers **10** matches today. Read them: **six are the recipe itself quoted inside plan files** (`docs/P4-PLAN.md:875`, `docs/P5-PLAN.md:5474`, `docs/P5.1-PLAN.md:802`, `docs/P5.2-PLAN.md:92`, `docs/P6-PLAN.md:102`, `docs/RUNBOOK.md:65`), **one is the checker** `scripts/schema-freshness.py:250` (it reads a `password:` line out of the ignored dev yaml to name it, and prints 0 value), **one is a SQL comment** `setup/sql/appRole.SQL:62`. 0 of them is a credential value. The exclusion list in sec 1 names only `docs/(SECRETS|MASTER_PLAN|HANDOFF).md` and `REPO_ANALYSIS.md`, and today that list is too short -- **the plans and the checker that quote the recipe are not excluded by it**.
-- **Audit A does not reach the `deploy/.env` shape at all.** Its pattern is a **colon** form (`key: value`), which is the YAML shape. The container template is the **equals** form: `git grep -nE "^(KC_DB_PASSWORD|MINIO_ROOT_USER|MINIO_ROOT_PASSWORD|BACKEND_OBJECT_ACCESS_KEY|BACKEND_OBJECT_SECRET_KEY)=" -- deploy` answers `deploy/.env.example:81`, `:82`, `:112` (all empty) and 0 match for the two `BACKEND_OBJECT_*` names because they stand commented. A push-gate that runs only sec 1's audit A would say "clean" while a filled-in equals-form line sat in a tracked file. **Naming that gap is a documentation act; widening the recipe is the owner's call.**
-- **Audit B** (the burned-prefix match) answers **24** lines today, and every one of them is a **plan or record quoting its own history** -- `docs/DEPLOY-PLAN.md` section 20's record of the Keycloak DB password act, `docs/P6-PLAN.md`, `docs/P7-PLAN.md`, `docs/P8-PLAN.md`, `docs/RULING-LEDGER-2026-11-06.md`, plus `backend/src/test/.../WebConfigCorsMappingTest.java:89-90`. Again 0 value: sec 4 rule 6 (a burned credential may be named **by prefix only**) is what keeps that readable, and the exclusions that rule needs have grown past the three files sec 1 lists.
+---
 
-### 5.3 sec 2's rotation rows, re-read rather than re-ruled
+## 5. RULES, AND WHOSE HAND
 
-**0 rotation was performed by this hand and none is claimed here** -- a rotation is the owner's hand (`psql`, Keycloak admin, MinIO). What the record says today, with its pointer instead of a copy: row 2 (the Keycloak client secret) stays DONE as written and the burned `5O3S...` stays in history as written. Row 5 has newer ground than sec 2 knows: the container Keycloak's own database password was set at `docs/DEPLOY-PLAN.md` **section 20** on the owner's word, and its rotation is **SCHEDULED, not done**, under `ASK 196` "Option 3" (the sheet is section 22); `KC_DB_PASSWORD` is read by `deploy/compose.yaml` in the refusal form, so an unset name stops a bring-up rather than defaulting. Row 3 (MinIO) has newer ground too: there are now **two** object stores on this box and the app container signs with the `BACKEND_OBJECT_*` pair, which is exactly the "give the backend its own user instead of root" shape sec 2 row 3 asks for -- arrived at, not yet ruled as a rotation. Rows 1, 4 and 6 stand as written: `ASK 214` row 9 still leaves Postgres 16-vs-17 open, `NVD_API_KEY` still gates the OWASP half (the substitute `scripts/osv-scan.py` stands, 160 lines), and `setup/dumps` still holds **9** entries with **0 object dump** in it.
+1. Credentials live in `application-dev.yaml`, `.env.local`, `deploy/.env` or environment variables -- never in `application.yaml`, `pom.xml`, `*.SQL`, `*.bat`, or docs.
+2. Templates are committed as `*.example` with `CHANGE_ME` placeholders or with the name present and the value empty.
+3. Both audits of section 3 run before `git push` whenever a config file changed.
+4. Any credential that appears in a diff is **rotated**, not merely removed.
+5. CI reads secrets from repository secrets, never from the working tree.
+6. A doc may name a burned credential **by prefix only** (10 characters or fewer, three dots, e.g. `5O3S...`); the full value appears only in the ignored files. That is what lets section 3's greps run without their own pattern re-publishing the secret.
+7. Harness code (`scripts/stack.sh`) may **name** the keys it reads out of the ignored dev yaml but may never hold or print a value -- which is why audit A excludes that one file, said here rather than hidden in the script.
+8. **His hand alone:** every rotation, every login, `setup/sql`, any `psql`, both live databases, both object-store keys, the `KC_DB_PASSWORD` schedule, a realm export, tags / branches / merges / pushes. **Not this hand's:** 0 of the above. This file is the inventory and the checklist; `docs/DEPLOY-PLAN.md` section 9 defers to it rather than copying it.
 
-### 5.4 The one thing that makes all of this urgent is still absent, and it is measured
+---
 
-`git remote -v` answers **0** names at this stop, so nothing has ever been pushed and sec 3's dumps decision (rewrite with `git filter-repo` before going public, or keep the history private) is still unforced. It becomes forced at the first remote, and the record for what to do first is already written in sec 3 and in `docs/HANDOFF.md` -- 23 tags stand, **0** of them at HEAD, and rewriting history moves every one of them, which is why sec 3 says to do it before the tags stop meaning what they say.
+## 6. WHAT IS NOT HERE
 
-### 5.5 What this section does not do
-
-It adds rows to the **credential inventory only**, and every row names a **name**, never a value: 0 byte of `deploy/.env`, `backend/src/main/resources/application-dev.yaml`, `frontend/notenode-app/.env.local` or `frontend/notenode-app/e2e/.auth/state.json` was opened, printed, hashed or asserted on; 0 credential value was read, minted, rotated or typed; 0 `psql`, 0 `setup/sql`, 0 SQL of any kind; 0 Keycloak, Postgres or object-store act; 0 audit command wrote anything -- both audits above are read-only `git grep` runs. **sec 1's table, sec 2's six rows and the two audit recipes stand exactly as committed**; the corrections above are new text beside them, and the row for the two `BACKEND_OBJECT_*` names stays the owner's pen to write if he wants its wording ruled rather than drafted. Docs path only, staged by that path and by that path alone, never `-A`. **0 gate run owed and 0 taken** (`scripts/gate.sh` reads no `docs/` path). No tag, branch, merge or push. ASCII only, 0 CR.
-
-## 6. CROSS-REF RE-TAKE 2026-11-15 -- the dumps `setup/dumps/` actually holds today. 0 line above was edited, moved or removed, including the two lines at 60-61 and the commit numbers they carry; those names are named here rather than retyped there. Read as file names and byte counts only: **0 byte of any dump was opened and 0 credential value is printed here.**
-
-| What sec 3 names | Whether it exists today | What `ls -l setup/dumps/` answers today |
-|---|---|---|
-| `notenode_backup.tar` ("old versions: 87 KB, 74 KB, 65 KB") | **0 such file** | `notenode_backup_14052026.tar` **318,308 B** (2026-10-17) and `notenode_live_20261112.dump` **91,997 B** (2026-11-12); plus `nodenode_backup` **42,254,336 B** -- the misspelled original of 2026-10-17 |
-| `keycloak_backup.tar` (556 KB) | **0 such file under that name** | `keycloak_backup` **557,056 B** and `keycloak_backup_14052026.tar` **557,056 B** (the same 2026-10-17 backup, two names), plus `keycloak_live_20261112.dump` **210,270 B** (2026-11-12) |
-| -- (unnamed there) | present today | `backup.bat` **144 B**, `README.md` **2,320 B**, and the directory `kc-export/`, which holds **0 entries** (`ls -A setup/dumps/kc-export \| wc -l` = **0**) -- the same 0-entry fact `docs/DEPLOY-PLAN.md` section 44 names under `ASK 214` row 5 |
-
-**Why this matters to a hand, not to a file:** a restore recipe read off sec 3 today points at names that `setup/dumps/` does not answer. The dated rows stand as the 2026-10-17 record; the names above are the 2026-11-15 answer, taken by `ls -l setup/dumps/`. 0 dump was read, moved, renamed, copied or deleted by this act; 0 `psql`, 0 SQL, 0 credential read or printed. Docs path only, staged by that path alone, never `-A`; ASCII only, 0 CR. -- 2026-11-15
-
-## REDACTION 2026-11-15 -- THIS FILE NO LONGER QUOTES THE LIVE VALUE (ASK 221 answered "1 then 2")
-
-**THE OWNER'S WORD, VERBATIM: "1 then 2"** (15 Nov 2026), answering `ASK 221` in `docs/PUBLISH-PLAN.md`: option 1 = replace
-the credential occurrences in the tracked tree, then build a fresh public start; option 2 = the rotation itself, which is
-the owner's hand and follows.
-
-What was replaced, and only that: **14 occurrences of one credential value across 5 tracked files** -- `REPO_ANALYSIS.md`
-2, `docs/DEPLOY-PLAN.md` 8 (on 6 lines), `docs/MASTER_PLAN.md` 1, `docs/P8-PLAN.md` 1, and this file 2 (lines 16 and 32 as
-they were committed). The replacement is the literal token `REDACTED-2026-11-15-see-docs-SECRETS-md-sec2`. 0 line was added
-or removed by those replacements -- `git diff --numstat` answered 2/2, 6/6, 1/1, 1/1, 2/2 -- so every `:NNN` citation other
-files carry into these ones still lands where it was written.
-
-Why this file carries the note instead of a silent edit: it is the file the replacement points at. Anyone who opens it
-after the edit must be able to see that the quoting happened, that it is gone from the working tree, and that it is **still
-in git history** -- the value entered at `a4c096c` (18 Dec 2024) and every commit that quoted it since stands as committed.
-
-**What this act does NOT do: 0 rotation.** Changing the credential in Keycloak, in the database roles and in the object
-store is the owner's hand -- his logins, and `setup/sql` by his hand under the standing ASK 3 ruling. The rotation rows
-above stand exactly as committed. Until he types new values, the token that replaced the quoting names a credential that
-is still live, and that is written here rather than implied. -- 2026-11-15
-## CITATION MAP UPDATE 2026-11-17 -- THE ONE `docs/P5-PLAN.md` LINE CITATION IN THIS FILE IS RE-POINTED BEFORE THAT FILE IS CUT. Sections 1-6 and the REDACTION block of 15 Nov 2026 above stand exactly as committed: 0 committed line of this file was edited, moved or removed, and the sentence carrying the citation is named here instead of being typed over.
-
-**WHAT THIS FILE CITES, re-taken at this stop, 0 inherited (G40).** `git grep -nE 'P5-PLAN\.md:[0-9]+' -- docs/SECRETS.md` answers 1: line 107 of this file, inside section 5's audit A, names `docs/P5-PLAN.md:5474` as one of the six plan files that quote the recipe -- the line that reads a secret out of the git-ignored dev yaml so a shape snapshot can be taken. The quoted text is the RECIPE, as audit A already says, and 0 credential value is printed here or there.
-
-**THE RE-PIN.** It now reads as **`docs/P5-PLAN.md` section 4** ("Commands (copy and paste)"), the command block that holds it. The line's own words are untouched: the condensation of `docs/P5-PLAN.md` touches only the region that file labels "KEPT AS HISTORY FROM HERE TO THE END OF THIS FILE BLOCK" (lines 2081-3133), and section 4 stands far below it. The line as written reads byte for byte at `git show 643c94e:docs/P5-PLAN.md` line 5474; in the condensed file it stands at **:5038**, inside section 4 whose heading stands at line 5012. Measured on the condensed text before this block was committed and re-taken after the cut landed: 5474 -> 5038.
-
-**STATE AT THIS STOP (re-taken, 0 inherited, G40).** 17 Nov 2026 22:49 -- HEAD `643c94e`, 1,269 commits, 24 tags / 0 at HEAD / 0 remotes / 13 branches, 678 tracked files, `docs/` 189 tracked and 7,034,621 B, 48 top-level `docs/*.md`, 136 gate records newest `logs/gate/20261116-214925` GATE GREEN 7 of 7 exits 0. `docs/P5-PLAN.md` 6,693 lines / 714,809 B before the cut.
-
-**ACTS OF THIS RECORD.** 1 path staged, `docs/SECRETS.md`, by its own path, never `-A`. 0 committed line edited, moved or removed anywhere -- new text at this file end only. 0 gate owed and 0 taken, re-measured not inherited (`grep -c 'docs' scripts/gate.sh` answers 0). 0 credential value read, printed or moved by this act, and no rotation taken: the rotation and every login stay the owner's hand. 0 code, 0 test, 0 build, 0 SQL, 0 database, 0 login typed, 0 browser act, 0 container or process touched, 0 run, 0 clean, 0 purge, 0 rename, 0 tag / branch / merge / push, 0 history rewrite. `docs/RULING-LEDGER-2026-11-06.md` and `docs/P7-PLAN.md` NOT touched, standing untouched until the object-store key is rotated. `.pi/` neither staged nor edited. ASCII only, 0 CR in the added lines. **ASK 223 is the next free number and 0 ask is put by this record.**
-
-## CITATION MAP UPDATE 19 Nov 2026 -- THE ONE `docs/P4-PLAN.md` LINE CITATION IN THIS FILE IS RE-POINTED BEFORE THAT FILE IS CUT. Sections 1-6, the REDACTION block of 15 Nov 2026 and the CITATION MAP UPDATE of 17 Nov 2026 above stand exactly as committed: 0 committed line of this file was edited, moved or removed, and the sentence carrying the citation is named here instead of being typed over.
-
-**WHAT THIS FILE CITES, re-taken at this stop, 0 inherited (G40).** `git grep -nE 'P4-PLAN\.md:[0-9]+' -- docs/SECRETS.md` answers **1**: line 107 of this file, inside section 5's audit A, names `docs/P4-PLAN.md:875` as one of the six plan files that quote the recipe -- the line that reads the client secret out of the git-ignored dev yaml so a shape snapshot can be taken. A first pass written `P4[.]PLAN[.]md:[0-9]+` answered **0** and was re-run with the name spelled plainly, because the name carries a hyphen (`docs/PUBLISH-PLAN.md` section 21 lesson (d)). The quoted text is the RECIPE, exactly as audit A already says, and 0 credential value is printed here or there.
-
-**THE RE-PIN.** It now reads as **`docs/P4-PLAN.md` section F.3** ("Fresh Bearer token"), the command block that holds it: the block's bold lead names the secret as living in the git-ignored `backend/src/main/resources/application-dev.yaml`, never printed, `expires_in 300`. The line as written reads byte for byte at `git show f17c1fc:docs/P4-PLAN.md` line 875; in the condensed file it stands at **:869**, inside the same F.3 block, whose bold lead stands at line 866 and whose fence closes at 874. Measured on the condensed text before this block was committed and re-taken after the cut landed: **875 -> 869**. The move is 6 lines, and it is made of nothing but the three whole statements this stop cuts out of `docs/P4-PLAN.md` above that point -- 0 line inside the F.3 block is edited, moved or removed, and the recipe still runs as pasted.
-
-**STATE AT THIS STOP (re-taken, 0 inherited, G40).** 19 Nov 2026 -- HEAD `f17c1fc`, 1,279 commits on `master`, 24 tags / 0 at HEAD / 0 remotes / 13 branches, 678 tracked files, `docs/` 189 tracked and 7,007,442 B re-taken by summing every tracked file under `docs/`, 48 top-level `docs/*.md`, `docs/baseline/` 140 files, 136 gate records on disk newest `logs/gate/20261116-214925`, `git status --porcelain` empty, 0 gate owed by a docs path and 0 taken (`grep -c 'docs' scripts/gate.sh` answers 0). `docs/P4-PLAN.md` 1,083 lines / 151,419 B before the cut; this file 161 lines before this block.
-
-**ACTS OF THIS RECORD.** 2 docs paths staged, `docs/SECRETS.md` and `docs/PHASE_RECORDS.md`, each by its own path, never `-A`. New text at each file end only. 0 credential value read, printed or moved by this act, and no rotation taken: the rotation of the object-store key, the two weak database passwords and this client secret stays the owner's hand, and `setup/sql` stays his alone. 0 gate owed and 0 taken. 0 code, 0 test, 0 build, 0 SQL, 0 database read or write, 0 login typed, 0 browser act, 0 container or process touched, 0 run, 0 clean, 0 purge, 0 rename, 0 tag / branch / merge / push, 0 history rewrite. `docs/RULING-LEDGER-2026-11-06.md` and `docs/P7-PLAN.md` NOT touched, standing untouched until the object-store key is rotated. `.pi/` neither staged nor edited. ASCII only in the added lines, 0 CRLF and 0 lone CR. **ASK 223 is the next free number and 0 ask is put by this record.**
+- 0 value, 0 line of any ignored file, 0 dump byte, 0 database, 0 container, 0 credential read or printed by this act. 0 rotation. 0 audit command wrote anything -- both are read-only `git grep` runs.
+- The two `CITATION MAP UPDATE` blocks of 17 Nov and 19 Nov 2026 are not carried forward: they re-pointed this file's 2 citations into `docs/P4-PLAN.md` and `docs/P5-PLAN.md`, and both files left the tree (they read whole at `git show fd59e0d^:docs/P5-PLAN.md`, 6,273 lines, and `git show fd59e0d^:docs/P4-PLAN.md`, 1,074 lines -- both named in `docs/README.md` section 4). 0 fact of theirs is lost.
+- **Findings named, 0 repaired, in chat at this stop:** `scripts/deploy.sh:346` still prints "docs/SECRETS.md (86 lines)" against this file's real length; `docs/DEPLOY-PLAN.md:87` pointed at "docs/SECRETS.md section 5.3", which is now section 2 and is re-pinned by this commit; the ledger's "section 2 row N (line 40 / 47-52 / 49)" line-number citations land on different lines of this rewritten file, and that shelf is his word alone (`docs/STATE.md` section 6).
