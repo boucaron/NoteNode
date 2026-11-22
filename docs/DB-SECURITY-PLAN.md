@@ -59,6 +59,8 @@ plus the same pair of counts per note. If the inactive share ever dominates the 
 
 ## 8. THIS REWRITE
 
-Sections 0-14 (118 lines) were replaced in one write. The old text is not deleted from history: `git show 73d4504:docs/DB-SECURITY-PLAN.md` reads it back, and every dated claim it carried (the `2c54582` measurements, the DOOR A correction, the `ASK 205` / `ef724bd` record, the `createSchema.SQL:677` finding) stands there as the record of the day it was written. This file measures 64 lines today; nothing outside what is written above is claimed here.
+Sections 0-14 (118 lines) were replaced in one write. The old text is not deleted from history: `git show 73d4504:docs/DB-SECURITY-PLAN.md` reads it back, and every dated claim it carried (the `2c54582` measurements, the DOOR A correction, the `ASK 205` / `ef724bd` record, the `createSchema.SQL:677` finding) stands there as the record of the day it was written. Nothing outside what is written above is claimed here.
 
-**Two pointers now point at a line that no longer exists:** `docs/RUNBOOK.md:167` and `docs/RUNBOOK.md:229` both cite `docs/DB-SECURITY-PLAN.md:92` (the old measurements block, the one naming PostgreSQL 16.8). 0 re-pin was written by this act. The fact they aim at still lives at `setup/sql/p8_34_activeFlagOnTagLinks.SQL:47`.
+**Two pointers now point at a line that no longer exists:** `docs/RUNBOOK.md:167` and `docs/RUNBOOK.md:229` both cite `docs/DB-SECURITY-PLAN.md:92` (the old measurements block, the one naming PostgreSQL 16.8). 0 re-pin was written by this act. The fact they aim at still lives at `setup/sql/p8_34_activeFlagOnTagLinks.SQL:47`. 0 re-pin written, 0 other path touched.
+
+**ONE NUMBER IN `aabac1e`'S OWN COMMIT MESSAGE WAS WRONG, CORRECTED HERE AND NOWHERE ELSE (2026-11-22, on the owner's word "Commit, do it").** It read "54 ADDED / 108 REMOVED BY numstat"; `git show --numstat --format= -- docs/DB-SECURITY-PLAN.md` answers **40 added / 94 removed**, 1 file, 134 changed lines. The file itself carries no wrong number. `aabac1e` stands unamended -- 0 history rewrite, 0 tag at it, 0 remote.
