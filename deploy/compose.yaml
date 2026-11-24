@@ -632,7 +632,27 @@ services:
       # table by table, so the nine tables must already exist, and a second run of it is a password rotation in its
       # own words.
       NOTENODE_DB_USER: ${NOTENODE_DB_USER:-notenode_app}
-      NOTENODE_DB_PASSWORD: ${NOTENODE_DB_PASSWORD:-}
+      # NEW TEXT AT THE NEXT STOP, SAME DAY (24 Nov 2026), ON THE OWNER'S WORD VERBATIM "Yes do it" -- the ruling of
+      # `docs/DB-SECURITY-PLAN.md` section 10. The committed block above stands exactly as written: it named the two
+      # ways to close the password half, and this is the second of them -- the NAME moved, 0 value moved, and 0
+      # credential named by this act or read by either hand. WHY THE RULING WAS NEEDED NOW, measured before the edit
+      # with name greps and length checks only (0 value printed): `deploy/.env` carries 1 line for each password
+      # name, both values 20 characters long, and the two values are NOT identical -- so the
+      # line this one replaces handed this container the WIDE role's password while the line above it sent this
+      # container the app role's name. `setup/sql/user.SQL:4` and `setup/sql/script.bat:19` keep `NOTENODE_DB_PASSWORD`
+      # as the wide `notenode` role's name; `setup/sql/script.bat:161` gates the app name and `scripts/preflight.sh:203`
+      # notes when either one is empty. `deploy/.env` (ignored, the owner's typing) moved 0 byte by this act.
+      # MEASURED AFTER THE EDIT, SAME GREPS: 1 line reads `${NOTENODE_APP_DB_PASSWORD:-}` in source form and 0 line
+      # reads `${NOTENODE_DB_PASSWORD:-}`; this file stands at 747 -> 767 lines, 21 lines added and 1 replaced.
+      # WHAT THE KEY UNDER IT STAYS: `NOTENODE_DB_PASSWORD` is the name `application.yaml:85` reads, so the value of
+      # the app name is passed through under the key the application itself asks for. 0 file of `backend/` moved.
+      # WHAT THIS CLOSES AND WHAT IT LEAVES OPEN: it closes the password half of the flip for THIS container only, and
+      # only at the next bring-up -- a container already running keeps the env it was started with until the owner
+      # recreates it (`scripts/deploy.sh up-backend` / `recreate-backend`, his verbs, 0 taken here). It leaves open:
+      # `application.yaml:85` keeping its own `${NOTENODE_DB_PASSWORD:}` default, so a NATIVE run with 0 dev file
+      # still lands on the wide name; `docs/SECRETS.md:51` carrying 0 row for `NOTENODE_APP_DB_PASSWORD` (his pen);
+      # and both `setup/sql/appRole.SQL` passes, which are his and stand FIRST in his own order.
+      NOTENODE_DB_PASSWORD: ${NOTENODE_APP_DB_PASSWORD:-}
       NOTENODE_KEYCLOAK_CLIENT_ID: ${NOTENODE_KEYCLOAK_CLIENT_ID:-notenode_backend}
       NOTENODE_KEYCLOAK_CLIENT_SECRET: ${NOTENODE_KEYCLOAK_CLIENT_SECRET:-}
       # The application's OWN default is named here (`application.yaml:90`, `:94`) and nothing else: the two candidate
