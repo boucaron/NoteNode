@@ -81,7 +81,18 @@ spring:
 
   datasource:
     url: ${NOTENODE_DB_URL:jdbc:postgresql://localhost:5432/notenode}
-    username: ${NOTENODE_DB_USER:notenode}
+    # NEW TEXT ABOVE THE USERNAME LINE, 24 Nov 2026, ON THE OWNER'S WORD VERBATIM "Update to use the app role ! And
+    # check that it is working, rebuild and restart the whole thing now !" The DEFAULT below moves from `notenode`
+    # (the role that HOLDS DELETE on all nine tables) to `notenode_app` (SELECT / INSERT / UPDATE on all nine, DELETE
+    # on none: `setup/sql/appRole.SQL`, and the census measured live in `docs/DB-SECURITY-PLAN.md` section 11). The
+    # committed line under this one is 0 rewritten, and this changes 0 byte of what is running on THIS box today:
+    # the native backend runs profile "dev", and the git-ignored `application-dev.yaml` carries its OWN literal
+    # username and password (measured by count only: 0 `${` placeholder in that file), so that file wins over this
+    # default and moving this default is the owner's pen on that file, not this line. For the container the name is
+    # already decided elsewhere: `deploy/compose.yaml:634` names this role and `:655` feeds it the password from
+    # `NOTENODE_APP_DB_PASSWORD`. A native run with 0 dev yaml now needs `NOTENODE_DB_PASSWORD` (the key read at
+    # `:85` below) to hold the APP role's password, or the connection refuses.
+    username: ${NOTENODE_DB_USER:notenode_app}
     password: ${NOTENODE_DB_PASSWORD:}
     driver-class-name: org.postgresql.Driver
 
