@@ -128,18 +128,33 @@ public interface NoteAttachmentRepository extends JpaRepository<NoteAttachment, 
      * WHY THE PREDICATE IS ON THE FILE ROW AND NOT ON A NOTE JOIN: ruling A3. A file the caller owns, linked by no
      * note, is still the caller's file, and a file another account owns is not the caller's however many of the
      * caller's notes name it.
+     *
+     * THE LINK FLAG IS FILTERED NOW, IN BOTH HALVES (24 Nov 2026, the owner's word "Fix it" on the ASK that read
+     * `docs/DB-SECURITY-PLAN.md` section 4 item 4). Each half of this statement now ends its link subquery with
+     * `AND l.active = TRUE` beside `WHERE l.note_id = CAST(:noteId AS uuid))` -- in the page and in its count.
+     * WHAT THAT MEANS IN PLAIN WORDS: `NoteAttachmentLinkService.syncNote` marks every link of the note off
+     * (`linkRepository.deactivateAllForNote`, called at `:217`) and revives only the pairs the note's own markdown
+     * still names, so a row left marked off means THIS NOTE NO LONGER NAMES THAT FILE. Until this line the flag
+     * decided nothing about what a note displayed, which is the exact sentence item 4 was written to name. 0 file
+     * row is deleted by it and 0 grant is involved: `notenode_app` holds DELETE on 0 table on either database.
+     *
+     * WHAT IS NOT FILTERED, AND WHY THAT IS NOT AN OVERSIGHT. The paragraph above this one, naming the NOTE's own
+     * flag, stands word for word: a delete-marked note still keeps its attachments listed, because a restore is
+     * about to need them. `NoteAttachmentLinkRepository.findByNoteId` stays deliberately unfiltered for the reason
+     * its own comment gives: it is how the sync learns which pairs the key `(note_id, sha256_signature)` has already
+     * taken, and a filtered copy of it would re-insert a marked pair instead of reviving it.
      */
     @Query(value = "SELECT a.* FROM public.notenode_attachments a "
             + "WHERE a.is_deleted = FALSE "
             + "AND a.owner_id = :caller "
             + "AND a.sha256_signature IN (SELECT l.sha256_signature FROM public.note_attachment l "
-            + "WHERE l.note_id = CAST(:noteId AS uuid)) "
+            + "WHERE l.note_id = CAST(:noteId AS uuid) AND l.active = TRUE) "
             + "ORDER BY a.sha256_signature ASC, a.owner_id ASC",
             countQuery = "SELECT count(*) FROM public.notenode_attachments a "
             + "WHERE a.is_deleted = FALSE "
             + "AND a.owner_id = :caller "
             + "AND a.sha256_signature IN (SELECT l.sha256_signature FROM public.note_attachment l "
-            + "WHERE l.note_id = CAST(:noteId AS uuid))",
+            + "WHERE l.note_id = CAST(:noteId AS uuid) AND l.active = TRUE)",
             nativeQuery = true)
     Page<NoteAttachment> findAllActiveForNote(@Param("noteId") UUID noteId, @Param("caller") String caller,
             Pageable pageable);

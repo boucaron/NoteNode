@@ -535,6 +535,27 @@ class OwnerPredicateRuleTest {
                 "the link half went missing instead of gaining its caller beside it: " + statement.value());
     }
 
+    /** THE LINK FLAG DECIDES WHAT A NOTE SHOWS (24 Nov 2026, the owner's word VERBATIM "Fix it" on the ASK that read
+     *  `docs/DB-SECURITY-PLAN.md` section 4 item 4). Both halves of the note-filtered file read now carry
+     *  `l.active = TRUE`, so a pair `NoteAttachmentLinkService.syncNote` marked off and never revived stops listing
+     *  its file under that note. PINNED IN BOTH HALVES on purpose: the page and its count are the pair a reader
+     *  compares, and a page that hides marked pairs while its count counts them would move the pager's total against
+     *  its own rows. 0 assertion of the test above this one moved. What stays deliberately UNFILTERED is
+     *  `NoteAttachmentLinkRepository.findByNoteId`, which has to see the marked pairs to revive them - its own comment
+     *  says so, and 0 word of that comment moved with this ruling. */
+    @Test
+    void theNoteFileListFiltersItsLinkHalfOnTheFlagTheSyncMarksInBothOfItsHalves() throws Exception {
+        Method marked = NoteAttachmentRepository.class.getMethod("findAllActiveForNote", java.util.UUID.class,
+                String.class, org.springframework.data.domain.Pageable.class);
+        Query statement = marked.getAnnotation(Query.class);
+
+        assertTrue(statement.value().contains("WHERE l.note_id = CAST(:noteId AS uuid) AND l.active = TRUE)"),
+                "the page half stopped filtering its link subquery on the flag, so a marked pair still shows its"
+                        + " file under the note that no longer names it: " + statement.value());
+        assertTrue(statement.countQuery().contains("WHERE l.note_id = CAST(:noteId AS uuid) AND l.active = TRUE)"),
+                "and its count half counts the marked pairs a page above it hides: " + statement.countQuery());
+    }
+
     /** THE ONE READ ON THE FILE TABLE THAT DELIBERATELY NAMES NO CALLER, pinned BY NAME for the same reason this file
      *  pins `countMovedFolderOnTheParentsAbove`: an unfiltered read of a table that now has an owner column is either a
      *  ruling or an accident, and a reader is entitled to be told which. It answers "do ANY accounts hold these bytes"
