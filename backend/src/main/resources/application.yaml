@@ -84,14 +84,19 @@ spring:
     # NEW TEXT ABOVE THE USERNAME LINE, 24 Nov 2026, ON THE OWNER'S WORD VERBATIM "Update to use the app role ! And
     # check that it is working, rebuild and restart the whole thing now !" The DEFAULT below moves from `notenode`
     # (the role that HOLDS DELETE on all nine tables) to `notenode_app` (SELECT / INSERT / UPDATE on all nine, DELETE
-    # on none: `setup/sql/appRole.SQL`, and the census measured live in `docs/DB-SECURITY-PLAN.md` section 11). The
-    # committed line under this one is 0 rewritten, and this changes 0 byte of what is running on THIS box today:
-    # the native backend runs profile "dev", and the git-ignored `application-dev.yaml` carries its OWN literal
-    # username and password (measured by count only: 0 `${` placeholder in that file), so that file wins over this
-    # default and moving this default is the owner's pen on that file, not this line. For the container the name is
-    # already decided elsewhere: `deploy/compose.yaml:634` names this role and `:655` feeds it the password from
-    # `NOTENODE_APP_DB_PASSWORD`. A native run with 0 dev yaml now needs `NOTENODE_DB_PASSWORD` (the key read at
-    # `:85` below) to hold the APP role's password, or the connection refuses.
+    # on none: `setup/sql/appRole.SQL`, censused live on BOTH databases -- `docs/DB-SECURITY-PLAN.md` sections 11
+    # and 13). What this line decides and what it does not, measured the hard way at this stop: a profile file that
+    # names the key itself OUTRANKS this default, and the git-ignored `application-dev.yaml` does name it -- its key
+    # names read, 0 value read: `spring.datasource.url` / `.username` / `.password`, 0 `${` placeholder anywhere in
+    # that file -- so the native identity on this box is that file's pair, and the owner has already moved its
+    # username to `notenode_app`. It also proved what does NOT work: exporting `NOTENODE_DB_USER` /
+    # `NOTENODE_DB_PASSWORD` is 0 pair for the native half, because those two names reach the application only
+    # through the placeholders below, and a direct value coming from the profile file beats them; the documented
+    # mechanism that does outrank a profile file is `SPRING_APPLICATION_JSON`, which is what `scripts/stack.sh` now
+    # puts on the process. For the container the identity is decided elsewhere: `deploy/compose.yaml:634` names this
+    # role and `:655` feeds it the password from `NOTENODE_APP_DB_PASSWORD`. A native run with 0 dev yaml and 0 JSON
+    # now needs `NOTENODE_DB_PASSWORD` (the key at `:101` below) to carry the APP role's password, or the connection
+    # refuses -- said here so a red start reads as a named cause and not as a mystery.
     username: ${NOTENODE_DB_USER:notenode_app}
     password: ${NOTENODE_DB_PASSWORD:}
     driver-class-name: org.postgresql.Driver

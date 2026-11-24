@@ -129,7 +129,40 @@ start_backend() {
   # four minutes and the backend never answered on 8085, while the same start with -o compiled and answered in
   # seconds. Offline also means nothing is fetched from the network while a live process is serving classes out
   # of backend/target.
-  ( cd "$REPO_ROOT/backend" && nohup ./mvnw -o spring-boot:run > "$LOG_DIR/backend.log" 2>&1 & )
+  # NEW BLOCK, 24 Nov 2026, ON THE OWNER'S WORD VERBATIM "Update to use the app role ! And check that it is
+  # working, rebuild and restart the whole thing now !" -- this is the NATIVE half of it, and it is OPT-IN by one
+  # name in `deploy/.env`, because a measured failure said why it must be. First shape of this block always fed
+  # the pair; the native start then answered `FATAL: password authentication failed for user "notenode_app"`, which
+  # proved two things at once: (i) OS environment variables DO beat the literal pair in the git-ignored
+  # `application-dev.yaml` (Spring Boot's own order), since the refusal named the new user and not `notenode`; and
+  # (ii) the value on `NOTENODE_APP_DB_PASSWORD` did NOT match the password `setup/sql/appRole.SQL` had just set on
+  # the database at 5432 -- so an unconditional switch would leave the native backend 0 listening on 8085.
+  # WHY NOT TWO PLAIN VARIABLES, WHICH IS WHAT THIS BLOCK FIRST TRIED. The first shape exported
+  # `NOTENODE_DB_USER` / `NOTENODE_DB_PASSWORD`, and the start answered `FATAL: password authentication failed for
+  # user "notenode_app"`. The reason is a property-resolution fact, measured and not guessed: those two names only
+  # ever reach the application through the placeholder at `application.yaml:95` / `:96` (`${NOTENODE_DB_USER:...}`,
+  # `${NOTENODE_DB_PASSWORD:}`), and a profile file that carries the KEY ITSELF -- `spring.datasource.username`
+  # and `.password` in `application-dev.yaml` -- outranks `application.yaml` whatever the environment holds. So an
+  # env pair is 0 pair for the native half. `SPRING_APPLICATION_JSON` is the documented mechanism that DOES outrank
+  # a profile file, so that is what is put on the process here: username and password, read out of `deploy/.env` by
+  # NAME (`NOTENODE_DB_USER` when present -- 0 such line today, so `notenode_app` -- and
+  # `NOTENODE_APP_DB_PASSWORD`, the same name `deploy/compose.yaml:655` feeds the container and the same name
+  # `setup/sql/script.bat:161` gates before `setup/sql/appRole.SQL` rotates the role). 0 credential value is printed
+  # here or anywhere in this script: the only thing said out loud is the role name and how long the value is. If the
+  # value is empty, or holds a `"` or a backslash that this JSON cannot carry, the block says so and starts nothing
+  # of the kind -- the application's own config rules instead.
+  local env_file="$REPO_ROOT/deploy/.env" db_user db_pass spring_json
+  db_user="$(sed -n 's/^NOTENODE_DB_USER=//p' "$env_file" 2>/dev/null | head -1 | tr -d '\r')"; db_user="${db_user:-notenode_app}"
+  db_pass="$(sed -n 's/^NOTENODE_APP_DB_PASSWORD=//p' "$env_file" 2>/dev/null | head -1 | tr -d '\r')"
+  case "$db_pass" in *'"'*|*'\'*) db_pass="" ; say "backend" "NOTENODE_APP_DB_PASSWORD holds a character this JSON cannot carry -- 0 db identity put on the process" ;; esac
+  if [ -n "$db_pass" ]; then
+    spring_json="{\"spring\":{\"datasource\":{\"username\":\"$db_user\",\"password\":\"$db_pass\"}}}"
+    say "backend" "db identity put on the process as SPRING_APPLICATION_JSON: user $db_user, password read from the name NOTENODE_APP_DB_PASSWORD (${#db_pass} characters, 0 value printed)"
+    ( cd "$REPO_ROOT/backend" && SPRING_APPLICATION_JSON="$spring_json" nohup ./mvnw -o spring-boot:run > "$LOG_DIR/backend.log" 2>&1 & )
+  else
+    say "backend" "db identity 0 touched by this script: the app-role name is empty in deploy/.env, so the application's own config rules"
+    ( cd "$REPO_ROOT/backend" && nohup ./mvnw -o spring-boot:run > "$LOG_DIR/backend.log" 2>&1 & )
+  fi
   for _ in $(seq 1 40); do
     sleep 3
     [ -n "$(port_pid "$BACKEND_PORT")" ] && { say "backend" "up on $BACKEND_PORT (pid $(port_pid "$BACKEND_PORT"))"; return 0; }
