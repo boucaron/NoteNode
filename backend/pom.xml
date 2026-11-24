@@ -48,8 +48,24 @@
              decision D2). Evidence: docs/baseline/deps-osv-compare-20261017.txt +
              deps-osv-20261017-boot4.1.1-p1-patched-tomcat-jackson.txt -->
         <tomcat.version>11.0.27</tomcat.version>        <!-- 4.1.1 ships 11.0.24: 3 HIGH/CRITICAL advisories fixed -->
-        <jackson-bom.version>3.1.7</jackson-bom.version>    <!-- Jackson 3 (tools.jackson): 4.1.1 ships 3.1.5 -->
-        <jackson-2-bom.version>2.21.7</jackson-2-bom.version> <!-- legacy com.fasterxml.jackson: ships 2.21.5 -->
+        <!-- NEW BLOCK WRITTEN IN THE PLACE OF THE TWO JACKSON HAND-PINS, 24 Nov 2026, ON THE OWNER'S WORD
+             VERBATIM "Align it with spring boot 4.2.0 requirements". It is the ruling of the question
+             `docs/SPRINGBOOT-42-MIGRATION-PLAN.md` section 3 left open and of `docs/STATE.md` section 12 open row
+             (4). TWO LINES WERE DROPPED at this spot: `jackson-bom.version 3.1.7` and `jackson-2-bom.version
+             2.21.7`. Boot 4.2.0 manages both names itself (`spring-boot-dependencies-4.2.0.pom:82-83`:
+             `jackson-2-bom 2.21.8`, `jackson-bom 3.1.8`), so with 0 override here the tree takes Boot's own pair
+             instead of being held back to the 4.1.2 pair. This is the choice the block below named as "its own
+             decision for its own ask"; the two committed comments above and below this one stand exactly as written
+             and 0 word of them is rewritten. WHAT WAS MEASURED AT THIS HAND: `./mvnw -o dependency:tree` on the
+             standing pom resolved `tools.jackson.core jackson-core / jackson-databind 3.1.7`, `com.fasterxml
+             jackson-core / jackson-databind 2.21.7` and `jackson-dataformat-yaml 3.1.7` with 0 WARNING; the same
+             goal with Boot's two numbers put on the command line answered 3 WARNINGs: the POMs of
+             `jackson-core:2.21.8`, `jackson-databind:2.21.8` and `jackson-dataformat-yaml:3.1.8` stood 0 in
+             C:/Users/admin/.m2, so `scripts/gate.sh`, which runs the backend ALWAYS offline (`scripts/gate.sh:18`),
+             needs one online resolution pass to fill the local repository before it can go green on these numbers.
+             0 credential touched, 0 repository other than Central, 0 version hand-named: both numbers come from
+             Boot's own BOM. `tomcat.version` above stays (Boot 4.2.0 names 11.0.27 too, so it changes 0 byte) and
+             `bouncycastle.version` stays because Boot manages it 0 at all. -->
         <bouncycastle.version>1.87</bouncycastle.version>    <!-- NOT Boot-managed; declared below -->
         <!-- CORRECTION WRITTEN BESIDE THE BLOCK ABOVE, NOT OVER IT (P6 ASK 29, 2026-11-03). The sentence above
              that "4.1.1 is the newest 4.1.x GA on Central (only 4.2.0-M1/M2 after it)" was true when it was
