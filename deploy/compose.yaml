@@ -610,7 +610,28 @@ services:
       # NEW TEXT, SAME DAY ("Ok do it"): back to the SERVICE name, which is what this line was first written as. Same
       # database, same ruling pending, reached over the stack network instead of the host port.
       NOTENODE_DB_URL: jdbc:postgresql://postgres:5432/${NOTENODE_DB_NAME:-notenode}
-      NOTENODE_DB_USER: ${NOTENODE_DB_USER:-notenode}
+      # NEW TEXT 24 Nov 2026 -- the default on the line below moved `notenode` -> `notenode_app`, on the owner's word
+      # verbatim ("B, first do it in the container db, then on the native one"), closing `docs/DB-SECURITY-PLAN.md`
+      # section 4 item 2. This container now connects as the role that holds **0 DELETE** (`setup/sql/appRole.SQL`:
+      # SELECT / INSERT / UPDATE table by table on the nine tables, and its `ALTER DEFAULT PRIVILEGES` line carries no
+      # DELETE forward) instead of the role that HOLDS it. The wide name is 0 deleted: this line still answers to
+      # whatever `deploy/.env` puts on `NOTENODE_DB_USER`, and `backend/src/main/resources/application.yaml:84` keeps
+      # its OWN default `notenode` untouched -- so a native run with 0 dev file still lands on the wide role, and that
+      # half is the owner's next psql pass, not this line's.
+      # THE PASSWORD HALF IS UNCHANGED, AND IS NAMED RATHER THAN SMOOTHED: the line under this one still reads the
+      # name `NOTENODE_DB_PASSWORD`, so from here on that name must carry the APP role's password for this container
+      # to authenticate at all. Two ways close it and both are the owner's typing: put the app role's value on
+      # `NOTENODE_DB_PASSWORD` in `deploy/.env`, or give the word and move the name below to `NOTENODE_APP_DB_PASSWORD`
+      # (measured at this stop: `deploy/.env` carries 1 `NOTENODE_APP_DB_PASSWORD=` line and 0 `NOTENODE_DB_USER=`
+      # line, count-only greps, 0 value read or printed; `scripts/preflight.sh:203` already notes when either password
+      # name is empty).
+      # WHAT THE FLIP NEEDS ON THE DATABASES FIRST, in the order the owner set it: `setup/sql/appRole.SQL` against
+      # THIS stack's postgres (published at `${NOTENODE_DB_PORT:-5432}`, which the 22 Nov record in `docs/STATE.md`
+      # section 9 measured at **5433** on this box) and then against the native one at 5432. `scripts/deploy.sh
+      # seed` PRINTS those commands and runs 0 of them; appRole.SQL sits LAST in its own chain because it grants
+      # table by table, so the nine tables must already exist, and a second run of it is a password rotation in its
+      # own words.
+      NOTENODE_DB_USER: ${NOTENODE_DB_USER:-notenode_app}
       NOTENODE_DB_PASSWORD: ${NOTENODE_DB_PASSWORD:-}
       NOTENODE_KEYCLOAK_CLIENT_ID: ${NOTENODE_KEYCLOAK_CLIENT_ID:-notenode_backend}
       NOTENODE_KEYCLOAK_CLIENT_SECRET: ${NOTENODE_KEYCLOAK_CLIENT_SECRET:-}
