@@ -16,7 +16,20 @@
              hibernate 7.4.5.Final -> 7.4.13.Final, spring-data-bom 2026.0.1 -> 2026.0.2, postgresql driver
              42.7.13 -> 42.7.14, slf4j 2.0.18 -> 2.0.20. Everything below this comment is left exactly as it was
              written on 2026-10-17: committed text is not rewritten, a correction lives beside it. -->
-        <version>4.1.2</version> <!-- latest GA; 4.2.0-M2 is a milestone - do not use (decision D2) -->
+
+        <!-- CORRECTION WRITTEN BESIDE THE BLOCK ABOVE, NOT OVER IT (24 Nov 2026, Boot 4.2.0, the owner's word
+             verbatim: "fix it that it works"). The value on the next line is now 4.2.0 GA, so the inline note on that
+             line no longer names this value: decision D2 ruled out a MILESTONE, and 4.2.0 is not one. What the bump
+             moves, read off Boot's own BOMs (docs/SPRINGBOOT-42-MIGRATION-PLAN.md section 2): spring-framework
+             7.0.10 -> 7.1.0, spring-security 7.1.2 -> 7.2.0, hibernate 7.4.13.Final -> 7.4.15.Final, junit-jupiter
+             6.0.3 -> 6.1.3; tomcat 11.0.27, testcontainers 2.0.5 and postgresql 42.7.14 do NOT move. The two jackson
+             lines further below (3.1.7 / 2.21.7) stop agreeing with Boot here: they hold 4.2.0's 3.1.8 / 2.21.8 back,
+             and that pair is its own ruling (section 3), 0 of it moved by this bump. WHY ONE MAIN FILE MOVES WITH THIS
+             ONE LINE: Framework 7.1.0 deleted the step that stamped `instance` into a ProblemDetail on the way out
+             (javap over spring-webmvc: 2 classes reference setInstance in 7.0.10, 0 in 7.1.0), so
+             web/ApiProblemAdvice.java gains one handleExceptionInternal override that mirrors the deleted step. The
+             whole measured reading stands in docs/SPRINGBOOT-42-MIGRATION-PLAN.md sections 10 and 11. -->
+        <version>4.2.0</version> <!-- latest GA; 4.2.0-M2 is a milestone - do not use (decision D2) -->
         <relativePath/> <!-- Look for the parent POM online -->
     </parent>
 

@@ -212,3 +212,44 @@ Section 9 line 112 reads "2 sites write the member by hand ... and both lost it 
 ### 10.7 STATE OF THE TREE AT THE END OF THIS ACT, TAKEN BY COMMAND
 
 `backend/pom.xml` returned with `git checkout -- backend/pom.xml`, `:19` reads `<version>4.1.2</version>` again; `git status --porcelain -uall` answers **0** lines; the scratch probe is deleted; **0** gate run taken (a `docs/` path owes none: `grep -c 'docs' scripts/gate.sh` answers **0**), 0 Playwright run, 0 browser act, 0 SQL, 0 container touched, 0 purge, 0 `git rm`, 0 tag / branch / merge / push. Gate records still **163**. **The (a) hold / (b) write it app-side / (c) rewrite the 83 ruling stands with the owner, and section 10 changes 0 bit of it** -- what it changes is the price tag on (b).
+
+---
+
+## 11. ROUTE (b) TAKEN, THE BUMP LANDED -- 24 Nov 2026
+
+**The owner's word, verbatim: "fix it that it works".** Read as route **(b)** of section 8 -- stamp `instance` app-side so all 83 assertions stand -- and 0 of the other two routes was taken. Sections 8, 9 and 10 stand exactly as written.
+
+### 11.1 THE TWO TRACKED PATHS THAT MOVED
+
+| Path | What moved | Lines |
+|---|---|---|
+| `backend/pom.xml` | `<version>4.2.0</version>`, now at `:32` (the new comment block beside the old one pushed it off the `:19` this plan named); 0 committed comment rewritten | 439 -> **452** (14 added, 1 removed) |
+| `backend/src/main/java/com/notenode/backend/web/ApiProblemAdvice.java` | 2 imports (`java.net.URI`, `org.springframework.web.context.request.ServletWebRequest`) + **one new method**: `@Override protected ResponseEntity<Object> handleExceptionInternal(...)` at `:191-205`, with its own comment block at `:163-190` | 700 -> **747** (47 added, 0 removed) |
+
+**The method, and the rule it mirrors.** `super.handleExceptionInternal(...)` first; then 0 write unless the body is a `ProblemDetail` **and** `getInstance() == null` **and** the request is a `ServletWebRequest`; then `problem.setInstance(URI.create(servletWebRequest.getRequest().getRequestURI()))`. That guard order is the deleted Framework step read off `javap -c -p` of `HttpEntityMethodProcessor` 7.0.10 (`136 getInstance()` / `139 ifnonnull` / `147 getRequestURI()` / `152 URI.create` / `161 setInstance`): 0 title, 0 status, 0 detail, 0 media type and 0 `type` is touched, and a body that already names its instance is left alone. `response != null` is a guard, not decoration -- `handleExceptionInternal` answers `aconst_null` on the committed-response path (javap, both versions). The one exposure this carries is named in the file's own comment: `URI.create` is handed the raw `getRequestURI()`, exactly as 7.0.10 handed it, and throws on a URI it cannot parse.
+
+**Why one method reaches everything:** every refusal this class answers lands on `handleErrorResponseException -> handleExceptionInternal -> createResponseEntity` (15 delegations today), and every handler this class does **not** override (the 405, the validation 400, the 415 ...) lands there too. It reaches 0 refusal this app builds itself -- `NotAuthorizedAccessDeniedHandler` writes through its own converter and `NoteAttachmentController.uploadRefusalProblem` hands over a finished `ProblemDetail` -- and both kept the member at 4.2.0 untouched (section 10.4).
+
+### 11.2 THE PROOF, TAKEN AT THIS STOP
+
+| Run | Boot | Advice | Selector | Tests | Failed |
+|---|---|---|---|---|---|
+| `probe420fix` | **4.2.0** | with the stamp | `AuthControllerTest,ZzBoot42InstanceProbeTest` | 15 | **0** |
+| `probe412fix`, the control | 4.1.2 | with the stamp | same two files | 15 | **0** |
+| `probe412` and `probe420` (section 10) | 4.1.2 / 4.2.0 | without | same probe, 0 change | 15 | 0 / 3 |
+| `logs/gate/20261124-184423` | **4.2.0** | with the stamp | `bash scripts/gate.sh`, 7 runs, backend always `-o`, 0 `clean` | **926 backend, 1,295 vitest** | **0 of 7** |
+| `scripts/api-contract.sh check` | **4.2.0** | with the stamp | the contract guard class | **4** | **0** |
+
+- **The five bodies are byte-identical across three columns** -- 4.1.2 unfixed (`probe412.log`), 4.2.0 with the stamp (`probe420fix.log`) and 4.1.2 with the stamp (`probe412fix.log`): `diff` of the sorted `PROBE42` lines answers **0 differing lines**. 117 B at the 400, 99 B and 114 B at the two 401 branches, 164 B at the 403, 150 B at the 405, every one carrying `"instance":"<the address the caller was standing on>"`.
+- **The control matters on its own**: with the stamp in place and the pom returned to 4.1.2 (`git stash push -- backend/pom.xml`, then `pop`), the same 15 tests answer 0 failed and the bodies stay identical -- the new method adds **0 byte and 0 behaviour** on the older Framework, and a rollback is therefore 1 path (`pom.xml`), not 2.
+- Gate: **GATE GREEN** at `logs/gate/20261124-184423`, **7 runs taken / 0 failed** -- `backend:test` **926 / 0 / 0 / 0** with `BUILD SUCCESS`, `backend:verify` 0, vitest **1,295**, dist **538 of 538** OK with the same list hash `9b7cd552...14141a7e` the 22 Nov records carry (0 drift). Gate records now **164**.
+- Contract: `CommittedOpenApiContractStillNamesEveryOperationTheControllersDeclareTest` answers **4 / 0** at 4.2.0, so `docs/api/openapi.json` and `src/api/generated/api-types.ts` stand byte for byte and 0 write was made to either -- their write stays the owner's door.
+- Scratch half, named and undone: `backend/src/test/java/com/notenode/backend/scratch/ZzBoot42InstanceProbeTest.java` was re-written for this act, sat in the git-ignored folder (`.gitignore:60 scratch/`), left 0 tracked path dirty, and is deleted -- `ls` there answers `HandlerArgsProbeTest.java` only.
+
+### 11.3 WHAT LANDED THAT THE OFFLINE 926 CANNOT SEE (named, 0 chased)
+
+The shipped build now carries **Spring Framework 7.1.0, Spring Security 7.2.0, Hibernate 7.4.15.Final and JUnit Jupiter 6.1.3**. Section 4's hole is unchanged by this landing: the offline 926 boot **0** Spring context and open **0** persistence unit, so the security filter chain (the tests that name 401 / 403 mock their way around it), the Hibernate half and the **28** `UnderTestcontainersTest` privilege tests stand unproven against 4.2.0. **0 of that is taken by this hand:** `-Pcontainer-tests` needs podman's API reachable, the backend restart is `scripts/stack.sh` / `scripts/deploy.sh`, and vite at 5173 answers **0 listener**, so the `chromium-bundled` harness half owed since `f11d516` is **still owed and untaken**. Whether the running 8085 backend answers a refusal carrying `instance` is 0 measure taken -- the stamp is proven in the harness, not on the wire.
+
+**Two rows this landing moves from question to fact, with 0 decision taken here:** section 3's two jackson hand-pins (`pom.xml`, `3.1.7` / `2.21.7`) were a question while the tree sat on 4.1.2 and are now a live override that holds 4.2.0's `3.1.8` / `2.21.8` back; and the four bumps priced on 22 Nov (`springdoc 3.2.1`, `bcprov 1.87`, `jacoco 0.8.16`, the `okhttp` / `okio` pair) stand untouched.
+
+**Rollback, 0 tag assumed:** `git checkout 5ff7f20 -- backend/pom.xml` returns Boot 4.1.2 byte for byte with the stamp still standing in `ApiProblemAdvice.java` -- measured green above, 15 / 0 and the bodies identical. Adding `backend/src/main/java/com/notenode/backend/web/ApiProblemAdvice.java` to the same command returns the pre-bump advice too.

@@ -1,5 +1,7 @@
 package com.notenode.backend.web;
 
+import java.net.URI;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -9,6 +11,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
@@ -153,6 +156,50 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
                 problem.setDetail(String.join("; ", reasons));
             }
             problem.setProperty("errors", errors);
+        }
+        return response;
+    }
+
+    /**
+     * NEW 24 Nov 2026, Boot 4.2.0 (docs/SPRINGBOOT-42-MIGRATION-PLAN.md section 11, the owner's word verbatim:
+     * "fix it that it works"). THE ONE LINE THAT MAKES THE BUMP LAND, and it is a mirror, not an invention.
+     *
+     * WHAT MOVED. Framework 7.1.0 stopped writing {@code instance} into a refusal body. It is not a signature change
+     * and it is not a Jackson change: {@code org.springframework.http.ProblemDetail} is the SAME 6198 bytes in
+     * spring-web-7.0.10 and spring-web-7.1.0 (SHA-256 d8f67419973d7e9ea3f7891d6a4787b8c8ccc21adc14fe16c2f299a4baa48420
+     * in both), and so is the Jackson mixin. What disappeared is one step inside the two return-value handlers:
+     * {@code grep -rl 'setInstance'} answers 2 classes in spring-webmvc-7.0.10 ({@code HttpEntityMethodProcessor},
+     * {@code RequestResponseBodyMethodProcessor}) and 0 in spring-webmvc-7.1.0. {@code javap -c -p} reads the 7.0.10
+     * step whole, in order: {@code 136 ProblemDetail.getInstance()}, {@code 139 ifnonnull} (skip when the body already
+     * carries one), {@code 147 HttpServletRequest.getRequestURI()}, {@code 152 java.net.URI.create(...)},
+     * {@code 161 ProblemDetail.setInstance(...)}. This application built 0 of those bodies, so it inherited the stamp.
+     *
+     * WHY HERE, AT THIS METHOD. Every refusal this class answers travels through the inherited
+     * {@code handleErrorResponseException -> handleExceptionInternal -> createResponseEntity} funnel (15 such
+     * delegations today, plus every handler this class does NOT override - the 405, the validation 400, the 415), so
+     * this one override reaches all of them and 0 other file. {@code handleExceptionInternal} is {@code protected} and
+     * NOT final in 7.1.0 (javap flags {@code ACC_PROTECTED}), which is what makes it openable at all. It reaches 0
+     * refusal this app writes itself: {@code NotAuthorizedAccessDeniedHandler} writes through its own converter and
+     * {@code NoteAttachmentController.uploadRefusalProblem} hands over a finished {@code ProblemDetail}, and both kept
+     * the member at 4.2.0 unchanged - measured, docs/SPRINGBOOT-42-MIGRATION-PLAN.md section 10.4.
+     *
+     * WHAT 0 OF THIS INVENTS: the value is the request URI, the write happens only when the body carries no
+     * {@code instance} yet, and the guard order mirrors the deleted step byte for byte. The one carried exposure is
+     * the one 7.0.10 had too: {@code URI.create} is handed the raw {@code getRequestURI()} and throws on a URI it
+     * cannot parse. 0 media type, 0 status, 0 title and 0 detail is touched here.
+     */
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+
+        ResponseEntity<Object> response = super.handleExceptionInternal(ex, body, headers, status, request);
+
+        // response is null on the shipped path where the response is already committed - see the 7.1.0 body of
+        // handleExceptionInternal, which returns aconst_null there. 0 stamp on a null body, 0 stamp on a body that
+        // already names its instance.
+        if (response != null && response.getBody() instanceof ProblemDetail problem && problem.getInstance() == null
+                && request instanceof ServletWebRequest servletWebRequest) {
+            problem.setInstance(URI.create(servletWebRequest.getRequest().getRequestURI()));
         }
         return response;
     }
