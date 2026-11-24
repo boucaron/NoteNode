@@ -253,3 +253,21 @@ The shipped build now carries **Spring Framework 7.1.0, Spring Security 7.2.0, H
 **Two rows this landing moves from question to fact, with 0 decision taken here:** section 3's two jackson hand-pins (`pom.xml`, `3.1.7` / `2.21.7`) were a question while the tree sat on 4.1.2 and are now a live override that holds 4.2.0's `3.1.8` / `2.21.8` back; and the four bumps priced on 22 Nov (`springdoc 3.2.1`, `bcprov 1.87`, `jacoco 0.8.16`, the `okhttp` / `okio` pair) stand untouched.
 
 **Rollback, 0 tag assumed:** `git checkout 5ff7f20 -- backend/pom.xml` returns Boot 4.1.2 byte for byte with the stamp still standing in `ApiProblemAdvice.java` -- measured green above, 15 / 0 and the bodies identical. Adding `backend/src/main/java/com/notenode/backend/web/ApiProblemAdvice.java` to the same command returns the pre-bump advice too.
+
+---
+
+## 12. THE FOUR BUMPS PRICED ON 22 Nov, RULED 24 Nov 2026 -- THREE TAKEN, ONE LEFT ALONE
+
+**The owner's word, verbatim: "Yes, follow recommendation"** -- that recommendation was: take `springdoc 3.2.1`, take `bcprov 1.87`, take `jacoco 0.8.16`, LEAVE the `okhttp / okio` pair. 0 of it was re-decided by this hand.
+
+**Central re-taken at this stop** (`curl` on each `maven-metadata.xml`, all three answering 200): `org/springdoc/springdoc-openapi-starter-webmvc-ui` `<latest>` and `<release>` = **3.2.1**; `org/bouncycastle/bcprov-jdk18on` = **1.87**; `org/jacoco/jacoco-maven-plugin` = **0.8.16**. `okhttp 5.5.1` stands as the 22 Nov reading and 0 byte of it was taken.
+
+**What moved, one tracked path.** `backend/pom.xml` **452 -> 484** lines (35 added, 3 removed -- the three version values, 0 committed comment rewritten): `<bouncycastle.version>1.87` at `:53`, `<version>3.2.1</version>` (springdoc) at `:260`, `<version>0.8.16</version>` (jacoco plugin) at `:358`. `okhttp 4.12.0` at `:161` and `okio 3.9.0` at `:167` stand untouched, with a new comment block above them (`:143-149`) recording the ruling and its reason. Three new comment blocks beside the three values carry the Central reading and what each move can and cannot prove.
+
+**Fetch taken first, so the gate stayed offline-able:** `./mvnw dependency:resolve` (exit 0, **27** artifacts downloaded) then `./mvnw dependency:resolve-plugins` (exit 0, **12** more) -- 0 tracked path written by either, `~/.m2` only. Logs: `/c/msys64/tmp/resolve_deps.log`, `resolve_plugins.log`, `be_tree_pins.log`, `apicontract_pins.log`, `gate_console_pins.log`.
+
+**Proof, all against Boot 4.2.0 with the section 11 stamp in place.** `bash scripts/gate.sh` **GATE GREEN** at `logs/gate/20261124-201103`: **7 runs / 0 failed**, `backend:test` **926 / 0 / 0 / 0**, `backend:verify` 0, vitest 1,295, dist **538 of 538** with the same list hash `9b7cd552...14141a7e` (0 drift; **two** gate records were taken today, `184423` then `201103`, newest of **165**). `scripts/api-contract.sh check` **4 / 0** -- `docs/api/openapi.json` and `api-types.ts` still byte-for-byte, 0 write made to either. `./mvnw -o dependency:tree` names `bcprov-jdk18on:1.87`, the `springdoc ... :3.2.1` chain (starter-webmvc-ui / -webmvc-api / -common), and `okhttp:4.12.0` / `okio:3.9.0` unchanged. `logs/gate/20261124-201103/backend-verify.log` shows `jacoco:0.8.16:prepare-agent` and `jacoco:0.8.16:report` running with the agent read out of `C:/Users/admin/.m2/.../org.jacoco.agent/0.8.16/`.
+
+**What 0 of this proves, said in the pom's own new comments too.** `grep -rln "org.bouncycastle"` over this repository answers **0 files** -- no `src/main` or `src/test` import -- so `bcprov 1.87` is proven only as "it resolves, 926 pass, the tree names it". JaCoCo carries **no `check` goal and no threshold** (ASK 90 ruled "(a)"), so its bump moves 0 gate outcome. And the `okhttp / okio` pair stays exactly where the 3 Nov measurement put it, because the calls MinIO really makes are exercised only by the two `UnderTestcontainersTest` classes the offline gate excludes (ASK 172, ruled "B") -- 0 test here would see that stack break.
+
+**The row this leaves next, with 0 decision taken:** `backend/pom.xml:51-52`, the two jackson hand-pins `3.1.7` / `2.21.7`, are now a live override holding Boot 4.2.0's `3.1.8` / `2.21.8` back. Section 3 named it a question when the tree sat on 4.1.2; it is a fact now, and it is the owner's ruling, not this hand's.

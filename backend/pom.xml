@@ -50,7 +50,7 @@
         <tomcat.version>11.0.27</tomcat.version>        <!-- 4.1.1 ships 11.0.24: 3 HIGH/CRITICAL advisories fixed -->
         <jackson-bom.version>3.1.7</jackson-bom.version>    <!-- Jackson 3 (tools.jackson): 4.1.1 ships 3.1.5 -->
         <jackson-2-bom.version>2.21.7</jackson-2-bom.version> <!-- legacy com.fasterxml.jackson: ships 2.21.5 -->
-        <bouncycastle.version>1.86</bouncycastle.version>    <!-- NOT Boot-managed; declared below -->
+        <bouncycastle.version>1.87</bouncycastle.version>    <!-- NOT Boot-managed; declared below -->
         <!-- CORRECTION WRITTEN BESIDE THE BLOCK ABOVE, NOT OVER IT (P6 ASK 29, 2026-11-03). The sentence above
              that "4.1.1 is the newest 4.1.x GA on Central (only 4.2.0-M1/M2 after it)" was true when it was
              written and is not true now: Central lists 4.1.2. And measured off both BOMs, 4.1.2 itself ships
@@ -58,6 +58,14 @@
              above hand-pin, so on 4.1.2 those three overrides no longer change anything. They are LEFT IN
              PLACE: dropping them is its own decision for its own ask, and bouncycastle below stays required
              because Boot does not manage it at all. -->
+
+         <!-- NEW TEXT 24 Nov 2026, at the owner's word ("Yes, follow recommendation"): this hand pin moves 1.86 ->
+              1.87, which maven-metadata.xml for org/bouncycastle/bcprov-jdk18on names as both <latest> and <release>
+              (read at this stop). WHAT THIS MOVE CANNOT BE PROVEN BY, said plainly: `grep -rln
+              "org.bouncycastle"` over this repository answers 0 files, so nothing in src/main or src/test imports
+              the provider; it travels in transitively from io.minio:minio, as the block above and the block beside
+              its dependency row both record. The proof it does get is an offline resolve, the 926 tests, and a
+              dependency:tree naming 1.87. Boot manages nothing here, exactly as the P6 ASK 29 block above says. -->
     </properties>
     <dependencies>
         <dependency>
@@ -140,6 +148,13 @@
              exact descriptors, supertypes walked) that every okhttp3 and okio link 9.0.4 makes is
              satisfied by the 4.12.0 / okio 3.9.0 pair this pom declares. Raising these two pins is a
              dependency decision of its own and is NOT smuggled into this bump. -->
+        <!-- THE RULING ON THIS PAIR, 24 Nov 2026, at the owner's word ("Yes, follow recommendation"): LEAVE IT. The
+             block above already carries the measurement (every okhttp3 and okio link minio 9.0.4 makes is satisfied
+             by the 4.12.0 / 3.9.0 pair declared here); okhttp 5.5.1 is a different major line, Central's own
+             <latest> for that artifact was re-taken at this stop, and this repository has 0 test that would see the
+             HTTP stack break, because the calls MinIO actually makes are exercised only by the two Testcontainers
+             classes the offline gate excludes by name (ASK 172, ruled "B"). 0 byte of the two version lines below
+             moved. -->
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>okhttp</artifactId>
@@ -229,10 +244,20 @@
              WHAT THIS ACT DELIBERATELY DID NOT DO: no npm fetch, no 'openapi-typescript', no package.json edit, no
              generated file, no frontend file touched, no shape ruling, no live-stack act, no restart, no SQL, no
              test written for springdoc, nothing removed. 'openapi-typescript' stays absent and stays its own ask. -->
+
+        <!-- NEW TEXT 24 Nov 2026, at the owner's word ("Yes, follow recommendation"): this pin moves 3.2.0 -> 3.2.1,
+              which maven-metadata.xml for org/springdoc/springdoc-openapi-starter-webmvc-ui names as both <latest>
+              and <release> (read at this stop, the way the block above read 3.2.0 off the vendor). It is a patch
+              inside the same 3.2 line, and its own pom still declares its spring-boot dependencies with 0 version of
+              its own, which is why it moves ALONG WITH Boot 4.2.0 instead of fighting it. What proves it is the guard
+              this repository already owns: web/CommittedOpenApiContractStillNamesEveryOperationTheControllersDeclareTest,
+              run through scripts/api-contract.sh check, whose answer against Boot 4.2.0 is recorded in
+              docs/SPRINGBOOT-42-MIGRATION-PLAN.md section 12. 0 write was made to docs/api/openapi.json or to the
+              generated TypeScript; that door stays the owner's. -->
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>3.2.0</version>
+            <version>3.2.1</version>
         </dependency>
 
         <!-- NEW TEST-SCOPE DEPENDENCIES 2026-11-12, ASK 172 RULED "B": DOOR A, A REAL DATABASE UNDER TEST.
@@ -320,10 +345,17 @@
                  -DskipTests verify', never a clean) and still runs offline, because the four jacoco artifacts
                  are now in the local repository. Nothing was deleted and nothing was renamed. The OWASP plugin
                  below stays parked on 'phase none' exactly as the owner ruled on 2026-10-25. -->
+
+             <!-- NEW TEXT 24 Nov 2026, at the owner's word ("Yes, follow recommendation"): the plugin below moves
+                  0.8.12 -> 0.8.16, which maven-metadata.xml for org/jacoco/jacoco-maven-plugin names as both
+                  <latest> and <release> (read at this stop). 0 gate shape moves with it: the block above already
+                  records that JaCoCo carries NO 'check' goal and NO threshold (ASK 90 ruled "(a)"), so this changes
+                  the agent and the report and nothing else. Its artifacts go to the local repository at this act so
+                  the gate keeps running offline. -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
-                <version>0.8.12</version>
+                <version>0.8.16</version>
                 <executions>
                     <execution>
                         <id>jacoco-prepare-agent</id>
