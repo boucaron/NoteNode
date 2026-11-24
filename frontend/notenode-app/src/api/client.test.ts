@@ -159,6 +159,9 @@ interface RecordedRequest {
   /** P5.7 (2026-10-29/30): what the request CARRIES, recorded alongside which URI it went to. The URI inventory below is
    *  this file's old claim and it is unchanged by this piece - five addresses gained a BODY and none gained a path. */
   data: unknown;
+  /** Added 24 Nov 2026 beside the `Accept: application/json` ruling: the header the request actually carries, read
+   *  off the same config the adapter sees. 0 test in this file asserted a header before it. */
+  accept: unknown;
 }
 
 let recorded: RecordedRequest[] = [];
@@ -173,6 +176,7 @@ const recordingAdapter: AxiosAdapter = (config: InternalAxiosRequestConfig) => {
     uri: apiClient.getUri(config),
     withCredentials: config.withCredentials,
     data: config.data,
+    accept: config.headers?.get('Accept'),
   });
 
   const response: AxiosResponse<unknown> = {
@@ -233,6 +237,17 @@ describe('apiClient (decision D16, approved as written)', () => {
     // describe block are what prove the new handler touches nothing but the refusal it was ruled to recognise.
     expect(apiClient.interceptors.request.handlers?.length ?? 0).toBe(0);
     expect(apiClient.interceptors.response.handlers?.length ?? 0).toBe(1);
+  });
+
+  it('asks for JSON on every request, so an anonymous answer is a 401 and not a relative 302 hop', async () => {
+    // The 24 Nov 2026 ruling (the owner's word "C"). Measured on this stack: the same anonymous read answered 401 to
+    // `Accept: application/json` and 302 with a RELATIVE `Location: /oauth2/authorization/keycloak` to axios' own
+    // default `application/json, text/plain, */*`. A relative hop resolves against the caller's origin, and on the dev
+    // server that origin is 5173, which answers `/oauth2/...` with vite's own index page - a 200. The pin below is
+    // the header; the proof of what the header buys is `e2e/noLogin.spec.ts` and `e2e/noExternalHost.spec.ts`.
+    await apiClient.get('/check-auth');
+
+    expect(recorded[0]!.accept).toBe('application/json');
   });
 
   it('documents the trap the relative base creates: keeping the prefix doubles it', async () => {

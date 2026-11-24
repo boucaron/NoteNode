@@ -33,6 +33,28 @@ import { raiseFailureFrame } from './revisionAdoption';
 export const apiClient = axios.create({
   baseURL: '/api',
   withCredentials: true,
+  // NEW 24 Nov 2026, at the owner's word "C": ask for JSON, and get a refusal that reads as a refusal.
+  //
+  // WHAT WAS MEASURED ON THIS STACK THE DAY THIS LINE LANDED. An anonymous read of `/api/check-auth` answered:
+  //   `Accept: application/json`                  -> 401
+  //   `Accept: application/json, text/plain, */*` -> 302, `Location: /oauth2/authorization/keycloak` (RELATIVE)
+  // -- the same on 5173 (vite), 8086 (the front host) and 8085 (the native backend). 0 value was typed or read to
+  // measure it; 0 login was involved. axios sends the second form when 0 Accept is named, which is what this
+  // instance did until now.
+  //
+  // WHY A RELATIVE HOP IS THE WHOLE DEFECT. A relative Location is resolved by the browser against the origin the
+  // request came from. From the dev server that origin is 5173, and `vite.config.ts:55-58` proxies `'/api'` alone,
+  // so `5173/oauth2/authorization/keycloak` is answered by vite's own index page -- a 200 carrying HTML. The guard
+  // in `src/router/index.ts` reads a 2xx at `/check-auth` as "the backend session is valid" (its own comment at
+  // `:110`), so a logged-out visitor was let into `/browse` with 0 login path and 0 hop. On the deployed door the
+  // same chain still reaches Keycloak, which is why only the two dev-server rows noticed.
+  //
+  // WHAT THIS LINE CHANGES, AND WHAT IT DOES NOT. Named JSON makes the backend answer 401, so the guard's own
+  // `catch` runs and `src/stores/session.ts`'s `redirectToLogin` does what it has always done, in every shape.
+  // A signed-in read is untouched: it answers 200 with a JSON body either way. 0 backend line moved, 0 backend
+  // gate is owed by a frontend edit, and 0 interceptor is added here -- this is a header on the request, not a
+  // handler on the answer, so the 401 half stays unowned exactly as the block above this one says it is.
+  headers: { common: { Accept: 'application/json' } },
 });
 
 // NEW 2026-10-25 - the one response interceptor, and what it does to nothing but the permission gate's refusal.
