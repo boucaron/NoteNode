@@ -127,3 +127,88 @@ Taken from `logs/gate/20261122-234211/backend-test.log` and `backend/src/test` a
 3. Read `web/ApiProblemAdvice.java:112-160` against that helper and see which of the bodies this application builds itself and which it only re-reads. That is the line that decides whether route **(b)** is 2 sites, 13 sites, or a design reversal.
 
 **PARKED, at the owner's word.** Until his next session: 0 further step of this plan is taken -- 0 `src/main` line, 0 test file edit, 0 second attempt at the bump, 0 write to `docs/api/openapi.json` or `api-types.ts`, 0 container test run, 0 tag / branch / merge / push. `backend/pom.xml` stands at Boot **4.1.2**, the tree is clean, and the gate is warm for it.
+
+---
+
+## 10. SECTION 9'S THREE CHEAP READS, TAKEN 24 Nov 2026 -- THE MECHANISM IS CLOSED, THE RULING IS STILL THE OWNER'S
+
+**The order, verbatim from the owner's paste:** "re-apply backend/pom.xml:19 4.1.2 -> 4.2.0, run ./mvnw -o test -Dtest=AuthControllerTest twice (4.1.2 and 4.2.0) and print the full 400 / 401 / 403 / 405 refusal bodies side by side; then javap -v on ProblemDetail and ProblemDetailJacksonMixin in spring-web-7.0.10 and -7.1.0 plus the 7.1.0-only public final ProblemDetailExceptionHandler; then read web/ApiProblemAdvice.java:112-160 against it."
+
+**0 line of sections 1 to 9 is rewritten by this section**, including section 9's PARKED paragraph and its line 112 -- they stand exactly as committed, and what follows supersedes them as a new block (house rule).
+
+### 10.1 THE RUNS, FOUR OF THEM, ALL OFFLINE, ALL `-o`
+
+`JAVA_HOME` exported the way `scripts/gate.sh` does it: `/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot`. The selector is `AuthControllerTest` **plus one scratch class**, because a green test prints nothing and the ask was the BODIES: `-Dtest=AuthControllerTest,ZzBoot42InstanceProbeTest`. Four logs, outside the repository: `/c/msys64/tmp/probe412.log`, `probe420.log`, `probe412b.log`, `probe420b.log`.
+
+| Run | Boot | Framework | Selector | Tests | Failed | Exit |
+|---|---|---|---|---|---|---|
+| `probe412` | 4.1.2 | 7.0.10 | AuthControllerTest + probe | **15** | **0** | 0 |
+| `probe420` | 4.2.0 | 7.1.0 | same, 0 change to either file | **15** | **3** | 1 |
+| `probe420b` | 4.2.0 | 7.1.0 | NotAuthorizedAccessDeniedHandlerTest + NoteAttachmentControllerTest | **34** | **6** | 1 |
+| `probe412b` | 4.1.2 | 7.0.10 | same control, 0 change | **34** | **0** | 0 |
+
+**0 re-take of the 926 / 83 census in this act** -- that pair stands as the record `b9f6c7a` wrote on 22 Nov. What this act re-took is **9 failures**, all of them the same member, all at 4.2.0.
+
+**The scratch file, named and removed:** `backend/src/test/java/com/notenode/backend/scratch/ZzBoot42InstanceProbeTest.java` (5 tests; it printed status + content type + byte count + the raw body off the response object before any assertion; its line count is 0 re-taken here because the file is gone by the time this line was written). It sits in a git-ignored folder (`.gitignore:60 scratch/`), 0 tracked path was ever dirty because of it, 0 test file of this repository was edited by it, and it was `rm`'d at the end of the act: `ls` of that folder now answers `HandlerArgsProbeTest.java` only -- the file `git ls-files` names there.
+
+### 10.2 THE FOUR BODIES SIDE BY SIDE -- ITEM 2 CLOSED
+
+Same scratch file, same harness, 0 line changed between the two columns.
+
+```
+STATUS 400  GET /notesHistory/not-a-uuid
+  4.1.2 (7.0.10)  117 B  {"detail":"Invalid UUID format: not-a-uuid","instance":"/notesHistory/not-a-uuid","status":400,"title":"Bad Request"}
+  4.2.0 (7.1.0)   79 B   {"detail":"Invalid UUID format: not-a-uuid","status":400,"title":"Bad Request"}
+
+STATUS 401  GET /check-auth, no principal
+  4.1.2 (7.0.10)   99 B  {"detail":"User is not authenticated","instance":"/check-auth","status":401,"title":"Unauthorized"}
+  4.2.0 (7.1.0)    74 B  {"detail":"User is not authenticated","status":401,"title":"Unauthorized"}
+
+STATUS 401  GET /check-auth, authenticated-but-not-OAuth2 principal (the Bearer branch)
+  4.1.2 (7.0.10)  114 B  {"detail":"User is not authenticated - no such auth","instance":"/check-auth","status":401,"title":"Unauthorized"}
+  4.2.0 (7.1.0)    89 B  {"detail":"User is not authenticated - no such auth","status":401,"title":"Unauthorized"}
+
+STATUS 403  DELETE /notes/11111111-1111-1111-1111-111111111111 (ForeignRowException from the mocked service)
+  4.1.2 (7.0.10)  164 B  {"detail":"This note belongs to another account: the delete was refused.","instance":"/notes/11111111-1111-1111-1111-111111111111","status":403,"title":"Forbidden"}
+  4.2.0 (7.1.0)   107 B  {"detail":"This note belongs to another account: the delete was refused.","status":403,"title":"Forbidden"}
+
+STATUS 405  POST /notes/parent/11111111-...-111111111111 (the address is GET-only)
+  4.1.2 (7.0.10)  150 B  {"detail":"Method 'POST' is not supported.","instance":"/notes/parent/11111111-1111-1111-1111-111111111111","status":405,"title":"Method Not Allowed"}
+  4.2.0 (7.1.0)    86 B  {"detail":"Method 'POST' is not supported.","status":405,"title":"Method Not Allowed"}
+```
+
+- **How wide it is (open item 2):** every one of the four, and the `/auth/user` 401 too (`98 B -> 74 B`). `detail`, `status`, `title` identical in both columns; the byte delta each time is exactly the deleted member `,"instance":"<path>"` -- 38, 25, 25, 57, 64. **0 other member moved, 0 member added.**
+- **What did NOT move:** every success shape this pair printed is byte-identical across the two Boot versions -- `200 / 30 B`, `302 / 0 B`, `200 / 96 B`, `200 / 117 B`, `200 / 84 B`, `200 / 52 B`. The loss is inside the refusal bodies only.
+- The three reds in `AuthControllerTest` are `:117`, `:157`, `:359` -- all `No value at JSON path "$.instance"`. Its whole-body pin at `:160-161` **never ran**: the `$.instance` assertion at `:157` fails first, which is why section 8's "2 whole-body comparisons" reading never printed a body either. This act is the first time a 4.2.0 refusal body was printed and looked at.
+- The six reds in `NoteAttachmentControllerTest`: `:292` (405, whole-body), `:924` (401), `:1004` (500, whole-body, `{"detail":"Upload failed: boom",...}` -> the key gone), `:1083` (404), `:1126` (403), `:1240` (500).
+
+### 10.3 `javap -v`, AND THE CLASS THAT STOPPED WRITING THE MEMBER -- ITEM 1 CLOSED
+
+- `javap -v` (not `-p`) on `org.springframework.http.ProblemDetail` in `spring-web-7.0.10.jar` and `spring-web-7.1.0.jar`: **911 lines each, identical except the classfile header line**, and the jars themselves carry the same class -- `size 6198 bytes` and `SHA-256 d8f67419973d7e9ea3f7891d6a4787b8c8ccc21adc14fe16c2f299a4baa48420` in **both**. `instance` is declared, `setInstance` / `getInstance` are there, nothing about the member changed.
+- `javap -v` on `org.springframework.http.converter.json.ProblemDetailJacksonMixin`: **72 lines each, identical**, same `SHA-256 840d972a9b1c5b9e4681f7ae157b3909209b5dca0daacde7454c1b41c8060e8b`. What the annotations are, now that `-v` shows them: `@JsonAnySetter` on `setProperty`, `@JsonAnyGetter` on `getProperties`, and class-level `@JsonInclude(NON_EMPTY)`. **`instance` is named 0 times in the mixin** -- the mixin was never what wrote it, so section 9's suspicion ("annotations are what tell Jackson which members to write") points at the wrong layer.
+- `javap -v` on the 7.1.0-only `org.springframework.web.method.annotation.ProblemDetailExceptionHandler` (417 lines): `public final class`, `public org.springframework.web.ErrorResponse handleException(java.lang.Exception, java.util.Locale)`, a `MessageSource` constructor, a `ProblemDetail.forStatus(...)` call, an `ErrorResponse$Builder` in the constant pool -- and **0 reference to `setInstance`**. It is a new helper, it is final, and it does not write the member.
+- **The reading that closes item 1 is a name search over the four jars** (`grep -rl 'setInstance'` over the extracted class sets, `/c/msys64/tmp/jx/`): `spring-web` answers **5** referencing classes in **both** 7.0.10 and 7.1.0 (`ProblemDetail`, `ErrorResponseException`, `DefaultErrorResponseBuilder`, `SimpleClientHttpRequestFactory`, `AbstractHttpServiceRegistrar`). `spring-webmvc` answers **2** in 7.0.10 and **0** in 7.1.0. The two: `org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessor` and `...RequestResponseBodyMethodProcessor` -- the return-value handlers that write out the `ResponseEntity` this application's advice hands back.
+- `javap -c -p` inside `HttpEntityMethodProcessor` **7.0.10** reads the whole line, in order: `136: ProblemDetail.getInstance()`, `147: HttpServletRequest.getRequestURI()`, `152: java.net.URI.create(...)`, `161: ProblemDetail.setInstance(...)`. That is a "stamp the request path into the body when the body carries no instance" step, and **7.1.0 removed it from both processors**. No MVC class in `spring-webmvc-7.1.0` references `setInstance` at all (grep answers **0**).
+- Both versions of `ResponseEntityExceptionHandler` keep the same funnel -- `handleErrorResponseException(...)` -> `handleExceptionInternal(Exception, Object, HttpHeaders, HttpStatusCode, WebRequest)`, and in 7.1.0 `handleExceptionInternal` is `ACC_PROTECTED`, **not final** (so it is openable by `ApiProblemAdvice`). Its 7.1.0 body opens with `instanceof org.springframework.web.context.request.ServletWebRequest`.
+
+### 10.4 A CORRECTION TO SECTION 9, LINE 112, AND TO SECTION 8'S "THE APP WRITES IT AT 2 SITES"
+
+Section 9 line 112 reads "2 sites write the member by hand ... and both lost it anyway". **That is wrong, and `probe420b` is the control that says so**: at 4.2.0 `NotAuthorizedAccessDeniedHandlerTest` answers **6 run / 0 failed**, and that file's own pins are the strictest in the suite -- `:115` `assertThat(fieldOrder).containsExactly("detail", "instance", "status", "title")` and `:117` a whole body carrying `"instance":"/notenodes/active"`. At the same Boot version `NoteAttachmentControllerTest` answers 28 / 6, and the passing 22 include the four upload refusals the controller **builds itself** (`:577`, `:610`, `:636`, `:700`, all `jsonPath("$.instance").value(UPLOAD_URI)` on `uploadRefusalProblem(...)`, `NoteAttachmentController.java:170-175`).
+
+**The split is therefore not per file and not per status. It is per BUILDER:** a `ProblemDetail` the application hands over already built keeps `instance` in 7.1.0 (both `setInstance` sites pass); a `ProblemDetail` Framework builds from an exception loses it, because the stamping step that used to add the path at write-out is gone. Every red of the 83 is on the Framework-built side of that line.
+
+### 10.5 `web/ApiProblemAdvice.java:112-160`, READ AGAINST IT
+
+- `:112` `public class ApiProblemAdvice extends ResponseEntityExceptionHandler`. Its one `@Override` sits at `:133`, its handler at `:134-158` (`handleMethodArgumentNotValid`): it calls `super.handleMethodArgumentNotValid(...)` at `:137`, re-reads what came back at `:139` (`if (response.getBody() instanceof ProblemDetail problem)`), and then writes **only** `detail` (`:153`) and the open content property `errors` (`:155`). **0 line of `:112-160` ever set `instance`** -- and the class's own javadoc at `:125` says so out loud: "title, status and instance stay whatever the shipped framework produced". That is exactly the framework-produced value 7.1.0 stopped producing.
+- Wider shape of the class, re-taken: **18** `@ExceptionHandler`, **15** delegations to the inherited `handleErrorResponseException`, **1** `super.handle...` re-read, **700** lines. `grep -rl ProblemDetail src/main/java` answers **13** files; `grep -rl ResponseEntityExceptionHandler src/main/java` answers **2** (`ApiProblemAdvice`, and `NotAuthorizedAccessDeniedHandler`, which never runs through MVC -- it writes the body itself through its own converter (`:89` `JacksonJsonHttpMessageConverter`, `:104` `problemWriter.write(...)`), which is exactly why it kept the member).
+- Consequence for the three routes, priced on measurements, 0 of them chosen here: route **(b)** is **not** 13 files and **not** 2 sites. Its cheapest measured shape is **one `@Override` of `handleExceptionInternal` in `web/ApiProblemAdvice.java`** -- the single funnel every handler of this class already lands on, `WebRequest` in its signature, `WebRequest` already taken by all 15 delegating handlers -- plus 0 change to any test file: all **83** assertions then stand byte for byte. The Framework's own alternative hook, `WebMvcConfigurer#addErrorResponseInterceptors(List<ErrorResponse.Interceptor>)`, is present in **both** versions (`WebMvcConfigurer` row 21 in 7.0.10, row 22 in 7.1.0; the interceptor call itself is still made by the same three processors in 7.1.0), but `standaloneSetup(` stands at **19** sites in **18** test files and installs no `WebMvc` configuration -- so that route would have to be installed per harness, which is the expensive one.
+
+### 10.6 WHAT 7.1 OFFERS (open item 3), AND WHAT 0 OF THIS PROVES
+
+- `org.springframework.web.ErrorResponse$Interceptor` is **identical in both jars**: `handleError(ProblemDetail, ErrorResponse)` plus a default `handleError(ProblemDetail, ErrorResponse, HttpRequest)`. Nothing about it moved.
+- New in `spring-webmvc-7.1.0`, 0 of it in 7.0.10: `org.springframework.web.servlet.config.annotation.ProblemDetailsConfigurer` (`renderUnhandledExceptions(boolean)`, `viewResolver(ErrorResponseViewResolver)`), `WebMvcConfigurer#configureProblemDetails(ProblemDetailsConfigurer)`, and `org.springframework.web.servlet.ErrorResponseViewResolver` -- the error-response write-out moved from the two message processors into a view resolver. **0 of those three calls `setInstance`**, and `grep -rn 'addErrorResponseInterceptors|configureProblemDetails' backend/src/main/java` answers **0**: this application registers neither today.
+- **What 0 of this proves:** it is a MockMvc reading, 0 live HTTP probe, 0 container test, 0 `psql`, 0 restart. Whether the running 8085 backend answers the same way after a restart is 0 measure taken here -- that half is `scripts/stack.sh` / `scripts/deploy.sh`, the owner's hand. And 0 fix was written: 0 `src/main` line, 0 test file edit, 0 write to `docs/api/openapi.json` or `api-types.ts`.
+
+### 10.7 STATE OF THE TREE AT THE END OF THIS ACT, TAKEN BY COMMAND
+
+`backend/pom.xml` returned with `git checkout -- backend/pom.xml`, `:19` reads `<version>4.1.2</version>` again; `git status --porcelain -uall` answers **0** lines; the scratch probe is deleted; **0** gate run taken (a `docs/` path owes none: `grep -c 'docs' scripts/gate.sh` answers **0**), 0 Playwright run, 0 browser act, 0 SQL, 0 container touched, 0 purge, 0 `git rm`, 0 tag / branch / merge / push. Gate records still **163**. **The (a) hold / (b) write it app-side / (c) rewrite the 83 ruling stands with the owner, and section 10 changes 0 bit of it** -- what it changes is the price tag on (b).
