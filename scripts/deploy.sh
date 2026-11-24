@@ -53,6 +53,24 @@
 #                                   container of this stack was REMOVED, 0 volume was touched (the named volumes
 #                                   were reused, and `scripts/deploy.sh up` brought all four back at exit 0). A
 #                                   container of this stack is stopped by name here, never downed by dependency.
+#   scripts/deploy.sh build-frontend  BUILD THE STATIC HOST'S IMAGE THROUGH THE RUNTIME DIRECTLY -- NEW TEXT
+#                                   24 Nov 2026, at the owner's word verbatim "Fix", closing docs/DEPLOY-PLAN.md
+#                                   section 8 row 2. It names `deploy/Containerfile.frontend` and tags the name
+#                                   compose already reads (`FRONTEND_IMAGE`, whose default is the compose file's own
+#                                   `localhost/notenode-frontend:local`). WHY NOT compose: `podman-compose 1.5.0`
+#                                   joins this file's `context: .` and `dockerfile: deploy/Containerfile.frontend`
+#                                   (deploy/compose.yaml:388-390) into `deploy/deploy/Containerfile.frontend` and
+#                                   refuses before building -- re-measured on this box 24 Nov 2026, 0 image produced.
+#                                   A second argument `--dry-run` prints the command and builds 0 thing. It needs a
+#                                   built `frontend/notenode-app/dist/` and says so plainly if it is absent: this
+#                                   verb builds 0 frontend artifact of its own.
+#   scripts/deploy.sh build-backend   THE SAME SHAPE for the app image: `deploy/Containerfile.backend`, tag
+#                                   `BACKEND_IMAGE` (default `localhost/notenode-backend:local`), needs a built
+#                                   `backend/target/*.jar` because that Containerfile COPYs it. Cost, said before it
+#                                   runs: the new image takes the tag and the image that held it stands on UN_TAGGED
+#                                   afterwards -- 0 image is removed by any verb in this script (soft delete only),
+#                                   and a running container keeps the image it was started with until a recreate
+#                                   verb runs at the owner's hand.
 #   scripts/deploy.sh seed          PRINTS the SQL commands the owner runs; runs none of them
 #   scripts/deploy.sh help
 #
@@ -140,6 +158,21 @@ run_compose() {
   fi
 }
 
+# Hand a RUNTIME act (not a compose act) to the side the tool lives on. NEW TEXT 24 Nov 2026, for the two build
+# verbs below: a build needs the runtime itself, because this box's compose provider cannot read the compose file's
+# own `dockerfile:` line (docs/DEPLOY-PLAN.md section 8 row 2). The same two measured facts apply as run_compose:
+# no `wslpath` on this shell, and a leading-slash argument gets rewritten by MSYS unless it sits inside one quoted
+# command string.
+run_tool() {
+  local a q=""
+  if [ "$RUNNER" = host ]; then
+    ( cd "$REPO_ROOT" && "$TOOL" "$@" )
+  else
+    for a in "$@"; do q="$q '$a'"; done
+    wsl.exe -d "${RUNNER#wsl:}" -- sh -c "cd '$REPO_IN_RUNNER' && $TOOL$q" < /dev/null | tr -d '\r'
+  fi
+}
+
 port_pid() {
   local p
   p=$(netstat -ano 2>/dev/null | grep -i LISTENING | grep -E "[:.]$1\b" | head -1 | awk '{print $5}')
@@ -203,6 +236,68 @@ case "${1:-help}" in
     say "exit" "$rc"
     say "left" "the four named volumes (notenode_db_data, notenode_objects, keycloak_data, silo_image_data) are STILL PRESENT. Removing one is the owner's act"
     say "left" "$HOST_SERVICE too: a service behind profiles: [host] is not part of a plain down, and 0 container of this stack is removed by any script here (house rule: soft delete only, never purge). Use down-host to stop it"
+    exit $rc
+    ;;
+
+  build-frontend)
+    # WHY THIS VERB EXISTS -- MEASURED, NOT INFERRED. `deploy/compose.yaml:387-390` declares `frontend_host` as a
+    # BUILDABLE service: `image:` from `FRONTEND_IMAGE`, then `build: context: . / dockerfile: deploy/Containerfile.frontend`.
+    # Both halves are correct under the Compose Spec, and they are written that way on purpose, because
+    # `deploy/Containerfile.frontend` COPYs `deploy/nginx.conf` (:41) and `frontend/notenode-app/dist/` (:45) -- paths
+    # read from the repository root, which is what `context: .` means. `podman-compose 1.5.0` on this box cannot
+    # follow them: it joins the two into `deploy/deploy/Containerfile.frontend` and stops. Re-measured on the real
+    # file twice at this stop, 24 Nov 2026: `OSError: Dockerfile not found in .../NoteNode/deploy/deploy/Containerfile.frontend`,
+    # and 0 image was produced (`localhost/notenode-frontend:local` still answered its 14 Nov id `2d1bd059945c`).
+    # So this verb calls the runtime preflight detected, with the path spelled ONCE, and 0 doubled directory.
+    # WHAT IT NEVER DOES: 0 container started / stopped / removed, 0 volume touched, 0 image removed, 0 credential
+    # read or printed, 0 pull of its own choosing, and 0 frontend artifact built -- `npm run build` and
+    # scripts/gate.sh stay the half that produces `dist/`, and this verb refuses if that half has not run.
+    resolve
+    dry=""
+    case "${2:-}" in
+      "")        dry="" ;;
+      --dry-run) dry=1 ;;
+      *) echo "REFUSED: 'build-frontend $2' is not a shape this verb knows. 'scripts/deploy.sh build-frontend' builds; 'scripts/deploy.sh build-frontend --dry-run' prints the command and builds 0 thing" >&2; exit 2 ;;
+    esac
+    [ -f "$REPO_ROOT/deploy/Containerfile.frontend" ] || { echo "REFUSED: deploy/Containerfile.frontend is absent -- it is the recipe this verb names" >&2; exit 1; }
+    [ -d "$REPO_ROOT/frontend/notenode-app/dist" ]    || { echo "REFUSED: frontend/notenode-app/dist is absent -- deploy/Containerfile.frontend COPYs it at its :45, and this verb builds 0 frontend artifact of its own (that half is 'npm run build' or scripts/gate.sh)" >&2; exit 1; }
+    fimg="$(env_val FRONTEND_IMAGE)"; fimg="${fimg:-localhost/notenode-frontend:local}"
+    say "build-frontend" "$TOOL build -f deploy/Containerfile.frontend --tag $fimg .  (the context is the repository root, the same context deploy/compose.yaml:389 declares)"
+    say "cost" "a new image TAKES THE TAG and the image that held it stands on UN_TAGGED afterwards -- 0 image is removed by any verb in this file (soft delete only, never purge). The standing host container keeps the image it was started with until an up-host / recreate verb runs at your hand"
+    if [ -n "$dry" ]; then say "ran" "0 build, 0 image, 0 container -- a dry run prints and stops"; exit 0; fi
+    run_tool build -f deploy/Containerfile.frontend --tag "$fimg" .
+    rc=$?
+    echo
+    say "exit" "$rc"
+    say "read" "a build changes what the NEXT host bring-up runs; the container standing today is unchanged by it"
+    exit $rc
+    ;;
+
+  build-backend)
+    # THE SAME SHAPE FOR THE APP IMAGE, for the same measured reason. `deploy/Containerfile.backend` is what this
+    # box has always built the app image with (the hand-run of 24 Nov 2026 produced the running image
+    # `3e0346703696`), and `deploy/compose.yaml` declares the `backend` service by `image:` only -- it carries 0
+    # `build:` block for it -- so compose was never the route here in the first place. WHAT IT NEEDS FIRST: a built
+    # `backend/target/*.jar`, because that Containerfile reads `ARG JAR_FILE=backend/target/*.jar` at its :54 and
+    # COPYs it at :55; `./mvnw -o package` (or scripts/gate.sh) is that half and this verb runs 0 of it.
+    resolve
+    dry=""
+    case "${2:-}" in
+      "")        dry="" ;;
+      --dry-run) dry=1 ;;
+      *) echo "REFUSED: 'build-backend $2' is not a shape this verb knows. 'scripts/deploy.sh build-backend' builds; 'scripts/deploy.sh build-backend --dry-run' prints the command and builds 0 thing" >&2; exit 2 ;;
+    esac
+    [ -f "$REPO_ROOT/deploy/Containerfile.backend" ] || { echo "REFUSED: deploy/Containerfile.backend is absent -- it is the recipe this verb names" >&2; exit 1; }
+    [ -n "$(ls "$REPO_ROOT"/backend/target/*.jar 2>/dev/null)" ] || { echo "REFUSED: backend/target carries 0 jar -- deploy/Containerfile.backend COPYs backend/target/*.jar at its :54-:55, and this verb runs 0 build of the application (that half is './mvnw -o package' or scripts/gate.sh)" >&2; exit 1; }
+    bimg="$(env_val BACKEND_IMAGE)"; bimg="${bimg:-localhost/notenode-backend:local}"
+    say "build-backend" "$TOOL build -f deploy/Containerfile.backend --tag $bimg .  (0 build arg is invented here: the two ARG defaults live in the Containerfile itself, at :44 and :54)"
+    say "cost" "a new image TAKES THE TAG and the image that held it stands on UN_TAGGED afterwards -- 0 image is removed here. The running app container keeps the image it was started with until recreate-backend runs at your hand, and that verb costs 8086 a few seconds (see its own note beside it)"
+    if [ -n "$dry" ]; then say "ran" "0 build, 0 image, 0 container -- a dry run prints and stops"; exit 0; fi
+    run_tool build -f deploy/Containerfile.backend --tag "$bimg" .
+    rc=$?
+    echo
+    say "exit" "$rc"
+    say "read" "a build changes what the NEXT app bring-up runs; the container standing today is unchanged by it"
     exit $rc
     ;;
 
