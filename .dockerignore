@@ -51,6 +51,21 @@ backend/target/
 # `node_modules/` or `backend/target/` moves: the frontend host copies a build, never a toolchain.
 !frontend/notenode-app/dist/**
 
+# THE ONE EXCEPTION TO THAT RE-INCLUDE, 24 Nov 2026, at the owner's word VERBATIM "B" (docs/DEPLOY-PLAN.md section
+# 8 row 3 closed by that file's section 15). A build tool's own marker arrives with `dist/` and the frontend host
+# then SERVES it. `scripts/sync-vditor-assets.sh` writes `.p7-vditor-sync.stamp` into
+# `frontend/notenode-app/public/vditor/` at its :32 as the proof that IT made that directory -- with 0 marker the
+# script refuses to re-sync (its :53), because it never deletes a directory it did not create; Vite copies
+# `public/` into `dist/`; `deploy/Containerfile.frontend` COPYs `dist/` at its :45. Measured at this stop:
+# `http://localhost:8086/vditor/.p7-vditor-sync.stamp` answers 200 with 53 B of plain text -- `vditor 4.0.1 synced
+# by scripts/sync-vditor-assets.sh` -- 0 secret and 0 user data in it. This line keeps the marker where its own
+# guard needs it, on disk under `public/` and `dist/` (both git-ignored), and keeps it OUT OF THE IMAGE. Last match
+# wins on this side, which is the same mechanism the `backend/target/` + `!backend/target/*.jar` pair above already
+# proved on this builder. WHAT IT CHANGES ON A RUNNING BOX: 0 byte, until the frontend image is rebuilt and the host
+# recreated -- `scripts/deploy.sh build-frontend` then `up-host`, both the owner's verbs -- and the standing host
+# runs the 14 Nov image (`2d1bd059945c`) and keeps serving that marker until then. 0 file is deleted by this line.
+frontend/notenode-app/dist/vditor/.p7-vditor-sync.stamp
+
 # --- test-only code and test output (0 image shape copies these) ------------
 # 83 tracked files sit under `e2e/` or `src/test/`. Keeping them out of the context is what makes a backend
 # image a backend image. `*.original` is the Maven plain-jar side product of the Boot repackage step.
