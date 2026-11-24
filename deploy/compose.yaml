@@ -310,7 +310,22 @@ services:
       # is the owner's hand alone. `KC_HOSTNAME_STRICT` and `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` are NOT moved, and
       # `KC_HOSTNAME` is 0 database row -- the pinning is Compose environment, which is why this act is a container
       # recreate and 0 SQL.
-      KC_HOSTNAME: http://${KC_PUBLIC_HOST:-172.28.171.126}:${KC_PORT:-8081}
+      # NEW TEXT 2026-11-24, ON THE OWNER'S WORD VERBATIM "fix it" (ANSWERING THE ASK THAT READ docs/DEPLOY-PLAN.md
+      # SECTION 8 ROW 1; that file's section 12 carried the hand-off, its section 13 records this landing): THE
+      # ADDRESS DEFAULT IS OFF THIS LINE. What stood here named `172.28.171.126` as a TRACKED default, while the
+      # comment directly above had already measured that address as WSL's `eth0` AS ASSIGNED TODAY -- moving with
+      # every WSL restart -- and a default is exactly the value 0 hand re-takes. That is the wall docs/DEPLOY-PLAN.md
+      # section 7 rule 3 puts up VERBATIM: "0 literal IP". `KC_PORT`'s default `8081` STAYS: a port is a ruling of
+      # this stack and an address of this box is a machine fact, and only the second one moves.
+      # WHAT THE REFUSAL LOOKS LIKE NOW, BOTH HALVES: a bring-up whose `deploy/.env` leaves `KC_PUBLIC_HOST` out
+      # stops on this line with the reason printed in the name's own spelling, and `scripts/preflight.sh` refuses
+      # the same emptiness earlier -- before 0 image is probed and 0 door is checked. WHAT CHANGES ON A BOX THAT
+      # FILLS THE NAME: 0 byte -- this box's git-ignored `deploy/.env` already carries it (its line 155, read as a
+      # line number, 0 value printed), and the standing `notenode_keycloak_1` keeps the env it was started with
+      # until the owner recreates it, since every container verb is his alone.
+      # Re-take the address after any WSL restart, never inherit it:
+      #     wsl.exe -d Ubuntu -- bash -c "ip -4 addr show eth0 | awk '/inet /{print \$2}' | cut -d/ -f1"
+      KC_HOSTNAME: http://${KC_PUBLIC_HOST:?KC_PUBLIC_HOST is not set in deploy/.env}:${KC_PORT:-8081}
       KC_HOSTNAME_STRICT: "true"
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_FEATURES: hostname:v2

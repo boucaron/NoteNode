@@ -203,6 +203,17 @@ else
   for v in NOTENODE_DB_PASSWORD NOTENODE_APP_DB_PASSWORD; do
     [ -n "$(env_val "$v")" ] || note "$v is empty in deploy/.env -- scripts/deploy.sh seed only PRINTS the SQL commands that need it, and those commands refuse at your hand until it is filled"
   done
+  # KC_PUBLIC_HOST LOSES ITS COMPOSE DEFAULT 2026-11-24, ON THE OWNER'S WORD VERBATIM "fix it" (the ASK that read
+  # docs/DEPLOY-PLAN.md section 8 row 1; the hand-off was that file's section 12 and its landing is section 13).
+  # Until this line deploy/compose.yaml read `${KC_PUBLIC_HOST:-172.28.171.126}` on its KC_HOSTNAME line -- WSL's
+  # own eth0 address carried as a TRACKED default, which section 7 rule 3 forbids VERBATIM ("0 literal IP") and
+  # which compose's own comment above that line had already measured as moving with every WSL restart. The name is
+  # required there now, and it is refused here too, so the reason is printed before 0 image is probed and 0 door is
+  # checked instead of at bring-up. A refusal and not a note: without this name Keycloak's issuer -- and every
+  # token minted under KC_HOSTNAME_STRICT -- has no host to name at all. Re-take the address after any WSL
+  # restart, never inherit it:
+  #   wsl.exe -d Ubuntu -- bash -c "ip -4 addr show eth0 | awk '/inet /{print \$2}' | cut -d/ -f1"
+  [ -n "$(env_val KC_PUBLIC_HOST)" ] || refuse "KC_PUBLIC_HOST is empty or missing in deploy/.env -- deploy/compose.yaml names 0 address for Keycloak's own public host on purpose; type today's WSL eth0 address there (re-take it after any WSL restart, 0 hand inherits it) and expect the iss string of every minted token to change with it"
 fi
 
 DB_PORT="$(env_val NOTENODE_DB_PORT)";  DB_PORT="${DB_PORT:-5432}"
