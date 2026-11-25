@@ -47,7 +47,7 @@
              artefact because 4.1.1 is the newest 4.1.x GA on Central (only 4.2.0-M1/M2 after it,
              decision D2). Evidence: docs/baseline/deps-osv-compare-20261017.txt +
              deps-osv-20261017-boot4.1.1-p1-patched-tomcat-jackson.txt -->
-        <tomcat.version>11.0.27</tomcat.version>        <!-- 4.1.1 ships 11.0.24: 3 HIGH/CRITICAL advisories fixed -->
+        <tomcat.version>11.0.29</tomcat.version>        <!-- 4.1.1 ships 11.0.24: 3 HIGH/CRITICAL advisories fixed -->
         <!-- NEW BLOCK WRITTEN IN THE PLACE OF THE TWO JACKSON HAND-PINS, 24 Nov 2026, ON THE OWNER'S WORD
              VERBATIM "Align it with spring boot 4.2.0 requirements". It is the ruling of the question
              `docs/SPRINGBOOT-42-MIGRATION-PLAN.md` section 3 left open and of `docs/STATE.md` section 12 open row
@@ -174,7 +174,7 @@
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>okhttp</artifactId>
-            <version>4.12.0</version>
+            <version>4.12.1</version>
         </dependency>
 
         <dependency>
