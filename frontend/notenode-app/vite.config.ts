@@ -56,6 +56,41 @@ export default defineConfig(({ mode }) => {
           target: backendTarget,
           changeOrigin: true,
         },
+        // NEW TEXT 25 Nov 2026, ON THE OWNER'S WORD VERBATIM "C" (the vite dev-door ASK, `docs/STATE.md` section 34):
+        // the two doors an OAuth2 sign-in needs, so a browser on the dev server can start a login and receive its own
+        // callback instead of being answered vite's index page. The defect these two lines answer is written in this
+        // repository already: `src/api/client.ts:45`-`:50` names `5173/oauth2/authorization/keycloak` answered 200 HTML
+        // by vite itself, and `e2e/noLogin.spec.ts:14` records the same chain reaching the backend's own port instead.
+        //
+        // WHY THESE TWO NAMES AND NO OTHER. They are the two names the deployed host already hands to the backend --
+        // `deploy/nginx.conf:95` (`location ~ ^/(check-auth|logout|login|error)(/|$)`) and `deploy/nginx.conf:103`
+        // (`location ~ ^/oauth2/`) -- and the SPA has no route under either name (`src/router/index.ts:34`-`:47` lists
+        // `/`, `/home`, `/help`, `/browse` and a catch-all), so 0 client-side route is hidden behind them.
+        //
+        // NO `rewrite` IS ADDED HERE, AND 0 NUMBER IS INHERITED. The coupling warning above this block is about `/api`
+        // alone. Measured at this stop with `curl`, 0 login typed and 0 credential read: `8086/oauth2/authorization/keycloak`
+        // -> 302 and `8086/login/oauth2/code/keycloak` -> 302 (that host maps both names with 0 prefix stripping), and
+        // `8085` answers 302 on both names natively, as does the container's published `8087`. So the `rewrite` that
+        // warning promises stays unowed by these two lines, whichever door `VITE_BACKEND_URL` names.
+        //
+        // `changeOrigin` IS FALSE HERE, AND THAT IS THE WHOLE POINT OF THE ROW. `changeOrigin: true` (the shape `/api`
+        // above carries, and the shape vite fills in for an entry written as a bare string -- `node_modules/vite/dist/
+        // node/chunks/node.js:19855`-`:19858`) rewrites the `Host` header to the target's, and the backend builds its
+        // OAuth2 `redirect_uri` from that `Host`. Measured at this stop on the running stack, 0 proxy involved:
+        //   `Host: localhost:8086` -> `redirect_uri=http://localhost:8086/login/oauth2/code/keycloak`
+        //   `Host: localhost:5173` -> `redirect_uri=http://localhost:5173/login/oauth2/code/keycloak` -- at 8086, 8085 and 8087
+        // Keeping `Host` is what makes a sign-in started on 5173 come back to 5173. That address is what the Keycloak
+        // client `notenode_backend` has to be told about before a dev-door login can complete: measured at this stop,
+        // Keycloak answers 200 for a `redirect_uri` naming 8085 or 8086 and 400 for one naming 5173. 0 Keycloak value
+        // is read or changed here -- that half is the owner's, as is restarting vite.
+        '/oauth2': {
+          target: backendTarget,
+          changeOrigin: false,
+        },
+        '/login': {
+          target: backendTarget,
+          changeOrigin: false,
+        },
       },
     },
 
