@@ -21,106 +21,36 @@
 
 **NoteNode** is more than just a note-taking app; it's a personal knowledge management system that respects your time and enhances your productivity. Welcome to NoteNode, where simplicity meets power.
 
-# Editor Extras
+# Start here
 
-Every block below is written inside a note as three backticks, the block's name, the content, then three closing backticks. The same table is documented in the app itself, on the `/help` page.
+Written 26 Nov 2026 at the owner's word, verbatim: "we should have a quickstart at the beginning of the readme, the doc should be progressive". Line counts quoted below were re-taken at this stop (gotcha G40).
 
-Emoticons: type `:`, the editor switches to its emoticon mode, type the prefix you want, press Enter.
+**Three sentences.** This is a notes application for one account on your own machine or a private network. It runs on four services (Postgres, an object store, Keycloak, and Keycloak's own database) plus a backend and a browser app. It is built for personal and intranet use and it is **not** internet-ready -- the full list of what it lacks is the last section of this page.
 
-Math (KaTeX):
+**Pick one path and get it working before reading anything else.**
 
-```math
-E = mc^2
-```
+- **Containers.** `bash scripts/preflight.sh`, then `bash scripts/deploy.sh status`, then `up`, then `up-host`, then `up-backend`. Doors: **8086** (browser) and **8087** (app). `deploy/README.md` section 6 holds the order that costs least.
+- **Native development.** The Quick start below. Doors: **5173** (browser) and **8085** (app).
 
-```math
-\def\arraystretch{1.5}
-   \begin{array}{c:c:c}
-   a & b & c \\ \hline
-   d & e & f \\
-   \hdashline
-   g & h & i
-\end{array}
-```
+**Five things that otherwise waste an hour. Each one is measured, each names its proof.**
 
-Reference: [https://katex.org/docs/supported](https://katex.org/docs/supported)
+1. **`setup/sql` is applied by a human hand, never by a script, and the order matters.** `setup/README.md` ("Bootstrap order (fresh machine)") gives the order and the two password variables the runner refuses without. The ruling is `docs/MASTER_PLAN.md` section 4: "SQL by his hand".
+2. **Keycloak must be told the address you are actually using.** Client `notenode_backend` needs its redirect URIs and its web origins to name the address the browser is really on. For the dev door that is `http://localhost:5173/login/oauth2/code/keycloak`. Measured 26 Nov 2026: `5173/login/oauth2/code/keycloak` answers **302** with `location: /login?error`, and `5173/oauth2/authorization/keycloak` answers **302** -- the two dev-server doors now reach the backend (they were added to `vite.config.ts` at `2cebac9`, 25 Nov; the **400** reading in `docs/STATE.md` section 40 predates them). A bounce to `/login?error` is the backend refusing the callback, and the rows this repository records for the client name 8085 and 8086, 0 5173. Entering the row is a human act in the Keycloak console; 0 script in this repository can do it.
+3. **On this machine vite answers `http://localhost:5173` and NOT `http://127.0.0.1:5173`.** Measured 26 Nov 2026: `localhost` and `[::1]` answer **200**, `127.0.0.1` answers **000** -- vite listens on IPv6 only. Type `localhost`. The app is not broken.
+4. **The browser harness writes to a live database.** `npm run test:e2e` creates and delete-marks real rows in whichever stack `VITE_BACKEND_URL` names. It is not a dry run, and it is not part of `scripts/gate.sh`.
+5. **5432 and 5433 are two different databases, by ruling.** The container half writes the container database (published on loopback at 5433), the native app writes the native one (5432, a Windows service on this box). `docs/DB-SECURITY-PLAN.md` holds the role question before you mix them.
 
-Mermaid diagrams (the whole range Mermaid supports works: flowchart, sequence, state, class, ER, mindmap, timeline, ...):
+**Then read in this order. Each page stands on its own; 0 earlier page is a prerequisite for a later one.**
 
-```mermaid
-erDiagram
-          CUSTOMER }|..|{ DELIVERY-ADDRESS : has
-          CUSTOMER ||--o{ ORDER : places
-          CUSTOMER ||--o{ INVOICE : "liable for"
-          DELIVERY-ADDRESS ||--|{ ORDER : receives
-          INVOICE ||--|{ ORDER : covers
-          ORDER ||--|{ ORDER-ITEM : includes
-          PRODUCT-CATEGORY ||--|{ PRODUCT : contains
-          PRODUCT ||--o{ ORDER-ITEM : "ordered in"
-```
+| Level | Open | Lines | What it gives you |
+|---|---|---|---|
+| 1 - shape | `docs/ARCHITECTURE.md` | 96 | the two halves, the ports, the 9 tables, the guard order, what this app does not have |
+| 2 - run | `docs/RUNBOOK.md`, `docs/RUN-EVERYTHING.md` | 93, 87 | who owns each process, what each command costs, what needs the owner's own hand |
+| 3 - change | `docs/DEPLOY-PLAN.md`, `docs/DB-SECURITY-PLAN.md`, `docs/SECRETS.md` | 197, 196, 134 | the container half and the browser harness, the database roles, the credential inventory and rotations |
+| 4 - why | `docs/MASTER_PLAN.md`, `docs/VDITOR-FEATURES.md`, `docs/VDITOR-TABLES.md` | 111, 170, 112 | the plan and the phase board, the rulings a change may not quietly undo, the editor's real behaviour |
+| 5 - resume or audit | `docs/STATE.md` (421), `docs/RULING-LEDGER-2026-11-06.md` (3,415) | -- | only if a session was interrupted, or if you need one ruling read in its order |
 
-```mermaid
-timeline
-    title History of Social Media Platform
-    2002 : LinkedIn
-    2004 : Facebook
-         : Google
-    2005 : Youtube
-    2006 : Twitter
-```
-
-Reference: [https://mermaid.js.org/intro/syntax-reference.html](https://mermaid.js.org/intro/syntax-reference.html)
-
-Graphviz:
-
-```graphviz
-digraph
-{ A -> B
-B -> C
-D -> A
-D -> B}
-```
-
-Reference: [https://graphviz.org/doc/info/lang.html](https://graphviz.org/doc/info/lang.html)
-
-Code blocks are highlighted like any markdown fence: any language Vditor and highlight.js know.
-
-**No network is needed to render any of this.** Vditor's assets are vendored into the app (`frontend/notenode-app/public/vditor`, kept in sync by `scripts/sync-vditor-assets.sh`) and the editor is pointed at them (`cdn: '/vditor'` in `src/features/editor/useMarkdownEditor.ts`), so the editor renders offline and on an intranet.
-
-# Dependencies
-
-The version numbers below are the values the deciding file carries. If your read of that file disagrees, yours is right -- re-take it instead of trusting this page (gotcha G40: a number in a doc is only as true as the command that took it).
-
-## Frontend -- `frontend/notenode-app/package.json`
-
-- Runtime: **vue 3.5.46**, **quasar 2.35.6** (UI kit; PrimeVue is fully dropped), `@quasar/extras 2.1.0`, **pinia 4.1.0**, **vue-router 5.5.1**, **axios 1.21.1**, **vditor 4.0.1** (the editor; it brings KaTeX, Mermaid, Graphviz, highlight.js).
-- Build: **vite 8.3.8**, `@vitejs/plugin-vue 6.0.11`, `@quasar/vite-plugin 2.0.2`, `sass-embedded 1.108.2`.
-- Types: **vue-tsc 3.3.14**, **typescript 6.0.2** -- installed under an alias: `typescript` is `npm:@typescript/typescript6@6.0.2`, and `@typescript/native` is `npm:typescript@7.0.2`.
-- Checks: **vitest 5.1.1** (unit), `@playwright/test 1.65.1` (browser), eslint 10.15.0 + eslint-plugin-vue 10.12.1 + `@vue/eslint-config-typescript` 14.9.0 + `@vue/eslint-config-prettier` 10.2.0, prettier 3.10.1.
-
-## Backend -- `backend/pom.xml`
-
-- **Spring Boot 4.1.2**, `java.version` **17**. Starters: webmvc (`spring-boot-starter-web` is deprecated in Boot 4), data-jpa, validation, security, oauth2-client, oauth2-resource-server. **0 actuator** in the build and 0 in the shipped jar.
-- **PostgreSQL** driver (version Boot-managed).
-- Object store: **`io.minio:minio` 9.0.4** -- that is the Java CLIENT this build compiles, and the code keeps its `Minio*` names. The SERVER this project runs is **pgsty/silo**, a MinIO fork that preserves the S3 API, the `MINIO_*` variables, the `/minio/*` routes and the `.minio.sys` storage format. `okhttp 4.12.0` and `okio 3.9.0` are hand-pinned because Boot 4.1.2 does not manage them.
-- `bcprov-jdk18on 1.86` (declared because Boot does not manage it), `springdoc-openapi-starter-webmvc-ui 3.2.0` (`/v3/api-docs` and `/swagger-ui/**`, both behind this app's own security rule).
-- Test-scope: `spring-boot-starter-test`, `spring-security-test`, Testcontainers (`testcontainers`, `testcontainers-junit-jupiter`, `testcontainers-postgresql` -- all Testcontainers 2.x names, versions Boot-managed), `spring-boot-data-jpa-test`. Container-backed tests are excluded by default and run under `-Pcontainer-tests`.
-- Plugins: `spring-boot-maven-plugin`, `jacoco-maven-plugin 0.8.12` (measures coverage, carries no threshold), maven-surefire (holds the container-test exclusion), `dependency-check-maven 13.0.0` **parked** at `phase none` -- put the phase back to `verify` and the scan runs again.
-
-## Services this application talks to
-
-| Service | Tracked default | Where the default is written |
-|---|---|---|
-| PostgreSQL **16** | `localhost:5432` | `deploy/compose.yaml` (`postgres:16`), `backend/src/main/resources/application.yaml` |
-| Object store **pgsty/silo** (S3-compatible, MinIO fork) | `localhost:9000` | `deploy/compose.yaml`, `application.yaml` (`minio:` block -- not renamed) |
-| Identity **Keycloak**, realm `notenode` | `localhost:8081`, issuer `.../realms/notenode` | the container image is `keycloak:26.8.2` (`deploy/compose.yaml:256`); the native install on this box is 26.0.7 (`docs/RUNBOOK.md`) |
-| Backend HTTP | **8085** -- never 8080 on the machine this was built on, that port belongs to an unrelated local server | `application.yaml` (`NOTENODE_SERVER_PORT`) |
-| SPA dev server | **5173** (vite, with the `/api` proxy) | `frontend/notenode-app/vite.config.ts` |
-
-## Toolchain used here
-
-node v24.21.0, npm 11.19.0, JDK Temurin 17, Maven Wrapper 3.3.4 (Maven 3.9.9, wrapper-only script, so no local Maven install is needed), podman 5.7.0 with podman-compose 1.5.0. On this box `podman` is reached through `wsl.exe -d Ubuntu -- ...`; `scripts/preflight.sh` and `scripts/deploy.sh` know how.
-
+`docs/README.md` is the index of the whole shelf.
 # Quick start (native development)
 
 ```bat
@@ -188,6 +118,106 @@ The browser harness is separate and it drives the live stack, so it writes to th
 - Real credentials live in git-ignored files only: `backend/src/main/resources/application-dev.yaml`, `frontend/notenode-app/.env.local`, `deploy/.env`. The tracked files carry `${VAR:default}` placeholders and `.example` templates.
 - Hosts and ports reach the code as `${VAR:default}` placeholders (`application.yaml`, `deploy/compose.yaml`, `vite.config.ts`) or as command-line values, so the same build runs on another machine or behind TLS without an edit. No script here prints a credential.
 - Database dumps in `setup/dumps/` are git-ignored, but older dumps ARE in git history and they hold real notes and Keycloak users: read `docs/SECRETS.md` before this repository ever gets a public remote.
+
+# Dependencies
+
+The version numbers below are the values the deciding file carries. If your read of that file disagrees, yours is right -- re-take it instead of trusting this page (gotcha G40: a number in a doc is only as true as the command that took it).
+
+## Frontend -- `frontend/notenode-app/package.json`
+
+- Runtime: **vue 3.5.46**, **quasar 2.35.6** (UI kit; PrimeVue is fully dropped), `@quasar/extras 2.1.0`, **pinia 4.1.0**, **vue-router 5.5.1**, **axios 1.21.1**, **vditor 4.0.1** (the editor; it brings KaTeX, Mermaid, Graphviz, highlight.js).
+- Build: **vite 8.3.8**, `@vitejs/plugin-vue 6.0.11`, `@quasar/vite-plugin 2.0.2`, `sass-embedded 1.108.2`.
+- Types: **vue-tsc 3.3.14**, **typescript 6.0.2** -- installed under an alias: `typescript` is `npm:@typescript/typescript6@6.0.2`, and `@typescript/native` is `npm:typescript@7.0.2`.
+- Checks: **vitest 5.1.1** (unit), `@playwright/test 1.65.1` (browser), eslint 10.15.0 + eslint-plugin-vue 10.12.1 + `@vue/eslint-config-typescript` 14.9.0 + `@vue/eslint-config-prettier` 10.2.0, prettier 3.10.1.
+
+## Backend -- `backend/pom.xml`
+
+- **Spring Boot 4.1.2**, `java.version` **17**. Starters: webmvc (`spring-boot-starter-web` is deprecated in Boot 4), data-jpa, validation, security, oauth2-client, oauth2-resource-server. **0 actuator** in the build and 0 in the shipped jar.
+- **PostgreSQL** driver (version Boot-managed).
+- Object store: **`io.minio:minio` 9.0.4** -- that is the Java CLIENT this build compiles, and the code keeps its `Minio*` names. The SERVER this project runs is **pgsty/silo**, a MinIO fork that preserves the S3 API, the `MINIO_*` variables, the `/minio/*` routes and the `.minio.sys` storage format. `okhttp 4.12.0` and `okio 3.9.0` are hand-pinned because Boot 4.1.2 does not manage them.
+- `bcprov-jdk18on 1.86` (declared because Boot does not manage it), `springdoc-openapi-starter-webmvc-ui 3.2.0` (`/v3/api-docs` and `/swagger-ui/**`, both behind this app's own security rule).
+- Test-scope: `spring-boot-starter-test`, `spring-security-test`, Testcontainers (`testcontainers`, `testcontainers-junit-jupiter`, `testcontainers-postgresql` -- all Testcontainers 2.x names, versions Boot-managed), `spring-boot-data-jpa-test`. Container-backed tests are excluded by default and run under `-Pcontainer-tests`.
+- Plugins: `spring-boot-maven-plugin`, `jacoco-maven-plugin 0.8.12` (measures coverage, carries no threshold), maven-surefire (holds the container-test exclusion), `dependency-check-maven 13.0.0` **parked** at `phase none` -- put the phase back to `verify` and the scan runs again.
+
+## Services this application talks to
+
+| Service | Tracked default | Where the default is written |
+|---|---|---|
+| PostgreSQL **16** | `localhost:5432` | `deploy/compose.yaml` (`postgres:16`), `backend/src/main/resources/application.yaml` |
+| Object store **pgsty/silo** (S3-compatible, MinIO fork) | `localhost:9000` | `deploy/compose.yaml`, `application.yaml` (`minio:` block -- not renamed) |
+| Identity **Keycloak**, realm `notenode` | `localhost:8081`, issuer `.../realms/notenode` | the container image is `keycloak:26.8.2` (`deploy/compose.yaml:256`); the native install on this box is 26.0.7 (`docs/RUNBOOK.md`) |
+| Backend HTTP | **8085** -- never 8080 on the machine this was built on, that port belongs to an unrelated local server | `application.yaml` (`NOTENODE_SERVER_PORT`) |
+| SPA dev server | **5173** (vite, with the `/api` proxy) | `frontend/notenode-app/vite.config.ts` |
+
+## Toolchain used here
+
+node v24.21.0, npm 11.19.0, JDK Temurin 17, Maven Wrapper 3.3.4 (Maven 3.9.9, wrapper-only script, so no local Maven install is needed), podman 5.7.0 with podman-compose 1.5.0. On this box `podman` is reached through `wsl.exe -d Ubuntu -- ...`; `scripts/preflight.sh` and `scripts/deploy.sh` know how.
+
+# Editor Extras
+
+Every block below is written inside a note as three backticks, the block's name, the content, then three closing backticks. The same table is documented in the app itself, on the `/help` page.
+
+Emoticons: type `:`, the editor switches to its emoticon mode, type the prefix you want, press Enter.
+
+Math (KaTeX):
+
+```math
+E = mc^2
+```
+
+```math
+\def\arraystretch{1.5}
+   \begin{array}{c:c:c}
+   a & b & c \\ \hline
+   d & e & f \\
+   \hdashline
+   g & h & i
+\end{array}
+```
+
+Reference: [https://katex.org/docs/supported](https://katex.org/docs/supported)
+
+Mermaid diagrams (the whole range Mermaid supports works: flowchart, sequence, state, class, ER, mindmap, timeline, ...):
+
+```mermaid
+erDiagram
+          CUSTOMER }|..|{ DELIVERY-ADDRESS : has
+          CUSTOMER ||--o{ ORDER : places
+          CUSTOMER ||--o{ INVOICE : "liable for"
+          DELIVERY-ADDRESS ||--|{ ORDER : receives
+          INVOICE ||--|{ ORDER : covers
+          ORDER ||--|{ ORDER-ITEM : includes
+          PRODUCT-CATEGORY ||--|{ PRODUCT : contains
+          PRODUCT ||--o{ ORDER-ITEM : "ordered in"
+```
+
+```mermaid
+timeline
+    title History of Social Media Platform
+    2002 : LinkedIn
+    2004 : Facebook
+         : Google
+    2005 : Youtube
+    2006 : Twitter
+```
+
+Reference: [https://mermaid.js.org/intro/syntax-reference.html](https://mermaid.js.org/intro/syntax-reference.html)
+
+Graphviz:
+
+```graphviz
+digraph
+{ A -> B
+B -> C
+D -> A
+D -> B}
+```
+
+Reference: [https://graphviz.org/doc/info/lang.html](https://graphviz.org/doc/info/lang.html)
+
+Code blocks are highlighted like any markdown fence: any language Vditor and highlight.js know.
+
+**No network is needed to render any of this.** Vditor's assets are vendored into the app (`frontend/notenode-app/public/vditor`, kept in sync by `scripts/sync-vditor-assets.sh`) and the editor is pointed at them (`cdn: '/vditor'` in `src/features/editor/useMarkdownEditor.ts`), so the editor renders offline and on an intranet.
 
 # Docs
 
