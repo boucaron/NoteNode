@@ -54,7 +54,7 @@ KC_DIR="${KEYCLOAK_HOME:-/c/Users/admin/Downloads/keycloak-26.8.2/bin}"   # MOVE
 DEV_YAML="$REPO_ROOT/backend/src/main/resources/application-dev.yaml"
 BACKEND_PORT="${NOTENODE_SERVER_PORT:-8085}"
 JDK_PARENT="${JDK_PARENT:-/c/Program Files/Eclipse Adoptium}"
-JDK_GLOB="${JDK_GLOB:-jdk-17*}"
+JDK_GLOB="${JDK_GLOB:-jdk-21*}"   # MOVED 26 Nov 2026 at the owner's word VERBATIM "commit", together with backend/pom.xml's java.version 17 -> 21. This script picks with `head -1` in require_java_home; with a glob naming ONE folder that pick now lands on the same JDK gate.sh names, so the two halves stop splitting. TWO NAMED SIDE EFFECTS, 0 ACT: a native `kc.bat` start inherits this JAVA_HOME, so Keycloak 26.8.2 would run on 21 -- 0 measurement of that pairing stands in this repository, and the native kc.bat is DOWN on this box (its container owns 8081); and a backend restart is what puts a major-65 jar on a 21 JVM, which is the owner's hand.
 
 mkdir -p "$LOG_DIR"
 

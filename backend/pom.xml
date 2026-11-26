@@ -40,7 +40,7 @@
     <name>NoteNode BackEnd</name>
     <description>Is it really needed?</description>
     <properties>
-        <java.version>17</java.version> <!-- kept for P1 (decision D1); 21 LTS revisited in P5 -->
+        <java.version>21</java.version> <!-- MOVED 17 -> 21 on 26 Nov 2026 at the owner's word VERBATIM "commit". The note that stood on this line read VERBATIM "kept for P1 (decision D1); 21 LTS revisited in P5", and it is P5's revisit that landed here. PROOF BESIDE IT, three runs the same evening: logs/gate/20261126-192645 GATE GREEN on jdk-17.0.14.7-hotspot at the OLD target, logs/gate/20261126-192756 GATE GREEN on jdk-21.0.13.10002-hotspot at that same OLD target (927 backend tests / 0 failed both times), logs/gate/20261126-202940 GATE GREEN on 21 AFTER this line moved, but that run reported "Nothing to compile - all classes are up to date" for the main sources, so it proved 0 new bytecode, and a named recompile was run for that reason: JAVA_HOME pointed at jdk-21.0.13.10002-hotspot, `./mvnw -o -q -f backend/pom.xml compile` (exit 0, no `clean`), one source file's timestamp moved with 0 byte of its content changed, and `backend/target/classes/com/notenode/backend/CoreApplication.class` then read major 65 where it had read 61, 40 of 40 sampled class files reading 65; and logs/gate/20261126-203114 GATE GREEN on 21 with 75 test sources compiled at `[debug parameters release 21]`. 927 backend tests / 0 failed in all four runs. -->
 
         <!-- P1.1 dependency patch round (AFTER tag v0.2.0-backend4, own commit, own re-verification).
              All three are Boot-managed properties of spring-boot-dependencies:4.1.1, overridden per

@@ -36,7 +36,7 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 LOG_DIR="${NOTE_NODE_LOG_DIR:-$REPO_ROOT/logs}"
 GATE_DIR="$LOG_DIR/gate/$STAMP"
 JDK_PARENT="${JDK_PARENT:-/c/Program Files/Eclipse Adoptium}"
-JDK_GLOB="${JDK_GLOB:-jdk-17*}"
+JDK_GLOB="${JDK_GLOB:-jdk-21*}"   # MOVED 26 Nov 2026 at the owner's word VERBATIM "commit", together with backend/pom.xml's java.version 17 -> 21. WHY THE OLD DEFAULT 0 EVER SAW THE 21: this glob was jdk-17*, so the ls at :138 listed one folder and `sort | tail -1` could only land on it. Both JDKs stay on disk and 0 folder is renamed -- name JDK_GLOB='jdk-17*' in the environment to build on 17 again.
 
 FE_RUNS=(test typecheck lint format:check build)
 BE_RUNS=("test|-o test" "verify|-o -DskipTests verify")

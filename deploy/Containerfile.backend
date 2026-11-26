@@ -41,7 +41,7 @@
 # `JAVA_VERSION=jdk-17.0.21+9`. That is a NEWER minor than this box's own JDK (jdk-17.0.14.7-hotspot,
 # answering Temurin-17.0.14+7). Same major 17, different minor: a fact put for the owner, and NOT a change
 # to backend/pom.xml, which still compiles at `<java.version>17</java.version>`.
-ARG BACKEND_RUNTIME_IMAGE=docker.io/library/eclipse-temurin:17
+ARG BACKEND_RUNTIME_IMAGE=docker.io/library/eclipse-temurin:21        # MOVED 26 Nov 2026 at the owner's word VERBATIM "commit", because backend/pom.xml:43 moved java.version 17 -> 21: a 21-target jar carries major-65 class files and a 17 runtime refuses to load them, so the runtime half had to move in the same commit. 0 image is built, pulled, retagged or removed by that word -- the image built before it keeps its own runtime until a build runs at the owner's hand, and the running app container keeps the image it was started with.
 
 # --- stage 1: the jar arrives, and the jar splits itself -------------------
 FROM ${BACKEND_RUNTIME_IMAGE} AS extractor

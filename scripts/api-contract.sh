@@ -37,7 +37,7 @@ GUARD_CLASS="CommittedOpenApiContractStillNamesEveryOperationTheControllersDecla
 GENERATOR="openapi-typescript@7.13.0"
 
 JDK_PARENT="${JDK_PARENT:-/c/Program Files/Eclipse Adoptium}"
-JDK_GLOB="${JDK_GLOB:-jdk-17*}"
+JDK_GLOB="${JDK_GLOB:-jdk-21*}"   # MOVED 26 Nov 2026 at the owner's word VERBATIM "commit", together with backend/pom.xml's java.version 17 -> 21. This script picks with `sort | tail -1`, the same shape gate.sh uses at :138, so both now name the JDK the pom names.
 
 say()  { printf '%-14s %s\n' "$1" "$2"; }
 hdr()  { printf '\n== %s\n' "$1"; }
