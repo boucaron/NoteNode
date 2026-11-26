@@ -153,6 +153,21 @@ The version numbers below are the values the deciding file carries. If your read
 
 node v24.21.0, npm 11.19.0, JDK Temurin 17, Maven Wrapper 3.3.4 (Maven 3.9.9, wrapper-only script, so no local Maven install is needed), podman 5.7.0 with podman-compose 1.5.0. On this box `podman` is reached through `wsl.exe -d Ubuntu -- ...`; `scripts/preflight.sh` and `scripts/deploy.sh` know how.
 
+**RE-TAKEN 26 Nov 2026 AT THE OWNER'S WORD** ("Ok do the recommended version" -- variant E of the documentation audit recorded in `docs/STATE.md` sections 45 and 46). Everything above this line stands word for word as committed; 0 line above was edited. This block says what the deciding files answer at this stop.
+
+| Name | The value today | Where it is written |
+|---|---|---|
+| Spring Boot parent | **4.2.0** | `backend/pom.xml:32` |
+| `tomcat.version` | **11.0.29** -- a hand-pin **above** Boot now (Boot 4.2.0's own BOM names 11.0.27), so a later Boot patch will 0 carry it | `backend/pom.xml:50` |
+| okhttp | **4.12.1** -- still the 4.x line; the 5.5.1 line stands unruled by his word | `backend/pom.xml:177` |
+| okio | **3.9.0** -- Central latest is 3.18.2; ruled "no change", because okio follows okhttp | `backend/pom.xml:183` |
+| bcprov-jdk18on | **1.87** | `backend/pom.xml:69` |
+| springdoc-openapi-starter-webmvc-ui | **3.2.1** | `backend/pom.xml:276` |
+| jacoco-maven-plugin | **0.8.16** | `backend/pom.xml:374` |
+| vitest | **5.1.2** | `frontend/notenode-app/package.json:43` |
+
+Still exact as written above: vue 3.5.46, quasar 2.35.6, axios 1.21.1, pinia 4.1.0, vue-router 5.5.1, vditor 4.0.1, vite 8.3.8, vue-tsc 3.3.14, `@playwright/test` 1.65.1, `io.minio:minio` 9.0.4, `java.version` 17, PostgreSQL 16, the Keycloak image 26.8.2, **0** actuator, and `dependency-check-maven` parked at `phase none` (`backend/pom.xml:429`). Read a number off the file that owns it, never off a doc (gotcha G40).
+
 # Editor Extras
 
 Every block below is written inside a note as three backticks, the block's name, the content, then three closing backticks. The same table is documented in the app itself, on the `/help` page.
@@ -235,6 +250,7 @@ Rows re-pointed 22 Nov 2026 after the docs cut: `docs/README.md` names the 12 do
 | [docs/SECRETS.md](docs/SECRETS.md) | credential inventory, the rotation checklist (**5 of its 6 rows still open**), and what is still in git history |
 | [docs/DB-SECURITY-PLAN.md](docs/DB-SECURITY-PLAN.md) | the database-role question as drafted: what the runtime role may and may not do |
 | [docs/VDITOR-FEATURES.md](docs/VDITOR-FEATURES.md) / [docs/VDITOR-TABLES.md](docs/VDITOR-TABLES.md) | the editor's behaviour read off the installed `vditor` 4.0.1 source -- what this app turns on, the shortcut behind it, the findings, a `file:line` beside each claim |
+| [docs/SPRINGBOOT-42-MIGRATION-PLAN.md](docs/SPRINGBOOT-42-MIGRATION-PLAN.md) | the Spring Boot 4.1.2 -> 4.2.0 migration worked: what Boot's own BOM moves and what it leaves alone, the hole in the offline gate (0 `@SpringBootTest`, 0 persistence unit outside the two container classes), and the one `ApiProblemAdvice` override that made the 400 / 401 / 403 / 405 bodies match again |
 | [docs/RULING-LEDGER-2026-11-06.md](docs/RULING-LEDGER-2026-11-06.md) | **one** ruling, read in its order. It is not meant to be read end to end |
 | [docs/api/openapi.json](docs/api/openapi.json) | the committed API spec -- **36 paths, 27 schemas** -- with its generated client at `frontend/notenode-app/src/api/generated/api-types.ts` |
 | [docs/baseline/README.md](docs/baseline/README.md) | the smoke and shape captures that prove "no regression", and the manual UI walk (`smoke-ui.md`) |

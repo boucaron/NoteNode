@@ -61,3 +61,23 @@ Rewritten minimal on the owner's word of 22 Nov 2026 ("commit. Update the README
 | `P5-ITEM26-STOP-20261101-1550.md` | -- | `11e30c7` | the item-26 stop-record family, removed with `fcc30d8` |
 
 Ask numbering is the owner's alone. The highest number named in a tracked `docs/` file today is **`ASK 234`** (`grep -rhoE 'ASK [0-9]+' docs/*.md`).
+
+## 5. THE SECTION 1 ROW COUNTS, RE-TAKEN 26 Nov 2026 18:4x AT THE OWNER'S WORD -- 0 ROW OF SECTION 1 EDITED, THIS BLOCK SAYS WHAT THE SHELF MEASURES TODAY
+
+Section 1's table measured the shelf on 22 Nov 2026 and every row tells the reader to re-take it. Re-taken by `wc -l` at this stop. The rows stand as committed; this block is what a reader should hold in mind beside them.
+
+| File | Section 1 says | Today | What moved |
+|---|---|---|---|
+| `STATE.md` | 104 | **433** | sections 30 to 45 appended since that row was written -- the file now runs to section **45**, so its row's "section 8 ... section 10" is 0 longer the whole tail |
+| `DEPLOY-PLAN.md` | 91 | **197** | sections 12 to 20: the `KC_HOSTNAME` address default, the two `deploy.sh` build verbs, the sync marker kept out of the image, the Postgres 16 reading, the image carrying 0 ignored dev file, the access-log window, and the three `0.0.0.0` doors probed across a network boundary and ruled **HELD** |
+| `DB-SECURITY-PLAN.md` | 72 | **196** | sections 11 to 19, ending with the native wide-role matrix read by the owner's own `psql` on 5432 (14 rows printed, the census line answering 0) |
+| `MASTER_PLAN.md` | 100 | **111** | section 8 (25 Nov), correcting section 6 rows `:86`, `:87`, `:88` and `:91` forward |
+| `SECRETS.md` | 124 | **134** | 10 lines added since the row was taken; 0 cause chased here |
+| `SPRINGBOOT-42-MIGRATION-PLAN.md` | 273 | **284** | 11 lines added since the row was taken; 0 cause chased here |
+| `ARCHITECTURE.md` `RUNBOOK.md` `RUN-EVERYTHING.md` `VDITOR-FEATURES.md` `VDITOR-TABLES.md` `RULING-LEDGER-2026-11-06.md` | 96, 93, 87, 170, 112, 3,415 | **96, 93, 87, 170, 112, 3,415** | exact today |
+
+- **The shelf is 13 `.md` files**: the 12 of section 1's rows plus this index. `docs/api/openapi.json` re-taken at this stop: **36 paths / 27 schemas**. `docs/baseline/`: **113** tracked files, **111** of them `.txt`.
+- **The reading ladder lives in the root `README.md`, 0 copy here.** Re-ordered 26 Nov 2026 at the owner's word: it now opens with **Start here** at `:24` and the quickstart at `:54`, and Start here carries the five facts a newcomer otherwise learns the hard way plus a 5-level order for this shelf. The audit and the two landed variants (B then E) are `docs/STATE.md` sections 45 and 46.
+- **Ask numbering stays the owner's alone.** Section 4's last line claims the highest ASK number named in a tracked `docs/` file is **`ASK 234`**, taken 22 Nov 2026. Re-run at this stop, `grep -rhoE 'ASK [0-9]+' docs/*.md` answers **302** (with `300` beside it), which matches what `docs/MASTER_PLAN.md` section 6 says about the git log. The 22 Nov line stands as committed; this line is the re-take.
+
+- **THE ONE NUMBER THAT MOVED WHILE THIS SECTION WAS BEING WRITTEN.** The `STATE.md` row above reads **433** / sections to 45, which is what `wc -l` answered when the count was taken; appending this file's own re-take block and then the record block for it took `docs/STATE.md` to **444** lines / **46** sections at the same commit. The row stands as measured; this line says the number moved under it, and `wc -l docs/STATE.md` is the only way to know today's value (gotcha G40).
