@@ -124,41 +124,6 @@ button:focus-visible {
   cursor: auto;
 }
 
-/* ALIGNMENT WITH ScopedChat2, 17 Dec 2026 (the owner's word "start", on the row-9 recommendation of this session's
-   dark-mode comparison): THE SAME CANCEL, NOW FOR THE TWO NOTE EDITORS AS WELL, and not for the History preview
-   alone. WHAT WAS RE-MEASURED THIS STOP in the installed `vditor` 4.0.1, not quoted from the note above (that note
-   quotes 3.11.3): the two vendor fade rules are `node_modules/vditor/dist/index.css:1523-1526` (`.vditor-wysiwyg`)
-   and `:1803-1806` (`.vditor-ir`), each `opacity: 0.3` plus `cursor: not-allowed`, each (0,3,1). `Vditor.prototype
-   .disabled()` is the only thing in this application that writes `contenteditable="false"` and it is called at TWO
-   places: `features/editor/noteReadOnly.ts:96` (a row the delete marked opens read-only, ASK 6 (b) of 27 Oct) and
-   `features/history/useHistoryPreview.ts:121` (the History preview). So a marked row's note editor has painted the
-   same three-tenths text and the same "you may not" cursor since 27 Oct, and only the History panel was ever fixed.
-   WHICH RULING THIS SUPERSEDES, named and not smoothed: the block above scoped itself - "SCOPE IS THE HISTORY
-   INSTANCE ONLY ... the two NOTE editors keep vditor's own disabled look" - and that ruling stands exactly as
-   written, as does its rule; the owner's 17 Dec word lands the opposite decision on the note editors. 0 line of
-   committed text above was edited or deleted, and 0 JS line moved.
-   SCOPE IS STILL AN EXPLICIT HOST LIST, not "any disabled editor anywhere": the containers this application mounts
-   Vditor into are `vditor` (`components/DesktopLayout.vue:96`), `vditorMobile` (`components/MobileLayout.vue:81`) and
-   `vditorHistory` - the two note hosts are listed below and the History host stays covered by the committed rule
-   above it. A later act that wants a genuinely switched-off editor keeps vditor's cue for free, because its host is
-   not in either list. WHY NO MARKER CLASS HERE: ScopedChat2 needs one (its read-only surfaces are mounted by a
-   component that also mounts live ones), while here `disabled()` is called only by the two read-only owners, so the
-   container id IS the mark and 0 `vditor` import and 0 stylesheet import is added anywhere.
-   SPECIFICITY AND ORDER: `#vditor .vditor-ir pre.vditor-reset[contenteditable='false']` is (1,3,1) against vditor's
-   (0,3,1), so this rule wins on specificity outright - 0 dependence on the import-order tie-break. The order still
-   holds as a second fact: `main.ts` imports `vditor/dist/index.css` at `:30` and this file at `:32` (the note above
-   names `main.ts:15` then `:17`, which 0 answers today - named 0 rewritten). SAME LIMIT AS THE RULE ABOVE: `.vditor-sv`
-   (a textarea, styled by `:disabled` at `index.css:1936`) is NOT covered, because this application mounts no instance
-   in sv mode - 0 `mode:` key is spelled at either mount site and vditor's own default is `mode: "ir"`
-   (`dist/index.js:14829`). 0 byte of `node_modules/` or `patches/` touched. */
-#vditor .vditor-ir pre.vditor-reset[contenteditable='false'],
-#vditor .vditor-wysiwyg pre.vditor-reset[contenteditable='false'],
-#vditorMobile .vditor-ir pre.vditor-reset[contenteditable='false'],
-#vditorMobile .vditor-wysiwyg pre.vditor-reset[contenteditable='false'] {
-  opacity: 1;
-  cursor: auto;
-}
-
 /* P8 LINE 899 STAGE 2 (2026-11-09, THE TAGS, the owner's word "start the job"): THE TWO RULES THAT DECIDE WHICH FACE OF A
    STORED COLOUR PAIR IS PAINTED, and they are here rather than in `components/NotesPanel.vue`'s own block for a measured
    reason: `<body>` is not one of that component's elements nor a child component's ROOT, so a SCOPED rule there would match
