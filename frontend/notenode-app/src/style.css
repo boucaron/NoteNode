@@ -394,3 +394,95 @@ body.body--dark #vditorHistory .vditor-reset {
 .vditor--dark {
   --panel-background-color: #2f363d;
 }
+/* NIGHT FENCE COLORS FOR HLJS TOKENS -- 2026-12-18, at the owner's ordered word (option A of the night-editor
+   hljs row). THE DEFECT: the Browse editor's fences (and the History preview's) wear vditor's vendored LIGHT
+   highlight sheet: a per-document <link id="vditorHljsStyle"> injects github.min.css line 10, whose base reads
+   `.hljs{color:#24292e;background:#fff}`, inside the night panel #2f363d. The Assistant panel already asks vditor
+   for 'github-dark' (`VEditor.vue:108`); the editor asks for nothing. THE SHIELD: the base rule restates the
+   fence face -- color #d1d5da (vditor's own dark text) on background #2f363d -- and 12 token rules carry EVERY
+   token group of github.min.css:10 to its github-dark.min.css:10 twin. NIGHT-GATED: every selector demands
+   `body.body--dark` (Quasar's Dark.js:38-39 paints it on the host body) AND `.vditor--dark` (vditor's own
+   setTheme adds it to the instance root, `dist/index.js:7056`) -- the day face answers 0 change. SPECIFICITY:
+   vendor stands at (0,1,0) for `.hljs` and (0,2,0) for `.hljs-meta .hljs-keyword`; ours ride (0,3,1) and
+   (0,4,1) -- vendor loses with 0 `!important`, and the link's tail-of-head position is 0 load-bearing.
+   CONTRAST, every shipped color re-taken from hex (WCAG, node script) on the fence bg #2f363d: base #d1d5da
+   8.30, keyword #ff7b72 4.85, title #d2a8ff 6.29, attr #79c0ff 6.29, string #a5d6ff 7.96, built_in #ffa657
+   6.32, comment #8b949e 3.98, name #7ee787 7.97, subst/emphasis/strong #c9d1d9 7.93, bullet #f2cc60 7.92,
+   addition #aff5b4 9.64 (10.21 on its own chip #033a16), deletion #ffdcd7 9.60 (10.24 on its own chip
+   #67060c) -- every text pair >= 3.0. ONE SUBSTITUTION, REPORTED: github-dark's own `.hljs-section` blue
+   #1f6feb measures 2.64 on #2f363d -- under 3.0 -- so section ships the nearest compliant blue of the same
+   github-dark sheet, #79c0ff at 6.29; the light sheet itself spells section the same #005cc5 as its attr
+   group, whose dark twin IS #79c0ff. The addition/deletion chips #033a16 / #67060c stay github-dark's own
+   subtle tints (1.06 / 1.07 against the fence bg -- chips, not text; the text pairs stand >= 3.0 on the chip
+   AND on the fence bg). node_modules/, the vendor sheets and the link stand untouched; this block is APPENDED
+   at the file's end, 0 committed line rewritten. */
+body.body--dark .vditor--dark .hljs {
+  color: #d1d5da;
+  background: #2f363d;
+}
+body.body--dark .vditor--dark .hljs-doctag,
+body.body--dark .vditor--dark .hljs-keyword,
+body.body--dark .vditor--dark .hljs-meta .hljs-keyword,
+body.body--dark .vditor--dark .hljs-template-tag,
+body.body--dark .vditor--dark .hljs-template-variable,
+body.body--dark .vditor--dark .hljs-type,
+body.body--dark .vditor--dark .hljs-variable.language_ {
+  color: #ff7b72;
+}
+body.body--dark .vditor--dark .hljs-title,
+body.body--dark .vditor--dark .hljs-title.class_,
+body.body--dark .vditor--dark .hljs-title.class_.inherited__,
+body.body--dark .vditor--dark .hljs-title.function_ {
+  color: #d2a8ff;
+}
+body.body--dark .vditor--dark .hljs-attr,
+body.body--dark .vditor--dark .hljs-attribute,
+body.body--dark .vditor--dark .hljs-literal,
+body.body--dark .vditor--dark .hljs-meta,
+body.body--dark .vditor--dark .hljs-number,
+body.body--dark .vditor--dark .hljs-operator,
+body.body--dark .vditor--dark .hljs-selector-attr,
+body.body--dark .vditor--dark .hljs-selector-class,
+body.body--dark .vditor--dark .hljs-selector-id,
+body.body--dark .vditor--dark .hljs-variable {
+  color: #79c0ff;
+}
+body.body--dark .vditor--dark .hljs-meta .hljs-string,
+body.body--dark .vditor--dark .hljs-regexp,
+body.body--dark .vditor--dark .hljs-string {
+  color: #a5d6ff;
+}
+body.body--dark .vditor--dark .hljs-built_in,
+body.body--dark .vditor--dark .hljs-symbol {
+  color: #ffa657;
+}
+body.body--dark .vditor--dark .hljs-code,
+body.body--dark .vditor--dark .hljs-comment,
+body.body--dark .vditor--dark .hljs-formula {
+  color: #8b949e;
+}
+body.body--dark .vditor--dark .hljs-name,
+body.body--dark .vditor--dark .hljs-quote,
+body.body--dark .vditor--dark .hljs-selector-pseudo,
+body.body--dark .vditor--dark .hljs-selector-tag {
+  color: #7ee787;
+}
+body.body--dark .vditor--dark .hljs-subst,
+body.body--dark .vditor--dark .hljs-emphasis,
+body.body--dark .vditor--dark .hljs-strong {
+  color: #c9d1d9;
+}
+body.body--dark .vditor--dark .hljs-section {
+  color: #79c0ff;
+}
+body.body--dark .vditor--dark .hljs-bullet {
+  color: #f2cc60;
+}
+body.body--dark .vditor--dark .hljs-addition {
+  color: #aff5b4;
+  background-color: #033a16;
+}
+body.body--dark .vditor--dark .hljs-deletion {
+  color: #ffdcd7;
+  background-color: #67060c;
+}

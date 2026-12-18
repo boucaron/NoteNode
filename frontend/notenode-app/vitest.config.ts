@@ -12,5 +12,13 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    /* RE-POINTED 2026-12-18 (night-editor hljs row, option A): `useHistory.test.ts:2172-2175` measured (2026-11-06)
+       that this harness reads 0 stylesheet -- Vitest's `css: false` stub answers 0 for `?raw`, `?inline`, plain
+       import and glob alike. Re-taken at this stop: `?raw` now fails to resolve at all. The owner's ordered hljs
+       pins need the shipped bytes of ONE file, so ONE scoped door opens here: `style.css` is the only module
+       inlined and the only stylesheet css handling is switched on for. 0 other stylesheet is touched, every other
+       read of 0 a stylesheet stands, and the 66-file census is untouched (0 test file added or removed). */
+    css: { include: [/style\.css/] },
+    server: { deps: { inline: [/style\.css/] } },
   },
 });

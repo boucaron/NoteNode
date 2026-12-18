@@ -1,4 +1,9 @@
 import { describe, it, expect } from 'vitest';
+// 2026-12-18 (night-editor hljs row, option A): `src/style.css` is read root-relative -- `useHistory.test.ts
+// :2172-2175` measured every relative read of a stylesheet at 0 (Vitest stubs them) and the door opened at this
+// stop only through the scoped inline rule recorded in `vitest.config.ts`; the byte-for-byte shape of what ships
+// is pinned at the bottom of this file.
+import styleSource from '/src/style.css?raw';
 
 /*
  * P4.collapse-2c (docs/P4-PLAN.md sec E.1 "final, parts 2c-2f") - the FIRST of the four D25 components, driven.
@@ -37,6 +42,11 @@ const templateBlock = (source: string) => source.slice(source.indexOf('<template
 /** A file's `<style scoped> ... </style>` block only - same reason, one step further: `BrowseChrome.vue`'s style
  *  comment names the very rule the next section counts. */
 const styleBlock = (source: string) => source.slice(source.indexOf('<style scoped>'), source.indexOf('</style>'));
+
+/** The night-hljs block 2026-12-18 -- everything in `src/style.css` from its first shipped rule to the file's end.
+ *  A slice for the same G50 reason as the two above: the OLDER comment blocks quote `!important`; this region is
+ *  13 rules and 0 comment. */
+const hljsShield = () => styleSource.slice(styleSource.indexOf('body.body--dark .vditor--dark .hljs {'));
 
 // Vite `?raw` imports (the pattern `src/api/client.test.ts` set in P4.0e): which file owns which name is a claim
 // about source text, and only source text answers it. No `node:fs` - this project has no @types/node.
@@ -565,5 +575,31 @@ describe('the budget (D20) and the rung this file can reach (G46)', () => {
     // a wrapper test proves props -> value, a source-shape test proves who owns which name, and only the browser
     // answers "the drawer opened". If a harness ever lands, this pin moves with it - and the G50 test pairs with it.
     expect(count(packageSource, 'test-utils')).toBe(0);
+  });
+
+  it('the night hljs shield scopes .hljs under BOTH night flags in style.css, 0 !important', () => {
+    /* 2026-12-18 (night-editor hljs row, option A, at the owner's ordered word). THE RUNG: a fence color is
+       invisible to lint, typecheck and build, so the shipped bytes are pinned here -- declaration-shaped needles
+       on `styleSource` / `hljsShield` (G50 again: only the 13-rule region is counted where the file's own older
+       comments quote `!important`). WHAT STANDS: one base rule gated on `body.body--dark` AND `.vditor--dark`,
+       (0,3,1) against the vendor sheet's `.hljs` at (0,1,0), and 0 `!important` in the region -- vendor loses on
+       specificity alone. */
+    expect(styleSource.indexOf('body.body--dark .vditor--dark .hljs {')).toBeGreaterThan(-1);
+    expect(count(styleSource, 'body.body--dark .vditor--dark .hljs {')).toBe(1);
+    expect(count(hljsShield(), '!important')).toBe(0);
+  });
+
+  it('the night token map ships the github-dark twins, section substituted for contrast', () => {
+    /* 2026-12-18 (same row). github-dark's own `.hljs-section` blue #1f6feb measures 2.64 on the fence bg
+       #2f363d -- under the 3.0 floor -- so the map ships the same sheet's #79c0ff (6.29) there: the file answers
+       0 for `color: #1f6feb` as a value, 1 for the section rule, and the rule's own color line is #79c0ff (the
+       `color: #79c0ff;` needle alone is 2 -- the callout block quotes the same hex -- so the color is read off
+       the section rule itself). The addition/deletion rules ship github-dark's own chips, each spelled once:
+       #aff5b4 on #033a16 (10.21), #ffdcd7 on #67060c (10.24). */
+    expect(count(styleSource, 'color: #1f6feb')).toBe(0);
+    expect(count(styleSource, 'body.body--dark .vditor--dark .hljs-section {')).toBe(1);
+    expect(styleSource).toMatch(/\.hljs-section \{\n  color: #79c0ff;/);
+    expect(count(styleSource, 'background-color: #033a16;')).toBe(1);
+    expect(count(styleSource, 'background-color: #67060c;')).toBe(1);
   });
 });
