@@ -152,3 +152,59 @@ body:not(.body--dark) .tag-chip {
 body.body--dark .tag-chip {
   color: var(--tag-night, inherit);
 }
+
+/* NIGHT TABLES ON THE MAIN EDITOR SURFACE, 2026-12-18, at the owner's ordered word VERBATIM "I noticed an issue
+   in the editor table, that I don't have in ScopedChat2, in dark mode, the markdown tables are having the white
+   background and poor constrast" (the misspelling is his, kept as spoken). MEASURED FIRST (live Playwright probe,
+   1280 x 900, colorScheme dark, 0 login -- every /api/** answered by a stub, one stub note carrying a markdown
+   table, opened through tree click + row click): under `#vditor` the table painted `tbody tr` rgb(250,251,252) =
+   #fafbfc and `tbody tr:nth-child(2n)` rgb(255,255,255) = #fff while the text stayed the P7 night word above
+   (rgb(209,213,218) = #d1d5da): 1.42:1 on the rows and 1.47:1 on the striped rows -- the unreadable face he saw.
+   THE TWO PAINTS, both read off the live document's own rule list: (1) `vditor/dist/index.css` --
+   `.vditor-reset table tr { background-color: #fafbfc; border-top: 1px solid #c6cbd1 }` at line 1010 and
+   `.vditor-reset table tbody tr:nth-child(2n) { background-color: #fff }` at line 1031, imported globally at
+   `main.ts:30`; (2) the SAME two spellings in `/vditor/dist/css/content-theme/light.css` at lines 50-60, the
+   content-theme file Vditor auto-loads as a `<link id="vditorContentTheme">` (measured live at
+   href `/vditor/dist/css/content-theme/light.css`) because `buildEditor` (`../features/editor/useMarkdownEditor.ts`)
+   passes 0 `preview.theme` and the live re-theme thunk `setEditorTheme` below calls `Vditor.prototype.setTheme`
+   with one argument only (`node_modules/vditor/dist/index.js:15863`: absent `contentTheme` moves 0 theme), so the
+   theme stays the default `light` (`THEME_OPTIONS.current`, index.js:2731) all night. WHY A RULE OF OURS INSTEAD OF
+   THAT OPTION: both paints exist at once -- removing the auto-load would leave index.css's own white -- and the id
+   of the editor's container outranks both at (1,2,3) against their (0,1,2), wherever the stylesheets sit. A
+   `preview.theme` swap would also move ONE per-document singleton link every mounted Vditor shares, the History
+   preview and the assistant instances among them -- a wider hand than this act. WHAT LANDED: the night side of
+   vditor's OWN content theme, read from `content-theme/dark.css` (:55-56 rows #2f363d, :63-64 striped rows #24292e,
+   :59-60 borders #dfe2e5 -- the row color is also what `BrowseView.vue:192` pins for `.vditor--dark`'s
+   `--panel-background-color`), mapped for the editor's two containers by their ids, `#vditor` and `#vditorMobile`
+   (`../features/editor/vditorConfig.ts:27` `EDITOR_CONTAINER_IDS`): rows, striped rows, text
+   `var(--textarea-text-color, #d1d5da)` (vditor's own dark variable, `index.css:95`, the same read the P7 rule
+   above uses) and its border spellings re-stated so the block stands alone. NIGHT-GATED: every selector demands
+   `body.body--dark` -- the day face is 0 touched (measured after, day rows 14.16:1 / 14.67:1, byte-identical to
+   the before readings). SPECIFICITY IS THE CASCADE FACT, re-taken not assumed: an id in the selector beats
+   index.css and the later-injected light.css alike. SCOPE IS THE EDITOR'S OWN CONTAINERS: the assistant module
+   (`assistant.css:494-505` and :613-624, the mappings the owner sees working in ScopedChat2) is 0 touched, and
+   `#vditorHistory` is 0 touched -- its night table stays white and is NAMED as a finding below, not acted.
+   AFTER, re-taken live on the same stubbed page: rows #2f363d behind #d1d5da = 8.30:1, striped rows #24292e
+   behind it = 9.95:1, borders rgb(198,203,209) #c6cbd1 and rgb(223,226,229) #dfe2e5 unchanged and readable on
+   both rows. FINDINGS NAMED, 0 ACT: (a) `#vditorHistory` carries no night table rule -- the same white there is a
+   row for a later ask; (b) the auto-loaded `light.css` itself is untouched -- removing it is the theme-option act
+   ruled away above; (c) `setEditorTheme` moving 0 content theme is vditor's documented behaviour, left as found. */
+body.body--dark #vditor .vditor-reset table tr,
+body.body--dark #vditorMobile .vditor-reset table tr {
+  background-color: #2f363d;
+  border-top: 1px solid #c6cbd1;
+  color: var(--textarea-text-color, #d1d5da);
+}
+
+body.body--dark #vditor .vditor-reset table tbody tr:nth-child(2n),
+body.body--dark #vditorMobile .vditor-reset table tbody tr:nth-child(2n) {
+  background-color: #24292e;
+}
+
+body.body--dark #vditor .vditor-reset table td,
+body.body--dark #vditor .vditor-reset table th,
+body.body--dark #vditorMobile .vditor-reset table td,
+body.body--dark #vditorMobile .vditor-reset table th {
+  border: 1px solid #dfe2e5;
+  color: var(--textarea-text-color, #d1d5da);
+}
