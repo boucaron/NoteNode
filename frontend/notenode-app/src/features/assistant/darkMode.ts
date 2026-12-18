@@ -44,3 +44,25 @@ export const isDark = ref(typeof document !== 'undefined' && document.body.class
 export function editorTheme(isDark: boolean): 'dark' | 'classic' {
   return isDark ? 'dark' : 'classic';
 }
+
+// LIVE FOLLOW (2026-12-18, the owner's ordered words, verbatim: 'In dark mode it seems there
+// is a generic issue on the color used to display the text ... can you investigate that' then
+// 'Ok do it'): the flag above was SEEDED once at module load -- BEFORE the host's Quasar Dark
+// plugin paints body--dark from its onMounted -- and 0 writer moved it after the 2026-12-17
+// trim, so a night host mounted day themes (measured at this stop: isDark false with
+// body--dark on the body; code text #24292e on chip #3a3a42 = 1.30:1). This block makes the
+// flag FOLLOW the host's face: a MutationObserver on <body>'s class attribute re-reads
+// body--dark on every host flip. 0 new writer touches the host: the panel READS only the
+// class its own host store pushes. The observer attaches only where a DOM exists -- vitest in
+// this repo runs in the node environment with 0 document, where the module stands on the
+// seeded value. Read the file header's "Follow is at BOOT only" line with THIS block as its
+// correction -- the committed text stands as written; the follow ruling for the HOST's face
+// moved on this date (0 OS query is re-added; the 2026-12-17 trim deleted it and it stays
+// deleted).
+if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
+  const syncFromHost = (): void => {
+    isDark.value = document.body.classList.contains('body--dark');
+  };
+  new MutationObserver(syncFromHost).observe(document.body, { attributeFilter: ['class'] });
+  syncFromHost();
+}
