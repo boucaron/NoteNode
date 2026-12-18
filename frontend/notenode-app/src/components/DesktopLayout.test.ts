@@ -132,7 +132,13 @@ describe('THE DESKTOP LAYOUT AFTER THE 2026-11-09 FIX (the owner: "Fix it")', ()
     expect(count(layoutMarkup, "'col-9'")).toBe(1);
     expect(count(layoutMarkup, "'col-7'")).toBe(1);
     expect(count(layoutMarkup, "'col-12'")).toBe(1);
-    expect(count(layoutMarkup, "'col-3'"), 'the assistant panel half').toBe(1);
+    // 2026-12-18, the owner's word verbatim "basically the assistant panel is having a col-3
+    // instead of a col-4, fix it": the assistant half is 'col-4' now -- the both-open row
+    // closes 3 + 5 + 4 = 12 where it stood 11 with one column of gap. RE-POINTED here,
+    // 'col-3' -> 'col-4' with the quoted col-3 pinned OUT. The sidebar's OWN col-3 lives
+    // unquoted in its class list and is pinned in its own line above -- 0 moved there.
+    expect(count(layoutMarkup, "'col-4'"), 'the assistant panel half').toBe(1);
+    expect(count(layoutMarkup, "'col-3'"), 'no quoted col-3 is left in the markup').toBe(0);
     expect(count(layoutMarkup, 'assistant-panel')).toBe(1);
     expect(count(layoutMarkup, 'class="relative"')).toBe(1);
   });

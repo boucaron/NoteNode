@@ -135,9 +135,14 @@
          8 px `q-pa-sm` frame this panel still carries, is answered inside that module's own stylesheet on the same day and
          not here: the padding stays because the title row sits in it. THE MOBILE HALF is handled the same day, named in
          `MobileLayout.vue`. -->
+    <!-- 2026-12-18 (owner's word verbatim "basically the assistant panel is having a col-3
+         instead of a col-4, fix it"): with both panels open the row summed 3 (sidebar) + 5
+         (editor) + 3 (assistant) = 11 -- one whole column of gap, which is the gap this panel
+         was named for. The assistant half grows to 4 and the row closes at 3 + 5 + 4 = 12.
+         0 other column moved: the sidebar's col-3 and the editor's 5/9/7/12 stand. -->
     <div
       v-if="showAssistant"
-      :class="[showSidebar ? 'col-3' : 'col-5']"
+      :class="[showSidebar ? 'col-4' : 'col-5']"
       class="assistant-panel relative q-pa-sm"
       style="height: 100%; min-height: 0"
     >
