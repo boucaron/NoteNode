@@ -524,7 +524,11 @@ describe('the `button` rule travelled with the markup it can match (G41)', () =>
       count(browseSource, '.vditor--dark {'),
       'the night-panel copy left the view -- RE-POINTED 2026-12-18, 1 -> 0',
     ).toBe(0);
-    expect(count(browseSource, '(review row 5, the owner'), 'the view carries its own record of that move').toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of '(review row 5, the owner' in `BrowseView.vue` is
+       OUT. Its only match is the view's own dated comment block at `BrowseView.vue:189`, so it tested wording. The
+       move it recorded is still pinned here by the line above it -- `count(browseSource, '.vditor--dark {')` answering
+       0 (1 -> 0) -- and the landing spot by the dated block in `src/features/history/useHistory.test.ts:2167-2170`.
+       The view's comment stands untouched; 0 behavior changed. */
     // The dead ones are left alone, not cleaned (D18): `p {}` and `.header-image` still sit in the view with
     // nothing in this view's template for them to match.
     expect(count(browseSource, '.header-image {')).toBe(1);
@@ -546,8 +550,11 @@ describe('the budget (D20) and the rung this file can reach (G46)', () => {
     // declaration-shaped read of the rule line in `eslint.config.mjs`, plus the shipped templates answering 0 for
     // any suppression of their own. A relaxation scattered across templates is how a gate quietly disappears.
     expect(count(eslintConfigSource, "'vue/no-mutating-props': ['error', { shallowOnly: true }],")).toBe(1);
-    expect(count(eslintConfigSource, 'D27'), 'D27').toBe(1);
-    expect(count(eslintConfigSource, 'D-17'), 'D-17').toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the two counts of decision markers in `eslint.config.mjs` --
+       'D27' and 'D-17', one match each -- are OUT. Both needles live only in that file's comments (`eslint.config.mjs:76`
+       and `:86`), so they tested wording. The decision itself is pinned by the line above them -- the shipped
+       `'vue/no-mutating-props': ['error', { shallowOnly: true }],` answering 1 -- and by the three 0 answers for
+       `eslint-disable` below. The config's comments stand untouched; 0 behavior changed. */
     expect(count(chromeSource, 'eslint-disable')).toBe(0);
     expect(count(browseSource, 'eslint-disable')).toBe(0);
     expect(count(compositionSource, 'eslint-disable')).toBe(0);

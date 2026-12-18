@@ -281,6 +281,11 @@ describe('the counter after a refusal -- a refusal wrote nothing, so the counter
   it('is stated in this file, the owner of the rule, and not re-spelled at the seven places that write', () => {
     // The call sites keep their own adoption lines; what they must not gain is a second account of WHICH answer may
     // move a counter. Measured as text in the three files pin 4 reads.
-    expect(count(revisionAdoptionSource, 'a refusal changes nothing')).toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of the sentence 'a refusal changes nothing' is OUT.
+       Its only match in `src/api/revisionAdoption.ts` is line 26 -- committed comment prose -- so the assertion
+       tested wording, not behavior. The fact it stood for is pinned behaviorally in this same describe:
+       `expect(carriedRevision({ response: { status: 409 } }, 4)).toBe(4)` (a refusal moves no counter) and
+       `expect(count(revisionAdoptionSource, 'isAxiosError')).toBe(0)`. The comment in the source file stands
+       untouched; 0 behavior changed. */
   });
 });

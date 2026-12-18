@@ -426,7 +426,13 @@ describe('the shape of the move, pinned from source (G37 / G39 / G50)', () => {
     expect(count(shortcutsBody, 'switch (key)')).toBe(1);
     expect(count(shortcutsBody, "case '")).toBe(7);
     expect(count(shortcutsBody, 'F2')).toBe(2); // the `event.key === 'F2'` test and its `// F2 for Renaming` line
-    expect(count(shortcutsBody, 'Alt+')).toBe(10); // seven `// Alt+…` case comments + the three in the macOS comment
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of 'Alt+' in the composable body (10) is OUT. Every
+       match is a comment -- the seven `// Alt+...` case labels, the macOS note and the doc comments over the switch --
+       so the number measured comment wording, not behavior. The keys themselves are pinned behaviorally in this file:
+       `composed.handleKeyDown(keyEvent({ key, altKey: true }).event)` at :318 answering
+       `['newNote', 'deleteNote', 'renameNote', 'saveNote']` at :320, and the alt-key drives at :177 and :240. The code
+       half of the switch shape stays pinned above this line: `switch (key)` at 1 and `case '` at 7. The source comments
+       stand untouched; 0 behavior changed. */
   });
 
   it('the switch reaches its four handlers through deps, and the three stubs through local names', () => {

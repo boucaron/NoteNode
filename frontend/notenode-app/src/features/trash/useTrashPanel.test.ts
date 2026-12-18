@@ -900,7 +900,11 @@ describe('the two labels (your word: "active = false it is soft deleted and that
     // that records an absence is the only place the absent thing can appear).
     const labelsBody = labelsSource.slice(labelsSource.indexOf('export function noteStateLabel'));
 
-    expect(count(labelsSource, 'Under a deleted folder')).toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the whole-file count of 'Under a deleted folder' (1) is OUT. Its
+       only match is the header comment at `trashLabels.ts:16` that records the label's removal, so it tested wording.
+       The behavior half stands on the line below it -- `count(labelsBody, 'Under a deleted folder')` answering 0 on the
+       two functions -- beside the driven reads above (`noteStateLabel(wholeNoteUnderAMarkedFolder())` answering '' and
+       `noteStateLabel(markedNote())` answering 'Deleted'). The header comment stands untouched; 0 behavior changed. */
     expect(count(labelsBody, 'Under a deleted folder')).toBe(0);
     /* RE-POINTED 2026-11-07 (`R8.3` GROUP B -- the owner's report "The buttons/checkboxes in the Tree node and list of
        notes are not done", his word "Do the whole thing"): the two words these two functions returned are asked from
@@ -912,7 +916,11 @@ describe('the two labels (your word: "active = false it is soft deleted and that
        this tree gives 'This folder has no saved state to read.' and 'Failed to load attachments'. */
     expect(count(labelsBody, "'Deleted'")).toBe(0); // the words are no longer spelled in the two functions
     expect(count(labelsBody, "msg('common.state.deleted.label')")).toBe(2); // the two asks, one per function
-    expect(count(labelsSource, "'Deleted'")).toBe(1); // the comment named above, and nothing else
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the whole-file count of the quoted word 'Deleted' (1) is OUT. Its
+       only match is the comment at `trashLabels.ts:23` naming the reuse, so it counted comment wording. The behavior
+       half stands on the two lines above it: `count(labelsBody, "'Deleted'")` answering 0 in the two functions and
+       `count(labelsBody, "msg('common.state.deleted.label')")` answering 2 -- the asks -- plus the driven
+       `noteStateLabel(markedNote())` answering 'Deleted'. The comment stands untouched; 0 behavior changed. */
   });
 
   it('the tree label answers `Deleted` for a marked folder and `null` for every other row', () => {
@@ -1121,8 +1129,12 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
     }
     // The columns file the labels came out of is named twice in the labels file, both times in the header that says
     // where they came from, and not at all in the panel.
-    expect(count(labelsSource, 'Columns')).toBe(2);
-    expect(count(labelsSource, 'trashColumns')).toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the two whole-file counts in the labels file are OUT -- 'Columns'
+       at 2 and 'trashColumns' at 1. Every match sits in that file's header comment (`trashLabels.ts:7-8`), so the two
+       numbers counted how often a comment names another file -- 0 runtime meaning. The claim that carries weight is the
+       line that stays: `count(panelSource, 'trashColumns')` answering 0, with `buildNoteTrashColumns` and
+       `buildFolderTrashColumns` answering 0 for both files in the loop above. The header comment stands untouched; 0
+       behavior changed. */
     expect(count(panelSource, 'trashColumns')).toBe(0);
     // The three files the dialog era needed are gone from the feature folder, and this file is the one that replaced
     // the opening half: the opener names now live in the panel, which is why this test is named for the panel.
@@ -1159,9 +1171,12 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
     // The four sentences still stand in these two files, but ONLY inside committed comments that name them (G50): the
     // paragraph above `useReReadAfterMarking.ts`'s `reReadAfterFolderMarking` quotes one word for word, and committed
     // text is not rewritten by this act. The CALL shape is what proves the code stopped spelling them.
-    expect(count(reReadSource, 'Failed to re-read after deleting a folder'), 'named in the header, asked nowhere').toBe(
-      1,
-    );
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of 'Failed to re-read after deleting a folder' in
+       `useReReadAfterMarking.ts` (1) is OUT. Its only match is the header comment at `useReReadAfterMarking.ts:41` that
+       quotes the old copy, so it tested wording. The code side is pinned by the loop above this block -- the four
+       `showNetworkError(...)` spellings answering 0 across both files -- and by the two asks per file
+       (`count(source, "msg('trash.reread.")` at 2). The line that follows, counting the panel at 0, stays. The header
+       comment stands untouched; 0 behavior changed. */
     expect(
       count(panelSource, 'Failed to re-read after restoring'),
       'the panel names neither sentence even in comment',

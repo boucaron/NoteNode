@@ -77,7 +77,12 @@ describe('src/components/TagManageDialog.vue (P8 line 899, 2026-11-09, the tag m
     expect(count(tagManageSource, 'setManageOpen')).toBe(0);
     // `manageOpen` answers ONCE across the whole file and it is the header paragraph naming who owns the flag - a record,
     // not a read. The markup answers 0, and both numbers are named here rather than one of them chosen.
-    expect(count(tagManageSource, 'manageOpen')).toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the whole-file count of 'manageOpen' (1) is OUT. Its only match
+       in `TagManageDialog.vue` is the header paragraph at `:174` naming who owns the flag, so the assertion tested
+       wording. The behavior half stands on the line below it -- `count(markup, 'manageOpen')` answering 0 on the
+       component's own markup -- beside `count(tagManageSource, 'setManageOpen')` at 0 and
+       `count(tagManageSource, 'tagPanel.closeTagManager')` at 1, which pin the single writer. The header paragraph
+       stands untouched; 0 behavior changed. */
     expect(count(markup, 'manageOpen')).toBe(0);
   });
 

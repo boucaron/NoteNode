@@ -532,11 +532,15 @@ describe('onRowAttachmentClick and the three columns (pinned as data)', () => {
     const h = harness();
 
     expect(h.attachmentsColumns.value.map((column) => column.name)).not.toContain('sha256Signature');
-    expect(count(attachmentsSource, "name: 'sha256Signature'")).toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of `name: 'sha256Signature'` (1) is OUT. Its only match
+       is inside the block comment at `useAttachments.ts:83-89` -- commented-out code that renders nothing -- so the
+       assertion tested text, not behavior. The behavior half stands on the line above it:
+       `h.attachmentsColumns.value.map((column) => column.name)` does NOT contain 'sha256Signature' while the array
+       itself is driven and read. The two counts that followed -- the block comment's own opening delimiter and its own
+       closing delimiter, one match each -- are OUT for the same reason: they count punctuation the comment needs, which
+       carries 0 runtime meaning. The commented-out column stands untouched in the source file; 0 behavior changed. */
     // it lives inside a block comment — one `/* {` and one `}, */` in the whole file, with the shipped column
     // between them — which is why the DATA has three entries while the TEXT names four
-    expect(count(attachmentsSource, '/* {')).toBe(1);
-    expect(count(attachmentsSource, '}, */')).toBe(1);
     expect(attachmentsSource).toContain("name: 'sha256Signature',\n          label: 'SHA256',");
     expect(attachmentsSource).toContain('field: (row: NoteAttachment) => row.sha256Signature,\n          align');
   });
@@ -581,7 +585,12 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
        failure path recording how the shipped two statements collapsed into the `P4.5` one-call idiom -- and committed text
        is not rewritten here. Counting the CALL shape is what proves the code no longer spells it, and the count of TWO
        below is the comment side of the same claim. */
-    expect(count(attachmentsSource, 'Failed to load attachments')).toBe(2);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of the bare sentence 'Failed to load attachments' (2)
+       is OUT. Both matches sit in committed comments of `useAttachments.ts` (`:114` and `:132`), so the number measured
+       wording. The code-side claim is pinned by the loop above this line, which counts the CALL shape
+       `showNetworkError('Failed to load attachments')` at 0, and the copy itself is pinned as a dictionary row
+       (`attachment.load.failed.copy`) in `src/i18n/messages.test.ts`. The comments stand untouched; 0 behavior
+       changed. */
     // The `ref` -> `computed` of the column list, counted both ways: the old shape answers 0 in this file (the
     // `not.toContain('const attachmentsColumns = ref(')` pin in the move row above belongs to the OTHER files this
     // feature travelled through, and it is untouched by this act).

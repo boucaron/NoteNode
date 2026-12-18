@@ -1485,7 +1485,12 @@ describe('D-18 (the history date cell): one line, date plus time to the second, 
     expect(count(notesPanelSource, 'formatShortDate')).toBe(4);
     expect(count(desktopLayoutSource, '<q-td>')).toBe(0);
     expect(count(mobileLayoutSource, '<q-td>')).toBe(0);
-    expect(count(desktopLayoutSource, '<q-tooltip')).toBe(1); // its own Save button's, not the table's
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of '<q-tooltip' in `DesktopLayout.vue` (1) is OUT. Its
+       only match is line 163, inside the HTML comment that wraps the commented-out Save block at
+       `DesktopLayout.vue:152-166` -- dead text, not rendered markup -- so the assertion counted a comment. The live
+       side of the claim is pinned by the two lines beside it: `count(desktopLayoutSource, '<q-td>')` answering 0 and
+       `count(mobileLayoutSource, '<q-tooltip')` answering 0, and by the three tooltips `NotesPanel.vue` really renders.
+       The commented-out block stands untouched (D18: moved, not cleaned); 0 behavior changed. */
     expect(count(mobileLayoutSource, '<q-tooltip')).toBe(0);
     expect(count(desktopLayoutSource, ':title="props.row.createDate"')).toBe(0);
     expect(count(mobileLayoutSource, ':title="props.row.createDate"')).toBe(0);

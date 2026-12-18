@@ -41,7 +41,6 @@ const templateBlock = (source: string): string => {
 };
 const markupOf = (source: string): string => templateBlock(source).replace(/<!--[\s\S]*?-->/g, '');
 
-const layoutTemplate = templateBlock(desktopLayoutSource);
 const layoutMarkup = markupOf(desktopLayoutSource);
 const mobileMarkup = markupOf(mobileLayoutSource);
 
@@ -72,8 +71,12 @@ describe('THE DESKTOP LAYOUT AFTER THE 2026-11-09 FIX (the owner: "Fix it")', ()
   it('AND THE REASON IS WRITTEN BESIDE IT, NOT HIDDEN: the old number survives ONCE, inside the comment that names it', () => {
     // A record and not a rendering: the fix quotes what it replaced. Pinned, because "the number is gone" and "the
     // number is gone and its reason is in the file" are different claims.
-    expect(count(desktopLayoutSource, 'calc(100vh - 128px)'), 'the old spelling, in the header comment').toBe(1);
-    expect(count(layoutTemplate, 'calc('), 'and it is inside the template comment, not the markup').toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the two record counts are OUT -- `count(desktopLayoutSource,
+       'calc(100vh - 128px)')` at 1 and `count(layoutTemplate, 'calc(')` at 1. Both needles match ONLY inside the
+       component's header comment (`DesktopLayout.vue:11`), so they tested wording, not the rendered layout. The
+       behavior half of the claim stands in the `it` above this one: `count(layoutMarkup, '100vh')`, `'calc('` and
+       `'128px'` each answer 0 on markup with the comments stripped. The `layoutTemplate` slice these two counts used
+       is dropped with them; the component's comment stands untouched, and 0 behavior changed. */
   });
 
   it('THE HEIGHT IS NOW GIVEN, NOT ASSUMED: the row is handed the space by flex and both panels are handed the row', () => {
@@ -104,15 +107,13 @@ describe('THE DESKTOP LAYOUT AFTER THE 2026-11-09 FIX (the owner: "Fix it")', ()
   it('THE MEASUREMENT THAT MOVED THEM IS WRITTEN IN THE COMPONENT, NOT ONLY IN THIS TEST (G50)', () => {
     // A later hand that "simplifies" `min-height: 0` back out returns the defect exactly, because for a flex item the auto
     // floor IS the content size. So the measurement itself is pinned in the component's own text and counted here.
-    expect(count(desktopLayoutSource, '2026-11-14 CORRECTION'), 'the correction block stands in the file').toBe(1);
-    expect(
-      count(desktopLayoutSource, 'scrollHeight == clientHeight'),
-      'and it carries the number that refused the old sentence',
-    ).toBe(1);
-    expect(
-      count(desktopLayoutSource, 'min-height: auto'),
-      'including the floor that caused it, named three times',
-    ).toBe(3);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the three counts of the component's own correction block are
+       OUT -- '2026-11-14 CORRECTION' at 1, 'scrollHeight == clientHeight' at 1 and 'min-height: auto' at 3. Every match
+       of each sits inside the `<!-- ... -->` block at `DesktopLayout.vue:20-42`, so these three asserted comment
+       wording. The behavior they were written beside is pinned in the first `it` of this describe by
+       `count(layoutMarkup, 'min-height: 0')` answering 4 and `count(layoutMarkup, 'height:')` answering 7 -- the flex
+       floor and its shares, counted on rendered markup. The component's correction block stands untouched, and 0
+       behavior changed. */
   });
 
   it('THE VIEW COLUMN REFUSES A SIDEWAYS WRAP (`no-wrap`), WHICH IS THE DEFECT ITSELF', () => {

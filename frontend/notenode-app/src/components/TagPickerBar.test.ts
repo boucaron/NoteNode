@@ -73,7 +73,12 @@ describe('src/components/TagPickerBar.vue (P8 line 899 STAGE 2, 2026-11-09) - so
      through. The whole-file count of `@filter` (4) and the template-with-comments count of `clearable` (3) are the numbers a
      reader gets from a file that talks about what it does NOT do; the markup counts (0 and 1) are the numbers a screen has. */
   it('the two readings of this file are named, not mixed: 4 `@filter` in the prose, 0 in the markup', () => {
-    expect(count(tagPickerSource, '@filter')).toBe(4);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the whole-file count of '@filter' (4) is OUT. All four matches
+       are comment prose in `TagPickerBar.vue` (`:22`, `:26`, `:28`, `:184`), so the number measured wording. The two
+       claims it was written beside are pinned on the markup, where the wording cannot reach them:
+       `count(pickerMarkup, '@filter')` answering 0 and `count(pickerMarkup, '@new-value')` answering 1 (see the `it`
+       on the `@filter` absence below, which also answers 0 for `@filter=` and `onFilter=`). The component's comments
+       stand untouched; 0 behavior changed. */
     expect(count(templateBlock(tagPickerSource), 'clearable')).toBe(3);
     expect(count(pickerMarkup, '@filter')).toBe(0);
     expect(count(pickerMarkup, 'clearable')).toBe(1);
@@ -208,7 +213,11 @@ describe('src/components/TagPickerBar.vue (P8 line 899 STAGE 2, 2026-11-09) - so
     expect(count(tagPickerSource, 'import { useBrowseModel }')).toBe(0);
     expect(count(tagPickerSource, "from '../features/browse/useBrowseModel'")).toBe(0);
     expect(count(tagPickerSource, 'void useBrowseModel')).toBe(0);
-    expect(count(tagPickerSource, 'useBrowseModel')).toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the whole-file count of 'useBrowseModel' (1) is OUT. Its only
+       match is the header comment at `TagPickerBar.vue:279` that says the word is spelled nowhere else, so the
+       assertion tested wording. The removal it records is pinned by the three lines above it -- the import, the
+       `from '../features/browse/useBrowseModel'` clause and `void useBrowseModel`, each answering 0. The comment
+       stands untouched; 0 behavior changed. */
     // And the module it imported stands unchanged by this act: the browse model gained no tag name.
     expect(count(browseModelSource, 'Tag')).toBe(0);
   });
@@ -256,7 +265,11 @@ describe('src/components/TagPickerBar.vue (P8 line 899 STAGE 2, 2026-11-09) - so
     expect(count(panelMarkup, 'closable')).toBe(0);
     expect(count(panelMarkup, '@hide')).toBe(0);
     expect(count(notesPanelSource, 'onChipRemove')).toBe(4);
-    expect(count(notesPanelSource, 'onChipHide')).toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the whole-file count of 'onChipHide' (1) is OUT. Its only match
+       is the comment at `NotesPanel.vue:359` that records the rename, so it tested wording. The behavior half stands
+       on the pins above it in this `it`: `count(panelMarkup, '@hide')` 0, `count(panelMarkup, 'closable')` 0,
+       `count(panelMarkup, '@remove="onChipRemove(props.row.id, chip)")` 1 and `count(notesPanelSource,
+       'onChipRemove')` 4. The comment stands untouched; 0 behavior changed. */
     // The two faces leave this file as the inline custom properties `src/style.css` reads - and this file names NEITHER face,
     // which is the ruling: JS does not ask which mode the screen is in.
     expect(count(notesPanelSource, "{ '--tag-day': chip.colorDay, '--tag-night': chip.colorNight }")).toBe(1);
@@ -295,7 +308,11 @@ describe('src/components/TagPickerBar.vue (P8 line 899 STAGE 2, 2026-11-09) - so
     expect(count(pickerMarkup, 'q-col-gutter-sm'), 'the both-axes gutter, in the markup').toBe(0);
     // It survives ONCE, in the comment that records the change and names the sentence it corrects: a record and not a
     // rendering, pinned so a later hand reads the reason instead of rediscovering it.
-    expect(count(tagPickerSource, 'q-col-gutter-sm'), 'the old class, in the header comment only').toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the whole-file count of 'q-col-gutter-sm' (1) is OUT. Its only
+       match is the header comment at `TagPickerBar.vue:61` recording the change, so it tested wording. The behavior
+       half stands on the two neighbours: `count(pickerMarkup, 'q-col-gutter-sm')` answering 0 (comments stripped) and
+       `count(pickerMarkup, 'class="row items-center q-col-gutter-x-sm q-mt-sm"')` answering 1. The header comment
+       stands untouched; 0 behavior changed. */
     // The row keeps its own top margin: that is the 8 px that remains, and it is the spacing every other row of this chrome uses.
     expect(count(pickerMarkup, 'q-mt-sm')).toBe(1);
   });

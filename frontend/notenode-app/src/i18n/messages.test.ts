@@ -2674,8 +2674,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        `# Loading` still stands once in a committed comment of `useMarkdownEditor.ts` (the `value:` line naming what the
        mount carries). Committed text is not rewritten here, so the CALL shape is counted instead -- and the bare
        spellings are claimed as COMMENTS, at the count the tree gives. */
-    expect(count(attachmentsUseSource, 'Failed to load attachments')).toBe(2);
-    expect(count(markdownEditorMoveSource, '# Loading')).toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the two bare-sentence counts of this block are OUT -- 'Failed to
+       load attachments' at 2 in `useAttachments.ts` and '# Loading' at 1 in `useMarkdownEditor.ts`. Every match of each
+       sits in committed comments (`useAttachments.ts:114` and `:132`; `useMarkdownEditor.ts:151`), so the two numbers
+       measured comment wording. The code-side claims are pinned by the loop above them, which counts the CALL shapes
+       `showNetworkError('Failed to load attachments')` and `initialValue: '# Loading'` at 0, and the copy itself is
+       pinned as dictionary rows in this file. The comments stand untouched; 0 behavior changed. */
     // The dialog this act did NOT need: 7 asks, the number the group C move row already pins, unchanged by this commit.
     expect(count(attachmentDialogSource, "msg('"), 'features/attachments/AttachmentDialog.vue').toBe(7);
   });
@@ -2818,11 +2822,19 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        commented markup is not screen copy (the census counts it as a unit and this act leaves it), and it answers TWICE
        now -- once in the commented markup and once in the comment this act wrote beside it. */
     expect(count(trashLabelsMoveSource, "return 'Deleted'")).toBe(0);
-    expect(count(trashLabelsMoveSource, "'Deleted'")).toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of the quoted word 'Deleted' (1) in `trashLabels.ts` is
+       OUT. Its only match is the comment at `trashLabels.ts:23`, so it tested wording. The measurement that matters is
+       the line above it -- `count(trashLabelsMoveSource, "return 'Deleted'")` answering 0 -- beside the driven row reads
+       in `src/features/trash/useTrashPanel.test.ts` (`noteStateLabel(markedNote())` answering 'Deleted'). The comment
+       stands untouched; 0 behavior changed. */
     for (const [name, source] of files) {
       expect(count(source, 'Selection cleared'), `${name}: Selection cleared`).toBe(0);
     }
-    expect(count(browseModelMoveSource, "label: 'Created At'")).toBe(2);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of `label: 'Created At'` (2) in `useBrowseModel.ts` is
+       OUT. Both matches are comment text -- the commented-out `createDate` column at `useBrowseModel.ts:175` and the
+       sentence beside it at `:156` -- so the number counted text that renders nothing. The rendered shape is pinned in
+       `src/features/browse/useBrowseModel.test.ts`: `noteColumns` answering length 1, its one column named 'title' and
+       its label asked from `common.title.label`. The comments stand untouched; 0 behavior changed. */
     // The census's two misses, named as a FINDING and not corrected in the script: `Tree` and `AI` are words this chip
     // prints that section 21's census never counted for this file. They are asked now, and their rows are pinned above.
     expect(count(layoutPanelsMoveSource, `msg('layout.mode.tree.label')`)).toBe(1);
@@ -3219,8 +3231,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // THE OLD SPELLING SURVIVES AS COMMENTS ONLY, and the count is written rather than smoothed: `'URL was = '` still
     // reads once in `useFolderHistoryPanel.ts` (the comment naming what its catch shows) and once in `useHistoryPanel.ts`
     // (its header), because committed text is not rewritten by this act. It answers ZERO in the other three.
-    expect(count(folderPanelSource, "'URL was = '"), 'folder panel: the committed comment').toBe(1);
-    expect(count(historyPanelSource, "'URL was = '"), 'note panel: the committed header').toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the two counts of `'URL was = '` in the two history panels (1
+       each) are OUT. Both matches are committed comment text (`useFolderHistoryPanel.ts:189`, `useHistoryPanel.ts:42`),
+       so they measured wording. The code-side claim is pinned above in the `hosts` loop: the composed
+       `msg('dialog.networkError.urlStart.copy') + url + ...` spelling answering the site count, and the old
+       `'URL was = ' + url + ' error = ' + error` spelling answering 0 in every host. The comments stand untouched; 0
+       behavior changed. */
     expect(
       count(markdownEditorMoveSource, "'URL was = '") +
         count(noteConfirmHandlersSource, "'URL was = '") +
@@ -3392,8 +3408,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        `useNodeRenameAndDeleteDialogs.ts` carries 'Error deleting node' ONCE, inside the comment THIS act wrote to 
        explain the cut. None of the three is code and none is deleted. */
     expect(count(browseTreeWiringMoveSource, 'Error loading tree')).toBe(1);
-    expect(count(browseTreeWiringMoveSource, 'Failed to load notes for node')).toBe(1);
-    expect(count(nodeRenameAndDeleteSource, 'Error deleting node')).toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the two residue counts are OUT -- 'Failed to load notes for node'
+       at 1 in `useBrowseTreeWiring.ts` and 'Error deleting node' at 1 in `useNodeRenameAndDeleteDialogs.ts`. Both
+       matches are comment text (`useBrowseTreeWiring.ts:72`, `useNodeRenameAndDeleteDialogs.ts:254`), so they measured
+       wording. The code side is pinned by the lines beside them: `message: msg('browse.tree.loadFailed.copy')` at 1 and
+       `message: 'Error loading tree'` at 0, and by the `gone` loop above that answers 0 for the four spelled-out
+       sentences across the eight files. The comments stand untouched; 0 behavior changed. */
     /* THE EIGHT FILES THIS ACT GREW, pinned as data (D18: a file over the aim is NAMED with its number, never shaved 
        inside a copy commit). Each delta read off `git diff --numstat` at this stop: browse 302 -> 311 (12/3), 
        `useRestoreRecord.ts` 118 -> 123 (6/1), `useVersionRestore.ts` 219 -> 223 (5/1), `useMoveFolderDialog.ts` 201 -> 

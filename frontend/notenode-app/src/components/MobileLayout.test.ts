@@ -68,10 +68,12 @@ describe('THE MOBILE LAYOUT AFTER THE 2026-11-09 WIDTH FIX (the owner: "the edit
     // out `AI` (`nextMobileMode` `:58`, `modeLabelFor` `:75`, pinned at `useLayoutPanels.test.ts:100`). The mobile `v-if`
     // is GONE; the desktop one stands, because on that half the button really is on screen.
     expect(count(mobileMarkup, 'v-if="showAssistant"'), 'the mobile markup reads the flag NOWHERE').toBe(0);
-    expect(
-      count(mobileTemplate, 'v-if="showAssistant"'),
-      'it survives ONCE, in the comment that names what was removed',
-    ).toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of 'v-if="showAssistant"' on `mobileTemplate` (1) is
+       OUT. Its only match is the component's own comment at `MobileLayout.vue:99` naming what was removed, so it tested
+       wording. The behavior half stands on the two neighbours: `count(mobileMarkup, 'v-if="showAssistant"')` answering 0
+       (comments stripped -- the mobile markup reads the flag nowhere) and `count(desktopMarkup,
+       'v-if="showAssistant"')` answering 1 (the desktop half unchanged). The component's comment stands untouched; 0
+       behavior changed. */
     expect(count(desktopMarkup, 'v-if="showAssistant"'), 'and UNCHANGED on the desktop half').toBe(1);
     expect(count(mobileMarkup, 'assistant-panel'), 'the panel itself is rendered, not gated').toBe(1);
     expect(

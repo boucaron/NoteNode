@@ -272,7 +272,12 @@ describe('noteColumns (the notes table the two layouts render)', () => {
     expect(columns).toHaveLength(1);
     // The commented-out half is the shipped shape, moved not cleaned (D18 + G41), the way `P4.7` moved the
     // attachments table's never-rendered column. It is pinned as TEXT because it renders nothing.
-    expect(count(modelBody, "name: 'createDate',")).toBe(1);
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of `name: 'createDate',` in the model body (1) is OUT.
+       Its only match is the commented-out column at `useBrowseModel.ts:174` -- text that renders nothing -- so the
+       assertion tested wording. The behavior half stands in this same `it`: `model.noteColumns.value` has length 1 and
+       its single column's name is 'title' (pinned below), and the line beside this one answers 0 for the same needle
+       in `BrowseView.vue`, which is the moved-not-cleaned claim. The commented-out column stands untouched; 0 behavior
+       changed. */
     expect(count(browseSource, "name: 'createDate',")).toBe(0);
   });
 
