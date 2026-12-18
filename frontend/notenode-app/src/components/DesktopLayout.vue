@@ -156,7 +156,14 @@
            nowhere, while both rows stay in the dictionary untouched. WHAT THIS PANEL DOES NOT CARRY, named rather than
            left to be discovered: it takes the night face of the host that draws it and writes 0 own dark toggle of its
            own in this markup. -->
-      <p class="q-mb-sm text-weight-medium">{{ msg('layout.assistant.title.label') }}</p>
+      <!-- 2026-12-18 (the owner's ordered word, verbatim: "Remove 'Assistant' label on the top of the assistant
+           panel, we don't need it"): the heading `<p>` is OUT of this panel. The panel's only top word is now the
+           brand the mounted module paints in its own Header (`ScopedChat2` + logo,
+           `src/features/assistant/components/Header.vue`). THE DICTIONARY IS UNTOUCHED: the row
+           `layout.assistant.title.label` stands in `src/i18n/messages/` asked by 0 markup now -- the exact ruling the
+           placeholder row of this same panel got the same day ("a row no markup asks is the dictionary's own
+           business"). The `msg` import left with the heading: 0 asks remained in this file. The blocks above this one
+           describe the panel as it stood when they were written; this block is the state as of this stop. -->
       <AssistantChat />
     </div>
   </div>
@@ -166,7 +173,6 @@
 import { defineComponent, PropType } from 'vue';
 import type { QTableColumn } from 'quasar';
 
-import { msg } from '../i18n/messages';
 import type { Note } from '../models/Note';
 // P4.4: the tree arrives as the app's own model (`src/models/TreeNode.ts`), which is the same object list
 // the Move-note dialog renders. `QTreeNode` is still what `<q-tree>` reads - `AppTreeNode` is assignable
@@ -291,7 +297,9 @@ export default defineComponent({
     };
 
     return {
-      msg, // `R8.3` GROUP A: the two asks this file's template makes; everything else below is the relay it always was
+      // 2026-12-18 (the same act as the heading `<p>` above, the owner's word verbatim: "Remove 'Assistant' label on
+      // the top of the assistant panel, we don't need it"): the `msg` binding left this return with its last ask --
+      // the shorthand property is how the old `R8.3` comment exposed it to the template, and 0 asks remain here.
       onTreeSelected,
       onTreeExpanded,
       onNoteSelected,

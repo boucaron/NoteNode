@@ -129,7 +129,11 @@
         <!-- THE 2026-12-18 MOUNT, on the owner's ordered word, verbatim: "Then do Implementation B": the placeholder
              paragraph is replaced here exactly as on the desktop half -- the ScopedChat2 port (`AssistantChat.vue`)
              stands under the heading this panel still asks, it takes the host's night face and carries 0 own toggle. -->
-        <p class="q-mb-sm text-weight-medium">{{ msg('layout.assistant.title.label') }}</p>
+        <!-- 2026-12-18 (the owner's ordered word, verbatim: "Remove 'Assistant' label on the top of the assistant
+             panel, we don't need it"): the heading `<p>` is OUT here too, the same act as the desktop half -- the
+             module's own Header paints the brand instead. THE DICTIONARY IS UNTOUCHED: `layout.assistant.title.label`
+             stands asked by 0 markup, the same ruling as this panel's placeholder row. The `msg` import left with the
+             heading: 0 asks remained in this file. -->
         <AssistantChat />
       </div>
     </div>
@@ -140,7 +144,6 @@
 import { defineComponent, PropType } from 'vue';
 import type { QTableColumn } from 'quasar';
 
-import { msg } from '../i18n/messages';
 import type { Note } from '../models/Note';
 // P4.4: see the same change in DesktopLayout.vue - the app's own tree model, assignable to `QTreeNode`.
 import type { AppTreeNode } from '../models/TreeNode';
@@ -260,7 +263,9 @@ export default defineComponent({
     };
 
     return {
-      msg, // `R8.3` GROUP A: the two asks this file's template makes; everything else below is the relay it always was
+      // 2026-12-18 (the same act as the heading `<p>` above, the owner's word verbatim: "Remove 'Assistant' label on
+      // the top of the assistant panel, we don't need it"): the `msg` binding left this return with its last ask --
+      // the shorthand property is how the old `R8.3` comment exposed it to the template, and 0 asks remain here.
       onTreeSelected,
       onTreeExpanded,
       onNoteSelected,

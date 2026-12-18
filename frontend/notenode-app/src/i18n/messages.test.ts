@@ -2898,19 +2898,25 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       // `<AssistantChat />`. RE-TAKEN out-of-band at this stop by `grep -c "msg('" src/components/DesktopLayout.vue
       // src/components/MobileLayout.vue`, which answers 1 and 1. THE DICTIONARY IS UNTOUCHED: no file under
       // `src/i18n/messages/` was edited and the two rows below stand pinned exactly as they were.
-      ['components/DesktopLayout.vue', desktopLayoutSource, 1],
-      ['components/MobileLayout.vue', mobileLayoutSource, 1],
+      // RE-POINTED 2026-12-18 (the owner's ordered word, verbatim: "Remove 'Assistant' label on the top of the
+      // assistant panel, we don't need it"): the heading `<p>` left both layouts, so each layout asks 0 now -- the
+      // tuple values move 1 -> 0 and the `msg` import left with the heading in both files (0 asks remained). THE
+      // DICTIONARY IS UNTOUCHED: both rows stand in `src/i18n/messages/` pinned above, asked by 0 markup.
+      ['components/DesktopLayout.vue', desktopLayoutSource, 0],
+      ['components/MobileLayout.vue', mobileLayoutSource, 0],
     ];
     for (const [name, source, asks] of files) {
       expect(count(source, "msg('"), name).toBe(asks);
-      expect(count(source, 'import { msg }'), `${name}: the import`).toBe(1);
+      // RE-POINTED 2026-12-18 (the same act): the two layout rows carry 0 asks now, and their `import { msg }` left
+      // with the heading -- a file that asks 0 imports 0. The four asking files still answer 1 import each.
+      expect(count(source, 'import { msg }'), `${name}: the import`).toBe(asks > 0 ? 1 : 0);
     }
     // 15 asks in all, counted off the six files. 14 of section 21's census units + 1: the `alt` word the census's attribute
     // rule has no entry for, found by reading the file this tranche had to open anyway and named as a FINDING.
     // RE-POINTED 2026-12-18 (the same act): the six files answer 4 + 3 + 3 + 1 + 1 + 1 = 13, not 15 -- each layout row
     // above lost the ask the placeholder paragraph used. The 15 in the line above this one stands as the record of what
     // `R8.3` moved on 2026-11-07; 13 is what the tree answers at this stop.
-    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(13);
+    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(11); // RE-POINTED 2026-12-18, 13 -> 11: both layouts dropped their one remaining ask (the heading). 13 stands in the comment above as the record of the 2026-12-18 mount act.
     // The two REUSED rows, counted where they are asked rather than where they were written.
     expect(count(homeViewSource, `msg('help.button.login.label')`)).toBe(1);
     expect(count(homeViewSource, `msg('menu.group.help.label')`)).toBe(1);
@@ -2919,7 +2925,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       ['components/DesktopLayout.vue', desktopLayoutSource],
       ['components/MobileLayout.vue', mobileLayoutSource],
     ] as const) {
-      expect(count(source, `{{ msg('layout.assistant.title.label') }}`), `${name}: the panel heading, asked`).toBe(1);
+      // RE-POINTED 2026-12-18 (the owner's ordered word, verbatim: "Remove 'Assistant' label on the top of the
+      // assistant panel, we don't need it"): the heading `<p>` is gone from both layouts -- asked answers 0 in each
+      // file. The dictionary row stands pinned in the pair table above, untouched.
+      expect(
+        count(source, `{{ msg('layout.assistant.title.label') }}`),
+        `${name}: the panel heading, asked -- RE-POINTED 2026-12-18, 1 -> 0`,
+      ).toBe(0);
       // RE-POINTED 2026-12-18, 1 -> 0 IN BOTH FILES: the `<p>` that asked this row is `<AssistantChat />` now, so the
       // ask line answers 0 in each layout. The ROW STILL EXISTS and stands pinned above: `grep -n
       // "layout.assistant.placeholder.copy" src/i18n/messages/layoutPageNotes.ts` answers line 147. A row no markup
@@ -3503,6 +3515,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     );
     expect(namingAModule, `files that name a module path: ${namingAModule.join(', ')}`).toEqual([]);
     const askingTheEntry = sweepPaths.filter((path) => /from '(\.\.\/)+i18n\/messages'/.test(sweep[path] ?? ''));
-    expect(askingTheEntry.length, `callers still asking the entry point: ${askingTheEntry.join(', ')}`).toBe(58);
+    // RE-POINTED 2026-12-18, 58 -> 56 (the owner's ordered word, verbatim: "Remove 'Assistant' label on the top of
+    // the assistant panel, we don't need it"): the two layout files dropped their `import { msg }` with the heading,
+    // so 2 callers of the entry point left. 58 stands above untouched as the record of the 2026-12-18 mount stop.
+    expect(askingTheEntry.length, `callers still asking the entry point: ${askingTheEntry.join(', ')}`).toBe(56);
   });
 });
