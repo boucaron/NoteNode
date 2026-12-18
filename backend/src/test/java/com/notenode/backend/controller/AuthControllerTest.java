@@ -70,8 +70,26 @@ class AuthControllerTest {
 
     private static final String CHECK_AUTH = "/check-auth";
 
+    /* DATED 18 Dec 2026 - FINISH OF ROW 1 (the allowed-origin half of `AuthController.redirectLocationFor`, owner's
+     * word "implement all of it"). `AuthController` now takes the allowed-origin list as a constructor argument, and
+     * `standaloneSetup` builds NO Spring context, so no `@Value` fires in this room: the harness names the list
+     * itself. THE HARNESS DEFAULT IS `http://localhost:3000` - a configured origin DELIBERATELY NOT naming 5173, so
+     * every refusal row committed in this file (and in the two row-1 sibling files) keeps its meaning "that host is
+     * not configured" in a world where an allow-list exists. Every row that NEEDS a configured origin builds its own
+     * MockMvc with its own NAMED list (`mvcWithAllowedOrigins`), so 0 row here depends on application.yaml, a
+     * profile, or an environment variable. THE HEADER OF THIS FILE says this controller carries no injected field -
+     * true until 18 Dec 2026, kept as written; this block is the correction. */
+    private static final List<String> HARNESS_ALLOWED_ORIGINS = List.of("http://localhost:3000");
+
     private MockMvc mvc() {
-        return MockMvcBuilders.standaloneSetup(new AuthController())
+        return MockMvcBuilders.standaloneSetup(new AuthController(HARNESS_ALLOWED_ORIGINS))
+                .setControllerAdvice(new ApiProblemAdvice())
+                .build();
+    }
+
+    /** THE SAME HARNESS, WITH THE ALLOWED-ORIGIN LIST NAMED BY THE ROW THAT ASKS - see the dated block above. */
+    private MockMvc mvcWithAllowedOrigins(List<String> origins) {
+        return MockMvcBuilders.standaloneSetup(new AuthController(origins))
                 .setControllerAdvice(new ApiProblemAdvice())
                 .build();
     }
@@ -190,6 +208,9 @@ class AuthControllerTest {
     }
 
     /** THE OLD VALUE OF THE ROW ABOVE, kept as a reading of what it answers now instead of what it answered. */
+    /** DATED 18 Dec 2026 - FINISH OF ROW 1, ONE SENTENCE ON THIS ROW BEFORE THE NEW ONES: with the allow-list wired,
+     *  this refusal is origin-relative, not value-absolute - it holds because THIS harness names 3000, not 5173. The
+     *  accepted side of the same rule is pinned in the four rows below, each naming its own list. */
     @Test
     void checkAuthWithAnAbsoluteRedirectIsAnsweredTheOkBodyAndNoLocationHeaderAtAll() throws Exception {
         mvc().perform(get(CHECK_AUTH).principal(oauth2Principal())
@@ -198,6 +219,86 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist("Location"))
                 .andExpect(content().string("{\"ok\":\"User is authenticated\"}"));
+    }
+
+    /*
+     * ==========================================================================================
+     * NEW 18 Dec 2026 - FINISH OF ROW 1 (owner's word "implement all of it"): the absolute half
+     * of `AuthController.redirectLocationFor`, an `http`/`https` value accepted when - and only
+     * when - its normalized origin (default ports folded) matches a configured allowed origin.
+     * These rows exist because the shipped SPA sends absolute values (`stores/session.ts` hands
+     * `window.location.href` / `window.location.origin`), and a site-relative-only gate refused
+     * the site's OWN post-login bounce. Every row below NAMES its list, so each is a reading of
+     * the rule and not of the environment.
+     * ==========================================================================================
+     */
+
+    /** THE BOUNCE RESTORED: the exact value the SPA sends, ACCEPTED when 5173 is a configured origin. */
+    @Test
+    void checkAuthWithAnAbsoluteRedirectToAConfiguredOriginAnswersThe302WithThatExactLocation() throws Exception {
+        mvcWithAllowedOrigins(List.of("http://localhost:5173"))
+                .perform(get(CHECK_AUTH).principal(oauth2Principal())
+                        .param("redirect", "http://localhost:5173/after-login"))
+                .andDo((MvcResult r) -> measure("configured-absolute-accepted", r))
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", "http://localhost:5173/after-login"))
+                .andExpect(content().string(""));
+    }
+
+    /** THE OTHER SIDE OF THE SAME ROW: an absolute value whose origin NO named entry lists still answers the 200. */
+    @Test
+    void checkAuthWithAnAbsoluteRedirectToAnUnconfiguredOriginAnswersTheOkBodyAndNoLocationHeader() throws Exception {
+        mvcWithAllowedOrigins(List.of("http://localhost:5173"))
+                .perform(get(CHECK_AUTH).principal(oauth2Principal())
+                        .param("redirect", "http://evil.example"))
+                .andDo((MvcResult r) -> measure("unconfigured-absolute-refused", r))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("Location"))
+                .andExpect(content().string("{\"ok\":\"User is authenticated\"}"));
+    }
+
+    /** MATCHING HOST, DIFFERENT SCHEME: `https` is not the configured `http` - the normalized origin differs, refused. */
+    @Test
+    void checkAuthWithAnAbsoluteRedirectToAConfiguredHostUnderAnotherSchemeAnswersTheOkBodyAndNoLocationHeader() throws Exception {
+        mvcWithAllowedOrigins(List.of("http://localhost:5173"))
+                .perform(get(CHECK_AUTH).principal(oauth2Principal())
+                        .param("redirect", "https://localhost:5173/after-login"))
+                .andDo((MvcResult r) -> measure("scheme-mismatch-refused", r))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("Location"))
+                .andExpect(content().string("{\"ok\":\"User is authenticated\"}"));
+    }
+
+    /** DEFAULT-PORT SPELLINGS ARE ONE ORIGIN, both directions: `:80` written, `:80` left out, same match. */
+    @Test
+    void checkAuthWithAnAbsoluteRedirectWrittenWithTheDefaultPortSpellingOfAConfiguredOriginIsAccepted() throws Exception {
+        mvcWithAllowedOrigins(List.of("http://localhost:80"))
+                .perform(get(CHECK_AUTH).principal(oauth2Principal())
+                        .param("redirect", "http://localhost/after-login"))
+                .andDo((MvcResult r) -> measure("default-port-accepted", r))
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", "http://localhost/after-login"))
+                .andExpect(content().string(""));
+
+        mvcWithAllowedOrigins(List.of("http://localhost"))
+                .perform(get(CHECK_AUTH).principal(oauth2Principal())
+                        .param("redirect", "http://localhost:80/after-login"))
+                .andDo((MvcResult r) -> measure("default-port-spelled-accepted", r))
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", "http://localhost:80/after-login"))
+                .andExpect(content().string(""));
+    }
+
+    /** A SITE-RELATIVE PATH IS UNMOVED BY THE NEW BRANCH, even when an absolute origin IS configured. */
+    @Test
+    void checkAuthWithASiteRelativeRedirectStillAnswersThe302WhenAnAbsoluteOriginIsConfigured() throws Exception {
+        mvcWithAllowedOrigins(List.of("http://localhost:5173"))
+                .perform(get(CHECK_AUTH).principal(oauth2Principal())
+                        .param("redirect", "/after-login"))
+                .andDo((MvcResult r) -> measure("site-relative-still-302", r))
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", "/after-login"))
+                .andExpect(content().string(""));
     }
 
     private static OAuth2AuthenticationToken oauth2Principal() {

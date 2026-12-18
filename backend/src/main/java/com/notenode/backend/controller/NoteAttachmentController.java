@@ -99,6 +99,12 @@ public class NoteAttachmentController {
      * class this rung never ruled. A malformed value therefore answers the same plain-String 500 the method
      * already answers for any other failure, not an unbounded upload.
      */
+
+    /* CORRECTION 18 Dec 2026 - ROW 9 (stale line pointer in the block above; its prose stands as written, the
+     * numbers were re-taken whole-line today against application.yaml, 180 lines):
+     *  - "application.yaml:25-26" -> the multipart 1100MB / 1105MB pair is now application.yaml:74-75, and the
+     *    1000MB app cap named beside it is now application.yaml:164.
+     * The ordering the block describes (1000MB cap below the multipart pair) still holds at those numbers. */
     @Value("${notenode.upload.max-file-size:1000MB}")
     private String uploadMaxFileSize;
 

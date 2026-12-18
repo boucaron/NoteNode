@@ -1,8 +1,11 @@
 package com.notenode.backend.controller;
 
 import java.net.URI;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -26,6 +29,23 @@ import com.notenode.backend.service.CallerLogin;
  */
 @RestController
 public class AuthController {
+
+    /**
+     * NEW 18 Dec 2026 - FINISH OF ROW 1 (the owner's word: "implement all of it"): the allowed-origin list the
+     * redirect gate below reads, injected from the SAME property the CORS mapping reads -
+     * notenode.cors.allowed-origins, read by `config/WebConfig` (2026-11-03, WebConfig.java:25-26 as committed then)
+     * into its own field. Same key, same default, same comma-separated form: ONE source of truth in
+     * application.yaml feeds both classes, and 0 copy of the list exists here. Constructor injection rather than a
+     * field `@Value` because `standaloneSetup` runs no `@Value` at all and the redirect tests must name, in the test,
+     * the exact list each row depends on; production wiring is one Spring-managed constructor call and moves in no
+     * other way.
+     */
+    private final List<String> allowedOrigins;
+
+    public AuthController(
+            @Value("${notenode.cors.allowed-origins:http://localhost:5173}") List<String> allowedOrigins) {
+        this.allowedOrigins = allowedOrigins;
+    }
 
     /**
      * P5.9 commit C2 (the user's B1 ruling, logs/p5_f637_answer_A2_B1_verbatim.txt): the two refusal bodies of this
@@ -108,10 +128,38 @@ public class AuthController {
      * `window.location.href` or `window.location.origin` (`App.vue:63`, `src/router/index.ts:137`, `views/Home.vue:18`,
      * `views/HelpPage.vue:38`). The frontend half is the owner's door and 0 line of it is touched here; the finding is
      * reported beside this fix instead.
+     *
+     * FINISHED 18 Dec 2026, SAME ROW (the owner's word: "implement all of it"): the rule above has a SECOND accepted
+     * shape, and the bounce the paragraph above reports as broken is what it restores. An ABSOLUTE `http`/`https` URI
+     * is accepted too, when - and only when - its ORIGIN (scheme + host + port, read off `URI`, with default ports
+     * folded first: `http` with no port and `http` with port 80 normalize to one string, `https` / 443 likewise) is
+     * the exact normalized match of one entry of notenode.cors.allowed-origins, the ONE list `config/WebConfig`
+     * already reads for CORS - this class injects the same property key and copies 0 list. Everything else answers
+     * the SAME 200 default as before: `//x` and `/\x` have no scheme, so they are not absolute and the character
+     * tests still refuse them byte for byte as written above; a scheme other than http/https, an absolute value whose
+     * origin no configured entry names, a `javascript:`/opaque value with no host, and a value `URI` cannot parse
+     * (the parse moved above the character tests so the absolute branch can judge it, and it still answers `null`,
+     * never an exception) all keep the refusal. Site-relative acceptance is unmoved: same tests, same answers. The
+     * frontend half is still the owner's door and 0 line of it is touched; with this rule live an absolute value the
+     * SPA already sends (`window.location.href` / `.origin` at its own configured origin) bounces again.
      */
-    private static URI redirectLocationFor(String redirect) {
+    private URI redirectLocationFor(String redirect) {
         if (redirect == null || redirect.isEmpty()) {
             return null;
+        }
+        URI candidate;
+        try {
+            // NEW 18 Dec 2026 (same row): the parse moved ABOVE the character tests, because the absolute branch
+            // below must judge a parsed URI. An unparsable value answers `null` here exactly as it did when the
+            // parse sat at the end of this method: the gate refuses it, it reaches nothing.
+            candidate = URI.create(redirect);
+        } catch (IllegalArgumentException unusable) {
+            return null;
+        }
+        if (candidate.isAbsolute()) {
+            // NEW 18 Dec 2026 (same row): accepted when - and only when - its normalized origin is a configured
+            // allowed origin. Every other absolute value answers `null`, the same 200 default.
+            return isAllowedAbsoluteOrigin(candidate) ? candidate : null;
         }
         if (redirect.charAt(0) != '/') {
             // A scheme (`http:`, `https:`, `javascript:`) or a bare host: nothing rooted at this site starts any other way.
@@ -124,11 +172,61 @@ public class AuthController {
                 return null;
             }
         }
-        try {
-            return URI.create(redirect);
-        } catch (IllegalArgumentException unusable) {
-            return null;
+        return candidate;
+    }
+
+    /**
+     * NEW 18 Dec 2026 - FINISH OF ROW 1, SAME ROW AS ABOVE: does this absolute URI's origin match a configured
+     * allowed origin?
+     *
+     * THE MATCH, exactly: scheme + host + port of the candidate, default ports folded (`http` with no port == `http`
+     * with port 80; `https` with no port == `https` with port 443), compared as an EXACT string against the same
+     * normalization of each configured entry. Scheme and host are compared lower-case, per RFC 3986. A scheme that is
+     * not http/https, a URI with no host (an opaque form), a configured entry that cannot be parsed or names no host:
+     * each refuses or skips - an entry this method cannot read can never ALLOW anything, only fail to match.
+     */
+    private boolean isAllowedAbsoluteOrigin(URI candidate) {
+        String scheme = normalizedScheme(candidate.getScheme());
+        if (candidate.getHost() == null) {
+            return false;
         }
+        if (!"http".equals(scheme) && !"https".equals(scheme)) {
+            return false;
+        }
+        String origin = normalizedOrigin(scheme, candidate.getHost(), candidate.getPort());
+        for (String configured : allowedOrigins) {
+            URI configuredUri;
+            try {
+                configuredUri = URI.create(configured.trim());
+            } catch (IllegalArgumentException unusable) {
+                continue;
+            }
+            String configuredScheme = normalizedScheme(configuredUri.getScheme());
+            if (configuredUri.getHost() == null
+                    || (!"http".equals(configuredScheme) && !"https".equals(configuredScheme))) {
+                continue;
+            }
+            if (normalizedOrigin(configuredScheme, configuredUri.getHost(), configuredUri.getPort()).equals(origin)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The scheme lower-case for comparison, or empty when the value names none. */
+    private static String normalizedScheme(String scheme) {
+        return scheme == null ? "" : scheme.toLowerCase(Locale.ROOT);
+    }
+
+    /** `scheme://host`, plus the port only when it is not that scheme's default port (-1 or the spelled default). */
+    private static String normalizedOrigin(String scheme, String host, int port) {
+        StringBuilder origin = new StringBuilder(scheme).append("://").append(host.toLowerCase(Locale.ROOT));
+        boolean defaultPort = ("http".equals(scheme) && (port == -1 || port == 80))
+                || ("https".equals(scheme) && (port == -1 || port == 443));
+        if (!defaultPort) {
+            origin.append(':').append(port);
+        }
+        return origin.toString();
     }
 
     /**

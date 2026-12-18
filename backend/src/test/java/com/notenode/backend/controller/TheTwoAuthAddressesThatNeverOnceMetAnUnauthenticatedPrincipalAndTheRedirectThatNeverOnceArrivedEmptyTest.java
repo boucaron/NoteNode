@@ -50,8 +50,12 @@ class TheTwoAuthAddressesThatNeverOnceMetAnUnauthenticatedPrincipalAndTheRedirec
     private static final String CHECK_AUTH = "/check-auth";
     private static final String AUTH_USER = "/auth/user";
 
+    /* DATED 18 Dec 2026 - the construction line below moved (finish of row 1, see the dated block on
+     * `AuthController`'s new constructor): `AuthController` now takes the allowed-origin list. This harness names
+     * the production default `http://localhost:5173`; 0 row of this file changes meaning - the only redirect values
+     * it asks are absent and empty, which no list can change. */
     private static MockMvc mvc() {
-        return MockMvcBuilders.standaloneSetup(new AuthController())
+        return MockMvcBuilders.standaloneSetup(new AuthController(List.of("http://localhost:5173")))
                 .setControllerAdvice(new ApiProblemAdvice())
                 .build();
     }

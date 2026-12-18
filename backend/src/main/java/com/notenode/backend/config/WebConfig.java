@@ -45,6 +45,13 @@ public class WebConfig implements WebMvcConfigurer {
      * the scope's own limit is written in SecurityConfig.java:44-56: a deployment reachable from the public internet
      * owes its own row, and a rate limiter belongs to that row, not to this one.
      */
+
+    /* CORRECTION 18 Dec 2026 - ROW 9 (stale line pointers in the block above; its prose stands as written, the
+     * numbers were re-taken whole-line today against application.yaml, 180 lines):
+     *  - "application.yaml:109" (notenode.cors.allowed-origins) -> application.yaml:155
+     *  - "application.yaml:54-55" (multipart 1100MB / 1105MB) -> application.yaml:74-75
+     *  - "application.yaml:118" (1000MB app cap) -> application.yaml:164
+     * "application-dev.yaml:33" was re-taken too and still names the four origins - it is NOT stale. */
     @Override
     public void addCorsMappings(CorsRegistry registry) {
 

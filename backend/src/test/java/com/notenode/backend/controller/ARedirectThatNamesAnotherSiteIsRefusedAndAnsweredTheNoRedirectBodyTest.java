@@ -57,8 +57,12 @@ class ARedirectThatNamesAnotherSiteIsRefusedAndAnsweredTheNoRedirectBodyTest {
     private static final String CHECK_AUTH = "/check-auth";
     private static final String OK_BODY = "{\"ok\":\"User is authenticated\"}";
 
+    /* DATED 18 Dec 2026 - the construction line below moved (finish of row 1, see the dated block on
+     * `AuthController`'s new constructor): `AuthController` now takes the allowed-origin list. This harness names
+     * the production default `http://localhost:5173`; 0 row of this file changes meaning - every refused value here
+     * names `evil.example`, an origin no list configures, and every accepted value is site-relative. */
     private static MockMvc mvc() {
-        return MockMvcBuilders.standaloneSetup(new AuthController())
+        return MockMvcBuilders.standaloneSetup(new AuthController(List.of("http://localhost:5173")))
                 .setControllerAdvice(new ApiProblemAdvice())
                 .build();
     }
