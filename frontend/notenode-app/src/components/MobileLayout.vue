@@ -109,8 +109,11 @@
              here too -- one row each for the heading and the honest sentence, because both layouts print the same words in
              the same panel. The ruling behind the sentence ("there is no AI behind this panel") is untouched: only where the
              words come from moved. -->
+        <!-- THE 2026-12-18 MOUNT, on the owner's ordered word, verbatim: "Then do Implementation B": the placeholder
+             paragraph is replaced here exactly as on the desktop half -- the ScopedChat2 port (`AssistantChat.vue`)
+             stands under the heading this panel still asks, it takes the host's night face and carries 0 own toggle. -->
         <p class="q-mb-sm text-weight-medium">{{ msg('layout.assistant.title.label') }}</p>
-        <p class="q-mb-none text-caption">{{ msg('layout.assistant.placeholder.copy') }}</p>
+        <AssistantChat />
       </div>
     </div>
   </div>
@@ -126,11 +129,13 @@ import type { Note } from '../models/Note';
 import type { AppTreeNode } from '../models/TreeNode';
 import TreePanel from './TreePanel.vue';
 import NotesPanel from './NotesPanel.vue';
+// THE ASSISTANT, 2026-12-18 (`Implementation B`): the ScopedChat2 port, mounted by both layouts.
+import AssistantChat from '../features/assistant/AssistantChat.vue';
 
 export default defineComponent({
   name: 'MobileLayout',
 
-  components: { TreePanel, NotesPanel },
+  components: { TreePanel, NotesPanel, AssistantChat },
 
   props: {
     mobileMode: {

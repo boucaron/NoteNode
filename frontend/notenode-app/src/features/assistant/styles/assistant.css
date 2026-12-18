@@ -1,0 +1,1562 @@
+/* ScopedChat native-element skin.
+ *
+ * The app is built on native elements styled with Quasar's q-* classes
+ * (Quasar-as-library), so the scattered inline styles here provide a single,
+ * consistent, compact source for theming. Imported after `quasar/dist/quasar.css`
+ * in main.ts (later import wins). Dark mode is driven by the `body--dark` class
+ * that main.ts + the header toggle toggle, so the whole skin re-themes via vars.
+ *
+ * NOTE: list-item `border-radius: 6px` is intentionally kept INLINE on the item
+ * div in ChatList.vue — a test asserts `[style*="border-radius: 6px"]`.
+ */
+
+/* N2 (2026-12-17, at the owner's word "Just do the Contrast changed"): the first contrast
+   ratios ever measured in this repo (grep WCAG/contrast answered 0 before this block), written
+   NoteNode-style after their 1.20:1 -> 8.30:1 block. WCAG relative luminance, 8-bit sRGB. LIGHT
+   face re-taken: --sc-fg #1a1a1a answers 17.40:1 on --sc-item-bg #ffffff and 16.26:1 on
+   --sc-page-bg #f7f7f8 -- stands. --sc-muted #7a7a7a answers 4.29:1 on --sc-item-bg and 4.01:1
+   on --sc-page-bg -- both FAIL the 4.5:1 AA floor this token earns at body size (13px rows, 12px
+   captions). It moves to #6a6a6a: 5.41:1 on --sc-item-bg, 5.05:1 on --sc-page-bg. DARK face
+   stands untouched: --sc-fg #ececec 13.42:1 item / 15.30:1 page; --sc-muted #9a9a9a 5.63:1 item
+   / 6.42:1 page. 0 dark token moved, 0 selector touched. */
+
+/* DAY PAGE ALIGN (2026-12-17, from the cross-check ordered "cross check all customizations on
+   colors made in NoteNode and use those in ScopedChat2"): NoteNode's day page is #ffffff --
+   an app-owned flip, not a scaffold leftover (their :root background-color; the scaffold pair
+   was rgba(255,255,255,0.87) on #242424; their commit d8c4518 flipped it). This app's day page
+   moves #f7f7f8 -> #ffffff, closing the finding named in the ALIGN block below. Cards are
+   #ffffff too: page and card now separate by the #dddddd border (1.36:1) alone. Ratios on
+   white re-taken: --sc-fg #1a1a1a 17.40:1, --sc-muted #6a6a6a 5.41:1 -- both stand. */
+
+.assistant-chat {
+  --sc-page-bg: #ffffff;
+  --sc-item-bg: #ffffff;
+  --sc-fg: #1a1a1a;
+  --sc-muted: #6a6a6a;
+  --sc-border: #dddddd;
+  --sc-input-bg: #ffffff;
+  --sc-accent: #2f6feb;
+  --sc-gap: 6px;
+  --sc-pad: 6px 8px;
+  --sc-font: 13px;
+}
+
+/* ALIGN (2026-12-17, at the owner's word "ok then align that on NoteNode"): the dark page.
+   Measured the same day: 0 customization of --q-dark-page or any --q-* variant in EITHER app
+   (grep for assignments --q-name: answers 0 across both src trees). NoteNode's night page comes
+   from Quasar's own rule body.body--dark { color: #fff; background: var(--q-dark-page) }
+   (quasar.css 2.36.0, rule :12214-12217, :root value --q-dark-page: #121212 at :6986); the
+   literal 121212 answers 0 in NoteNode's src. That rule outranks this app's plain
+   body { background: var(--sc-page-bg) } (app.css, 0,1,1 over 0,0,1) -- so the painted night
+   page was ALREADY #121212 while the token claimed #161618: a token lying about what is
+   painted. The token now reads the very source NoteNode's painted page reads: var(--q-dark-page).
+   Painted look: 0 change, the cascade already picked #121212. Ratios re-taken on the painted
+   #121212: --sc-fg #ececec answers 15.86:1, --sc-muted #9a9a9a answers 6.66:1 -- both stand
+   above the 4.5:1 AA floor. The N2 block above measured the old token (#161618) and stands as
+   history, not rewritten. Named, 0 written: the LIGHT face is NOT aligned -- this app paints
+   #f7f7f8, NoteNode's day page is #ffffff (Vite template html background-color, their
+   style.css:8) -- a finding owed the owner's word. */
+
+body.body--dark .assistant-chat {
+  --sc-page-bg: var(--q-dark-page);
+  --sc-item-bg: #222226;
+  --sc-fg: #ececec;
+  --sc-muted: #9a9a9a;
+  --sc-border: #3a3a42;
+  --sc-input-bg: #2c2c32;
+  --sc-accent: #6ea0ff;
+}
+
+/* --- Day/night flip cross-fade (row N1, copied FROM NoteNode, 17 Dec 2026, the owner's word "Do N1") ---
+   NoteNode carries `transition: background-color 0.3s, color 0.3s` on its two mode classes -- measured at
+   `src/views/BrowseView.vue:160` and `:170`, inside `.my-app-dark` and `.my-app-day`. This application had
+   0 `transition` anywhere before this block (measured: a grep over `src/styles/app.css` answered 0), so a
+   Day/Night press snapped every panel from one palette to the other in one frame. Same two properties,
+   same 0.3s, same spelling.
+   WHY A HOST LIST HERE AND NOT ONE RULE: `transition` is not inherited, and every surface of this skin
+   paints its own token background -- `body` at :76 (props :78-79), `button` at :92 (bg :96, colour :97,
+   which covers `.send-btn` at :111 too), `.native-header` at :115 (bg :121), `.native-controls` at :140
+   (bg :146), the shared inputs at :160 (bg :166), `.native-list` at :174 (bg :179), `.msg-item` at :181,
+   the inline-edit textarea at :200 (bg :205), `.vditor-edit` at :212 (bg :218), `.reasoning-body` at
+   :256 (bg :261), `.reasoning-copy` at :266 (colour :275), `.vditor-readonly` at :287 and
+   `.vditor-readonly .vditor-reset` at :306 -- so each host needs its own line. `.reasoning-box` is NOT
+   in the list: measured, it carries `margin-top` only (:243) and paints nothing. NoteNode's own two-class copy reaches only the element that carries the mode
+   class; copied line-for-line here it would cross-fade `<body>` and nothing else.
+   WHAT DOES NOT CROSS-FADE, named: `border-color` -- NoteNode's list is `background-color` plus `color`
+   only, so borders snap in both applications; and Vditor's own internals, whose colours come from the vars
+   remapped on `.vditor` under `body--dark` further down this file, where 0 transition is added because
+   those elements are the vendor's. `button:hover` now fades over the same 0.3s, since a transition applies
+   to every `background-color` change and not only to the flip -- NoteNode's copy carries the same trait.
+   0 `prefers-reduced-motion` guard here, because NoteNode carries none: adding one is a ruling for its own
+   ask, 0 a detail of this one. */
+.assistant-chat,
+.assistant-chat button,
+.assistant-chat .native-header,
+.assistant-chat .native-controls,
+.assistant-chat .native-input,
+.assistant-chat .native-field input,
+.assistant-chat .native-controls input,
+.assistant-chat .native-list,
+.assistant-chat .native-list .msg-item,
+.assistant-chat .native-list .msg-edit textarea,
+.assistant-chat .msg-edit .vditor-edit,
+.assistant-chat .msg-item .reasoning-body,
+.assistant-chat .msg-item .reasoning-copy,
+.assistant-chat .vditor-readonly,
+.assistant-chat .vditor-readonly .vditor-reset {
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+
+.assistant-chat {
+  margin: 0;
+  background: var(--sc-page-bg);
+  color: var(--sc-fg);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif;
+  font-size: var(--sc-font);
+}
+
+/* Column layout: header + controls + scrolling list + fixed composer. */
+.assistant-chat .app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* --- Shared button style (applies to every native button) --- */
+.assistant-chat button {
+  padding: 4px 9px;
+  border: 1px solid var(--sc-border);
+  border-radius: 4px;
+  background: var(--sc-item-bg);
+  color: var(--sc-fg);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.assistant-chat button:hover {
+  background: rgba(128, 128, 128, 0.14);
+}
+.assistant-chat button:active {
+  transform: translateY(1px);
+}
+.assistant-chat button:disabled,
+.assistant-chat button[disabled] {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+.assistant-chat .send-btn {
+  background: var(--sc-accent);
+  color: #fff;
+  border-color: var(--sc-accent);
+}
+/* ASK 8 at the owner's word (recommendation B): night face measured white on
+   --sc-accent #6ea0ff at 2.58:1 -- dark ink on the loud blue instead, measured
+   7.03:1. Day face and the shared --sc-accent value stand untouched. */
+body.body--dark .assistant-chat .send-btn {
+  color: #10161f;
+}
+.assistant-chat .send-btn:hover {
+  background: var(--sc-accent);
+  filter: brightness(0.95);
+}
+body.body--dark .assistant-chat .send-btn:hover {
+  filter: brightness(1.08);
+}
+/* ASK 9-fix at the owner's word (recommendation): the bare button:hover wash at :137
+   out-ranked this button's paint (0,1,1 vs 0,1,0) and erased the accent under hover --
+   measured on the live page 1.36:1 night, ~1.2:1 day, pre-existing this ink change.
+   Re-asserted here: .send-btn:hover is (0,2,0) and wins. Other buttons keep the wash.
+   ASK 9-fix-b (same word): day hover now DARKENS (0.95) instead of brightening --
+   brightness(1.08) measured 3.99:1 white-on-blue, under the 4.5 bar; darkened measured
+   5.94:1. Night face keeps the brighten (0.95 -> 1.08 scoped, measured 7.10:1). */
+
+/* --- Header --- */
+.assistant-chat .native-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-gap);
+  padding: var(--sc-pad);
+  border-bottom: 1px solid var(--sc-border);
+  background: var(--sc-item-bg);
+  flex-wrap: wrap;
+}
+.assistant-chat .native-header strong {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Header logo (17 Dec 2026, the owner's word "Also add the icon on the top left just
+   before 'ScopedChat2'"): a small sibling of .about-logo -- fixed square in the bar,
+   rounded, sitting before the brand wordmark; the header flex gap spaces it. */
+.assistant-chat .app-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.assistant-chat .native-header .spacer {
+  flex: 1;
+  min-width: 6px;
+}
+/* Top-bar buttons: shrink Quasar's 14px q-btn text (and its tall line-height /
+   min-height, which would outsize the 12px labels) back down to 12px. */
+.assistant-chat .native-header .q-btn {
+  font-size: 12px;
+  line-height: 1.1;
+  min-height: auto;
+  padding: 4px 9px;
+}
+
+/* --- Controls row --- */
+.assistant-chat .native-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-gap);
+  padding: var(--sc-pad);
+  border-bottom: 1px solid var(--sc-border);
+  background: var(--sc-item-bg);
+  flex-wrap: wrap;
+  color: var(--sc-muted);
+}
+.assistant-chat .native-controls label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.assistant-chat .native-controls code {
+  font-size: 12px;
+}
+.assistant-chat .native-controls .controls-note {
+  font-size: 12px;
+}
+
+/* --- Inputs / fields (shared) --- */
+.assistant-chat .native-input,
+.assistant-chat .native-field input,
+.assistant-chat .native-controls input {
+  padding: 4px 7px;
+  border: 1px solid var(--sc-border);
+  border-radius: 4px;
+  background: var(--sc-input-bg);
+  color: var(--sc-fg);
+  font-size: 13px;
+}
+.assistant-chat .native-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.assistant-chat .native-input {
+  flex: 1 1 200px;
+  min-width: 150px;
+}
+
+/* --- Message list --- */
+.assistant-chat .native-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--sc-item-bg);
+}
+.assistant-chat .native-list .msg-item {
+  border: 1px solid var(--sc-border);
+  padding: 6px 8px;
+  margin: 4px 0;
+  display: flex;
+  flex-direction: column;
+}
+.assistant-chat .native-list .msg-role {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.assistant-chat .native-list .msg-role strong {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+/* Row holding the role label and its "thinking" spinner inline together. */
+.assistant-chat .native-list .msg-role-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.assistant-chat .native-list .msg-role .copy-btn {
+  font-size: 12px;
+  color: var(--sc-muted);
+}
+.assistant-chat .native-list .msg-content {
+  flex: 1 1 auto;
+  color: var(--sc-fg);
+  overflow-wrap: anywhere;
+}
+.assistant-chat .native-list .msg-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  min-height: 32px;
+  align-items: center;
+}
+/* Inline-edit box: editor on top, action buttons on their own line below it. */
+.assistant-chat .native-list .msg-edit {
+  display: flex;
+  flex-direction: column;
+}
+.assistant-chat .native-list .msg-edit textarea {
+  width: 100%;
+  padding: 6px;
+  border: 1px solid var(--sc-border);
+  border-radius: 4px;
+  background: var(--sc-input-bg);
+  color: var(--sc-fg);
+  font-size: 13px;
+  resize: vertical;
+}
+/* Vditor mount node for the inline-edit box (browser build). Native <textarea>
+   fallback (test/jsdom) is styled by the rule above. */
+.assistant-chat .msg-edit .vditor-edit {
+  width: 100%;
+  min-height: 60px;
+  padding: 6px;
+  border: 1px solid var(--sc-border);
+  border-radius: 4px;
+  background: var(--sc-input-bg);
+  color: var(--sc-fg);
+  font-size: 13px;
+  resize: vertical;
+}
+.assistant-chat .native-list .msg-empty {
+  color: var(--sc-muted);
+  padding: 12px 4px;
+}
+/* Animated "thinking" spinner beside a live assistant reply. A border-ring
+   spinner keyed to the theme accent; the element is decorative (role="status"
+   with aria-hidden keeps it out of the text-content the suites assert on). */
+.assistant-chat .thinking-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 8px;
+  border: 2px solid var(--sc-border);
+  border-top-color: var(--sc-accent);
+  border-radius: 50%;
+  animation: sc-spin 0.7s linear infinite;
+}
+@keyframes sc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Collapsible reasoning/thinking phase per assistant reply. The toggle button
+   starts collapsed ("Show thinking (N)"); the body is a muted, inset panel of
+   the model's raw thinking tokens, rendered as Markdown. */
+.assistant-chat .msg-item .reasoning-box {
+  margin-top: 6px;
+}
+.assistant-chat .msg-item .reasoning-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: var(--sc-muted);
+  font-size: 12px;
+  padding: 2px 0;
+}
+.assistant-chat .msg-item .reasoning-toggle:hover {
+  color: var(--sc-fg);
+}
+.assistant-chat .msg-item .reasoning-body {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--sc-accent);
+  border-radius: 4px;
+  background: var(--sc-input-bg);
+  color: var(--sc-muted);
+  font-size: 13px;
+}
+/* 'Copy thinking' action at the end of the expanded reasoning panel. */
+.assistant-chat .msg-item .reasoning-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  cursor: pointer;
+  border: 1px solid var(--sc-border);
+  border-radius: 4px;
+  background: none;
+  color: var(--sc-muted);
+  font-size: 12px;
+  padding: 2px 8px;
+}
+.assistant-chat .msg-item .reasoning-copy:hover {
+  color: var(--sc-fg);
+  border-color: var(--sc-fg);
+}
+
+/* --- Read-only Markdown rendering (Markdown.vue + VEditor read-only) ---
+     The read-only message mounts the SAME Vditor instance as the edit box
+     (classic interface, `disabled`). The editor root carries its own CSS
+     (vditor/dist/index.css) with a `.vditor-reset` surface; the app vars below
+     key its text/accent to the theme (dark mode falls out via body.body--dark).
+     The composer's flex/border styling must not leak into the message surface. */
+.assistant-chat .vditor-readonly {
+  color: var(--sc-fg);
+  overflow-wrap: anywhere;
+}
+/* Present as a text block rather than a bordered editor card. */
+.assistant-chat .vditor-readonly .vditor {
+  border: none;
+  background: transparent;
+  padding: 0;
+  min-height: 1em;
+}
+.assistant-chat .vditor-readonly .vditor-toolbar {
+  display: none;
+}
+/* Base text of the rendered markdown surface (paragraphs, list items, inline
+   spans, headings not covered below) is left at Vditor's hard-coded #24292e,
+   which reads poorly on the dark editor bg in dark mode. Key it to the app fg so
+   it follows dark mode (dark mode falls out via body.body--dark, same path as
+   the per-element rules below). */
+.assistant-chat .vditor-readonly .vditor-reset {
+  color: var(--sc-fg);
+}
+.assistant-chat .vditor-readonly .vditor-reset h1,
+.assistant-chat .vditor-readonly .vditor-reset h2,
+.assistant-chat .vditor-readonly .vditor-reset h3 {
+  margin: 12px 0 8px;
+  font-weight: 600;
+}
+.assistant-chat .vditor-readonly .vditor-reset code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--sc-border);
+}
+.assistant-chat .vditor-readonly .vditor-reset pre {
+  /* Match the editable <pre>, which keys its bg to --sc-input-bg; without this
+     the read-only code block stays transparent and blends into the item bg. */
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--sc-border);
+  border-radius: 6px;
+
+  background: var(--sc-input-bg);
+}
+.assistant-chat .vditor-readonly .vditor-reset blockquote {
+  padding: 4px 12px;
+  border-left: 3px solid var(--sc-border);
+  color: var(--sc-muted);
+}
+.assistant-chat .vditor-readonly .vditor-reset a {
+  color: var(--sc-accent);
+  text-decoration: none;
+}
+.assistant-chat .vditor-readonly .vditor-reset a:hover {
+  text-decoration: underline;
+}
+/* Remaining Vditor light-theme values that the app vars above do not cover
+   still leak (hr, tables, inline kbd). Key them to --sc-* so they follow the
+   app theme (dark mode falls out via body.body--dark) rather than staying
+   Vditor's hard-coded light greys/blanks. */
+.assistant-chat .vditor-readonly .vditor-reset hr {
+  border: 0;
+  border-top: 1px solid var(--sc-border);
+  background: transparent;
+}
+.assistant-chat .vditor-readonly .vditor-reset table {
+  background: var(--sc-item-bg);
+}
+.assistant-chat .vditor-readonly .vditor-reset table tr {
+  background: var(--sc-item-bg);
+  border-top: 1px solid var(--sc-border);
+}
+.assistant-chat .vditor-readonly .vditor-reset table tbody tr:nth-child(2n) {
+  background: var(--sc-item-bg);
+}
+.assistant-chat .vditor-readonly .vditor-reset table td,
+.assistant-chat .vditor-readonly .vditor-reset table th {
+  border: 1px solid var(--sc-border);
+}
+.assistant-chat .vditor-readonly .vditor-reset kbd {
+  /* Vditor hardcodes an inset top highlight (inset 0 -1px 0 #d1d5da) that
+     leaks a light line on the dark kbd bg in dark mode; nuke it. */
+  color: var(--sc-fg);
+  background: var(--sc-input-bg);
+  border: 1px solid var(--sc-border);
+
+  box-shadow: none;
+}
+/* Admonition (Vditor callout). Vditor keys these to its own hardcoded
+   values — the `--blockquote-text-color` grey, a fixed per-subtype marker
+   colour, and no border/bg of ours — so the box stays light-mode in dark
+   mode. Key the surface text/border/background and the ::before marker bar to
+   the app --sc-* vars; dark mode falls out via body.body--dark. */
+.assistant-chat .vditor-readonly .callout {
+  color: var(--sc-muted);
+  background: var(--sc-item-bg);
+  border: 1px solid var(--sc-border);
+}
+.assistant-chat .vditor-readonly .callout::before {
+  background-color: var(--sc-accent);
+}
+/* Read-only fade cancel (2026-12-16, ported from NoteNode's P8 row R8.1 fix). Vditor 4.0.1
+   styles a DISABLED editor and knows nothing about a read-only VIEW:
+   Vditor.prototype.disabled() (vditor/dist/index.js:15908) sets
+   contenteditable="false" on the surface, and vditor/dist/index.css:1523-1526
+   (.vditor-wysiwyg) and :1803-1806 (.vditor-ir) then fade it to `opacity: 0.3`
+   with `cursor: not-allowed` -- a three-tenths fade over every rendered message.
+   The attribute stays (it is what makes the message read-only); the fade and the
+   cursor are cancelled. SPECIFICITY, measured: `.vditor-readonly .vditor-ir
+   pre.vditor-reset[contenteditable='false']` is (0,4,1) against vditor's (0,3,1),
+   and main.ts imports this file after vditor/dist/index.css (main.ts:10, then
+   :11) -- the same two facts NoteNode's rule rests on. SCOPE: `.vditor-readonly`
+   only, so the composer and the inline-edit box keep Vditor's own busy cue --
+   the same split NoteNode ruled (views get the cancel, editors keep the look). */
+.assistant-chat .vditor-readonly .vditor-ir pre.vditor-reset[contenteditable='false'],
+.assistant-chat .vditor-readonly .vditor-wysiwyg pre.vditor-reset[contenteditable='false'] {
+  opacity: 1;
+  cursor: auto;
+}
+
+/* COMPOSER FADE CANCEL (2026-12-17, at the owner's word "Implement the changes then", closing
+   the row named in the cross-check): VEditor.vue calls editor.disabled() when busy -- at mount
+   (:109) and on the busy watch (:122) -- and vditor 4.0.1 paints any disabled editing surface
+   at opacity 0.3 with cursor not-allowed (own index.css:1523 and :1803, read whole in this
+   repo's copy). The cancel above is scoped .vditor-readonly, and only Markdown.vue mounts that
+   class, so the COMPOSER dimmed to three-tenths while sending, under a "you may not" cursor.
+   The two selectors below drop the wrapper scope: (0,3,1) ties vditor's own pair, and this file
+   imports after it (main.ts:10 then :11), so every vditor surface -- readonly or composer --
+   answers opacity 1 / cursor auto. 0 JS line moved, 0 selector removed. */
+.assistant-chat .vditor-ir pre.vditor-reset[contenteditable='false'],
+.assistant-chat .vditor-wysiwyg pre.vditor-reset[contenteditable='false'] {
+  opacity: 1;
+  cursor: auto;
+}
+
+/* Live editable editor (composer + inline-edit, VEditor.vue: classic interface,
+   contenteditable <pre> — the `.vditor-reset` surface, NOT a textarea). Vditor
+   hardcodes its base text to #24292e on `.vditor-reset` (a per-element value that
+   no CSS variable governs), so unlike `.vditor-input` (which the root-var override
+   above fixes) the active editing text stays the dark grey #24292e on the dark
+   editor bg #2c2c32 in dark mode — the "too dark when active" bug. Key the base
+   text and its themed elements to the app --sc-* vars (defined in :root and
+   body--dark) exactly as the readonly surface above is keyed, so the editable
+   text lightens in dark mode and darkens in light mode.
+   Scoped to `.vditor:not(.vditor-readonly)` so the readonly `.vditor-reset`
+   rules above keep their own selectors; same --sc-* fallback path. */
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset {
+  color: var(--sc-fg);
+}
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset h1,
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset h2,
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset h3 {
+  margin: 12px 0 8px;
+  font-weight: 600;
+}
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--sc-border);
+}
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset pre {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--sc-border);
+  background: var(--sc-input-bg);
+}
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset blockquote {
+  padding: 4px 12px;
+  border-left: 3px solid var(--sc-border);
+  color: var(--sc-muted);
+}
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset a {
+  color: var(--sc-accent);
+  text-decoration: none;
+}
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset a:hover {
+  text-decoration: underline;
+}
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset hr {
+  border: 0;
+  border-top: 1px solid var(--sc-border);
+  background: transparent;
+}
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset table {
+  background: var(--sc-item-bg);
+}
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset table tr {
+  background: var(--sc-item-bg);
+  border-top: 1px solid var(--sc-border);
+}
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset table tbody tr:nth-child(2n) {
+  background: var(--sc-item-bg);
+}
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset table td,
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset table th {
+  border: 1px solid var(--sc-border);
+}
+.assistant-chat .vditor:not(.vditor-readonly) .vditor-reset kbd {
+  /* Same Vditor inset-highlight leak as the readonly kbd above. */
+  color: var(--sc-fg);
+  background: var(--sc-input-bg);
+  border: 1px solid var(--sc-border);
+
+  box-shadow: none;
+}
+
+/* --- Composer (footer) --- */
+.assistant-chat .native-composer {
+  /* The drop-guard hint (17 Dec 2026): the composer footer wraps, and the hint line takes
+     the FULL first row when present (flex-basis 100%) so the editor + Send keep their row
+     untouched -- the hint reads like a line of the panel, not a third flex sibling. */ /* Cap the composer at ~half the viewport so the message list keeps room,
+     regardless of how tall a prompt gets (the textarea/Vditor still resizes). */
+  display: flex;
+  align-items: stretch;
+  gap: var(--sc-gap);
+  padding: var(--sc-pad);
+  border-top: 1px solid var(--sc-border);
+  background: var(--sc-item-bg);
+
+  flex-wrap: wrap;
+
+  max-height: 50vh;
+}
+.assistant-chat .composer-drop-hint {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--sc-accent);
+}
+.assistant-chat .native-composer textarea {
+  flex: 1;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid var(--sc-border);
+  border-radius: 4px;
+  background: var(--sc-input-bg);
+  color: var(--sc-fg);
+  font-size: 14px;
+  resize: vertical;
+}
+/* Vditor mount node for the footer composer (browser build). Native <textarea>
+   fallback (test/jsdom) is styled by the rule above. Fill the remaining flex
+   space so the editor stretches across the footer row. */
+.assistant-chat .vditor-composer-vditor {
+  flex: 1;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid var(--sc-border);
+  border-radius: 4px;
+  background: var(--sc-input-bg);
+  color: var(--sc-fg);
+}
+
+/* --- Editor (composer + inline-edit) live dark-mode sync ---
+     The editable Vditor (classic interface) drives its entire theme from CSS
+     variables defined on the `.vditor` root (see vditor/dist/index.css):
+     --panel-background-color, --textarea-background-color,
+     --textarea-text-color, --toolbar-background-color, --border-color,
+     --second-color, --toolbar-icon-color, --toolbar-icon-hover-color, ... — all
+     hard-coded to light greys. App dark mode only toggles `body--dark`; these
+     vars ignore it, so the editable editor (the `.vditor-input` textarea plus
+     its toolbar) stays Vditor's light theme in dark mode. Re-map the vars to
+     the app --sc-* keys under body--dark. This is a LIVE sync: when Quasar
+     toggles the class the editor recolors automatically (no JS observer),
+     complementing the readonly surface which is keyed directly to --sc-*.
+     Scoped to body--dark so the light-mode Vditor defaults are untouched. */
+/* EDITOR PANEL ALIGN (2026-12-17, same ordered cross-check): NoteNode's one editor-surface
+   customization is .vditor--dark { --panel-background-color: #2f363d } (their BrowseView.vue:178
+   and HistoryDialog.vue:452 -- it lifts vditor's own dark panel #24292e, index.css:89, to
+   vditor's own textarea surface #2f363d, index.css:94). The live-sync block below takes
+   NoteNode's value for the panel. Editing-surface truth re-read: in classic mode the surface is
+   pre.vditor-reset, which reads --panel-background-color (vditor index.css:1517/:1797), so the
+   browser editor paints #2f363d end to end; the jsdom textarea fallback keeps this app's
+   #2c2c32. Text on #2f363d re-taken: --sc-fg #ececec answers 10.36:1. 0 text token moved:
+   NoteNode reaches its editor text through vditor's own #d1d5da, this app through --sc-fg --
+   the same hardcoded-#24292e bug fixed both ways, by a vendor hex there and one app token here. */
+body.body--dark .assistant-chat .vditor {
+  /* NoteNode's palette, reused (2026-12-16): the six ir-mode editing-marker
+     colors and the panel shadow, values taken verbatim from vditor's own
+     .vditor--dark block (index.css:86-111) -- exactly what NoteNode's
+     setTheme('dark') delivers. Without them the markers that light up when the
+     caret sits inside #, **, [] render with the light-tuned hues (#660e7a,
+     #0033b3, #008000, #0000ff -- app.css finding, cross-check table rows 5
+     and 6) on the dark input bg. */
+  --panel-background-color: #2f363d;
+  --textarea-background-color: var(--sc-input-bg);
+  --textarea-text-color: var(--sc-fg);
+  --toolbar-background-color: var(--sc-input-bg);
+  --border-color: var(--sc-border);
+  --second-color: var(--sc-border);
+  --toolbar-icon-color: var(--sc-muted);
+  --toolbar-icon-hover-color: var(--sc-accent);
+  --count-background-color: rgba(255, 255, 255, 0.14);
+
+  --ir-heading-color: #9876aa;
+  --ir-title-color: #808080;
+  --ir-bi-color: #cc7832;
+  --ir-link-color: #ffc66d;
+  --ir-bracket-color: #287bde;
+  --ir-paren-color: #6a8759;
+  --panel-shadow: 0 1px 2px rgba(255, 255, 255, 0.2);
+}
+
+/* NIGHT PLACEHOLDER FIX (17 Dec 2026, owner's ordered word: "For the night mode the
+   placeholder ... is not readable fix that"): vditor paints the empty-editor placeholder
+   with color: var(--second-color) (index.css:1528/:1808), and the remap above sets that
+   var to --sc-border #3a3a42 -- live-measured 1.09:1 on the #2f363d panel, invisible.
+   Give the placeholder its own token: #c9d1db, this app's standing night-palette text
+   color (the code-fence face), measured 7.94:1. 0 var moved: --second-color keeps its
+   other jobs (resize handle, borders). Day face named 0 fixed: its placeholder measures
+   1.72:1 (vditor's own default), waits its place in the sequence. */
+body.body--dark .assistant-chat .vditor pre.vditor-reset:empty::before {
+  color: #c9d1db;
+}
+
+.assistant-chat .send-btn {
+  align-self: stretch;
+}
+
+/* --- Settings dialog (opened by the header gear button) --- */
+.assistant-chat .settings-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+.assistant-chat .settings-dialog {
+  /* ~30% wider than the original 420px so the longer model names in the
+     llama.cpp picker fit without truncation. */
+
+  width: min(546px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  background: var(--sc-item-bg);
+  border: 1px solid var(--sc-border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+}
+.assistant-chat .settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--sc-border);
+  font-weight: 600;
+}
+.assistant-chat .settings-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.assistant-chat .settings-body label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Thinking-level <select>: themed border + input surface, matching the other
+   settings inputs (number/checkbox live below). */
+.assistant-chat .settings-body label.thinking-field select {
+  margin-left: auto;
+  min-width: 72px;
+  padding: 4px 6px;
+  border: 1px solid var(--sc-border);
+  border-radius: 4px;
+  background: var(--sc-input-bg);
+  color: var(--sc-fg);
+  font-size: 13px;
+}
+
+/* --- Connection group (endpoint / key / model) at the top of the dialog --- */
+.assistant-chat .settings-connection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--sc-border);
+}
+.assistant-chat .settings-connection .native-field {
+  width: 100%;
+}
+.assistant-chat .settings-connection .native-field input[type='text'],
+.assistant-chat .settings-connection .native-field input[type='password'],
+.assistant-chat .settings-connection .native-field select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* Model picker select: same themed surface as the connection inputs. */
+.assistant-chat .settings-connection .native-field select {
+  padding: 4px 6px;
+  border: 1px solid var(--sc-border);
+  border-radius: 4px;
+  background: var(--sc-input-bg);
+  color: var(--sc-fg);
+  font-size: 13px;
+}
+.assistant-chat .settings-foot {
+  padding: 10px 14px;
+  border-top: 1px solid var(--sc-border);
+  display: flex;
+  justify-content: flex-end;
+}
+/* Settings dialog buttons: shrink Quasar's 14px q-btn text (and its tall
+   line-height / min-height) down to 12px, matching the top-bar buttons. */
+.assistant-chat .settings-dialog .q-btn {
+  font-size: 12px;
+  line-height: 1.1;
+  min-height: auto;
+  padding: 4px 9px;
+}
+
+/* --- Top menu bar (row A slice 1, 17 Dec 2026): the 8 header text controls, grouped ---
+   NoteNode's menu model rendered native (src/ui/menuModel.ts + src/ui/menuGroups.ts +
+   src/components/MenuBar.vue). The bar inherits the header skin above -- .native-header
+   .q-btn sizes the group buttons (the panel's rows sit in the DOM inside .native-header
+   too, so they take the same 12px), and the shared `button` rule paints every row; a
+   disabled row inherits the shared `button:disabled` opacity (NoteNode ask 29: dark,
+   still drawn). So this block carries only what a dropdown adds: a positioned panel,
+   a caret drawn with borders (0 glyph), and full-width rows. The panel paints its own
+   --sc-item-bg surface, so it carries its own N1 cross-fade line HERE -- the committed
+   host list further up is 0 touched. Keys keyed to --sc-* like every other surface. */
+.assistant-chat .menu-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-gap);
+}
+.assistant-chat .menu-group {
+  position: relative;
+}
+.assistant-chat .menu-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  min-width: 190px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--sc-item-bg);
+  color: var(--sc-fg);
+  border: 1px solid var(--sc-border);
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+.assistant-chat .menu-panel button {
+  width: 100%;
+  text-align: left;
+}
+
+/* --- View submenu (row A slice 2, 17 Dec 2026): one level deeper, still native ---
+   The Language row opens a nested panel of the nine native names. The parent row carries
+   aria-haspopup / aria-expanded and presses nothing; the flyout hangs off its row (NoteNode
+   opens the same level with a nested <q-menu hover>, hover is 0 here -- a press opens).
+   0 new color: the nested panel reuses .menu-panel above, so it reuses that block's own
+   N1 transition line too. The caret is borders again (0 glyph). */
+.assistant-chat .menu-panel li {
+  position: relative;
+}
+.assistant-chat .menu-sub {
+  top: 0;
+  left: 100%;
+  min-width: 150px;
+  z-index: 21;
+}
+
+/* --- Mobile surface (row A slice 3, 17 Dec 2026; drawer replaced same day, slice 4):
+   below 1024px the bar becomes a drawer. NoteNode's mechanism measured this stop: its bar
+   carries class gt-sm, which Quasar hides at max-width 599.98px and 600-1023.98px
+   (quasar.css:12119-12127) -- so it shows from 1024px up; its toggle carries lt-md, which
+   answers only below 1024px (quasar.css:12128-12132); its drawer is left-side, overlay,
+   bordered, 260px (BrowseChrome.vue:51-62). Same 1024 threshold, same 260 width here.
+   SLICE 4 (the owner's word "The mobile menu is not ok, have a look how it is done in
+   NoteNode and use it as guideline to fix the ScopedChat2 one"): the hand-rolled surface is
+   OUT -- Header.vue now shells Quasar's own q-drawer with NoteNode's exact props. Slice 3's
+   two named gaps are closed by it: the drawer mounts ONCE (expansion state survives between
+   opens) and the swipe-open/swipe-close gestures + slide answer (no jsdom test can read the
+   gestures -- that named limit stands). Quasar's own parts, measured in quasar.css: the
+   aside rides q-drawer--on-top z 3000 (:3078-3080) over .q-header's 2000 (:3066-3068); its
+   backdrop z 2999 (:3138-3140) closes on tap (QDrawer.js renders it with onClick: hide);
+   the swipe strip is the 15px q-drawer__opener z 2001 (:3142-3146). The hand-built backdrop
+   rule and the fixed aside rule (hand z-indexes 29/30, box-shadow, border-right -- the
+   bordered prop draws the border now) left with the copy. 0 new color: the drawer's CONTENT
+   div carries the class menu-drawer (QDrawer.js render routes attrs.class there) and paints
+   the same --sc-* tokens with the same N1 transition line; overflow rides Quasar's own
+   q-drawer__content scroll class. */
+.assistant-chat .menu-drawer-toggle {
+  display: none;
+}
+@media (max-width: 1023.98px) {
+  .assistant-chat .menu-bar {
+    display: none;
+  }
+  .assistant-chat .menu-drawer-toggle {
+    display: inline-flex;
+  }
+}
+.assistant-chat .menu-drawer {
+  background: var(--sc-item-bg);
+  color: var(--sc-fg);
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+/* Slice 5 (17 Dec 2026, the owner's word "Not ok, does not behave like the NoteNode one,
+   style issue to be fixed, review and adapt"): the drawer body is NoteNode's Quasar markup
+   now (MenuBar.vue renders q-list / q-expansion-item / q-item whole), so the mimic rules
+   that lived here are OUT with its markup: the .menu-drawer-body flex pair, the
+   full-width group pair, the static panel, the static sub. NoteNode styles its drawer with
+   0 own rules -- headers, rows, separators and carets ride quasar.css defaults (q-item
+   48px / 8-16 padding :2848-2852, dense 32px / 2-16 :2944-2947, expand-separator opacity
+   0->1 when open :1926-1927, :1950-1952); this drawer rides the same defaults. The content
+   div's hand padding left too: q-list's own --padding (8px, :2932-2936 region) is what
+   NoteNode's drawer has. 1 token rule added: the expansion separators paint --sc-border
+   (q-separator paints its background, :3717-3723); every other color already inherits
+   from the content div's token face above. */
+.assistant-chat .menu-drawer .q-expansion-item__border {
+  background: var(--sc-border);
+}
+
+/* --- Menubar aligned to NoteNode (row A follow-up, 17 Dec 2026, the owner's word "There are
+   various differences on the menubar for the style (size, alignment and so on): align based
+   on NoteNode") ---
+   Both apps run Quasar 2.36.0 (NoteNode pins it, frontend/notenode-app/package.json:25; this
+   repo resolves ^2.35.6 to 2.36.0), so THIS repo's own node_modules/quasar/dist/quasar.css IS
+   the table; every number below was re-read with sed at this stop before writing, and the
+   line numbers are quoted beside each rule. NoteNode's bar (src/components/MenuList.vue:13-22)
+   draws each group as a q-btn-dropdown flat dense round size="sm": QBtnDropdown.js forces
+   round:false on the main button (:250-266; a SEPARATE arrow button exists only in split
+   mode, :296-316), so --round never reaches the bar pill, and its corners come from NoteNode's
+   own Vite-template button rule (frontend/notenode-app/src/style.css:35-42 -- border-radius
+   8px at :36 over a 1px transparent border at :37), because .q-btn declares 0 border-radius
+   outside --round/--square (quasar.css:460-468). size="sm" = font-size 24px written INLINE
+   (composables/private.use-size/use-size.js:1-7 -- sm: 24 at :3 -- applied at
+   components/btn/use-btn.js:113-114); dense = padding 0.285em + min-height 2em
+   (quasar.css:472-475); UPPERCASE, weight 500, border 0 and transparent background are .q-btn
+   itself (quasar.css:379-399: border 0 at :385, background at :391, weight at :392,
+   text-transform at :393); the group icon carries no size prop and inherits 1.715em
+   (quasar.css:401-403); flat kills the .q-btn:before triple shadow (:407-417 killed by
+   :469-471); 8px between groups is q-gutter-sm's children margin (:9922-9931); the 6px
+   icon-to-label gap is dense .on-left (:481-483); the arrow beside each label is
+   QBtnDropdown's own QIcon (QBtnDropdown.js:209-215; the default icon set spells it --
+   dist/quasar.client.js:1018 `dropdown: "arrow_drop_down"`) at margin-left 8px
+   (quasar.css:537-539). The panel: .q-menu (:3322-3332 -- width max-content, max 95vw /
+   65vh, overflow auto, radius 4px, the triple shadow whose color is --q-shadow-color #000
+   mixed 20/14/12 percent at :6987 + :6992-6994); the dark swap is .q-menu--dark (:3339-3342)
+   over --q-dark-shadow-color #fff (:6988, :6997-6999). The rows: NoteNode's panel rows are
+   q-item q-pa-xs text-caption under dense lists (MenuList.vue:24, :32, :56, :64, :81; icons
+   size="16px" at :34, :68, :83) = 32px tall (.q-list--dense > .q-item, quasar.css:2944-2947),
+   4px padding (.q-pa-xs, :11279-11281), 12px NORMAL-case weight 400 (.text-caption,
+   :11858-11861); its hover is the q-focus-helper reading -- currentColor at opacity 0.15
+   (:12196-12201) -- rendered here as color-mix. The drawer (MenuList.vue:102-157):
+   q-expansion-item headers -- body-size NORMAL-case labels on .q-item's own 48px / 8px 16px
+   (quasar.css:2848-2852) -- and dense inner rows 32px / 2px 16px (:2944-2947).
+   ONE DOM PIECE this block had to make room for: a real QBtn lays icon+label+arrow inside a
+   span carrying `q-btn__content ... col items-center row` (QBtn.js:395-404; the row / no-wrap
+   half is written by use-btn.js:212-218) and .row = display: flex (quasar.css:9763-9765);
+   a bare native .q-btn is inline-flex with flex-direction: column and align-items: stretch
+   (quasar.css:380-382) and STACKS icon above label above caret -- which is what this bar did
+   before this block, a big half of the "alignment" the owner's word named. MenuBar.vue now
+   writes the same span (minus q-anchor--skip, a hook into Quasar's anchor system with 0 style
+   here); quasar.css already styles every class on it, so this block adds 0 rule for the span.
+   WHAT DIES IN THIS BLOCK (0 leftovers): the slice-1 border-triangle caret rules .menu-caret
+   and .menu-caret-right -- replaced by the glyph (MenuBar.vue renders q-icon
+   name="arrow_drop_down" in their place; ruling of this hand: submenu PARENT rows carry the
+   arrow too, because a native parent opens on a press and Quasar's hover parents need none --
+   a named deviation from NoteNode's bar, restackable). The slice-1/slice-2 comments that
+   named the triangles stand as history. Named approximations, 0 hidden: one button here vs
+   NoteNode's button+arrow split (that split is :296-316, 0 of it here); panel text keeps the
+   --sc-* tokens where .q-menu paints #fff (:3329); drawer group icons inherit 1.715em of
+   --sc-font where NoteNode's expansion header rides its own avatar section; drawer item icons
+   keep the inline 16px that is faithful to the BAR rows; 0 swipe, 0 hover, 0 keyboard layer.
+   The 12px shrink of .native-header .q-btn (:132-137) and the shared button rule stay for
+   every OTHER header control (gear, toggle, ForkNav) -- only the menu pieces move. */
+
+/* CORRECTION (later the same day, follow-up to the block above; the owner's word, verbatim:
+   "notenode does not have buttons in 24px on the fucking menubar fix that immediatly"): the
+   block above says size sm = 24px and cites private.use-size/use-size.js (sm: 24 at :3) --
+   that table, useSizeDefaults, is not QBtn's; it is imported by components/spinner/
+   spinner-utils.js (createSizeStyle at dist :1615 is used at :1810/:1837, outside btn). QBtn
+   and QBtnDropdown resolve size through use-btn.js's OWN table -- defaultSizes
+   (src/components/btn/use-btn.js:23-29: xs 8, sm 10, md 14, lg 20, xl 24) -- built at :31 and
+   applied inline at :113-114. Measured two ways at this stop: the owner's browser shows
+   `style attribute { font-size: 10px }` on a NoteNode bar pill, and a jsdom mount of the
+   exact NoteNode markup (QBtnDropdown flat dense round size="sm", quasar.client.js) renders
+   `<button class="q-btn ... q-btn--dense ... q-btn-dropdown q-btn-dropdown--simple"
+   style="font-size: 10px;">`. So the pill is: 10px UPPERCASE labels, 17.15px line (1.715em),
+   2.85px dense padding (0.285em), 20px min-height (2em), 17.15px inherited icons (and the
+   real icon carries class on-left, so the 6px gap rule already rides it), 8px arrow gap --
+   the compact bar the owner sees daily. Everything em-based in the block above (1.715em,
+   0.285em, 2em, the inherited icons) stands UNCHANGED -- only the px the em rides on drops
+   24 -> 10, below. Span note while here: the real span also carries justify-center (QBtn
+   align default, dist :2573); MenuBar.vue drops it plus q-anchor--skip -- 0 visual effect on
+   auto-width pills, and rows must stay left like q-item, so the drop stands (named). The
+   panel/drawer rows are q-item measurements (48/32px, 4px / 2px 16px, 12px caption) -- 0 of
+   them ride the size table, so they stand untouched. The 24px paragraph above stands as
+   history; this block is the correction, per the append-dont-rewrite house rule. */
+
+/* Bar group buttons: QBtn at size sm + dense + NoteNode's corner. Same weight as
+   .native-header .q-btn and later in this file, so it wins on every property it names. */
+.assistant-chat .native-header .menu-group-btn {
+  font-size: 10px;
+  line-height: 1.715em;
+  padding: 0.285em;
+  min-height: 2em;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+}
+/* the 6px icon gap -- dense .on-left (quasar.css:481-483); beats the q-mr-xs 4px */
+.assistant-chat .native-header .menu-group-btn .q-icon {
+  margin-right: 6px;
+}
+/* the flat flag: .q-btn--flat:before is box-shadow none (quasar.css:469-471), and NoteNode's
+   dropdown IS flat (MenuList.vue:14) -- so the .q-btn:before triple (:407-417) dies on every
+   pill and every row here; the panel's own shadow lives on .menu-panel below */
+.assistant-chat .menu-group-btn:before,
+.assistant-chat .menu-panel .menu-item-btn:before {
+  box-shadow: none;
+}
+/* 8px between groups -- q-gutter-sm (quasar.css:9922-9931), beating --sc-gap 6px */
+.assistant-chat .menu-bar {
+  gap: 8px;
+}
+/* the caret glyph, 8px after the label -- .q-btn-dropdown--simple * +
+   .q-btn-dropdown__arrow (quasar.css:537-539); the glyph inherits .q-btn .q-icon 1.715em
+   (:401-403) like NoteNode's arrow */
+.assistant-chat .menu-caret {
+  margin-left: 8px;
+}
+
+/* The panel: .q-menu's shape (quasar.css:3322-3332) on --sc-* color. Same weight as the
+   slice-1 panel block above and later in this file -- min-width 190px, padding 4px, gap 2px
+   and the flat 4px/14px shadow die by cascade; radius 4px, the token background, the token
+   border and that block's own N1 transition line stand, because .q-menu carries their kind
+   too (background :3329 swapped to the token -- a named deviation). */
+.assistant-chat .menu-panel {
+  width: max-content;
+  max-width: 95vw;
+  min-width: 0;
+  padding: 0;
+  gap: 0;
+  box-shadow:
+    0 1px 5px rgba(0, 0, 0, 0.2),
+    0 2px 2px rgba(0, 0, 0, 0.14),
+    0 3px 1px -2px rgba(0, 0, 0, 0.12);
+}
+/* the dark swap -- .q-menu--dark (quasar.css:3339-3342) over --q-dark-shadow-color #fff
+   (:6988) mixed 20/14/12 percent (:6997-6999) */
+body.body--dark .assistant-chat .menu-panel {
+  box-shadow:
+    0 1px 5px rgba(255, 255, 255, 0.2),
+    0 2px 2px rgba(255, 255, 255, 0.14),
+    0 3px 1px -2px rgba(255, 255, 255, 0.12);
+}
+.assistant-chat .menu-sub {
+  min-width: 0;
+}
+
+/* CORRECTION (17 Dec 2026, the third block in this area; the owner's word: "there is a
+   problem with the submenu language, it does not expand and a scroller is put also"): the
+   panel rule above carried the 65vh cap + overflow-y auto copied from .q-menu -- but a native
+   panel is the ANCHOR of its own flyout: the Language flyout hangs off its row at left:100%,
+   OUTSIDE the panel's box, so an overflow-clip on the panel swallows the flyout whole
+   (nothing appears to open) AND -- per CSS, a non-visible overflow-x computes visible ->
+   auto next to overflow-y:auto -- draws the scroller the owner saw. Quasar can carry that cap
+   because every QMenu is portaled into its own fixed popup (src/components/menu/QMenu.js:23
+   usePortal; .q-menu position: fixed !important, quasar.css:3323) -- a nested menu is never a
+   child of its parent menu's box. Here the nesting is real, so the cap is 0: max-height and
+   overflow-y were removed from .menu-panel just above -- 0 scroller on bar panels and flyouts
+   alike (the drawer keeps its own aside overflow-y, q-drawer's analogue, untouched). 0
+   behavior change: the Language opening and its nine children are pinned by
+   src/__tests__/menu-bar.test.ts:110-137 and were green all through -- the bug was CSS-only.
+   The paragraph above naming 65vh/overflow stands as history; this block is the record. */
+
+/* Panel rows: the q-item q-pa-xs text-caption habit (measured above). Beats
+   .native-header .q-btn (the rows sit in the header's DOM too) and the shared button rule at
+   once. text-transform NONE -- .q-item is NORMAL-case where .q-btn (:393) is UPPERCASE; the
+   line is .text-caption's own 1.25rem (:11860). Disabled rows keep the shared
+   button:disabled dim -- NoteNode ask 29's habit of drawing a grey row, never removing it.
+   Item icons keep their inline size="16" (NoteNode's rows carry size="16px", MenuList.vue
+   :34, :68, :83). */
+.assistant-chat .menu-panel .menu-item-btn {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.25rem;
+  text-transform: none;
+  padding: 4px;
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+}
+/* the hover overlay as color-mix -- the q-focus-helper reading: background currentColor at
+   opacity 0.15 (quasar.css:12196-12201) */
+.assistant-chat .menu-panel .menu-item-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+/* Slice 5 (17 Dec 2026): the two mimic rules that stood here -- the hand-made 48px header
+   pair and 32px dense-row pair for the drawer, with the arrow_drop_down-at-BOTH-levels
+   deviation this file itself named -- are OUT: the drawer renders real QExpansionItem /
+   QItem now and rides their defaults, the caret pick included (keyboard_arrow_down on
+   normal headers, arrow_drop_down on dense ones -- QExpansionItem.js:147-151). The
+   measurement notes above stay as history. */
+
+/* CORRECTION (17 Dec 2026, the fourth block in this area; the owner's word: "a bit better
+   there is an overflow on the right side of the screen, and a horizontal scroller is created
+   on the whole display, fix that"): the spacer that mirrors .q-toolbar__title moved the groups
+   to the RIGHT end of the header, but slice 1 kept the panels opening at left:0 under their
+   group -- so the View panel itself hangs off the right screen edge, and the Language flyout
+   at left:100% of its row reaches even further out; the body gains a horizontal scroller.
+   Quasar never lets a menu do this: every QMenu positions itself with useAnchor (QMenu.js:13,
+   :143) plus usePositionEngine (QMenu.js:33, :236) and a fit-to-viewport correction (its
+   offset prop at :100), so NoteNode's right-end groups open inward. The native mirror, pure
+   CSS: a panel opens RIGHT-aligned to its group (right:0 -- the panel grows leftward from the
+   button, and the buttons sit inside the header's padding, so nothing crosses the edge), and
+   a flyout opens at the LEFT side of its parent panel (right:100%) -- the always-inside
+   version of Quasar's flip, valid in this app because the spacer puts every group at the right
+   end. 0 drawer effect: the drawer's panels and flyouts are position: static (the .menu-drawer
+   block above), where left/right/top do not apply at all; its 10px indent rides margin-left.
+   0 behavior change; 0 markup change. The left-anchored geometry of slice 1 stands as history
+   in the rules above; these lines are the correction, later in the file, equal weight. */
+.assistant-chat .menu-panel {
+  left: auto;
+  right: 0;
+}
+.assistant-chat .menu-sub {
+  left: auto;
+  right: 100%;
+}
+
+/* Settings dialog captions (17 Dec 2026, the owner's word "Ok in the settings dialog, we are
+   missing a few labels for the URL of the backend, the API key and so on. Also add
+   tooltips"): the three connection fields (endpoint / key / model) gained a visible caption
+   span drawn from the EXISTING keys (0 new label strings), an aria-label on every field, and
+   a title tooltip. The three descriptive tooltips are new keys x 9 locales, each grounded in
+   the code it describes: tipEndpoint -- the base the payload is addressed to (llm.ts:78 GET
+   /models, :107 POST /chat/completions); tipApiKey -- sent as Authorization Bearer (llm.ts:80,
+   :112); tipModel -- type it or pick it (the picker behavior this dialog's own header comment
+   describes). The toggle rows keep their text labels and gain title = the same text, the
+   house pattern every icon button already uses (Header.vue gear, clear/refresh buttons).
+   Caption only here -- the fields' flex layout is the committed .settings-connection rule
+   above. */
+.assistant-chat .settings-connection .settings-label {
+  font-size: 12px;
+  color: var(--sc-muted);
+  white-space: nowrap;
+}
+
+/* Settings dialog widened (17 Dec 2026, the owner's word "Enlarge the width of the dialog,
+   the name of the model can be very long"): 546px -> 720px -- the committed rule's own
+   comment records the earlier steps (420 original, then 546). The connection fields already
+   stretch to the dialog's full width (.settings-connection .native-field input/select carry
+   flex: 1 1 auto + min-width: 0, committed at :617-621), so the added 174px lands directly
+   on the model input and the model pickers. Below a 720px viewport the dialog still takes
+   100% -- the min() shape is kept. Later rule, same weight -- it wins on width alone; the
+   committed rule above keeps everything else. */
+.assistant-chat .settings-dialog {
+  width: min(720px, 100%);
+}
+
+/* Model name field slightly enlarged (17 Dec 2026, the owner's word "enlarge also the field
+   of the model name slightly"): the OpenAI-mode model input shares its row with the quick-pick
+   select and the refresh/clear buttons -- all flex: 1 1 auto with content-driven bases, so a
+   long option in the quick-pick squeezed the input. The input carries class
+   model-name-field (ControlsRow.vue) and gets flex-grow 2: it now takes TWICE the surplus
+   space of the quick-pick. 0 min-width here on purpose -- grow-only cannot overflow a narrow
+   viewport (the dialog goes 100% below 720px and phone rows keep wrapping 0 hard floor).
+   The llama.cpp-mode picker needs nothing: its row is select + buttons and the select already
+   owns the whole remainder. */
+.assistant-chat .settings-connection .model-name-field {
+  flex-grow: 2;
+}
+
+/* TAB BAR (2026-12-17, session-mechanic act, the owner's word "start" on the tab
+   plan): one tab per stored session on the single page; click = switch. Native
+   buttons, role=tablist / role=tab, aria-selected marks the active one -- the
+   MenuBar's native-render ruling, so jsdom mounts it with 0 test.setup.ts change.
+   Look follows the aligned menu bar's shapes: 8px gaps (the .q-gutter-sm mirror,
+   quasar.css:9922-9931), 8px corners, transparent inactive pills in --sc-muted,
+   rows 12px / weight 400 / normal case like the panel rows, min-height 32px like
+   the dense rows (quasar.css:2944), hover lifts to --sc-fg. The active tab gets
+   --sc-item-bg + a --sc-border outline: with the day page now #ffffff too, a
+   background alone would be invisible against the page. Labels are session
+   content -- text stays NORMAL case (no bar-uppercase). N1's cross-fade applies:
+   the pair background-color 0.3s, color 0.3s stands on the tab buttons. */
+.assistant-chat .tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 8px 0;
+}
+.assistant-chat .tab-bar .tab-btn {
+  font-size: 12px;
+  font-weight: 400;
+  padding: 4px 12px;
+  min-height: 32px;
+  max-width: 220px;
+  flex: 0 0 auto;
+  scroll-snap-align: nearest;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sc-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+.assistant-chat .tab-bar .tab-btn:hover {
+  color: var(--sc-fg);
+}
+.assistant-chat .tab-bar .tab-btn[aria-selected='true'] {
+  background: var(--sc-item-bg);
+  border: 1px solid var(--sc-border);
+  color: var(--sc-fg);
+}
+
+/* TAB RENAME (2026-12-17, at the owner's word "Ok the user should be able to
+   rename the tab"): the inline rename input replaces the active tab while
+   editing -- same 12px / 8px corners / --sc-* keys as the tab pills, plus a
+   visible border so an editable tab reads as editable at once. The pencil at
+   the END of the tab row renames the ACTIVE tab (the reachable alternative to
+   double-click; disabled while a rename is open or no session is active). */
+.assistant-chat .tab-bar .tab-rename-input {
+  font-size: 12px;
+  font-family: inherit;
+  padding: 4px 8px;
+  min-height: 32px;
+  max-width: 220px;
+  flex: 0 0 auto;
+  border: 1px solid var(--sc-border);
+  border-radius: 8px;
+  background: var(--sc-input-bg);
+  color: var(--sc-fg);
+}
+.assistant-chat .tab-bar .tab-rename-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  min-height: 32px;
+  flex: 0 0 auto;
+  scroll-snap-align: end;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sc-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+.assistant-chat .tab-bar .tab-rename-btn:hover:not(:disabled) {
+  color: var(--sc-fg);
+}
+.assistant-chat .tab-bar .tab-rename-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* TAB BAR ON MOBILE (2026-12-17, the owner's word "In mobile mode, if there are several
+   tabs, we need a way to compress the content and may be put a scrolling mechanism so we
+   can still focus on the content"): the wrap is the complaint -- every extra tab line the
+   .tab-bar wrap rule adds below 1024px steals height from the chat. Below the same 1024px
+   threshold the whole file already uses (quasar.css:12119-12132, the bar/drawer swap), the
+   tab row becomes a ONE-LINE horizontal strip: 0 wrap, overflow-x auto, and tabs get
+   flex 0 0 auto -- without it nowrap flex SHRINKS every pill toward zero instead of
+   overflowing. The strip keeps the single 32px+6px rhythm, so the content keeps the rest
+   of the viewport. Compression: pill max-width 220 -> 140px (the ellipsis the pills
+   already carry does the cutting), padding 4px 12px -> 4px 10px. Scroll quality:
+   scroll-snap x proximity (rows land near, the strip stays readable mid-drag),
+   overscroll-behavior-x contain (a fling at the strip's end does not hand scroll to the
+   page), touch momentum. The pencil snaps at the strip's END so a scroll to the right
+   lands on it. The focus half lives in TabBar.vue: when the active tab moves off-screen
+   the strip is asked to scroll it into view (scrollIntoView, inline nearest). */
+@media (max-width: 1023.98px) {
+  .assistant-chat .tab-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+  .assistant-chat .tab-bar .tab-btn,
+  .assistant-chat .tab-bar .tab-rename-input {
+    flex: 0 0 auto;
+    max-width: 140px;
+  }
+  .assistant-chat .tab-bar .tab-btn {
+    padding: 4px 10px;
+    scroll-snap-align: nearest;
+  }
+  .assistant-chat .tab-bar .tab-rename-btn {
+    scroll-snap-align: end;
+  }
+}
+
+/* TAB STRIP + ARROWS (2026-12-17, the owner's word "Better than nothing. May be we can put
+   a left and right arrow and make a component that is moving the tabs without using a
+   scroller, also we need to have the renaming button visible also"): the tabs moved into
+   their own .tab-strip div (TabBar.vue) so THREE things sit outside the scroll area on the
+   fixed row: the left chevron, the right chevron, and the PENCIL -- the rename button is
+   now visible at every scroll position, 0 hunting. The strip carries role=tablist (moved
+   off the nav; the tabs are its direct children, the a11y shape the role wants). Desktop:
+   the strip flexes and WRAPS like the old bar did, arrows display: none (0 need, 0 show).
+   Below 1024px: the strip is the scroller (the block above put overflow-x auto on .tab-bar
+   -- with the strip inside it, min-width 0 and flex 1 1 auto, the .tab-bar row itself can
+   no longer overflow, so that rule now stands inert, 0 conflict, history kept); the strip
+   gets the nowrap + overflow + snap + overscroll + touch trio itself. The chevrons join
+   the row: 32px squares, transparent, --sc-muted, hover to --sc-fg, dimmed at 0.4 when
+   disabled (the same pencil vocabulary), disabled state measured by TabBar.vue from the
+   strip's scrollLeft / clientWidth / scrollWidth -- 0 CSS work there. */
+/* STRIP AT EVERY WIDTH (2026-12-17, the owner's clarification verbatim: "No I don't mean
+   to put the logo. I mean to use the left and right arrows and display on a single line if
+   there are many many tabs !"): the strip's mobile vocabulary is PROMOTED to the base --
+   one line at every width, arrows in the row at every width (end-of-strip dimming stays
+   TabBar.vue's measurement work, 0 CSS work), snap + overscroll containment + touch scroll
+   everywhere. The mobile media pair below keeps ONLY what is width-specific: the compressed
+   140px pills. The .tab-bar blocks (the older one at the tab-rename section and the older
+   mobile one) stand as written -- the nowrap here simply supersedes the wrap. */
+.assistant-chat .tab-bar {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.assistant-chat .tab-strip {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+.assistant-chat .tab-scroll-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 4px;
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sc-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+.assistant-chat .tab-scroll-btn:hover:not(:disabled) {
+  color: var(--sc-fg);
+}
+.assistant-chat .tab-scroll-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (max-width: 1023.98px) {
+  .assistant-chat .tab-bar .tab-rename-btn {
+    flex: 0 0 auto;
+  }
+}
+
+/* TAB STRIP: 0 VISIBLE SCROLLBAR (2026-12-17, the owner's word "Not bad now remove the
+   horizontal scroller under the tabs and it will be perfect"): the strip stays fully
+   scrollable -- the arrows drive it programmatically, touch drag still answers, snap and
+   overscroll containment stand -- but it draws NO scrollbar chrome: scrollbar-width none
+   (Firefox family), -ms-overflow-style none (legacy Edge), the ::-webkit-scrollbar pseudo
+   zeroed (Chromium / WebKit cover the rest, and a Windows browser otherwise paints the
+   bar the owner named). 0 behavior change: scrollBy / scrollIntoView / snap all read the
+   same scrollable overflow with the bar hidden. Scoped to the same mobile media pair as
+   the strip block above; the desktop strip wraps and owns 0 scroller to begin with. */
+/* 17 Dec 2026 follow-up (single line at every width, see the STRIP AT EVERY WIDTH block
+   above): the hiding loses its media pair -- the strip now owns a scroller at every width,
+   so the chrome stays hidden at every width. */
+.assistant-chat .tab-strip {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.assistant-chat .tab-strip::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* TAB BAR BOTTOM BREATH (2026-12-17, the owner's word "great, now add a small
+   margin/padding on the bottom of the bar"): the bar's padding was 6px 8px 0 -- the tab
+   row sat flush on the ChatList seam. Later rule, equal weight: 8px bottom padding, the
+   same 8px the bar's sides and its row rhythm already use. Applies at every width
+   (desktop wrapped bar and mobile strip alike). */
+.assistant-chat .tab-bar {
+  padding-bottom: 8px;
+}
+
+/* --- CLOSE-TAB VALIDATION dialog (2026-12-17, the owner's word "...add a menu entry,
+   with a validation dialog") --- the About dialog's vocabulary restated under its own
+   class names: same fixed-inset backdrop + dim (outside tap shuts), same panel family
+   (8px corners, shadow, --sc-* tokens, head/body/foot split by --sc-border lines), z 4000
+   for the same reason About carries it: it must stand above an open drawer. The tab's
+   name gets its own line (.closetab-name, --sc-fg, wraps anywhere) so the tab the owner
+   is about to kill is unmistakable. The foot pairs the existing Cancel button with the
+   close verb; the confirm button paints --sc-accent, the only loud thing in the panel. */
+.assistant-chat .closetab-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+.assistant-chat .closetab-dialog {
+  width: min(380px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  background: var(--sc-item-bg);
+  border: 1px solid var(--sc-border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+}
+.assistant-chat .closetab-head {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--sc-border);
+  font-weight: 600;
+}
+.assistant-chat .closetab-body {
+  padding: 12px 14px;
+  font-size: 13px;
+}
+.assistant-chat .closetab-body p {
+  margin: 0 0 8px;
+}
+.assistant-chat .closetab-body p:last-child {
+  margin-bottom: 0;
+}
+.assistant-chat .closetab-name {
+  color: var(--sc-fg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.assistant-chat .closetab-foot {
+  padding: 10px 14px;
+  border-top: 1px solid var(--sc-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.assistant-chat .closetab-confirm {
+  color: var(--sc-accent);
+  font-weight: 600;
+}
+
+/* --- ABOUT dialog (2026-12-17, the owner's word "do it" on the About-dialog ask) ---
+   Built on the settings dialog's proven vocabulary above: fixed inset backdrop with the
+   same dim (rgba(0,0,0,0.45)) that closes on an outside tap, a token-painted panel with
+   8px corners + the same shadow family, head/body/foot separated by --sc-border lines
+   (the settings-head/-body/-foot habit), the Close button a plain native button (the
+   global button rule draws it; the settings-foot's right alignment stands here too).
+   Smaller than Settings: 380px, max 100% -- three short lines live. z 4000: an About
+   opened from the MOBILE drawer must sit ON TOP of it (the drawer aside rides 3000, its
+   backdrop 2999 -- quasar.css:3078-3080, :3138-3140, measured this day), so the About
+   band clears the whole layout stack -- header 2000 included. Settings keeps its 1000
+   (opened from the header gear, 0 drawer involvement). */
+.assistant-chat .about-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+.assistant-chat .about-dialog {
+  width: min(380px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  background: var(--sc-item-bg);
+  border: 1px solid var(--sc-border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+}
+/* The About logo (17 Dec 2026, the owner's asset integration): the full-resolution
+   public/logo.png, clipped to a fixed block width -- 0 aspect distortion (height auto),
+   rounded corners on the dialog panel. */
+/* 17 Dec 2026 follow-up (owner's word "In the about dialog, put a top margin/padding
+   above the logo"): an 8px top margin joins the bottom one -- the logo no longer sits
+   flush on the panel's top border; 8px is the rhythm the panel already uses. */
+.assistant-chat .about-logo {
+  display: block;
+  width: 128px;
+  height: auto;
+  margin: 8px auto 8px;
+  border-radius: 16px;
+}
+
+.assistant-chat .about-head {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--sc-border);
+  font-weight: 600;
+}
+.assistant-chat .about-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.assistant-chat .about-body p {
+  margin: 0;
+}
+/* The repo link (17 Dec 2026): accent-colored, wraps on narrow phones (overflow-wrap so a
+   long URL never punches the 380px panel). */
+.assistant-chat .about-body a {
+  color: var(--sc-accent);
+  overflow-wrap: anywhere;
+}
+.assistant-chat .about-foot {
+  padding: 10px 14px;
+  border-top: 1px solid var(--sc-border);
+  display: flex;
+  justify-content: flex-end;
+}

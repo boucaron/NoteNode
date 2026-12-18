@@ -2893,8 +2893,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       ['views/NotFoundPage.vue', notFoundPageSource, 3],
       ['components/BrowseChrome.vue', browseChromeSource, 3],
       ['components/SearchBar.vue', searchBarSource, 1],
-      ['components/DesktopLayout.vue', desktopLayoutSource, 2],
-      ['components/MobileLayout.vue', mobileLayoutSource, 2],
+      // RE-POINTED 2026-12-18 (the owner's ordered word, verbatim: "Then do Implementation B" -- the ScopedChat2 mount):
+      // each layout asks ONCE now, not twice, because the placeholder paragraph in both files became
+      // `<AssistantChat />`. RE-TAKEN out-of-band at this stop by `grep -c "msg('" src/components/DesktopLayout.vue
+      // src/components/MobileLayout.vue`, which answers 1 and 1. THE DICTIONARY IS UNTOUCHED: no file under
+      // `src/i18n/messages/` was edited and the two rows below stand pinned exactly as they were.
+      ['components/DesktopLayout.vue', desktopLayoutSource, 1],
+      ['components/MobileLayout.vue', mobileLayoutSource, 1],
     ];
     for (const [name, source, asks] of files) {
       expect(count(source, "msg('"), name).toBe(asks);
@@ -2902,7 +2907,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     }
     // 15 asks in all, counted off the six files. 14 of section 21's census units + 1: the `alt` word the census's attribute
     // rule has no entry for, found by reading the file this tranche had to open anyway and named as a FINDING.
-    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(15);
+    // RE-POINTED 2026-12-18 (the same act): the six files answer 4 + 3 + 3 + 1 + 1 + 1 = 13, not 15 -- each layout row
+    // above lost the ask the placeholder paragraph used. The 15 in the line above this one stands as the record of what
+    // `R8.3` moved on 2026-11-07; 13 is what the tree answers at this stop.
+    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(13);
     // The two REUSED rows, counted where they are asked rather than where they were written.
     expect(count(homeViewSource, `msg('help.button.login.label')`)).toBe(1);
     expect(count(homeViewSource, `msg('menu.group.help.label')`)).toBe(1);
@@ -2912,10 +2920,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       ['components/MobileLayout.vue', mobileLayoutSource],
     ] as const) {
       expect(count(source, `{{ msg('layout.assistant.title.label') }}`), `${name}: the panel heading, asked`).toBe(1);
+      // RE-POINTED 2026-12-18, 1 -> 0 IN BOTH FILES: the `<p>` that asked this row is `<AssistantChat />` now, so the
+      // ask line answers 0 in each layout. The ROW STILL EXISTS and stands pinned above: `grep -n
+      // "layout.assistant.placeholder.copy" src/i18n/messages/layoutPageNotes.ts` answers line 147. A row no markup
+      // asks is the dictionary's own business, not this hand's to clear.
       expect(
         count(source, `{{ msg('layout.assistant.placeholder.copy') }}`),
-        `${name}: the honest sentence, asked`,
-      ).toBe(1);
+        `${name}: the honest sentence, asked -- RE-POINTED 2026-12-18, 1 -> 0`,
+      ).toBe(0);
       expect(count(source, 'Not implemented yet'), `${name}: the old sentence`).toBe(0);
       expect(count(source, '>Assistant<'), `${name}: the old heading`).toBe(0);
     }
@@ -3471,7 +3483,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       import: 'default',
     }) as Record<string, string>;
     const sweepPaths = Object.keys(sweep).sort();
-    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(159);
+    // RE-POINTED 2026-12-18, 159 -> 195 (the ScopedChat2 mount, the owner's ordered word "Then do Implementation B"):
+    // 36 non-test source files stand under `src/features/assistant/` that this sweep had never seen -- 11 `.vue` (the
+    // mounted `AssistantChat` plus the ten under its own `components/`), 11 `i18n/`, 6 root `.ts` (`darkMode`, `llm`,
+    // `memory`, `session`, `store`, `types`), 5 `composables/` and 3 `ui/`. RE-TAKEN out-of-band with the glob's own
+    // shape, run from `src/i18n`: `find .. -type f \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' | wc -l`
+    // answers 195. The sentence below spelling 159 stands as the record of the 2026-11-10 stop.
+    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(195);
     expect(sweepPaths.includes('./messages.ts'), 'the composer itself sits in the sweep, spelled `./messages.ts`').toBe(
       true,
     );

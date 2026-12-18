@@ -121,8 +121,14 @@
            are rows of `src/i18n/messages.ts` now, asked at the moment the panel is drawn -- and they are the SAME two rows
            `MobileLayout.vue` asks, because both layouts print the same heading and the same honest sentence. 'Assistant' is
            spelled the same way in French as in English, which is a decision named in the dictionary and not an oversight. -->
+      <!-- THE 2026-12-18 MOUNT, on the owner's ordered word, verbatim: "Then do Implementation B". The honest
+           placeholder paragraph is OUT of this panel and what stands under the heading now is the ScopedChat2 port
+           (`../features/assistant/AssistantChat.vue`); the heading row is still asked here and the sentence is asked
+           nowhere, while both rows stay in the dictionary untouched. WHAT THIS PANEL DOES NOT CARRY, named rather than
+           left to be discovered: it takes the night face of the host that draws it and writes 0 own dark toggle of its
+           own in this markup. -->
       <p class="q-mb-sm text-weight-medium">{{ msg('layout.assistant.title.label') }}</p>
-      <p class="q-mb-none text-caption">{{ msg('layout.assistant.placeholder.copy') }}</p>
+      <AssistantChat />
     </div>
   </div>
 </template>
@@ -139,10 +145,12 @@ import type { Note } from '../models/Note';
 import type { AppTreeNode } from '../models/TreeNode';
 import TreePanel from './TreePanel.vue';
 import NotesPanel from './NotesPanel.vue';
+// THE ASSISTANT, 2026-12-18 (`Implementation B`): the ScopedChat2 port, mounted by both layouts.
+import AssistantChat from '../features/assistant/AssistantChat.vue';
 
 export default defineComponent({
   name: 'DesktopLayout',
-  components: { TreePanel, NotesPanel },
+  components: { TreePanel, NotesPanel, AssistantChat },
 
   props: {
     showSidebar: Boolean,

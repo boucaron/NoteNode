@@ -114,6 +114,18 @@ const nonApiSources = import.meta.glob(['../**/*.ts', '../**/*.vue', '!../api/**
 // say something stronger than "0": the literals that DO survive are exactly these, and an eighth cannot join
 // unnamed.
 const dialogTextLiteralFiles = [
+  // RE-POINTED 2026-12-18 (the ScopedChat2 port, `src/features/assistant/llm.ts`): SEVEN files became EIGHT and the
+  // sweep's total below became ten. The eighth entry is the only one of the eight whose two `const url =` lines carry NO
+  // proxy prefix -- they are `/models` and `/chat/completions` composed onto the user's own llama.cpp endpoint, and they
+  // are the arguments of their own `fetch(`, so unlike the other eight they ARE the request. Two things are stated
+  // rather than glossed: (1) it is NAMED here for exactly the reason the seventh was named on 2026-11-06 -- a `const
+  // url =` line outside `src/api` cannot join this sweep unnamed, whatever it holds; (2) it joins NO other count, because
+  // it imports no `axios` and no `../api/client`, and the axios gate and the client gate above both still answer what
+  // they answered. The literal invisible to this sweep is named too, so the list is not mistaken for the whole story:
+  // `src/features/assistant/components/AboutDialog.vue` :71 and :74 spell `https://github.com/boucaron/ScopedChat2` in
+  // MARKUP, in an `href` and its link text -- `urlLiterals()` reads `const url =` lines and cannot see it, the same way it
+  // never saw the attachments' Markdown links.
+  '../features/assistant/llm.ts',
   '../features/browse/useBrowseTreeWiring.ts',
   '../features/editor/useMarkdownEditor.ts',
   '../features/export/treeZipExport.ts',
@@ -1031,7 +1043,25 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     // an asterisk-slash and would close a `/* */` header at the first one. Re-taken out-of-band the same way every re-point
     // above did it, through the same two exclusions: `find src` for `.ts` and `.vue`, minus the `src/api/` folder, minus every
     // test sibling, answers 148 on 2026-11-10.
-    expect(paths).toHaveLength(148);
+    // RE-POINTED 2026-12-18 (the ScopedChat2 port, landed as a NEW FOLDER `src/features/assistant/` and mounted by both
+    // layouts on the owner's ordered word, verbatim: "Then do Implementation B" -- the first new folder under
+    // `src/features/` since `export/` joined on 2026-11-06): 148 -> 184, THIRTY-SIX files, every one of them inside that
+    // one folder -- 11 `.vue` (`AssistantChat.vue` and the ten under its own `components/`), 11 `i18n/` (the locale picker
+    // `app.ts`, ten dictionaries and `vditor.ts`), 6 root `.ts` (`darkMode`, `llm`, `memory`, `session`, `store`,
+    // `types`), 5 `composables/` and 3 `ui/`. `styles/assistant.css` joins NOTHING: this glob names `.ts` and `.vue`
+    // only, so the module's own stylesheet is invisible here and the import line added beside `AssistantChat.vue`'s other
+    // imports the same day moves 0 count. They join this count because the glob reads every `.ts` and `.vue` under `src`
+    // with only its two exclusions and a NEW FOLDER under `src` cannot hide from it -- which is what this sweep exists to
+    // make impossible. WHAT MOVES AND WHAT DOES NOT, named rather than left to be discovered: the axios gate above still
+    // answers the empty list (0 `axios` import anywhere in the 36, re-taken by grep at this stop) and the client gate
+    // still answers the ONE file `../router/index.ts` (the module imports neither `../api/client` nor
+    // `../../api/client`); it carries no `/api` literal of any kind; and its requests are the TWO `fetch(` calls
+    // `llm.ts` spells (2 in the whole module), addressed to the user's own llama.cpp endpoint and never to this
+    // application's backend -- which is why that file joins the exception list below and is named there. The port brings
+    // 0 `.test.ts` sibling of its own, so the second negative pattern excluded 0 of the 36. Re-taken out-of-band the same
+    // way every re-point above did it, through the same two exclusions: `find src` for `.ts` and `.vue`, minus the
+    // `src/api/` folder, minus every test sibling, answers 184 on 2026-12-18.
+    expect(paths).toHaveLength(184);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.
@@ -1077,14 +1107,18 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(paths.filter((p) => nonApiSources[p]!.includes(clientFrom))).toEqual(['../router/index.ts']);
   });
 
-  it("the proxy prefixes that DO survive outside src/api are the SEVEN named files - 8 occurrences, both ways (RE-POINTED 2026-11-06 by `R8.2`'s frontend half: SIX became SEVEN)", () => {
+  it("the proxy prefixes that DO survive outside src/api are the SEVEN named files - 8 occurrences, both ways (RE-POINTED 2026-11-06 by `R8.2`'s frontend half: SIX became SEVEN) (RE-POINTED 2026-12-18 by the ScopedChat2 port: SEVEN became EIGHT, 8 became 10 -- see the list above, the eighth spells no proxy prefix)", () => {
     const axiosFrom = ['from', "'axios'"].join(' ');
     const found = Object.keys(nonApiSources)
       .filter((p) => urlLiterals(nonApiSources[p]!).length > 0)
       .sort();
 
     expect(found).toEqual([...dialogTextLiteralFiles].sort());
-    expect(found.reduce((total, p) => total + urlLiterals(nonApiSources[p]!).length, 0)).toBe(8);
+    // RE-POINTED 2026-12-18, 8 -> 10: the two `const url =` lines of `../features/assistant/llm.ts` (`/models` and
+    // `/chat/completions`, each composed onto the user's own llama.cpp endpoint and each the argument of its own `fetch(`)
+    // are the ninth and tenth occurrence. The eight this test answered since 2026-11-06 stand UNCHANGED, per-file pins below
+    // included. Re-taken out-of-band at this stop: `grep -c "const url = " src/features/assistant/llm.ts` answers 2.
+    expect(found.reduce((total, p) => total + urlLiterals(nonApiSources[p]!).length, 0)).toBe(10);
     // An exception that names a file the sweep does not actually read is not an exception, it is a hole; and every
     // one of the six is inside the sweep, so the axios gate above covers them too.
     for (const path of dialogTextLiteralFiles) {
