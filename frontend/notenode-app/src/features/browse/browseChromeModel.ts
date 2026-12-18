@@ -38,6 +38,31 @@ import type { SuggestionItem } from '../../models/SuggestionItem';
  * undestructured by the composition; `2g` recorded that, `2h` moved the note into `useBrowseComposition.ts`'s header
  * and changed no code, and this step changes no code either. The finding is RECORDED, not asked.
  */
+/* CORRECTED IN NEW TEXT 2026-12-18, at the owner's ordered word VERBATIM 'Ok delegate to fix the remaining items'. THE
+ * BLOCK ABOVE STANDS BYTE-INTACT -- it is the record of the stop that wrote it (D18: recorded, not fixed) -- and one
+ * sentence of it is no longer what this tree measures. WHAT WAS RE-TAKEN HERE, off this tree and not from memory:
+ * `src/features/browse/useBrowseComposition.ts` DESTRUCTURES FOUR of the resize names at `:85-88` -- `sidebarWidth`,
+ * `assistantWidth`, `startResize`, `startResizeAssistant` -- and hands the same four back to its callers at
+ * `:277-280`, so they are no longer "undestructured by the composition". `src/views/BrowseView.vue` binds them at
+ * `:24-27` (two props, two emits) and `src/components/DesktopLayout.vue` is where they land (`:299-300` declares the
+ * two emits, `:357` / `:361` hand the drag events up). WHEN IT MOVED: commit c65eae3, "desktop panels user-resizable:
+ * sidebar+assistant drag handles with clamps and localStorage persistence, editor absorbs, 19 new tests" (2026-12-18).
+ * That commit already wrote its own correction beside the composition's copy of the same sentence (its `:195` stands,
+ * the new text sits at `:196-199`), and this block is the same act done to the copy THAT lives here.
+ *
+ * WHAT DID NOT MOVE, measured and not assumed: (1) D18 ITSELF -- a finding recorded in a type file is fixed by nobody
+ * in a type file, and the rule under it (a name crosses a boundary only when a binding reads it) is what c65eae3
+ * OBEYED rather than broke: the four names crossed because the desktop layout began reading them; (2) THIS SURFACE --
+ * a count over this file answers ONE occurrence of these four names, and it is the stale sentence above (this block's
+ * own spellings sit below that count's slice, which is cut at `export interface BrowseChromeModel` and reads nothing
+ * above it), while `src/components/BrowseChrome.vue` answers 0 for all four: the ten-name surface is still the ten it
+ * renders; (3) THE MECHANICS, which still live in `src/features/navigation/useLayoutPanels.ts` ALONE -- the mousemove
+ * clamp (`onResize` at `:411`, `onResizeAssistant` at `:434`), the mouseup release (`stopResize` at `:416`,
+ * `stopResizeAssistant` at `:439`), the two `document` listener pairs (registered at `:407-408` and `:430-431`,
+ * removed at `:445-448`) and the width persistence (`browserPanelWidthStorage` at `:197-214`). Across `src` outside
+ * that file the two mouse names answer 3 times in all: once in the stale sentence above, twice in the composition's
+ * comments. FINDING NAMED, 0 ACT: `useLayoutPanels.ts`'s own header item 1 (`:20-23`, "dead on the current tree") is
+ * stale in the same shape -- it already carries its correction in new text at `:31-32`, so this hand adds 0 there. */
 export interface BrowseChromeModel {
   /* --- the four `useLayoutPanels.ts` names, the mobile drawer flag written by TWO chrome surfaces --- */
 

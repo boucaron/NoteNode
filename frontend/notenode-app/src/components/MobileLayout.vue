@@ -103,6 +103,33 @@
              at its own prop list is now read by NOTHING in it -- dropping that prop is HIS ruling, because
              `useBrowseComposition.test.ts:365` pins `BrowseView.vue`'s two `:show-assistant="showAssistant"` bindings at
              2 and `BrowseView.vue`'s line count is pinned at 185. -->
+    <!-- THE POINTERS OF THE BLOCK ABOVE, RE-TAKEN 2026-12-18 IN NEW TEXT BESIDE IT -- that block stands byte-intact as
+         the record of the stop that wrote it (house rule: committed text is never rewritten), at the owner's ordered
+         word VERBATIM "Ok delegate to fix the remaining items". EVERY POINTER IN IT WAS EXACT WHEN IT WAS WRITTEN:
+         re-taken off git at d980c27, the commit that wrote it, they answered :365 there, 185 for the view, :100 in the
+         mode-label test, :133 / :177-179 / :58 / :75 in the panels owner, and :95 on the desktop half. WHAT THIS TREE
+         ANSWERS TODAY, each line read whole rather than remembered:
+         1. `useBrowseComposition.test.ts:365` -- the row stands at :397 now and still answers 2, spelled
+            `['showAssistant', [[':show-assistant="showAssistant"', 2]]],`; the two bindings it pins stand at
+            `src/views/BrowseView.vue:23` and `:51`. WHY IT MOVED: commit c65eae3 (2026-12-18, the resize act) put 32
+            lines above it in that test. A FINDING NAMED, 0 ACT: that same commit wrote a note about THIS pointer at its
+            own `:403`, and the note says the row "answers at :396" -- :396 reads the `showSidebar` row, so the note is
+            one line off. Named for the next hand, not chased by this one.
+         2. "`BrowseView.vue`'s line count is pinned at 185" -- the view stands at 199 lines today (`wc -l`), and the pin
+            is no longer a bare number: `useBrowseComposition.test.ts:299` caps it at 200 and `:307` pins the headroom
+            at exactly 1, which is 199. 185 stands in the block above as d980c27's measurement.
+         3. `useLayoutPanels.test.ts:100`, the row that pins the word this panel's mode chip answers for the assistant
+            half -- it stands at :122 today, inside the test named "names the active panel on a narrow screen" at :119.
+            Its drift, measured at each stop: :100 at d980c27, :107 from 2a005e8 (night at boot, 110 lines added above
+            it), :122 from c65eae3 (231 more). The claim itself is unchanged: that half still answers the word.
+         FOUR MORE POINTERS OF THE SAME BLOCK, measured while reading it and named as findings, 0 act taken: the flag
+         the block puts at `useLayoutPanels.ts:133` stands at :345 today, its only writer at :463 (the block said
+         :177-179), `nextMobileMode` stands at :114 (was :58) and `modeLabelFor` at :131 (was :75) -- that file grew to
+         612 lines with the same resize act. TWO POINTERS DID NOT MOVE: `BrowseChrome.vue:38-47` carrying `gt-sm` at
+         :39 reads exact today, line for line; and the desktop half's own gate, which the block puts at
+         `DesktopLayout.vue:95`, stands at :183 now (that file grew to 408 lines). WHAT THIS BLOCK DOES NOT DO: 0 test
+         file moved, 0 count re-pointed, 0 needle of the block above touched -- it only puts today's numbers where a
+         reader of this file can reach them. -->
     <div v-show="mobileMode === 'assistant'" class="col-12">
       <!-- THE 2026-12-18 HEIGHT, on the owner's ordered word, verbatim: "there is no vertical scroller in the
            assistant panel, and the assistant panel is not taking the full width, there is a gap, fix that". NEITHER HALF

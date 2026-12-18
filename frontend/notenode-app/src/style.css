@@ -208,3 +208,65 @@ body.body--dark #vditorMobile .vditor-reset table th {
   border: 1px solid #dfe2e5;
   color: var(--textarea-text-color, #d1d5da);
 }
+
+/* THE SAME NIGHT TABLES ON THE HISTORY PREVIEW, 2026-12-18, at the owner's ordered word VERBATIM "Ok delegate to fix
+   the remaining items". THE ROW THIS BLOCK CLOSES is the finding the block above NAMED and did not act: "(a)
+   `#vditorHistory` carries no night table rule -- the same white there is a row for a later ask". THE CONTAINER WAS
+   VERIFIED BEFORE ANYTHING WAS WRITTEN (`grep -rn vditorHistory src`, then each landing read line-whole): the History
+   preview mounts into ONE id -- `../features/history/useHistoryPreview.ts:36` `export const HISTORY_CONTAINER_ID =
+   'vditorHistory'`, asked at `:147` (`new Vditor(HISTORY_CONTAINER_ID, {`), rendered at
+   `../features/history/HistoryDialog.vue:179` (`<div id="vditorHistory"></div>`), pinned at `useHistory.test.ts:955`,
+   `:2182` and `useHistoryDiff.test.ts:254`. It is the THIRD and LAST Vditor container this app has:
+   `grep -rn 'id="vditor' src` answers exactly three -- `#vditor` (`DesktopLayout.vue:129`), `#vditorMobile`
+   (`MobileLayout.vue:81`) and this one -- and `grep -rn "new Vditor(" src` answers two mount calls
+   (`useMarkdownEditor.ts:150` through `editorContainerId(isMobile)`, `useHistoryPreview.ts:147`); the folder half of
+   the same dialog owns 0 Vditor (`FolderHistoryPane.vue` answers 0 for the word, pinned at
+   `useHistory.test.ts:1990`). So the mirror is written for ONE id and the two editor ids stand untouched above it.
+
+   MEASURED BEFORE, live (chromium 1280 x 900, `colorScheme: 'dark'` at context boot -- the app's own night-at-boot
+   seed put `body--dark` on `<body>`, measured `desktop no-touch body--dark`; 0 login: every `/api/**` answered by a
+   stub carrying one folder, one note and one saved version, opened through the app's own controls -- tree node click,
+   note row click, the notes panel's own `History` q-btn; scratch `~/AppData/Local/Temp/remaining-fixes/`): the REAL
+   `#vditorHistory` stood in the live DOM with `.vditor-ir` visible (508 px) while `.vditor-wysiwyg` and
+   `.vditor-preview` answered `display: none`, and a synthetic table appended INSIDE that container painted `tbody tr`
+   rgb(250,251,252) = #fafbfc and `tbody tr:nth-child(2n)` rgb(255,255,255) = #fff under the night word
+   rgb(209,213,218) = #d1d5da -- 1.42:1 on the rows, 1.47:1 on the striped rows, the same unreadable face the block
+   above closed on the editor. The table Vditor had ALREADY rendered there from the stub saved version measured the
+   same four numbers (1.42 / 1.47 / 1.42 / 1.42), which is why the synthetic node is a copy of what the page draws and
+   not a stand-in: same container, same class chain, same two paints (`index.css:1010` / `:1031` and
+   `content-theme/light.css:50-60`, still auto-loaded in the night page -- `link#vditorContentTheme` href measured
+   `/vditor/dist/css/content-theme/light.css`, because `updateDarkMode()` re-themes with one argument
+   (`useHistoryPreview.ts:141`), exactly the fact the block above names for the editor).
+
+   WHAT LANDS: the three rules above, spelled for `#vditorHistory` with the SAME hexes -- rows #2f363d, striped rows
+   #24292e, borders #c6cbd1 / #dfe2e5, text `var(--textarea-text-color, #d1d5da)` -- and the SAME specificity shape
+   (`body.body--dark` + the container id + `.vditor-reset` descendants = (1,2,3)), which outranks vditor's own table
+   pair at (0,1,2) in `index.css` and in the later-injected `light.css` alike, whoever comes first. NIGHT-GATED: every
+   selector demands `body.body--dark`, so the DAY face is 0 touched.
+
+   AFTER, re-taken live with the same probe and the same page, night: rows rgb(47,54,61) = #2f363d behind
+   rgb(209,213,218) = #d1d5da = 8.30:1, striped rows rgb(36,41,46) = #24292e behind it = 9.95:1, `th` and `td` text
+   #d1d5da on the row behind them = 8.30:1, `tr` border-top rgb(198,203,209) = #c6cbd1 and `td` / `th` border
+   rgb(223,226,229) = #dfe2e5; the four rules show up in the document's own rule list against `#vditorHistory` and the
+   synthetic table reads byte-identical to the table Vditor rendered. DAY re-taken with the same probe
+   (`desktop no-touch body--light`): rows #fafbfc 14.16:1, striped #fff 14.67:1, text #24292e -- BYTE-IDENTICAL to the
+   before readings, 0 day rule moved. FINDINGS NAMED, 0 ACT: (a) the auto-loaded `light.css` still rides in the History
+   page at night -- removing it is the theme-option act the block above rules away, 0 hand touched it here; (b) the
+   `tr` element's own `border-left-color` reads `currentColor` (rgb(36,41,46) by day, rgb(209,213,218) by night) at 0
+   width, so it paints nothing and is named rather than "fixed"; (c) the stale pointers this stop re-took in
+   `browseChromeModel.ts` and `MobileLayout.vue` are rows of their own, corrected in new text in those two files. */
+body.body--dark #vditorHistory .vditor-reset table tr {
+  background-color: #2f363d;
+  border-top: 1px solid #c6cbd1;
+  color: var(--textarea-text-color, #d1d5da);
+}
+
+body.body--dark #vditorHistory .vditor-reset table tbody tr:nth-child(2n) {
+  background-color: #24292e;
+}
+
+body.body--dark #vditorHistory .vditor-reset table td,
+body.body--dark #vditorHistory .vditor-reset table th {
+  border: 1px solid #dfe2e5;
+  color: var(--textarea-text-color, #d1d5da);
+}
