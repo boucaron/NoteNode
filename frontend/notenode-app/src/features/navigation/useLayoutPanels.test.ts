@@ -27,6 +27,7 @@ import {
   decreaseFontSize,
   PREFERS_DARK_QUERY,
   prefersDarkAtBoot,
+  dispatchPanelResize,
   type MobileMode,
   type PanelWidthStorage,
   type PreferredDarkReader,
@@ -715,5 +716,58 @@ describe('THE ASSISTANT TRIO AND THE WINDOW WATCHER, pinned as source shape (202
     expect(layoutPanelsSource).toContain("import { computed, onMounted, onUnmounted, ref } from 'vue';");
     expect(countWidths(layoutPanelsSource, 'watch(')).toBe(0);
     expect(countWidths(layoutPanelsSource, 'matchMedia(')).toBe(1); // the boot colour query only -- the resize half is a listener
+  });
+});
+
+/* THE SYNTHETIC WINDOW RESIZE AT EVERY DRAG STEP -- 2026-12-18 (review row 4 rework, the owner's ordered word).
+   Vditor recomputes its own padding only at render and on a window 'resize' (vditor dist/index.js:7205); a panel
+   drag fired 0 such event, and the CSS band-aid that papered over that is deleted in `src/style.css` the same act.
+   The pin below pairs with the live re-take in the commit report (dragged 842 == fresh 842; Outline-open toolbar
+   answers 285 and not the crushed 72). Harness shape note: `vitest.config.ts` runs `environment: 'node'`, so the
+   test hands `globalThis` a fake `window` with spied `dispatchEvent` / `requestAnimationFrame` -- the same
+   define-and-delete shape the storage test above uses for `localStorage`. */
+describe('THE SYNTHETIC RESIZE DISPATCHED AT EVERY DRAG STEP (2026-12-18, row 4 rework)', () => {
+  it('fires one Event("resize") on the spot AND one from the frame callback (spied window.dispatchEvent)', () => {
+    const seen: Event[] = [];
+    const frames: (() => void)[] = [];
+    const fakeWindow = {
+      dispatchEvent: (event: Event) => {
+        seen.push(event);
+        return true;
+      },
+      requestAnimationFrame: (callback: () => void) => {
+        frames.push(callback);
+        return 1;
+      },
+    };
+    Object.defineProperty(globalThis, 'window', { value: fakeWindow, configurable: true, writable: true });
+    try {
+      dispatchPanelResize();
+      // One immediate fire and exactly ONE follow-up: the frame callback is the fire that sees the width Vue has
+      // just flushed, and 0 later frame may re-fire on its own. The callback runs INSIDE the guarded window.
+      expect(frames.length).toBe(1);
+      frames[0]?.();
+    } finally {
+      delete (globalThis as { window?: unknown }).window;
+    }
+    expect(seen.length).toBe(2);
+    for (const event of seen) {
+      expect(event).toBeInstanceOf(Event);
+      expect(event.type).toBe('resize');
+    }
+  });
+
+  it('runs from BOTH drag-step handlers, AFTER each clamp writes the width -- pinned from the source text', () => {
+    expect(countWidths(layoutPanelsSource, 'dispatchPanelResize();')).toBe(2); // the sidebar step + the assistant step
+    expect(countWidths(layoutPanelsSource, "new Event('resize')")).toBe(1); // one dispatch, in the helper alone
+    const sidebarStep = 'sidebarWidth.value = clampSidebarWidth(startWidth, delta, sidebarMaxWidth());';
+    const assistantStep = 'assistantWidth.value = clampAssistantWidth(startWidth, delta, assistantMaxWidth());';
+    expect(layoutPanelsSource.indexOf(sidebarStep), 'the sidebar dispatch rides after its clamp').toBeLessThan(
+      layoutPanelsSource.indexOf('dispatchPanelResize();'),
+    );
+    expect(
+      layoutPanelsSource.lastIndexOf('dispatchPanelResize();'),
+      'the assistant dispatch rides after its clamp',
+    ).toBeGreaterThan(layoutPanelsSource.indexOf(assistantStep));
   });
 });

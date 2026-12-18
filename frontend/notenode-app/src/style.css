@@ -310,13 +310,45 @@ body.body--dark #vditorHistory .vditor-reset {
    0 ACT: in `sv` mode Vditor pads 0 element and puts the toolbar at 5 (read off :7163, 0 measured live -- the menu
    path refused this hand), so this rule keeps the measure value there too; the toolbar wrapping at all is Vditor's
    own float behaviour and is 0 part of this row. */
-#vditor .vditor-ir pre.vditor-reset,
-#vditor .vditor-wysiwyg pre.vditor-reset,
-#vditor .vditor-toolbar {
-  padding-left: max(35px, calc(50% - 400px)) !important;
-}
+/* SUPERSEDED 2026-12-18 (review row 4 rework): the TWO `!important` padding rules that stood on this comment are
+   DELETED, at the owner's ordered word -- 0 line of the comment above is touched. WHAT REPLACED THEM: the drag-step
+   handlers `onResize` / `onResizeAssistant` in `src/features/navigation/useLayoutPanels.ts` now dispatch one synthetic
+   window 'resize' per step, so Vditor's OWN `setPadding` (:7150, re-run by `afterRender`'s resize listener at :7205)
+   recomputes live -- the live recompute moved to the drag path, and the Outline indent stays vendor's. WHY IT HAD TO
+   GO: with the Outline panel open vendor writes the toolbar inline padding max(5, content padding 35 + outline 250)
+   = 285 px (index.js:7163; `.vditor-outline` 250 px at index.css:1341), and the landed rule -- its 50% resolving
+   against the 944 px box -- crushed that computed padding-left to 72. AFTER the deletion, same 1280 x 900 bundled
+   chromium and same stubs: dragged 842 answers 35 / 35 / text 754 / ONE row -- equal to a fresh 842 mount, and its
+   toolbar inline now reads 35 and not the stale 72; dragged 802 answers 35 / 35 / 714 (its toolbar wraps at Vditor's
+   own threshold -- 0 padding fault); the default mount stays at vendor's own 72 / 72; the toolbar answers 285 / 285
+   (inline and computed) with the Outline open at the default mount; 0 horizontal overflow (scrollWidth == clientWidth
+   on the document AND the editor column) day and night; the day face is 0 touched. FINDING NAMED, 0 ACT: some page loads
+   (measured at roughly 1 in 5 this session) carry a DEAD Vditor resize binding: an `addInitScript` probe shows a
+   synthetic -- AND a REAL window 'resize' -- reaching `window` (and the new window listeners fire) while Vditor's own
+   `setPadding` callback writes nothing; the mount log spells TWO `UIUnbindListener` calls with `resizeCb` still
+   undefined before the first bind (index.js:7199-7205 keep ONE module-level `resizeCb` for every instance), and such
+   a load fails a real viewport resize too, so the dead binding is 0 part of the dispatch added here. The clean-load
+   numbers above are the ones the readiness-gated probe rounds report. */
 
-#vditor .vditor-ir pre.vditor-reset,
-#vditor .vditor-wysiwyg pre.vditor-reset {
-  padding-right: max(35px, calc(50% - 400px)) !important;
+/* CALLOUT MARKER COLORS AT NIGHT -- 2026-12-18 (review row 3), at the owner's ordered word. THE ROW: the blockquote
+   block above closed the WORDS and named these MARKERS unclosed: the five `--callout-*` colors stay the light.css
+   values even at night (light.css:30-34, and index.css:105-109 repeats them on `.vditor--dark`), and `--callout-color`
+   (index.css:1400 plus the four data-subtype twins at :1421-1437) paints each callout's ::before bar with them.
+   Measured from hex (WCAG, node script): note #3575f0 on #2f363d = 2.89:1, important #8957e5 = 2.66:1, caution
+   #d23f31 = 2.62:1 -- under 3.0. WHAT LANDS: the same shape as the blockquote rule -- the five properties restated on
+   the three `.vditor-reset` containers, night-gated, a GitHub-dark-ish palette. ACHIEVED RATIOS, re-taken from hex
+   (on #24292e / on #2f363d): note #79c0ff 7.54 / 6.29, tip #7ee787 9.55 / 7.97, important #d2a8ff 7.53 / 6.29,
+   warning #ffa657 7.57 / 6.32, caution #ffa198 7.55 / 6.30 -- every pair >= 3.0 on BOTH the editor bg #24292e and
+   the History bg #2f363d. NIGHT-GATED: every selector demands `body.body--dark` -- the day face is 0 touched and
+   answers the vendor originals (measured live before and after: #3575f0 / #65b84d / #8957e5 / #ff9632 / #d23f31 by
+   day; the new hexes on the computed `--callout-color` and the ::before background of a NOTE and a WARNING callout
+   by night). The auto-loaded `light.css` itself and the Assistant module stay 0 touched. */
+body.body--dark #vditor .vditor-reset,
+body.body--dark #vditorMobile .vditor-reset,
+body.body--dark #vditorHistory .vditor-reset {
+  --callout-note-color: #79c0ff;
+  --callout-tip-color: #7ee787;
+  --callout-important-color: #d2a8ff;
+  --callout-warning-color: #ffa657;
+  --callout-caution-color: #ffa198;
 }

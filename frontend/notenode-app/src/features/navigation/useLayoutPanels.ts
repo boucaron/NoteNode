@@ -183,6 +183,21 @@ export function maxAssistantWidth(containerWidth: number, sidebarWidth: number, 
   return containerWidth - MIN_EDITOR_WIDTH - RESIZE_HANDLE_TOTAL - (sidebarOpen ? sidebarWidth : 0);
 }
 
+/* SYNTHETIC WINDOW RESIZE ON EVERY DRAG STEP -- 2026-12-18 (review row 4 rework, the owner's ordered word), replacing
+ * the `!important` CSS band-aid deleted in `src/style.css` the same act (its dated SUPERSEDED note carries the 285-vs-72
+ * measurement). Vditor recomputes its own editor padding only at render and on a window 'resize' (node_modules/vditor/
+ * dist/index.js:7205, `afterRender` -> `resizeCb` -> `setPadding`), and a panel drag fires 0 such event -- which is what
+ * left its inline padding reading the number of the WIDER panel. WHY TWO FIRES: the first runs while the drag handler is
+ * still on the stack, and Vue has only QUEUED the panel's new width (the style patch lands on the microtask flush), so
+ * that recompute can read the frame-old box; the frame callback runs AFTER that flush, so the box Vditor measures is the
+ * one this step just wrote. 0 new import: `requestAnimationFrame` rides the same `window` `panelContainerWidth` reads. */
+export function dispatchPanelResize(): void {
+  if (typeof window === 'undefined') return;
+  const fire = () => window.dispatchEvent(new Event('resize'));
+  fire();
+  window.requestAnimationFrame(fire);
+}
+
 /* THE TWO WIDTHS, STORED -- 2026-12-18 (Option A), the same ruling shape `src/i18n/locale.ts` carries for the locale:
  * the handle is a PARAMETER, never a `localStorage` call in place, because `vitest.config.ts:13` runs
  * `environment: 'node'` and this harness has no storage object to borrow. A test hands a fake; the shipped app hands
@@ -411,6 +426,7 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
   const onResize = (event: MouseEvent) => {
     const delta = event.clientX - startX;
     sidebarWidth.value = clampSidebarWidth(startWidth, delta, sidebarMaxWidth()); // min 150px, capped at the row
+    dispatchPanelResize(); // 2026-12-18 (row 4 rework): let Vditor re-run its own padding -- see the helper above
   };
 
   const stopResize = () => {
@@ -434,6 +450,7 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
   const onResizeAssistant = (event: MouseEvent) => {
     const delta = startX - event.clientX;
     assistantWidth.value = clampAssistantWidth(startWidth, delta, assistantMaxWidth());
+    dispatchPanelResize(); // 2026-12-18 (row 4 rework): the same synthetic resize on this side
   };
 
   const stopResizeAssistant = () => {
