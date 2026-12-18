@@ -55,6 +55,16 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: backendTarget,
           changeOrigin: true,
+          /* 2026-12-18 (14 Nov wall re-taken the other way, at the owner's words "start the whole
+             backend in notenode" + "mmh I have a redirect to 8086 check the frontend" + "mmh something
+             is odd, recheck the conf"): the standing `.env.local` now names the RAW native door 8085,
+             and the coupling warning above this block says a raw target "has to grow a `rewrite`
+             again" -- it grows one here. Proven, not inferred: `@GetMapping("/notes")`-class bare
+             mappings fill the backend (grep over src/main/java answers 0 `/api` mapping), so without
+             this line every proxied data call aims at a door the application does not map. If the
+             standing target ever names a stripping host again (the 8086 shape), THIS LINE AND ONLY
+             THIS LINE comes back out -- 14 Nov measured that pairing's failure. */
+          rewrite: (path) => path.replace(/^\/api/, ''),
         },
         // NEW TEXT 25 Nov 2026, ON THE OWNER'S WORD VERBATIM "C" (the vite dev-door ASK, `docs/STATE.md` section 34):
         // the two doors an OAuth2 sign-in needs, so a browser on the dev server can start a login and receive its own
