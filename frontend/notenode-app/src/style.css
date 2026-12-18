@@ -486,3 +486,49 @@ body.body--dark .vditor--dark .hljs-deletion {
   color: #ffdcd7;
   background-color: #67060c;
 }
+/* NIGHT FENCE CHIP ON ITS OWN FACE -- 2026-12-18 (night-editor hljs row, second act), at the owner's ordered word
+   and his comparison of the two panels. WHAT THE BLOCK ABOVE LEAVES OPEN: its base rule paints the fence CHIP at
+   the panel colour -- background #2f363d on a fence that is already #2f363d, because
+   `node_modules/vditor/dist/index.css:1044` gives `.vditor-reset pre` a margin and 0 background, so the night
+   panel shows through the pre and chip and face measure 1.00 apart; only the token colors carry the fence. THE
+   LOOK THE OWNER NAMED is the Assistant chat's, re-taken from
+   `../features/assistant/styles/assistant.css`: :456 chips inline code on --sc-border, :463 gives the read-only
+   fence --sc-input-bg and a 1px border, and those two variables answer #3a3a42 (:65) and #2c2c32 (:66) at night.
+   WHAT LANDS, in those same two hexes: every `pre` under a `.vditor-reset` wears the fence face #2c2c32 plus a 1px
+   #8b949e border -- the Browse editor's fences (default `mode: "ir"`, index.js; lute renders a code block's fence
+   as a `pre` of class `vditor-ir__marker--pre` inside the `pre.vditor-reset` surface, and index.css:1820
+   `.vditor-ir pre.vditor-reset pre` exists for exactly that nesting) and the History preview's fences
+   (index.css:1044) -- and the `code` chip inside each of them (vditor tags that element `hljs`:
+   `block.classList.add("hljs")`, node_modules/vditor/dist/index.js) moves #2f363d -> #3a3a42, so the 0.5em padding
+   and 5px radius of `.vditor-reset pre > code` (index.css:1050-1051) read as the chip the chat has. NIGHT ONLY:
+   every selector here demands `body.body--dark` AND `.vditor--dark` -- 0 day rule is written, and at day the
+   panels keep the vendor sheet and the chat's own --sc-* pair. SPECIFICITY at the selector level alone, 0
+   vendor-beating flag: the chip rule rides (0,4,1) and outranks the rule above it at (0,3,1), vendor's `.hljs` at
+   (0,1,0) and vditor's `.vditor-reset pre > code` at (0,2,1) -- the `background` shorthand also drops that rule's
+   20px texture background-image (index.css:1056-1057); the face rule rides (0,3,2) and outranks index.css:1811-1813
+   `.vditor-ir pre.vditor-reset:focus` at (0,3,1), which paints the OUTER editing surface this selector does not
+   match (a `pre` needs a `.vditor-reset` ANCESTOR, and the root surface has none). Token colors are 0 touched:
+   this block writes 0 color line, so the 12 token rules above still paint the spans and the base chip color stays
+   where that block put it. CONTRAST, re-taken from hex (WCAG, node scratch script) on the new chip #3a3a42: base
+   #d1d5da 7.64, keyword #ff7b72 4.47, title #d2a8ff 5.79, attr and section #79c0ff 5.79, string #a5d6ff 7.33,
+   built_in #ffa657 5.82, comment #8b949e 3.66 (the low pair; it was 3.98 on #2f363d), name #7ee787 7.33, subst
+   #c9d1d9 7.30, bullet #f2cc60 7.29 -- every text pair >= 3.0, 0 SUBSTITUTION OWED, and the token map above
+   stands byte-unchanged. The same ten on the fence face #2c2c32: 9.41 / 5.50 / 7.13 / 7.13 / 9.03 / 7.17 / 4.51 /
+   9.03 / 8.99 / 8.97. Chips and borders are not text: the chip on its face now answers 1.23 against the 1.00 this
+   act replaces, and the border #8b949e reads 4.51 on the face and 3.98 on the panel -- the chat's own border is
+   --sc-border #3a3a42 at 1.23, so this border is the stronger of the two. The addition/deletion rules above stand
+   and were re-taken: 10.21 and 10.24 on their own tints, 8.88 and 8.84 if a diff span rides the chip itself.
+   SIDE EFFECTS NAMED, 0 question asked, 0 job taken: (1) the face rule matches EVERY `pre` under a
+   `.vditor-reset`, so a document carrying a math, mermaid or echarts `pre` wears the same face and border; (2)
+   the Assistant chat's own fence `pre` carries `.vditor--dark` too (`theme: editorTheme(isDark.value)`,
+   VEditor.vue:94), so at (0,3,2) this rule out-ranks assistant.css:463 at (0,3,1) and its border becomes #8b949e
+   -- its background is 0 changed, since --sc-input-bg IS #2c2c32, and its chips are 0 changed, since this block
+   writes 0 color and its chip hex is the same #3a3a42. node_modules/, the vendor sheets, assistant.css and the
+   block above stand untouched; this block is APPENDED at the file's end, 0 committed line rewritten. */
+body.body--dark .vditor--dark .vditor-reset pre {
+  background: #2c2c32;
+  border: 1px solid #8b949e;
+}
+body.body--dark .vditor--dark .vditor-reset .hljs {
+  background: #3a3a42;
+}

@@ -602,4 +602,34 @@ describe('the budget (D20) and the rung this file can reach (G46)', () => {
     expect(count(styleSource, 'background-color: #033a16;')).toBe(1);
     expect(count(styleSource, 'background-color: #67060c;')).toBe(1);
   });
+
+  it('the night fence wears the chat face and the chip wears the chat chip hex', () => {
+    /* 2026-12-18 (same row, second act, at the owner's ordered comparison with the Assistant chat): a fence face is
+       as invisible to the four runs as a token color, so the shipped bytes are pinned again -- the two new rules
+       by selector-and-brace, and each by its one declaration. WHY THE CHIP RULE IS SPELLED THROUGH
+       `.vditor-reset`: `count(styleSource, 'body.body--dark .vditor--dark .hljs {')` above answers 1 and must stay
+       1, so this act adds 0 rule of that exact shape -- it rides (0,4,1) through `.vditor-reset` and outranks the
+       committed base rule at (0,3,1) by specificity instead of position. THE HEXES are the chat's own night pair:
+       #2c2c32 = --sc-input-bg (`assistant.css:66`), #3a3a42 = --sc-border (:65). */
+    expect(count(styleSource, 'body.body--dark .vditor--dark .vditor-reset pre {')).toBe(1);
+    expect(count(styleSource, 'body.body--dark .vditor--dark .vditor-reset .hljs {')).toBe(1);
+    expect(count(styleSource, 'background: #2c2c32;')).toBe(1);
+    expect(count(styleSource, 'border: 1px solid #8b949e;')).toBe(1);
+    expect(count(styleSource, 'background: #3a3a42;')).toBe(1);
+  });
+
+  it('the chip act is an append: 2 rules, 0 color line, 0 flag, committed base line intact', () => {
+    /* 2026-12-18 (same row). THE APPEND-ONLY PROOF: the region measured here starts at THIS act's first rule --
+       past every older comment that quotes `!important` (G50 again) and past the committed 13-rule map -- so a
+       `color:` count of 0 means 0 token rule was retouched and 0 chip color was added (a chip color at (0,4,1)
+       would have flattened the 12 token rules below it at (0,3,1)). Beside it, the committed base line
+       `background: #2f363d;` still answers exactly 1: the block above was appended to, never rewritten. */
+    const chipFaceAt = styleSource.indexOf('body.body--dark .vditor--dark .vditor-reset pre {');
+    expect(chipFaceAt).toBeGreaterThan(-1);
+    const chipAct = styleSource.slice(chipFaceAt);
+    expect(count(chipAct, 'color:')).toBe(0);
+    expect(count(chipAct, '!important')).toBe(0);
+    expect(count(chipAct, '}')).toBe(2);
+    expect(count(styleSource, 'background: #2f363d;')).toBe(1);
+  });
 });
