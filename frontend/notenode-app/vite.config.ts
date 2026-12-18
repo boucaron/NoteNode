@@ -13,6 +13,34 @@ export default defineConfig(({ mode }) => {
   // is doing the job it always claimed to do - the dot form handed it a `string` that could not be trusted.
   const backendTarget = env['VITE_BACKEND_URL'] || 'http://localhost:8085';
 
+  // LLM PROXY TARGET (2026-12-18, at the owner's word "there is a cors joke to allow the
+  // assistant to connect to localhost:8080, can you fix that ?"): the assistant module
+  // (src/features/assistant/, the ScopedChat2 port) routes every endpoint whose origin
+  // equals its build-time PROXY_ORIGIN through the same-origin dev proxy -- its llm.ts
+  // names the mount `/v1` and the name VITE_ENDPOINT, and useSession's default endpoint is
+  // `http://localhost:8080/v1`. This host never mounted it, so every assistant call went
+  // DIRECT to 8080, which answers 0 Access-Control headers (measured 18 Dec: GET /models
+  // 200 and an OPTIONS preflight 204, 0 ACAO lines either way) -- that is the joke. The
+  // mount lands here in the ScopedChat2 side's own shape: only the origin is kept (any
+  // trailing path is dropped; the /v1 carried by the REQUEST path is what the model server
+  // answers), loopback stays CORS-free, and a REMOTE endpoint typed into the assistant's
+  // own settings stays direct under the module's own precedence. Unset default: the
+  // loopback server at 8080 -- `.env.example` line 5 already says this machine's 8080 IS
+  // the OpenAI-compatible server.
+  const llmProxyTarget = (() => {
+    const ep = env['VITE_ENDPOINT'];
+    if (!ep) {
+      return 'http://127.0.0.1:8080';
+    }
+    // 0 `new URL` here: this file's own tsconfig.node.json spells `lib: ["ES2023"]`
+    // with 0 DOM lib and 0 node types on the project, so URL is not declared in this
+    // type world -- measured, not guessed: TS2304 `Cannot find name 'URL'` at the gate
+    // of 20261218-094918. The read below keeps the exact shape the ScopedChat2 side
+    // keeps: the protocol//host prefix survives, any trailing path is dropped.
+    const origin = /^(https?:\/\/[^/]+)/i.exec(ep)?.[1];
+    return origin ?? ep;
+  })();
+
   return {
     css: {
       // Required by the custom sassVariables file below (gotcha G28): with
@@ -96,6 +124,13 @@ export default defineConfig(({ mode }) => {
         '/oauth2': {
           target: backendTarget,
           changeOrigin: false,
+        },
+        // The assistant's CORS-free loopback mount, same origin rule as the ScopedChat2
+        // side: only `/v1` is forwarded; 0 rewrite -- the model server answers the /v1
+        // path the request already carries (18 Dec 2026, beside the target block above).
+        '/v1': {
+          target: llmProxyTarget,
+          changeOrigin: true,
         },
         '/login': {
           target: backendTarget,
