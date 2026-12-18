@@ -1,7 +1,11 @@
 <script lang="ts" setup>
-import { onBeforeUnmount, ref } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import VEditor from './VEditor.vue';
 import { useAppLocale } from '../i18n/app';
+// THE PANEL BRIDGE (2026-12-18, option A MVP, the owner's ordered word "Implement MVP of option A"): the editor
+// half writes a selection into this store; this footer reads it out. `src/stores/` is the only seam --
+// `features/assistant/**` still imports 0 from `features/editor/**` and the reverse stands.
+import { useTransferStore } from '../../../stores/transferStore';
 
 // The footer composer: a Vditor message editor bound to msgInput and the Send
 // button. Pure presentational — forwards to App.vue's composable refs (msgInput,
@@ -82,6 +86,26 @@ function isInternalDrag(e: DragEvent): boolean {
   const dt = e.dataTransfer;
   return !!dt && Array.from(dt.types).includes(DROP_EDITOR);
 }
+
+/* EDITOR -> DRAFT (2026-12-18, option A MVP): the Browse editor's `Ctrl+Shift+K` writes the selected markdown into
+   `src/stores/transferStore.ts` (`useMarkdownEditor.ts` owns that chord and its scope). This footer reads the slot
+   through its OWN `appendDraft` above -- the one draft-growing rule this app has, the same one the drop and paste
+   paths use, so the newline-join lives in one place and is not re-spelled here. WHAT IT IS NOT: no send. The Send
+   button, its label and its guard (`busy || !msgInput.trim()`) stand untouched, and a chord can never send anything.
+   `consumePendingDraft()` clears the slot as it reads, so the transfer fires once: the write wakes this handler, the
+   consume's own null write wakes it a second time and it appends nothing. `immediate: true` catches a transfer written
+   while this footer did not exist yet -- `showAssistant` is a `v-if` in `DesktopLayout.vue` / `MobileLayout.vue`, so a
+   hidden panel means no composer to append to, and the text waits for the panel to open. */
+const transferStore = useTransferStore();
+watch(
+  () => transferStore.pendingDraft,
+  () => {
+    const pending = transferStore.consumePendingDraft();
+    if (pending === null) return;
+    appendDraft(pending);
+  },
+  { immediate: true },
+);
 
 function onDragOver(e: DragEvent): void {
   if (isInternalDrag(e)) return;

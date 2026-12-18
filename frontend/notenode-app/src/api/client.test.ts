@@ -1077,7 +1077,19 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     // `grep -rc "const url = " src/features/assistant` answers 2, both still in `llm.ts`, which this act did not
     // touch. Re-taken out-of-band through the same two exclusions: `find src` for `.ts` and `.vue`, minus the
     // `src/api/` folder, minus every test sibling, answers 194 on 2026-12-18.
-    expect(paths).toHaveLength(194);
+    // RE-POINTED 2026-12-18 (option A MVP -- cross-panel selection transfer, editor -> assistant draft, the owner's
+    // ordered word "Implement MVP of option A"): 194 -> 195, ONE file -- `src/stores/transferStore.ts`, the store the
+    // editor's new `Ctrl+Shift+K` chord writes and the assistant composer reads. It joins `src/stores/` and no feature
+    // folder, so it moves 0 count of the assistant sweep this file owns elsewhere. WHAT MOVES AND WHAT DOES NOT, named
+    // rather than left to be discovered: the axios gate below still answers the empty list (re-taken at this stop:
+    // `grep -c "from 'axios'" src/stores/transferStore.ts` answers 0); the shared-CLIENT gate still answers the ONE
+    // file `../router/index.ts` (`grep -c "api/client" src/stores/transferStore.ts` answers 0); the URL-literal gate
+    // below is UNMOVED at its 10 occurrences (`grep -c "const url = " src/stores/transferStore.ts` answers 0). The new
+    // file stands 52 lines -- inside the 250 aim, so it joins no over-aim row. The new test sibling
+    // `src/stores/transferStore.test.ts` joins NOTHING here: this glob's second exclusion drops every `.test.ts`, and
+    // the file count of test siblings is not what this row owns. Re-taken out-of-band through the same two exclusions:
+    // `find src` for `.ts` and `.vue`, minus the `src/api/` folder, minus every test sibling, answers 195 on 2026-12-18.
+    expect(paths).toHaveLength(195);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

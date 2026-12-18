@@ -1,0 +1,206 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { nextTick, watch } from 'vue';
+
+import { useTransferStore } from './transferStore';
+/* The 2026-12-18 pins below are SOURCE TEXT, the `editorStore.test.ts` idiom (Vite `?raw`, no `node:fs`, 0 jsdom --
+   `vitest.config.ts` runs `environment: 'node'` and this project installs neither jsdom nor @vue/test-utils): the
+   chord and the composer wiring are claims about what the two features DO with the slot, and the two features are
+   never mounted by this suite. `?raw` on a `.ts` and on a `.vue` already works in this harness, so the scoped
+   stylesheet door in `vitest.config.ts` is UNMOVED by this file -- 0 stylesheet is read here. */
+import markdownEditorSource from '../features/editor/useMarkdownEditor?raw';
+// the `.vue` suffix is load-bearing on a `?raw` import -- `BrowseView.vue?raw` in `editorStore.test.ts` spells it so
+import composerSource from '../features/assistant/components/Composer.vue?raw';
+import transferStoreSource from './transferStore?raw';
+
+/*
+ * 2026-12-18 -- the transfer store (option A MVP: cross-panel selection transfer, editor -> assistant draft, the
+ * owner's ordered word "Implement MVP of option A").
+ *
+ * What the store is: the ONE seam between `src/features/editor/**` and `src/features/assistant/**`, which import 0
+ * from each other. The editor composable writes the selected markdown; the assistant composer reads it out into its
+ * draft. What this file can pin, because the harness mounts nothing:
+ *  - the initial value and the shared instance (the two features ask for the same slot);
+ *  - the ONE-SHOT rule: `consumePendingDraft` returns the text and empties the slot in the same act, so a press lands
+ *    once -- proved on the watcher the composer actually uses, not on a hand-written second read;
+ *  - that an empty selection stores nothing (the silent no-op has two halves: the chord's and this store's);
+ *  - that the store issues 0 request and writes 0 storage: state only, like `editorStore.ts` and `notesStore.ts`;
+ *  - the two seams as source text -- the chord handler exists and reads Vditor's `getSelection()`, the composer reads
+ *    the slot through its own `appendDraft` -- and the cross-feature import property the bridge exists to keep.
+ *
+ * What this file is NOT: a proof that a real Ctrl+Shift+K press carries a real selection (that needs a browser and is
+ * the owner's reading), and a proof about what the draft looks like after the append -- the newline-join belongs to
+ * `Composer.vue`'s `appendDraft`, which the drop/paste act of 17 Dec 2026 already owns.
+ */
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+});
+
+/* The block-comment form and the line-comment form, each replaced by a space -- the comment-stripped-slice idiom this
+   tree already pins with. It exists here because prose is allowed to NAME a folder or a storage API and code is not:
+   the headers above name `../assistant/components/Composer.vue` and the `fcp_*` namespace in prose, and neither name
+   may answer a negative test below. */
+const codeOnly = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
+
+describe('transferStore (the one-shot slot between the two panels)', () => {
+  it('starts with nothing waiting', () => {
+    const store = useTransferStore();
+
+    expect(store.$id).toBe('transfer');
+    expect(store.pendingDraft).toBeNull();
+  });
+
+  it('every caller of useTransferStore() gets the one instance - the editor and the composer share the slot', () => {
+    expect(useTransferStore()).toBe(useTransferStore());
+  });
+
+  it('sendToAssistant stores the text it is given, and a later press replaces what is waiting', () => {
+    const store = useTransferStore();
+
+    store.sendToAssistant('# first selection');
+    expect(store.pendingDraft).toBe('# first selection');
+
+    store.sendToAssistant('# second selection');
+    expect(store.pendingDraft).toBe('# second selection');
+  });
+
+  it('an empty selection stores nothing - the no-op has a store half too', () => {
+    const store = useTransferStore();
+
+    store.sendToAssistant('');
+
+    expect(store.pendingDraft).toBeNull();
+
+    // and a refusal does not wipe what is already waiting
+    store.sendToAssistant('# waiting');
+    store.sendToAssistant('');
+
+    expect(store.pendingDraft).toBe('# waiting');
+  });
+
+  it('consumePendingDraft returns the text ONCE - the read and the clear are one act', () => {
+    const store = useTransferStore();
+
+    store.sendToAssistant('# one press');
+
+    expect(store.consumePendingDraft()).toBe('# one press');
+    expect(store.pendingDraft).toBeNull();
+    // the second read, from whatever caller it comes, answers nothing
+    expect(store.consumePendingDraft()).toBeNull();
+  });
+
+  it('nothing waiting means consume answers null and writes nothing', () => {
+    const store = useTransferStore();
+
+    expect(store.consumePendingDraft()).toBeNull();
+    expect(store.pendingDraft).toBeNull();
+  });
+
+  it('a watcher of the slot fires for the write and appends nothing for the consume (the composer path)', () => {
+    /* The shape `Composer.vue` mounts: a watcher on the state field whose handler does the consume. In the node
+       harness `watch` + `nextTick` runs with 0 component, 0 jsdom. The consume's own null write wakes the watcher a
+       SECOND time, and the second wake appends nothing - which is what "it fires once" actually means. */
+    const store = useTransferStore();
+    const landed: string[] = [];
+
+    watch(
+      () => store.pendingDraft,
+      () => {
+        const pending = store.consumePendingDraft();
+        if (pending === null) return;
+        landed.push(pending);
+      },
+    );
+
+    store.sendToAssistant('# selected text');
+
+    return nextTick().then(() => {
+      expect(landed).toEqual(['# selected text']);
+      expect(store.pendingDraft).toBeNull();
+
+      // a re-run of the watcher with an empty slot lands nothing
+      store.pendingDraft = null;
+
+      return nextTick();
+    });
+  });
+
+  it('this store issues no request and writes no storage: state only', () => {
+    const AXIOS_IMPORT_TEXT = 'import axios from ' + "'axios';"; // G36: built from pieces, 0 self-match
+
+    expect(transferStoreSource).not.toContain(AXIOS_IMPORT_TEXT);
+    expect(transferStoreSource).not.toContain('../api/client');
+    expect(transferStoreSource).not.toContain('api/endpoints');
+    // `src/features/assistant/session.ts` keeps the fork era's `fcp_*` localStorage namespace; this bridge writes none
+    // -- and the header above NAMES that namespace in prose, so the needle runs on the comment-stripped text
+    expect(codeOnly(transferStoreSource)).not.toContain('localStorage');
+    expect(transferStoreSource).toContain("defineStore('transfer'");
+    expect(transferStoreSource).toContain('pendingDraft: null');
+  });
+});
+
+describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () => {
+  it('the editor half: the chord handler exists, reads Vditor getSelection, and is scoped by containment', () => {
+    expect(markdownEditorSource).toContain("import { useTransferStore } from '../../stores/transferStore';");
+    expect(markdownEditorSource).toContain('const sendSelectionToAssistant = (event: KeyboardEvent) => {');
+    // the chord: Ctrl or Cmd, plus Shift, and never with Alt (G37's AltGr lesson)
+    expect(markdownEditorSource).toContain("const isChordKey = event.key.toLowerCase() === 'k';");
+    expect(markdownEditorSource).toContain('const ctrlOrCmd = (event.ctrlKey || event.metaKey) && !event.altKey;');
+    expect(markdownEditorSource).toContain('if (!isChordKey || !event.shiftKey || !ctrlOrCmd) return;');
+    // the scope: the target must sit inside the container the live instance was built into
+    expect(markdownEditorSource).toContain(
+      'const container = document.getElementById(editorContainerId(isMobileLayout.value));',
+    );
+    expect(markdownEditorSource).toContain(
+      'if (container === null || !(target instanceof Node) || !container.contains(target)) return;',
+    );
+    // the read, and both silent refusals it answers
+    expect(markdownEditorSource).toContain('const selected = instance.getSelection() as string | undefined;');
+    expect(markdownEditorSource).toContain("if (selected === undefined || selected === '') return;");
+    expect(markdownEditorSource).toContain('transferStore.sendToAssistant(selected);');
+    // one Vditor selection read in the whole file (the comment above is stripped out of the count), and 0 selection
+    // write anywhere -- this hand reads the selection out, it never puts one back
+    expect(count(codeOnly(markdownEditorSource), 'getSelection()')).toBe(1);
+    expect(count(codeOnly(markdownEditorSource), 'setSelection')).toBe(0);
+    // the registration pair, on the useShortcuts.ts idiom: the same function object both ways
+    expect(markdownEditorSource).toContain("window.addEventListener('keydown', sendSelectionToAssistant);");
+    expect(markdownEditorSource).toContain("window.removeEventListener('keydown', sendSelectionToAssistant);");
+    // and the store write is the ONLY thing the chord does: 0 Notify, 0 dictionary row keyed for it
+    expect(count(markdownEditorSource, 'sendToAssistant(')).toBe(1);
+  });
+
+  it('the assistant half: the composer reads the slot through its own appendDraft, and sends nothing', () => {
+    expect(composerSource).toContain("import { useTransferStore } from '../../../stores/transferStore';");
+    expect(composerSource).toContain('() => transferStore.pendingDraft,');
+    expect(composerSource).toContain('const pending = transferStore.consumePendingDraft();');
+    expect(composerSource).toContain('appendDraft(pending);');
+    // the draft rule is REUSED, not re-spelled: still exactly one newline-join in this footer ...
+    expect(count(composerSource, "emit('update:msgInput',")).toBe(2); // appendDraft + the VEditor forwarding
+    expect(count(composerSource, 'function appendDraft(text: string): void {')).toBe(1);
+    expect(count(composerSource, 'const pending = transferStore.consumePendingDraft();')).toBe(1);
+    // ... and nothing here sends: the Send guard stands as the drop act left it
+    expect(composerSource).toContain('if (props.busy || !props.msgInput.trim()) return;');
+    expect(composerSource).toContain('{ immediate: true },');
+  });
+
+  it('the bridge keeps its property: neither feature imports the other (0 site, both ways)', () => {
+    expect(codeOnly(markdownEditorSource)).not.toContain('/assistant/');
+    expect(codeOnly(composerSource)).not.toContain('/editor/');
+    // and both reach the middle, which is the only shared name between them
+    expect(markdownEditorSource).toContain('stores/transferStore');
+    expect(composerSource).toContain('stores/transferStore');
+  });
+});
+
+/** Built from pieces (gotcha **G36**), like `editorStore.test.ts`: a needle spelled as one literal can match the
+ *  assertion that spells it. */
+function count(source: string, needle: string): number {
+  let n = 0;
+  let at = source.indexOf(needle);
+  while (at !== -1) {
+    n++;
+    at = source.indexOf(needle, at + needle.length);
+  }
+  return n;
+}

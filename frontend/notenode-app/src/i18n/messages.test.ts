@@ -3216,8 +3216,22 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        THE OTHER ROWS OF THIS TABLE DID NOT MOVE (260, 53, 112 and every other file this table owns), `messages.ts` did
        not move (4,127 lines, no row keyed, no word added, `.label` still 130 and `.tip` still 45 -- this act adds NO
        dictionary row and NO locale), and NO new file joined the over-aim list: 23 files stand over it. */
+    /* RE-POINTED 2026-12-18 (option A MVP -- cross-panel selection transfer, editor -> assistant draft, the owner's
+       ordered word "Implement MVP of option A"): ONLY THIS TABLE'S FIRST ROW MOVED. `useMarkdownEditor.ts` 394 became
+       461 (211 OVER the 250 aim, 39 short of the 500 redesign line) because a `Ctrl+Shift+K` chord now hands the
+       editor's own selection to `src/stores/transferStore.ts` -- `git diff --numstat` at this stop reads 68 / 1 for that
+       path: ONE import line re-written (`onUnmounted` joined the `onMounted, ref, watch` line -- 1 added, 1 shed), ONE
+       new import line (the store), THREE lines at the store call (two comment lines and the `const`), and SIXTY-THREE
+       at the one place under `setEditorTheme`: 32 lines of dated comment naming the chord, the vendor hotkey reading
+       and the containment scope, 20 lines of the handler, 10 lines of the registration and the removal, 1 blank between
+       them. THE ACT KEYS NO DICTIONARY ROW and adds no locale: the chord refuses silently and the composer says
+       nothing. `git diff --name-only` at this stop lists 0 file under `src/i18n/messages/` and 0 row of `src/style.css`
+       or `assistant.css`, and the `msg('` asks of THIS file's group-E table above are UNMOVED at 6 (re-taken at this
+       stop: `grep -o -F "msg('" src/features/editor/useMarkdownEditor.ts | wc -l` answers 6). THE
+       SIBLING PIN OF THIS SAME NUMBER stands in `features/editor/useMarkdownEditor.test.ts` and was re-pointed in the
+       same act to the same 461 -- the two pins of one file are re-pointed TOGETHER, the lesson section 57 wrote down. */
     const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 394, 144],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 461, 211],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260, 10],
@@ -3528,7 +3542,17 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // `find .. -type f \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' | wc -l` answers 205. The caller
     // count below did NOT move and is NOT re-pointed: none of the ten asks the entry point (re-taken at this
     // stop -- `grep -rn "i18n/messages" src/features/assistant` answers 0), so 56 stands.
-    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(205);
+    /* RE-POINTED 2026-12-18 (option A MVP -- cross-panel selection transfer, editor -> assistant draft, the owner's
+       ordered word "Implement MVP of option A"): 205 -> 206, ONE file -- `src/stores/transferStore.ts`, the store the
+       editor's new `Ctrl+Shift+K` chord writes and the assistant composer reads (it lives under `src/stores/`, which
+       this sweep has always read). WHAT DID NOT MOVE: 0 row of the dictionary joined and 0 word was added (this act
+       keys 0 dictionary row -- the chord answers silently and the composer says nothing), so the `MESSAGE_KEYS` count
+       this row sits beside stands at its pinned 307 and the caller count below is UNMOVED and NOT re-pointed: neither `src/stores/transferStore.ts` nor
+       `src/stores/transferStore.test.ts` asks the entry point (re-taken at this stop: `grep -c "i18n/messages"
+       src/stores/transferStore.ts` answers 0, and the new test sibling is excluded by this sweep anyway). Re-taken
+       out-of-band with the glob's own shape, run from `src/i18n`:
+       `find .. -type f \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' | wc -l` answers 206 on 2026-12-18. */
+    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(206);
     expect(sweepPaths.includes('./messages.ts'), 'the composer itself sits in the sweep, spelled `./messages.ts`').toBe(
       true,
     );

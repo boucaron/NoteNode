@@ -757,7 +757,26 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        was already 133 over before this hand put a pen near it. `vditorConfig.ts` (260), `editorStore.ts` (53) and
        `noteReadOnly.ts` (112) carry no diff line at this stop and no number moved. NO code of this file's own moved:
        no row of `useMarkdownEditor.test.ts` changed shape and the editor's behaviour is untouched by this act. */
-    expect(lines(markdownEditorSource)).toBe(394);
+    /* RE-POINTED 2026-12-18 (option A MVP -- cross-panel selection transfer, editor -> assistant draft, the owner's
+       ordered word "Implement MVP of option A"). THE TWO COMMENTS ABOVE IT STAND AS COMMITTED and every number in them
+       is the measurement of the tree it was written on. THIS ROW MOVES FOR NEW TEXT AND FOR NO BEHAVIOUR OF THE OLD:
+       `git diff --numstat` at this stop reads 68 / 1 for `useMarkdownEditor.ts` -- 394 -> 461, +67 net. Read off that
+       diff: ONE import line re-written (`onUnmounted` joined the `onMounted, ref, watch` line -- 1 added, 1 shed, no
+       line gained), ONE new import line (`../../stores/transferStore`), THREE lines at the store call (two comment
+       lines and the `const`), and SIXTY-THREE in the one block under `setEditorTheme`: 32 lines of dated comment naming
+       the chord, the vendor-hotkey reading and the containment scope, 20 lines of the handler, 10 lines of the
+       registration and the removal, 1 blank between them. WHAT THIS ACT DID NOT TOUCH, counted rather than promised --
+       the pins of this file above keep every number they hold: `buildEditor({` still 3, `resetContentBaseline: false`
+       still 2, `contentBaseline.value =` still 2, `editorStore.setContentBaseline(` still 2, the two `destroy();`
+       spellings still 1 + 1, `readOnlyNote.` still 4, `msg('` still 6 and `watch(` still 3 -- the chord handler observes
+       the WINDOW and mounts no element of its own, so it adds 0 watcher to a file whose three `watch(` matches are the
+       two rebuild routes and the comment that names one. THE FILE NOW STANDS 211 OVER the 250 aim and 39 short of the
+       500 redesign line -- named, not shaved; it was already 144 over before this hand put a pen near it, and
+       `scripts/gate.sh` names it on its over-aim list as it did at the stop before. THE SIBLING PIN OF THIS SAME NUMBER
+       stands in `src/i18n/messages.test.ts` (the `grew` table) and was re-pointed in the same act to the same 461.
+       `vditorConfig.ts` (260), `editorStore.ts` (53) and `noteReadOnly.ts` (112) carry no diff line at this stop and no
+       number moved; the new `src/stores/transferStore.ts` stands 52 lines, inside the aim, and joins no over-aim row. */
+    expect(lines(markdownEditorSource)).toBe(461);
     expect(lines(vditorConfigSource)).toBe(260);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(112);

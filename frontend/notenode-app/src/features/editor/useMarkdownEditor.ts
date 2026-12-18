@@ -1,4 +1,4 @@
-import { onMounted, ref, watch, type ComputedRef } from 'vue';
+import { onMounted, onUnmounted, ref, watch, type ComputedRef } from 'vue';
 import { storeToRefs } from 'pinia';
 import { Notify } from 'quasar';
 import Vditor from 'vditor';
@@ -10,6 +10,7 @@ import { currentAppLocale, vditorLang } from '../../i18n/locale';
 import { msg } from '../../i18n/messages';
 import { useEditorStore } from '../../stores/editorStore';
 import { useNotesStore } from '../../stores/notesStore';
+import { useTransferStore } from '../../stores/transferStore';
 import type { Note } from '../../models/Note';
 import type { NoteEditorPort } from '../note/noteEditorPort';
 import {
@@ -103,6 +104,9 @@ export function isEditorDirty(baseline: string, liveValue: string | undefined): 
 
 export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   const editorStore = useEditorStore();
+  // 2026-12-18 (option A MVP, the owner's ordered word "Implement MVP of option A"): the panel bridge. This feature
+  // imports 0 from `../assistant/**` and none of it imports from here -- the store in between is the only seam.
+  const transferStore = useTransferStore();
   const { isMobileLayout, isDark, notesStore } = deps;
   const { currentNote, contentBaseline } = storeToRefs(editorStore);
 
@@ -143,6 +147,69 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   const setEditorTheme = (theme: 'dark' | 'classic') => {
     vditorInstance.value?.setTheme(theme);
   };
+
+  /* EDITOR -> ASSISTANT DRAFT (2026-12-18, option A MVP -- cross-panel selection transfer, the owner's ordered word
+     "Implement MVP of option A"). `Ctrl+Shift+K` hands the editor's OWN selection to `src/stores/transferStore.ts`;
+     `../assistant/components/Composer.vue` reads that slot into its draft through the `appendDraft` rule it already
+     owns (one newline). Nothing is sent to the model by this handler: the text lands in the composer and the user
+     presses Send.
+
+     WHY THIS CHORD, checked against the vendor and against this app:
+      - Vditor 4.0.1 binds keys through its `matchHotKey(` calls ONLY: 25 of them in
+        `node_modules/vditor/dist/index.js` -- Cmd over `= - Enter X Z Y A`, Shift+Cmd over `U D X F G = - L C R ; J`,
+        and the two `menuItem.hotkey` reads at :9782 / :9793 (this app sets no `menu`, so they answer nothing). NO call
+        site names `K`. What a reader may find at :15008 is the `hotkey:` LABEL of the toolbar's `link` item -- the
+        vendor's own two-key glyph, put into the hover text by `src/ts/toolbar/MenuItem.ts:17-21` and shipped by
+        `./vditorConfig.ts:94` -- and `toolbar/index.ts` binds 0 keydown for such a label. The matcher itself reads
+        ctrl-or-meta, insists on `!event.altKey`, and matches the shift flag against the shift flag
+        (`if (isCtrl(event) && event.key.toLowerCase() === key.toLowerCase() && !event.altKey` at :6734-6735), so a
+        Shift-carrying chord cannot answer a single-modifier hotkey at all.
+      - this app's own keyboard half (`../navigation/useShortcuts.ts`) answers Alt only
+        (`const appHotkey = (event.altKey || event.metaKey) && !event.ctrlKey;`), so it cannot fire on a Ctrl chord.
+
+     THE SCOPE, and what it is copied from: `Composer.vue` guards its Send chord on the footer element that owns the
+     composer (`@keydown.ctrl.enter.prevent="trySend"`), so a key typed outside that footer never reaches it. This
+     composable mounts no element of its own to hang a template listener on, so the same rule is read as CONTAINMENT on
+     the window: the event target must sit inside the container the live instance was built into (`editorContainerId`
+     -> `#vditor` / `#vditorMobile`, both always mounted, `./vditorConfig.ts:25-27`). A `Ctrl+Shift+K` typed in the
+     assistant composer, a table cell, a tree field, a rename input or a dialog is outside that container: 0 store
+     write, 0 `preventDefault` -- the keystroke stays whatever it was typed into.
+
+     THREE SILENT REFUSALS, in the order the handler asks them: not the chord; no instance, or the key was typed
+     outside the editor container; nothing selected. `getSelection()` is typed `string`
+     (`node_modules/vditor/dist/index.d.ts:30`) but answers `undefined` in preview mode (`src/index.ts:191-201`), so the
+     `undefined` case is checked rather than cast away -- 0 `any`, which `eslint.config.mjs` makes an error. A read-only
+     note is NOT a refusal here: this reads text out and writes nothing back, and `./noteReadOnly.ts` refuses writes. */
+  const sendSelectionToAssistant = (event: KeyboardEvent) => {
+    const isChordKey = event.key.toLowerCase() === 'k';
+    // The vendor's own reading: Cmd on macOS, Ctrl elsewhere, and never together with Alt (G37's AltGr compose key
+    // reports ctrlKey AND altKey).
+    const ctrlOrCmd = (event.ctrlKey || event.metaKey) && !event.altKey;
+    if (!isChordKey || !event.shiftKey || !ctrlOrCmd) return;
+
+    const container = document.getElementById(editorContainerId(isMobileLayout.value));
+    const target = event.target;
+    if (container === null || !(target instanceof Node) || !container.contains(target)) return;
+
+    const instance = vditorInstance.value;
+    if (instance === null) return;
+
+    const selected = instance.getSelection() as string | undefined; // `undefined` in preview mode, typed `string`
+    if (selected === undefined || selected === '') return;
+
+    transferStore.sendToAssistant(selected);
+    event.preventDefault();
+  };
+
+  // The one registration and the one removal, on the `useShortcuts.ts` idiom: the SAME function object both ways, so
+  // an unmount really does detach this composable's listener.
+  onMounted(() => {
+    window.addEventListener('keydown', sendSelectionToAssistant);
+  });
+
+  onUnmounted(() => {
+    window.removeEventListener('keydown', sendSelectionToAssistant);
+  });
 
   /* D-3 fix (P4.fix-2), moved unchanged: a builder, so the watcher can re-run the identical setup for the
      other container — same options, same upload handler; only the container id and the toolbar array differ. */
