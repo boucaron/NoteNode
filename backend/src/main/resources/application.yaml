@@ -110,7 +110,17 @@ spring:
 
   sql:
     init:
-      mode: always         # runs schema.sql / data.sql when present
+      # CHANGED 18 Dec 2026 - ROW 4 OF THE OWNER-ORDERED BACKEND FIXES: the value below moves `always` -> `never`, and
+      # the line as it stood is quoted here rather than retyped (`mode: always` with its inline note "runs schema.sql /
+      # data.sql when present"). WHY: 0 `schema.sql` and 0 `data.sql` exist anywhere under `backend/src` (re-taken at
+      # this stop: `find backend/src -name schema.sql -o -name data.sql` answers 0 lines), so this setting runs nothing
+      # today either way -- and the schema of this application is HAND-RUN, the `setup/sql` chain applied by the owner's
+      # own `psql` in `script.bat`'s order, with Flyway ruled DEFERRED in docs/DB-SECURITY-PLAN.md section 17. A `mode:
+      # always` beside that rule is a loaded gun against a stray file: the day anything puts a `schema.sql` on the
+      # classpath, every boot runs it against whichever database the datasource names -- the native one on 5432 and the
+      # container one on 5433 both. `never` makes that 0 possible; 0 hand-run file, 0 `setup/sql` file and 0 live
+      # database is touched by this line. Re-taken before the change: 0 test in `backend/src/test` names `sql.init`.
+      mode: never          # 0 schema.sql / 0 data.sql here; the schema is hand-run, see the block above
 
   security:
     oauth2:

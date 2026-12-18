@@ -7,7 +7,15 @@
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/notenode
-    username: notenode
+    # CHANGED 18 Dec 2026 - ROW 3 OF THE OWNER-ORDERED BACKEND FIXES: this ONE value moved from `notenode` to
+    # `notenode_app`, to match the tracked default this template is a copy of (`application.yaml:100`, whose own dated
+    # block at `:84-99` is where the two roles are named). THE ROLES, from that block: `notenode` is the role that
+    # HOLDS DELETE on all nine tables; `notenode_app` is SELECT / INSERT / UPDATE on all nine and DELETE on none
+    # (`setup/sql/appRole.SQL`, censused live on BOTH databases -- docs/DB-SECURITY-PLAN.md sections 11 and 13). A
+    # copy-me template should hand a new install the narrow role, not the one that can delete. 0 other line of this
+    # file changed, and this file is the TEMPLATE: the git-ignored `application-dev.yaml` it is copied to is the
+    # owner's and is 0 touched here.
+    username: notenode_app
     password: CHANGE_ME_DB_PASSWORD
 
   security:

@@ -173,14 +173,31 @@ class AuthControllerTest {
     }
 
     /** THE 302 SUCCESS SHAPE, UNTOUCHED BY C2: ?redirect= still bounces, still carries no body. */
+    /** RE-POINTED 18 Dec 2026 - ROW 1 OF THE OWNER-ORDERED BACKEND FIXES (`AuthController.redirectLocationFor`).
+     *  THE VALUE THIS ROW SENT IS THE ONE THAT MOVES: `http://localhost:5173/after-login` is an absolute URI naming
+     *  another host, and the 302 it answered is exactly the shape that fix closes. The 302 SHAPE stays pinned here -
+     *  the row below answers it for a SITE-RELATIVE `/after-login`, same status, same empty body - and the row under
+     *  it pins what the old value now answers: the 200 body, and no `Location` header at all. Nothing else in this
+     *  file moved. */
     @Test
-    void checkAuthWithAnOAuth2PrincipalAndARedirectAnswersThe302Unchanged() throws Exception {
+    void checkAuthWithAnOAuth2PrincipalAndASiteRelativeRedirectAnswersThe302Unchanged() throws Exception {
         mvc().perform(get(CHECK_AUTH).principal(oauth2Principal())
-                .param("redirect", "http://localhost:5173/after-login"))
+                .param("redirect", "/after-login"))
                 .andDo((MvcResult r) -> measure("oauth2-principal-302", r))
                 .andExpect(status().isFound())
-                .andExpect(header().string("Location", "http://localhost:5173/after-login"))
+                .andExpect(header().string("Location", "/after-login"))
                 .andExpect(content().string(""));
+    }
+
+    /** THE OLD VALUE OF THE ROW ABOVE, kept as a reading of what it answers now instead of what it answered. */
+    @Test
+    void checkAuthWithAnAbsoluteRedirectIsAnsweredTheOkBodyAndNoLocationHeaderAtAll() throws Exception {
+        mvc().perform(get(CHECK_AUTH).principal(oauth2Principal())
+                .param("redirect", "http://localhost:5173/after-login"))
+                .andDo((MvcResult r) -> measure("absolute-redirect-refused", r))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("Location"))
+                .andExpect(content().string("{\"ok\":\"User is authenticated\"}"));
     }
 
     private static OAuth2AuthenticationToken oauth2Principal() {

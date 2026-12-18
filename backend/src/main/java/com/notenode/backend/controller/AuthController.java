@@ -60,9 +60,13 @@ public class AuthController {
 
         if (authentication instanceof OAuth2AuthenticationToken oauth2Token) {
             // OAuth2/OIDC login: keep the session, optionally bounce the browser back to the SPA.
-            if (redirect != null && !redirect.isEmpty()) {
+            // NEW 18 Dec 2026, row 1 of the owner-ordered backend fixes: the value no longer goes straight to
+            // URI.create. `redirectLocationFor` answers null for anything that is not site-relative, and null lands on
+            // the 200 below - the answer this address already gave when the parameter was absent.
+            URI redirectLocation = redirectLocationFor(redirect);
+            if (redirectLocation != null) {
                 return ResponseEntity.status(HttpStatus.FOUND)
-                        .location(URI.create(redirect))
+                        .location(redirectLocation)
                         .build();
             }
             return ResponseEntity.status(HttpStatus.OK)
@@ -75,6 +79,56 @@ public class AuthController {
         // C2: the branch a Bearer-authenticated request actually lands on (a JwtAuthenticationToken is authenticated but
         // is NOT an OAuth2AuthenticationToken) - the branch the capture pair records at 52 B. Thrown now, same sentence.
         throw new UnauthorizedException("User is not authenticated - no such auth");
+    }
+
+    /**
+     * NEW 18 Dec 2026 - ROW 1 OF THE OWNER-ORDERED BACKEND FIXES: the gate in front of the 302 `Location`.
+     *
+     * WHAT THE LINE DID BEFORE IT WAS TOUCHED, read whole first (this method, the lines above): every value a caller
+     * put in `?redirect=` became the `Location` of a 302, because `URI.create` accepts an absolute URI. So
+     * `?redirect=http://evil.example` answered `302 / Location: http://evil.example`, and `?redirect=//evil.example`
+     * answered the same shape - a `//`-led reference is protocol-relative, so the browser keeps the current scheme and
+     * leaves this site - and `?redirect=\evil.example` reached `URI.create` as junk. This is the open-redirect shape,
+     * and this address is the one reached straight after the OIDC round trip, so the bounce happens while the caller
+     * holds a fresh session: the site that session is carried to was whatever the caller typed.
+     *
+     * THE RULE THAT REPLACES IT, one rule only: a `Location` is built for a SITE-RELATIVE path. The value must start
+     * with a single `/`, and its second character must be neither `/` nor `\` (that pair is what blocks `//evil` and
+     * `/\evil`); a `scheme:` form can never pass the first test because it cannot start with `/`. Everything else -
+     * no value, an empty value, a backslash-led value, a scheme-led value, a value `URI` cannot even parse - answers
+     * the default this address already answers when the parameter is absent: its 200 body, no `Location`. That default
+     * is not invented here; it is the fall-through the old `redirect != null && !redirect.isEmpty()` test already had.
+     * THE PARSE IS INSIDE THE GATE ON PURPOSE: a value this method refuses never reaches `URI.create`, so a malformed
+     * redirect answers that same 200 rather than an exception the advice would have to describe.
+     *
+     * WHAT MOVES WITH IT, said here so the diff cannot hide it: `AuthControllerTest` pinned an ABSOLUTE value
+     * (`?redirect=http://localhost:5173/after-login` -> 302) as a success shape, and that pin is re-pointed in that
+     * file in a dated block, because the value it sends is now one of the refused ones. The SPA sends absolute values
+     * too - `frontend/notenode-app/src/stores/session.ts:39` passes whatever it is handed, and its callers hand it
+     * `window.location.href` or `window.location.origin` (`App.vue:63`, `src/router/index.ts:137`, `views/Home.vue:18`,
+     * `views/HelpPage.vue:38`). The frontend half is the owner's door and 0 line of it is touched here; the finding is
+     * reported beside this fix instead.
+     */
+    private static URI redirectLocationFor(String redirect) {
+        if (redirect == null || redirect.isEmpty()) {
+            return null;
+        }
+        if (redirect.charAt(0) != '/') {
+            // A scheme (`http:`, `https:`, `javascript:`) or a bare host: nothing rooted at this site starts any other way.
+            return null;
+        }
+        if (redirect.length() > 1) {
+            char second = redirect.charAt(1);
+            if (second == '/' || second == '\\') {
+                // `//evil.example` (protocol-relative) and `/\evil.example` - both leave this site.
+                return null;
+            }
+        }
+        try {
+            return URI.create(redirect);
+        } catch (IllegalArgumentException unusable) {
+            return null;
+        }
     }
 
     /**

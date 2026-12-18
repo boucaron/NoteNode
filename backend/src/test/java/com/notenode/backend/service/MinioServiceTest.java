@@ -72,6 +72,15 @@ import io.minio.PutObjectArgs;
  * NoteAttachmentLinkService's own files. A green run here says the wrapper sends what it is given and returns what
  * it is given back, which is all this 45-line class is responsible for.
  */
+/*
+ * DATED NOTE, 18 Dec 2026 - ROW 2 OF THE OWNER-ORDERED BACKEND FIXES. The wording above stands exactly as committed.
+ * `MinioService` grew a second constructor - the one Spring builds, `MinioService(MinioClient, MinioConfig)` - and a
+ * storage call in that shape asks the bucket question first while the answer is missing. 0 row of THIS file moved:
+ * every row here builds the service with the ONE-argument constructor, whose hook is a no-op, so the rule this file
+ * pins ("EXACTLY ONE putObject call ... no peek-first, no stat-then-write, no retry loop hidden in the service")
+ * holds literally for the shape it tests. The wired shape, and the fact that its asking stops once the answer has
+ * come back, is proved in `StorageOperationsAskTheBucketSetupOnlyUntilItIsAnsweredTest`, beside this file.
+ */
 class MinioServiceTest {
 
     private static final String BUCKET = "notenode-files";

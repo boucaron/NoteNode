@@ -1,6 +1,8 @@
 package com.notenode.backend.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -45,6 +47,17 @@ import org.springframework.test.util.ReflectionTestUtils;
  * last test, in the open, instead of being quietly left out of the count: the two lines that RETURN a client after
  * a successful storage answer, and the call that ASKS storage the question, need a reachable MinIO and belong to a
  * live-stack reading the owner authorises, not to this suite.
+ */
+/*
+ * DATED AMENDMENT, 18 Dec 2026 - ROW 2 OF THE OWNER-ORDERED BACKEND FIXES (`config/MinioConfig`). The wording above
+ * stands exactly as committed and this block records what moved beside it (G40 / G50: a committed record is not
+ * retyped). `minioClient()` no longer hands the shipped `RuntimeException` to its caller: the bucket question is still
+ * asked in the same place and `ensureBucketExists` still throws it, but `MinioConfig.attemptBucketCheck`
+ * catches it, writes ONE WARN naming the bucket, and returns the client - which is what the re-pointed row below now
+ * pins. The class also carries a lazy re-attempt, `ensureBucketAvailable`, whose call site is proved in
+ * `service/StorageOperationsAskTheBucketSetupOnlyUntilItIsAnsweredTest`. The two lines this file's last row names as
+ * unreachable offline - the `return` after storage ANSWERED, and the shipped client's own `bucketExists` call - stay
+ * unreachable for the same reason it gives; the first of them is now reached on the UNANSWERED path as well.
  */
 class StorageSetupAnswersEveryBucketQuestionItCanAnswerWithoutReachingStorageTest {
 
@@ -111,7 +124,7 @@ class StorageSetupAnswersEveryBucketQuestionItCanAnswerWithoutReachingStorageTes
     }
 
     @Test
-    void aConfigurationThatCouldNeverBeAStorageEndpointIsRefusedLoudlyAndOnlyAfterStorageIsAsked() throws Exception {
+    void aConfigurationThatCouldNeverBeAStorageEndpointBuildsTheClientAndRefusesNothingToItsCaller() throws Exception {
         MinioConfig misconfigured = new MinioConfig();
         ReflectionTestUtils.setField(misconfigured, "url", "no-scheme-no-host-nothing");
         ReflectionTestUtils.setField(misconfigured, "accessKey", "not-a-key-never-used");
@@ -130,13 +143,15 @@ class StorageSetupAnswersEveryBucketQuestionItCanAnswerWithoutReachingStorageTes
         // storage is asked and not when the client is built, which is why a mis-set url arrives as a boot failure; and
         // (2) NOTHING EXTERNAL WAS CONTACTED to measure this - the host name resolves to nothing on this machine, so
         // no socket was opened and nothing on this stack, silo on :9000 (pid 34240) included, was asked anything.
-        RuntimeException refusal = assertThrows(RuntimeException.class, misconfigured::minioClient,
-                "a bean that cannot reach storage says so out loud rather than handing back a client that cannot be used");
-        assertTrue(refusal.getMessage().contains(BUCKET),
-                "and the sentence it refuses with is the shipped one, naming the bucket: " + refusal.getMessage());
-        assertTrue(refusal.getCause() != null, "the reason is kept underneath it, not swallowed");
-        assertTrue(refusal.getCause().getCause() instanceof java.net.UnknownHostException,
-                "measured cause chain: RuntimeException -> IllegalStateException -> UnknownHostException");
+        // RE-POINTED 18 Dec 2026, ROW 2 OF THE OWNER-ORDERED BACKEND FIXES - the measurement the commented block
+        // above took stands as committed, and this is what the same run answers after the fix: minio 9.0.4 still
+        // ACCEPTS the string, the bean still runs on to the bucket question, `MinioClient.bucketExists` still fails
+        // with the same `UnknownHostException` underneath, and what reaches the CALLER is now nothing at all - the
+        // shipped `RuntimeException` is caught inside `MinioConfig` and written as one WARN. The shipped refusal
+        // itself is still thrown by `ensureBucketExists`, and the row above this one still pins it.
+        MinioClient client = assertDoesNotThrow(misconfigured::minioClient,
+                "row 2: an unreachable storage is a WARN, not a boot failure - the application starts");
+        assertNotNull(client, "and the caller gets the client it asked for");
     }
 
     @Test
