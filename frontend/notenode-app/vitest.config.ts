@@ -18,7 +18,15 @@ export default defineConfig({
        pins need the shipped bytes of ONE file, so ONE scoped door opens here: `style.css` is the only module
        inlined and the only stylesheet css handling is switched on for. 0 other stylesheet is touched, every other
        read of 0 a stylesheet stands, and the 66-file census is untouched (0 test file added or removed). */
-    css: { include: [/style\.css/] },
-    server: { deps: { inline: [/style\.css/] } },
+    /* RE-POINTED 2026-12-18 (the FOOTER SCROLLER act, the owner's ordered word "add a vertical scroller in the
+       assistant panel when the footer is too long"): the door gains its SECOND file, `assistant.css`, on the same
+       scoped terms -- the footer bars are CSS facts and this harness pins CSS facts as `?raw` source text (the
+       `BrowseChrome.test.ts` door), with 0 mount (0 jsdom, 0 @vue/test-utils in this project, `client.test.ts`
+       names why). 0 other stylesheet is inlined or read; the pins land in
+       `src/features/assistant/styles/composerScroller.test.ts`; the 66-file census moves 66 -> 67, one file, by
+       that act -- and `client.test.ts`'s 194-count glob excludes every `.test.ts` sibling, so it answers 194
+       still, re-taken by the run itself. */
+    css: { include: [/style\.css/, /assistant\.css/] },
+    server: { deps: { inline: [/style\.css/, /assistant\.css/] } },
   },
 });

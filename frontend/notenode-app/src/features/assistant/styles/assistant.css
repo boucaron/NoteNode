@@ -1599,3 +1599,37 @@ body.body--dark .assistant-chat .menu-panel {
   height: 100%;
   width: 100%;
 }
+
+/* FOOTER SCROLLER (2026-12-18, at the owner's ordered word, verbatim: "add a vertical scroller in
+   the assistant panel when the footer is too long"): the composer already carried a height cap --
+   the committed block opened at :636 spells it at :651 (quoted here WITHOUT its semicolon, G50, so
+   this comment cannot inflate a count of the rule it names) -- but 0 bar stood with it: re-taken at
+   this stop, the whole file answers the bar needle ONCE, at :269 (the message list), and 0 inside
+   the composer subtree. THE REAL OVERFLOW IS (a): a long draft grows the Vditor mount node (:673,
+   flex 1, min-height 40px, 0 ceiling) past the footer's own cap; the footer box stops at 50vh while
+   the editor paints OUTSIDE it -- overflow visible is the default -- and the spill lands past the
+   panel's bottom edge with 0 bar to reach it: the desktop host carries the assistant pair WITHOUT a
+   panel bar on the owner's recorded ruling (the 18 Dec FITMENT act, both layout files: "a bar on the
+   panel too would be two scrollers over one content"). (b), the short viewport, is named and NOT
+   fixed here: when the viewport falls under the fixed chrome rows the footer is clipped at the
+   panel edge, and 0 rule inside this module can reach that panel-level edge -- mobile already
+   answers it at the panel level (the wrapper pair quoted in MobileLayout.vue's own 18 Dec block:
+   the 128 px cap and its bar), and on mobile this footer's new bars join that chain untouched.
+   WHAT THIS ACT ADDS, inside the module only:
+   - a ceiling on the mount node -- the footer's cap minus the 12 px of `--sc-pad` vertical padding
+     it wears (6 px top + 6 px bottom) -- plus a bar ON THE EDITOR COLUMN: the row height stays
+     bounded, so the Send button keeps its full row, visible and focusable, never scrolled out;
+   - a bar on the footer itself, so the wrap case gets one too: the drop-hint row plus a capped
+     editor overshoots the 50vh box by the hint's height.
+   0 committed selector touched (append-only, the house way); 0 !important needed: the new three-
+   class mount selector outranks the committed two-class one (0,3,0 over 0,2,0) on its own. Element
+   ORDER in Composer.vue stands -- 0 markup moved, so every suite that types into the footer's
+   last-in-document-order textarea keeps its selector. The ceiling pins live in
+   `src/features/assistant/styles/composerScroller.test.ts`. */
+.assistant-chat .native-composer {
+  overflow-y: auto;
+}
+.assistant-chat .native-composer .vditor-composer-vditor {
+  max-height: calc(50vh - 12px);
+  overflow-y: auto;
+}
