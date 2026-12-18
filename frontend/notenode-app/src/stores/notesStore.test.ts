@@ -282,7 +282,23 @@ describe('the QTable selection', () => {
     const desktop = [...desktopLayoutSource.matchAll(emits)][0]![1];
     const mobile = [...mobileLayoutSource.matchAll(emits)][0]![1];
 
-    expect(desktop).toBe(mobile);
+    /* RE-POINTED 2026-12-18 (Option A: user-resizable desktop panels, the owner's ordered word VERBATIM: 'Go for
+       recommendation delegate the work, delegate after the review/tests'). The two lists are NO LONGER the same string:
+       the desktop half grew the two emits its drag handles hand up and the mobile half stayed the stacked column its own
+       2026-11-09 ruling made it. The claim this row makes now, in the same shape: the mobile list is the FIRST EIGHT of
+       the desktop list, byte for byte, and the desktop's two extra entries are exactly the resize pair -- so the D-5
+       binding flip this file was written to guard still moved no contract either.
+       THE `names` READ IS A SPLIT AND NOT THE OLD STRING: a comment spelled inside one `emits: []` would join the
+       captured text, and `DesktopLayout.vue`'s own note above its `emits` says why its comment stands outside the list. */
+    const names = (raw: string | undefined) =>
+      (raw ?? '')
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter((entry) => entry.length > 0);
+    expect(names(mobile)).toHaveLength(8);
+    expect(names(desktop)).toHaveLength(10);
+    expect(names(desktop).slice(0, 8)).toEqual(names(mobile));
+    expect(names(desktop).slice(8)).toEqual(["'start-resize'", "'start-resize-assistant'"]);
     expect(desktop).toContain("'update:selectedNote'");
     expect(desktop).toContain("'row-click'");
   });

@@ -26,6 +26,11 @@ import { describe, it, expect } from 'vitest';
 import desktopLayoutSource from './DesktopLayout.vue?raw';
 import mobileLayoutSource from './MobileLayout.vue?raw';
 import browseSource from '../views/BrowseView.vue?raw';
+// ADDED 2026-12-18 (Option A, the owner's ordered word VERBATIM: 'Go for recommendation delegate the work, delegate
+// after the review/tests'): the file that owns the two widths and the clamp they are dragged inside. Read here because
+// the markup below is the half that would WRAP without that clamp, and a reader of this test should be able to find the
+// number that stops it without leaving this file.
+import layoutPanelsSource from '../features/navigation/useLayoutPanels?raw';
 
 const count = (source: string, needle: string): number => source.split(needle).length - 1;
 
@@ -159,5 +164,72 @@ describe('THE DESKTOP LAYOUT AFTER THE 2026-11-09 FIX (the owner: "Fix it")', ()
     ).toBe(3);
     expect(count(mobileMarkup, '128px'), 'RE-POINTED 2026-12-18, 2 -> 3').toBe(3);
     expect(count(mobileMarkup, 'lt-md'), 'and it is still the mobile half of the split').toBe(1);
+  });
+});
+
+/* --------------------------------------------------------------------------------------------- *
+ * THE TWO HANDLES AND THE THREE BINDINGS -- 2026-12-18 (Option A: user-resizable desktop panels), on
+ * the owner's ordered word VERBATIM: 'Go for recommendation delegate the work, delegate after the review/tests'.
+ *
+ * NEW PINS, added beside the rows above and not inside them: every count those rows carry was RE-TAKEN at this stop
+ * and every one of them answered the number it already expects -- `height:` 7, `min-height: 0` 4, `100%` 3, the two
+ * static `style=""` spellings at 2 and 1, `col-` 7 (pinned in `MobileLayout.test.ts:160`), `gt-sm` 1,
+ * `class="relative"` 1, `100vh` / `calc(` / `128px` 0. 0 of them moved, because the act added attributes and a style
+ * block and changed 0 existing byte of a pinned string. The rows below pin what JOINED.
+ *
+ * WHAT THESE ROWS CANNOT PROVE, said the way the header of this file says it: not one number here is a pixel. A handle
+ * that renders, a drag that moves a panel and a row that refuses to wrap are a live reading -- taken in the scratch
+ * proof beside this commit, on the real DOM at 1280 x 900, and reported there.
+ * --------------------------------------------------------------------------------------------- */
+describe('THE RESIZE SHAPE JOINED THIS MARKUP AND NOTHING ABOVE IT MOVED (2026-12-18, Option A)', () => {
+  it('TWO HANDLES EXIST, one per side panel, each handing its mousedown up', () => {
+    expect(count(layoutMarkup, 'class="resize-handle"'), 'the two handles').toBe(2);
+    expect(count(layoutMarkup, '@mousedown="onSidebarHandleDown"'), 'the sidebar handle').toBe(1);
+    expect(count(layoutMarkup, '@mousedown="onAssistantHandleDown"'), 'the assistant handle').toBe(1);
+    // Each hides with the panel it resizes, and 0 of them is a `v-if` -- the panel's own `v-if` count stands at 1 above.
+    expect(count(layoutMarkup, 'v-show="showSidebar"'), 'the sidebar div and its handle').toBe(2);
+    expect(
+      count(layoutMarkup, 'v-show="showAssistant"'),
+      'the assistant handle alone (the panel keeps its own `v-if`)',
+    ).toBe(1);
+  });
+
+  it('THREE BINDINGS EXIST: a width on each side panel and the editor absorbing the rest', () => {
+    expect(count(layoutMarkup, ':style='), 'three dynamic style bindings in the markup').toBe(3);
+    expect(count(layoutMarkup, ':style="{ width: sidebarWidth + \'px\' }"'), 'the sidebar width').toBe(1);
+    expect(count(layoutMarkup, ':style="{ width: assistantWidth + \'px\' }"'), 'the assistant width').toBe(1);
+    expect(count(layoutMarkup, ':style="{ flex: \'1 1 0\' }"'), 'the editor absorbs the remainder').toBe(1);
+    // And every STATIC attribute they sit beside is byte-intact: the same spellings the rows above count.
+    expect(
+      count(layoutMarkup, 'style="height: 100%; min-height: 0; overflow-y: auto"'),
+      'the two scrolling panels, unmoved',
+    ).toBe(2);
+    expect(count(layoutMarkup, 'style="height: 100%; min-height: 0"'), 'the assistant panel, unmoved').toBe(1);
+    expect(count(layoutMarkup, 'style="flex: 1 1 auto; min-height: 0"'), 'the row itself, unmoved').toBe(1);
+  });
+
+  it('THE MAX THAT KEEPS THIS ROW FROM WRAPPING IS IN THE OWNER OF THE WIDTHS, not in this markup', () => {
+    // The clamp this layout depends on lives one folder away; pinned here because the markup is the half that would
+    // wrap, and a reader of this file should be able to find the number that stops it.
+    expect(count(layoutPanelsSource, 'export const MIN_EDITOR_WIDTH')).toBe(1);
+    expect(count(layoutPanelsSource, 'export const ASSISTANT_MIN_WIDTH')).toBe(1);
+    expect(count(layoutPanelsSource, 'export const RESIZE_HANDLE_WIDTH')).toBe(1);
+    expect(count(layoutPanelsSource, 'export function maxSidebarWidth')).toBe(1);
+    expect(count(layoutPanelsSource, 'export function maxAssistantWidth')).toBe(1);
+    // The handle width this file's own style block spells is the number those maxima budget for.
+    expect(count(desktopLayoutSource, 'width: 8px'), 'one handle width, spelled once').toBe(1);
+    expect(count(layoutPanelsSource, 'export const RESIZE_HANDLE_TOTAL = 2 * RESIZE_HANDLE_WIDTH')).toBe(1);
+  });
+
+  it('THE HANDLES DRAW NO HEIGHT AND NO VIEWPORT NUMBER OF THEIR OWN (the 2026-11-09 rule still holds)', () => {
+    expect(count(layoutMarkup, '100vh'), 'still 0').toBe(0);
+    expect(count(layoutMarkup, 'calc('), 'still 0').toBe(0);
+    expect(count(layoutMarkup, '128px'), 'still 0').toBe(0);
+    // The style block that styles the handles is OUTSIDE `<template>` and spells neither a height nor a share: a handle
+    // is stretched by the row that holds it.
+    const styleBlock = desktopLayoutSource.slice(desktopLayoutSource.indexOf('<style scoped>'));
+    expect(count(styleBlock, 'height:'), '0 height rule in the style block').toBe(0);
+    expect(count(styleBlock, '100%'), '0 share either').toBe(0);
+    expect(count(styleBlock, 'align-self: stretch;'), 'the handle takes the row cross size').toBe(1);
   });
 });

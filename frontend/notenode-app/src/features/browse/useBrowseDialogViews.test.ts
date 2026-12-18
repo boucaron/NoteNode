@@ -226,7 +226,11 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
     expect(lineCount(dialogViewsSource) - 250).toBe(72);
     // of the pair: 178 lines of room in this file, 221 in its pair. Neither is anywhere near it.
     expect(500 - lineCount(dialogViewsSource)).toBe(178);
-    expect(500 - lineCount(compositionSource)).toBe(221);
+    // RE-POINTED 2026-12-18 (Option A: user-resizable desktop panels, the owner's ordered word VERBATIM: 'Go for
+    // recommendation delegate the work, delegate after the review/tests'): 221 -> 199 in the PAIR. This file moved 0 line
+    // at that stop -- four resize names cross a caller that only hands them on, and a caller that hands names on adds
+    // names and comments to ITSELF, not to the dialog half it calls.
+    expect(500 - lineCount(compositionSource)).toBe(199);
     /* MEASURED TWICE ON 2026-10-27 (docs/P5-PLAN.md item 22), and again on 2026-10-29 (P5.10), each time off this tree.
        The 2026-10-27 reading: 238 here with 12 lines of headroom, the pair 249 with one - after a morning run measured
        the pair at 257 (7 OVER) and item 22's `Restore`-button reshape paid it back by shedding ten lines of
@@ -253,8 +257,11 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
        file (`./useBrowseTreeWiring.ts`) at 283 lines with no move half of its own - re-measured at this stop at 302,
        the 18 lines your word of 2026-10-31 ("Yes same job" on the marked DESTINATION) added to its `onMoveNoteSelect` as
        a pick refusal, and no folder-move half of 2026-10-30 landed in it either. */
-    expect(lineCount(compositionSource)).toBe(279);
-    expect(lineCount(compositionSource) - 250).toBe(29);
+    // RE-POINTED 2026-12-18 (Option A, same ordered word): the pair 279 -> 301, 29 -> 51 OVER the 250 aim, both read off
+    // `git diff HEAD --numstat` for that file at that stop (22 insertions, 0 deletions). `./useBrowseDialogViews.ts`
+    // itself stands UNMOVED at 322 / 72 OVER -- the two rows above this one are its own re-take.
+    expect(lineCount(compositionSource)).toBe(301);
+    expect(lineCount(compositionSource) - 250).toBe(51);
     // the same allowance read from this side, so the pair's budget claim is measured in both directions: this half is
     // 72 OVER the 250 aim and has 178 lines before the redesign line, its pair 29 OVER with 221.
     // and the file the seam moved into is inside the same budget, measured rather than assumed

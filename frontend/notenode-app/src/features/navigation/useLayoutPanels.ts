@@ -27,6 +27,15 @@ import { useUiStore } from '../../stores/uiStore';
  *    mid-drag left both listeners attached to the document with the component gone (they would then
  *    write a ref belonging to a dead setup). `onUnmounted` now removes them. That is a leak fix, not
  *    a behaviour change any UI walk can see.
+ *
+ * 3. RECORDED 2026-12-18 (Option A: user-resizable desktop panels), on the owner's ordered word VERBATIM: 'Go for
+ *    recommendation delegate the work, delegate after the review/tests'. Item 1 above stands as the reading of the day
+ *    it was written and is no longer the reading of this tree: the trio is BOUND now. `DesktopLayout.vue` carries two
+ *    drag handles and one width binding per side panel plus a flex binding on the editor, `../browse/useBrowseComposition.ts`
+ *    destructures the names it used to leave undestructured, `src/views/BrowseView.vue` hands them to the desktop half
+ *    ONLY (the mobile half stays a stacked column, which is the owner's standing scope), and `assistantWidth` joins as
+ *    the third panel's mirror. The clamp grew a max in the same act, for the reason spelled under THE RESIZE CLAMPS
+ *    below: this row wraps rather than overflows.
  */
 
 /* ------------------------------------------------------------------ *
@@ -37,6 +46,53 @@ import { useUiStore } from '../../stores/uiStore';
 export const SIDEBAR_DEFAULT_WIDTH = 300;
 /** `onResize`'s floor, in px ("min 150px"). */
 export const SIDEBAR_MIN_WIDTH = 150;
+
+/* ------------------------------------------------------------------ *
+ * THE RESIZE CLAMPS AND THE ASSISTANT MIRROR -- 2026-12-18 (Option A: user-resizable desktop panels), on the owner's
+ * ordered word VERBATIM: 'Go for recommendation delegate the work, delegate after the review/tests'.
+ *
+ * WHY A MAX IS MANDATORY AND NOT A POLISH. `node_modules/quasar/dist/quasar.css:9763-9765` spells
+ * `.row, .column, .flex { display: flex; flex-wrap: wrap }`, and the row this file sizes is one of those rows
+ * (`DesktopLayout.vue`'s root). A panel taken past what that row can hold therefore does not overflow it -- it WRAPS,
+ * the next panel dropping to a line below, which is exactly the sideways jump `DesktopLayout.vue`'s 2026-11-09 block
+ * records and pays 24 px to close. A floor alone (`SIDEBAR_MIN_WIDTH`) cannot stop that; a max is what stops it.
+ *
+ * WHY AN INLINE `width` IN PX IS EVEN ALLOWED TO MOVE A `col-N` PANEL. `quasar.css:10032-10033` gives every
+ * `col-1..col-12` `flex: 0 0 auto` -- a flex basis of `auto` -- and `:10074-10077` spells the share itself as a width
+ * rule (`.row > .col-3 { height: auto; width: 25% }`, and `:10085-10087` the `col-4` twin at 33.3333%). A basis of
+ * `auto` resolves to that `width`, so an inline `width: Npx` handed to the same element answers instead of the
+ * percentage, and the panel keeps its column class untouched.
+ *
+ * THE THREE NUMBERS THIS HAND PICKED, and the arithmetic they are picked for (stated as a pick, not as a reading --
+ * no measurement in this tree names an editor's or the assistant's minimum today). The row is drawn from 1024 px up:
+ * `quasar.css:12124-12127` hides `.gt-sm` through 1023.98px. At that narrowest drawing,
+ * `maxSidebarWidth` answers 1024 - 250 - 220 - 16 = 538 and `maxAssistantWidth` answers 1024 - 250 - 300 - 16 = 458,
+ * both ABOVE their own floors (150 / 220), so a max can never undercut a floor at any width this layout renders --
+ * the two clamps never fight, and no drag can produce a wrap. WIDER than that the room only grows.
+ *
+ * `ASSISTANT_DEFAULT_WIDTH` 420 is the shipped `col-4` share read at the 1280 px width this project's own scratch
+ * proofs stand at: 33.3333% of 1280 = 426.66 px, so the panel opens 6.66 px narrower than it does today and a resize
+ * is what moves it from there. The sidebar keeps its pinned 300 and is 20 px narrower than its own `col-3` share at
+ * 1280 (25% = 320) -- a fact named in the report and not smoothed over.
+ * ------------------------------------------------------------------ */
+
+/** `assistantWidth`'s starting value, in px. Why 420 is written above. */
+export const ASSISTANT_DEFAULT_WIDTH = 420;
+/** `onResizeAssistant`'s floor, in px. */
+export const ASSISTANT_MIN_WIDTH = 220;
+/** What the editor keeps whatever both handles are doing. It is the term every max below subtracts. */
+export const MIN_EDITOR_WIDTH = 250;
+/** The width of one drag handle, in px. `DesktopLayout.vue`'s style block spells the SAME number: a handle is a row
+ *  child like the panels, so its width is room the row can no longer promise to a panel. */
+export const RESIZE_HANDLE_WIDTH = 8;
+/** Both handles of the desktop row, budgeted together (the assistant's handle answers 0 width while that panel is
+ *  closed, and charging it anyway is slack against a wrap, never a lie about what is on screen). */
+export const RESIZE_HANDLE_TOTAL = 2 * RESIZE_HANDLE_WIDTH;
+
+/** The storage keys of the two widths, named once each -- the same shape and the same `notenode.` prefix
+ *  `src/i18n/locale.ts` gives its `APP_LOCALE_STORAGE_KEY`. */
+export const SIDEBAR_STORAGE_KEY = 'notenode.sidebarWidth';
+export const ASSISTANT_STORAGE_KEY = 'notenode.assistantWidth';
 
 /** `fontSize`'s baseline, in rem ("1rem baseline"). */
 export const FONT_DEFAULT_SIZE = 1;
@@ -87,9 +143,95 @@ export function modeLabelFor(isMobile: boolean, mobileMode: MobileMode): string 
   }
 }
 
-/** `onResize`: the dragged width, floored at `SIDEBAR_MIN_WIDTH`. */
-export function clampSidebarWidth(startWidth: number, delta: number): number {
-  return Math.max(SIDEBAR_MIN_WIDTH, startWidth + delta);
+/** `onResize`: the dragged width, floored at `SIDEBAR_MIN_WIDTH`.
+ *
+ * ADDED 2026-12-18 (Option A, the owner's ordered word VERBATIM: 'Go for recommendation delegate the work, delegate
+ * after the review/tests'): an optional THIRD argument, the max this hand's own clamp arithmetic computes for the row
+ * as it stands. Left off, the function is what it was on 2026-10-21 -- floor only -- which is why every pinned call
+ * below it still answers the number it answered. */
+export function clampSidebarWidth(startWidth: number, delta: number, maxWidth?: number): number {
+  return clampDraggedWidth(startWidth, delta, SIDEBAR_MIN_WIDTH, maxWidth);
+}
+
+/** `onResizeAssistant`: the same clamp at the assistant's own floor (2026-12-18, Option A). */
+export function clampAssistantWidth(startWidth: number, delta: number, maxWidth?: number): number {
+  return clampDraggedWidth(startWidth, delta, ASSISTANT_MIN_WIDTH, maxWidth);
+}
+
+/** One dragged panel width, floored and capped. THE ORDER OF THE TWO CLAMPS IS THE RULING: the floor is applied first
+ *  and the cap second, EXCEPT where the cap sits under the floor -- there the floor wins, because a panel narrower
+ *  than its own floor is useless to read while a row that over-subscribes by a few px is what wraps the layout.
+ *  Measured above, that case cannot be reached in the band this row is drawn in. */
+export function clampDraggedWidth(startWidth: number, delta: number, minWidth: number, maxWidth?: number): number {
+  const floored = Math.max(minWidth, startWidth + delta);
+  if (maxWidth === undefined) {
+    return floored;
+  }
+
+  return Math.min(floored, Math.max(minWidth, maxWidth));
+}
+
+/** The widest the SIDEBAR may be: the row, minus what the editor must keep, minus both handles, minus the width the
+ *  assistant is holding right now (0 while that panel is closed). `assistantWidth` is read as it stands and not as
+ *  its floor, because a row is full of what its panels ARE and not of what they are allowed to be. */
+export function maxSidebarWidth(containerWidth: number, assistantWidth: number, assistantOpen: boolean): number {
+  return containerWidth - MIN_EDITOR_WIDTH - RESIZE_HANDLE_TOTAL - (assistantOpen ? assistantWidth : 0);
+}
+
+/** The widest the ASSISTANT may be, the mirror of the one above. */
+export function maxAssistantWidth(containerWidth: number, sidebarWidth: number, sidebarOpen: boolean): number {
+  return containerWidth - MIN_EDITOR_WIDTH - RESIZE_HANDLE_TOTAL - (sidebarOpen ? sidebarWidth : 0);
+}
+
+/* THE TWO WIDTHS, STORED -- 2026-12-18 (Option A), the same ruling shape `src/i18n/locale.ts` carries for the locale:
+ * the handle is a PARAMETER, never a `localStorage` call in place, because `vitest.config.ts:13` runs
+ * `environment: 'node'` and this harness has no storage object to borrow. A test hands a fake; the shipped app hands
+ * the browser's own; a platform with no storage object answers "stored nothing" and "wrote nothing" instead of
+ * throwing. The two `try` halves are the browser that owns a storage object and still refuses it (private mode):
+ * losing a width must not break a run that is already open. */
+export type PanelWidthStorage = {
+  read(key: string): string | null;
+  write(key: string, value: number): void;
+};
+
+export const browserPanelWidthStorage: PanelWidthStorage = {
+  read(key) {
+    if (typeof localStorage === 'undefined') return null;
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  write(key, value) {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(key, String(value));
+    } catch {
+      // Nothing to do: the width is not remembered, and this run keeps the width it was given.
+    }
+  },
+};
+
+/** A stored width, or null for anything this cannot trust: nothing at all, an empty string, a word, a number that is
+ *  not finite, a 0 or a negative. `Number('')` is 0 and `Number(null)` is 0, which is why the empties are answered
+ *  BEFORE the coercion and not by it. A width is rounded -- a stored `420.5` is a browser that has been divided by a
+ *  zoom, and half a px is not a state worth keeping. */
+export function parseStoredPanelWidth(raw: unknown): number | null {
+  if (raw === null || raw === '') return null;
+
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) return null;
+
+  return Math.round(value);
+}
+
+/** The width this run starts from: a stored width when there is one to trust, the named default otherwise. No clamp
+ *  here on purpose -- the width is clamped against the LIVE row once, by `reclampPanelWidths` below, which is the
+ *  same call a window resize makes. */
+export function readStoredPanelWidth(storage: PanelWidthStorage, key: string, fallback: number): number {
+  const stored = parseStoredPanelWidth(storage.read(key));
+  return stored ?? fallback;
 }
 
 /** `handleFontIncrease`: one step up, rounded the way the original rounded (`toFixed(2)` + unary `+`). */
@@ -201,7 +343,16 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
   /** BEGIN SIDE BAR STUFF */
   const showSidebar = ref(true);
   const showAssistant = ref(false);
-  const sidebarWidth = ref(SIDEBAR_DEFAULT_WIDTH); // Initial width in px
+
+  /* THE TWO WIDTHS, AS STATE -- 2026-12-18 (Option A: user-resizable desktop panels), the owner's ordered word
+     VERBATIM: 'Go for recommendation delegate the work, delegate after the review/tests'. `sidebarWidth` stood in this
+     file unread since P4.2 moved it (the D18 row of `../browse/browseChromeModel.ts:35-39` records that no binding ever
+     read it); `assistantWidth` is its new mirror. Both start from a stored width when one can be trusted, and both are
+     re-clamped against the live row before anything renders. */
+  const sidebarWidth = ref(readStoredPanelWidth(browserPanelWidthStorage, SIDEBAR_STORAGE_KEY, SIDEBAR_DEFAULT_WIDTH));
+  const assistantWidth = ref(
+    readStoredPanelWidth(browserPanelWidthStorage, ASSISTANT_STORAGE_KEY, ASSISTANT_DEFAULT_WIDTH),
+  );
 
   const toggleSidebar = () => {
     const isMobile = $q.screen.lt.md;
@@ -212,6 +363,38 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
 
     // MOBILE MODE SWITCH
     mobileMode.value = nextMobileMode(mobileMode.value);
+  };
+
+  /* THE CONTAINER, AND WHY IT IS THE WINDOW. The row these widths are handed to is the desktop layout's own root and
+     it spans the page. The only drawer this app mounts is `BrowseChrome.vue`'s own `q-drawer`, which spells
+     `behavior="mobile"` and is opened by the chrome button carrying `lt-md` -- hidden from 1024 up -- and an overlay
+     drawer takes 0 row width in any case, so nothing hands a strip off this row on the desktop half. `window.innerWidth`
+     is therefore the row's own width, bar the scrollbar -- the honest approximation, named rather than discovered, and
+     measured in the scratch proof at exactly that much: innerWidth 1280 against a row measured 1270, the 10 px of the
+     scrollbar, which makes every max 10 px GENEROUS and lands the editor at 240 where 250 is the named floor. It is on
+     the safe side of a wrap because innerWidth is the width INSIDE a scrollbar, never wider than the row it is meant to
+     be. Where there is no window at all -- this node harness, an SSR pass -- it answers 0, every max below answers no
+     cap, and the behaviour is the one this file had before. */
+  const panelContainerWidth = () => (typeof window === 'undefined' ? 0 : window.innerWidth);
+
+  const sidebarMaxWidth = () => {
+    const container = panelContainerWidth();
+    return container > 0 ? maxSidebarWidth(container, assistantWidth.value, showAssistant.value) : undefined;
+  };
+
+  const assistantMaxWidth = () => {
+    const container = panelContainerWidth();
+    return container > 0 ? maxAssistantWidth(container, sidebarWidth.value, showSidebar.value) : undefined;
+  };
+
+  /* THE RE-CLAMP, ONE CALL FOR BOTH PANELS, RUN ONCE AT SETUP AND ON EVERY WINDOW RESIZE. A stored width belongs to
+     the window it was written in; the same page in a narrower window is a different row. Clamping both here is what
+     keeps a 1280 px arrangement from landing in a 1024 px window as a wrap. THE ONE THING IT DOES NOT DO, named: it
+     writes nothing to storage. A width the row took away for the sake of a small window is not the user's choice, so
+     widening the window and reloading returns the width he dragged to. */
+  const reclampPanelWidths = () => {
+    sidebarWidth.value = clampDraggedWidth(sidebarWidth.value, 0, SIDEBAR_MIN_WIDTH, sidebarMaxWidth());
+    assistantWidth.value = clampDraggedWidth(assistantWidth.value, 0, ASSISTANT_MIN_WIDTH, assistantMaxWidth());
   };
 
   // Resizing logic
@@ -227,16 +410,49 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
 
   const onResize = (event: MouseEvent) => {
     const delta = event.clientX - startX;
-    sidebarWidth.value = clampSidebarWidth(startWidth, delta); // min 150px
-  };
-
-  const removeResizeListeners = () => {
-    document.removeEventListener('mousemove', onResize);
-    document.removeEventListener('mouseup', stopResize);
+    sidebarWidth.value = clampSidebarWidth(startWidth, delta, sidebarMaxWidth()); // min 150px, capped at the row
   };
 
   const stopResize = () => {
-    removeResizeListeners();
+    removeDragListeners();
+    // Stored at the END of a drag and not per mousemove: one drag is one choice, and a write per mousemove is a write
+    // per pixel the pointer travels.
+    browserPanelWidthStorage.write(SIDEBAR_STORAGE_KEY, sidebarWidth.value);
+  };
+
+  /* THE ASSISTANT MIRROR -- 2026-12-18 (Option A). THE ONE THAT RUNS THE OTHER WAY, and that is geometry and not
+     taste: the sidebar handle is the sidebar's RIGHT edge, so a pointer moved right WIDENS that panel; the assistant
+     handle is the assistant's LEFT edge, so the same rightward move NARROWS it. Hence `startX - event.clientX` below
+     against the sidebar's `event.clientX - startX`. */
+  const startResizeAssistant = (event: MouseEvent) => {
+    startX = event.clientX;
+    startWidth = assistantWidth.value;
+    document.addEventListener('mousemove', onResizeAssistant);
+    document.addEventListener('mouseup', stopResizeAssistant);
+  };
+
+  const onResizeAssistant = (event: MouseEvent) => {
+    const delta = startX - event.clientX;
+    assistantWidth.value = clampAssistantWidth(startWidth, delta, assistantMaxWidth());
+  };
+
+  const stopResizeAssistant = () => {
+    removeDragListeners();
+    browserPanelWidthStorage.write(ASSISTANT_STORAGE_KEY, assistantWidth.value);
+  };
+
+  const removeDragListeners = () => {
+    document.removeEventListener('mousemove', onResize);
+    document.removeEventListener('mouseup', stopResize);
+    document.removeEventListener('mousemove', onResizeAssistant);
+    document.removeEventListener('mouseup', stopResizeAssistant);
+  };
+
+  /* THE WINDOW'S OWN LISTENER, next to the drag listeners it now shares a removal with: one removal path for every
+     listener this file attaches, so the unmount below cannot leave one of them behind. */
+  const removeResizeListeners = () => {
+    removeDragListeners();
+    window.removeEventListener('resize', reclampPanelWidths);
   };
 
   /* P4.2's addition (the plan asks for it by name): if the view unmounts mid-drag - a route change, a
@@ -349,6 +565,16 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
      inline and re-open the same trap: the Vue hook import carries `onMounted`, the composable registers exactly
      ONE mounted hook, and the boot act's own line must sit AFTER that hook in the source text. */
   onMounted(() => {
+    /* THE BOOT RE-CLAMP AND THE WINDOW WATCHER -- 2026-12-18 (Option A, the owner's ordered word VERBATIM: 'Go for
+       recommendation delegate the work, delegate after the review/tests'). Both ride INSIDE the one mounted hook this
+       file already registers, on purpose: `useLayoutPanels.test.ts:458` pins that hook as exactly ONE, and a second
+       registration would be a second shot at the boot colour act below it. A window listener rather than a Vue watcher
+       for the same quoting reason -- a watcher needs `watch` added to the Vue import line this file's own test quotes
+       whole (`useLayoutPanels.test.ts:457`), and this act adds no Vue primitive. The re-clamp runs BEFORE anything can
+       be seen at a stale width, and the listener is what keeps a shrunk window from ever wrapping the row. */
+    reclampPanelWidths();
+    window.addEventListener('resize', reclampPanelWidths);
+
     if (!bootColourSchemeTaken) {
       bootColourSchemeTaken = true;
 
@@ -364,9 +590,13 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
     showSidebar,
     showAssistant,
     sidebarWidth,
+    assistantWidth,
     startResize,
     onResize,
     stopResize,
+    startResizeAssistant,
+    onResizeAssistant,
+    stopResizeAssistant,
     toggleSidebar,
     toggleAssistant,
     isMobileLayout,

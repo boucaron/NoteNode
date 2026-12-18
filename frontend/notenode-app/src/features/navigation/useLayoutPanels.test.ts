@@ -3,17 +3,32 @@ import { describe, it, expect } from 'vitest';
 import {
   SIDEBAR_DEFAULT_WIDTH,
   SIDEBAR_MIN_WIDTH,
+  ASSISTANT_DEFAULT_WIDTH,
+  ASSISTANT_MIN_WIDTH,
+  MIN_EDITOR_WIDTH,
+  RESIZE_HANDLE_WIDTH,
+  RESIZE_HANDLE_TOTAL,
+  SIDEBAR_STORAGE_KEY,
+  ASSISTANT_STORAGE_KEY,
   FONT_DEFAULT_SIZE,
   FONT_MIN_SIZE,
   FONT_STEP,
   nextMobileMode,
   modeLabelFor,
   clampSidebarWidth,
+  clampAssistantWidth,
+  clampDraggedWidth,
+  maxSidebarWidth,
+  maxAssistantWidth,
+  parseStoredPanelWidth,
+  readStoredPanelWidth,
+  browserPanelWidthStorage,
   increaseFontSize,
   decreaseFontSize,
   PREFERS_DARK_QUERY,
   prefersDarkAtBoot,
   type MobileMode,
+  type PanelWidthStorage,
   type PreferredDarkReader,
 } from './useLayoutPanels';
 // Vite `?raw` imports (same pattern src/api/client.test.ts established in P4.0e): the source text of
@@ -484,5 +499,221 @@ describe('NIGHT AT BOOT: the wiring in useLayoutPanels, pinned as source shape',
     // while the store's own shape is untouched: still one flag, still one writer's action
     expect(uiStoreSource).toContain('isDark: false');
     expect(uiStoreSource).toContain('this.isDark = value');
+  });
+});
+
+/* ===================================================================================== *
+ * THE RESIZE ACT -- 2026-12-18 (Option A: user-resizable desktop panels), on the owner's ordered
+ * word VERBATIM: 'Go for recommendation delegate the work, delegate after the review/tests'.
+ *
+ * WHAT THE FOUR ROWS BELOW CAN PROVE and what they cannot, said rather than left for a browser: this harness runs
+ * `environment: 'node'` (`vitest.config.ts:13`), there is no mount harness and no `window`, so no row here can drag a
+ * handle, move a pixel or show a wrap. What CAN be pinned is (a) the numbers the clamp is built from, (b) the clamp's
+ * own arithmetic against a row width handed to it as a number, (c) the storage half's guard -- which is exactly the
+ * half a `node` run reaches, since a `node` run HAS no `localStorage` -- and (d) the source shape of the wiring, read
+ * from the file. The pixels are a live reading, taken in the scratch proof beside this commit.
+ *
+ * ONE STALE POINTER THIS ACT MADE WIDER, named and not chased: `MobileLayout.vue:97` and `MobileLayout.test.ts:68`
+ * both cite `useLayoutPanels.test.ts:100` for the `AI` chip row. Re-taken off `git show HEAD` for this file, that row
+ * stood at `:107` BEFORE this act -- the pointer was already seven lines off, landing on a blank -- and the FIFTEEN
+ * names this file's own import list grew by move it to `:122` now. The committed sentences are the record of the stops
+ * that wrote them; this block is the re-take.
+ * ===================================================================================== */
+
+// Plain `split` counting for this whole section (G48): the needles below carry `$`, `(` and `)`, which match nothing
+// once built into a RegExp. Module-level for these four describes only -- the two `count` helpers the older describes
+// of this file define for themselves are untouched.
+const countWidths = (source: string, needle: string) => source.split(needle).length - 1;
+
+describe('THE PANEL NUMBERS, named (2026-12-18, Option A)', () => {
+  it('the two defaults, the two floors, the editor floor and the handle width all answer their named value', () => {
+    expect(SIDEBAR_DEFAULT_WIDTH).toBe(300); // UNMOVED -- the pinned default stands
+    expect(SIDEBAR_MIN_WIDTH).toBe(150); // UNMOVED
+    expect(ASSISTANT_DEFAULT_WIDTH).toBe(420); // the `col-4` share read at 1280: 33.3333% = 426.66, minus 6.66
+    expect(ASSISTANT_MIN_WIDTH).toBe(220);
+    expect(MIN_EDITOR_WIDTH).toBe(250);
+    expect(RESIZE_HANDLE_WIDTH).toBe(8);
+    expect(RESIZE_HANDLE_TOTAL).toBe(16);
+  });
+
+  it('the two storage keys are named, spelled once each, and carry this app prefix', () => {
+    expect(SIDEBAR_STORAGE_KEY).toBe('notenode.sidebarWidth');
+    expect(ASSISTANT_STORAGE_KEY).toBe('notenode.assistantWidth');
+    // The same prefix `src/i18n/locale.ts` gives its own key, spelled once here and read from that file.
+    expect(SIDEBAR_STORAGE_KEY.split('.')[0]).toBe('notenode');
+  });
+});
+
+describe('THE MAX CLAMP (2026-12-18, Option A): the row caps what a drag may do', () => {
+  it('with no max handed, the clamp is what it was in 2026-10-21: floor only, no cap', () => {
+    // The pinned two-argument calls above this act still answer the same numbers; the third argument is optional.
+    expect(clampSidebarWidth(300, 400)).toBe(700);
+    expect(clampSidebarWidth(300, -200)).toBe(150);
+    expect(clampDraggedWidth(420, 0, ASSISTANT_MIN_WIDTH)).toBe(420);
+  });
+
+  it('a drag PAST the max lands ON the max, and a drag under it lands on the dragged number', () => {
+    expect(clampSidebarWidth(300, 50, 400)).toBe(350);
+    expect(clampSidebarWidth(300, 100, 400)).toBe(400);
+    expect(clampSidebarWidth(300, 900, 400)).toBe(400);
+    expect(clampAssistantWidth(420, -300, 700)).toBe(220); // the floor still answers on the way down
+    expect(clampAssistantWidth(420, 500, 700)).toBe(700);
+  });
+
+  it('the FLOOR beats a max that would undercut it -- a panel of 40 px is not a panel', () => {
+    expect(clampSidebarWidth(300, -200, 40)).toBe(150);
+    expect(clampAssistantWidth(420, -300, 60)).toBe(220);
+    // and the same fact read through the shared clamp, once for each side
+    expect(clampDraggedWidth(300, 0, SIDEBAR_MIN_WIDTH, 40)).toBe(150);
+    expect(clampDraggedWidth(420, 0, ASSISTANT_MIN_WIDTH, 60)).toBe(220);
+  });
+
+  it('the two maxima are the row minus the editor, minus both handles, minus what the OTHER panel holds', () => {
+    // 1280 px, the width this project's scratch proofs stand at, assistant at its default 420 / sidebar at 300.
+    expect(maxSidebarWidth(1280, 420, true)).toBe(1280 - 250 - 16 - 420); // 594
+    expect(maxAssistantWidth(1280, 300, true)).toBe(1280 - 250 - 16 - 300); // 714
+    // A closed panel charges 0 for its width -- the row is free to hand the rest to the other side.
+    expect(maxSidebarWidth(1280, 420, false)).toBe(1014);
+    expect(maxAssistantWidth(1280, 300, false)).toBe(1014);
+  });
+
+  it('THE ARITHMETIC THAT REFUSES A WRAP, pinned at two widths: the clamped sum never passes the row', () => {
+    // 1280, both panels open: sidebar at its max, assistant at its default, the editor at its floor, both handles.
+    const at1280 =
+      maxSidebarWidth(1280, ASSISTANT_DEFAULT_WIDTH, true) +
+      ASSISTANT_DEFAULT_WIDTH +
+      MIN_EDITOR_WIDTH +
+      RESIZE_HANDLE_TOTAL;
+    expect(at1280).toBe(1280);
+    // The narrowest width the desktop half is drawn at at all (`quasar.css:12124-12127` hides the desktop row through
+    // 1023.98px): each side at its own floor, and the sum still answers 88 px of slack -- which is why a max can never
+    // meet a floor here, and why the two clamps never fight.
+    const at1024 = SIDEBAR_MIN_WIDTH + ASSISTANT_MIN_WIDTH + MIN_EDITOR_WIDTH + RESIZE_HANDLE_TOTAL;
+    expect(at1024).toBe(636);
+    expect(1024 - at1024).toBe(388);
+    // ...and read the other way, the maxima at that same 1024 both stand above their own floors.
+    expect(maxSidebarWidth(1024, ASSISTANT_MIN_WIDTH, true)).toBe(538);
+    expect(maxAssistantWidth(1024, SIDEBAR_DEFAULT_WIDTH, true)).toBe(458);
+    expect(maxSidebarWidth(1024, ASSISTANT_MIN_WIDTH, true) > SIDEBAR_MIN_WIDTH).toBe(true);
+    expect(maxAssistantWidth(1024, SIDEBAR_DEFAULT_WIDTH, true) > ASSISTANT_MIN_WIDTH).toBe(true);
+  });
+});
+
+describe('THE TWO WIDTHS, STORED (2026-12-18, Option A): read, written, and guarded where no storage exists', () => {
+  it('a `node` run has no storage object, and this half answers it without crashing', () => {
+    // `vitest.config.ts:13` -- `environment: 'node'`. This is not a mock: the harness genuinely has no storage here.
+    expect(typeof globalThis.localStorage).toBe('undefined');
+    expect(browserPanelWidthStorage.read(SIDEBAR_STORAGE_KEY)).toBe(null);
+    // A write is the half that could throw. It answers "nothing stored" and this run keeps going.
+    expect(() => browserPanelWidthStorage.write(ASSISTANT_STORAGE_KEY, 420)).not.toThrow();
+    expect(readStoredPanelWidth(browserPanelWidthStorage, SIDEBAR_STORAGE_KEY, SIDEBAR_DEFAULT_WIDTH)).toBe(300);
+    expect(readStoredPanelWidth(browserPanelWidthStorage, ASSISTANT_STORAGE_KEY, ASSISTANT_DEFAULT_WIDTH)).toBe(420);
+  });
+
+  it('a browser that OWNS a storage object and still REFUSES it is answered the same way -- the two guards, tested', () => {
+    // The `typeof` guard cannot be reached in a `node` run (there is no object to be absent), so the throwing half is
+    // tested by handing the global a storage object that throws on both doors, then removing it.
+    const refusing = {
+      getItem() {
+        throw new Error('storage refused');
+      },
+      setItem() {
+        throw new Error('storage refused');
+      },
+    };
+    Object.defineProperty(globalThis, 'localStorage', { value: refusing, configurable: true, writable: true });
+    try {
+      expect(browserPanelWidthStorage.read(SIDEBAR_STORAGE_KEY)).toBe(null);
+      expect(() => browserPanelWidthStorage.write(SIDEBAR_STORAGE_KEY, 500)).not.toThrow();
+      expect(readStoredPanelWidth(browserPanelWidthStorage, SIDEBAR_STORAGE_KEY, SIDEBAR_DEFAULT_WIDTH)).toBe(300);
+    } finally {
+      delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
+    expect(typeof globalThis.localStorage).toBe('undefined');
+  });
+
+  it('a stored width is read back as a number; anything untrustworthy answers null, and null answers the default', () => {
+    expect(parseStoredPanelWidth('460')).toBe(460);
+    expect(parseStoredPanelWidth('460.4')).toBe(460);
+    expect(parseStoredPanelWidth('460.6')).toBe(461);
+    expect(parseStoredPanelWidth(460)).toBe(460);
+    expect(parseStoredPanelWidth(null)).toBe(null);
+    expect(parseStoredPanelWidth('')).toBe(null);
+    expect(parseStoredPanelWidth('wide')).toBe(null);
+    expect(parseStoredPanelWidth('0')).toBe(null);
+    expect(parseStoredPanelWidth('-250')).toBe(null);
+    expect(parseStoredPanelWidth('Infinity')).toBe(null);
+
+    const fake: PanelWidthStorage = {
+      read: () => '460',
+      write: () => undefined,
+    };
+    expect(readStoredPanelWidth(fake, SIDEBAR_STORAGE_KEY, SIDEBAR_DEFAULT_WIDTH)).toBe(460);
+  });
+
+  it('a drag WRITES the width once, at the end of the drag, under its own key -- pinned from the source text', () => {
+    const writes = [
+      'browserPanelWidthStorage.write(SIDEBAR_STORAGE_KEY, sidebarWidth.value);',
+      'browserPanelWidthStorage.write(ASSISTANT_STORAGE_KEY, assistantWidth.value);',
+    ];
+    for (const line of writes) {
+      expect(countWidths(layoutPanelsSource, line), line).toBe(1);
+    }
+    // One write per drag END and not one per mousemove: the two writes live in the two stop handlers.
+    expect(countWidths(layoutPanelsSource, 'browserPanelWidthStorage.write(')).toBe(2);
+  });
+});
+
+describe('THE ASSISTANT TRIO AND THE WINDOW WATCHER, pinned as source shape (2026-12-18, Option A)', () => {
+  it('the trio is declared in its owner and NOWHERE else -- the composition, the view and the dialog half answer 0', () => {
+    for (const declaration of [
+      'const assistantWidth = ref(',
+      'const startResizeAssistant = ',
+      'const onResizeAssistant = ',
+      'const stopResizeAssistant = ',
+      'const reclampPanelWidths = ',
+      'const sidebarMaxWidth = ',
+      'const assistantMaxWidth = ',
+    ]) {
+      expect(compositionSource, declaration).not.toContain(declaration);
+      expect(browseSource, declaration).not.toContain(declaration);
+      expect(dialogViewsSource, declaration).not.toContain(declaration);
+    }
+    // ...and declared exactly ONCE in the owner.
+    for (const declaration of [
+      'const assistantWidth = ref(',
+      'const startResizeAssistant = ',
+      'const onResizeAssistant = ',
+      'const stopResizeAssistant = ',
+      'const reclampPanelWidths = ',
+    ]) {
+      expect(countWidths(layoutPanelsSource, declaration), declaration).toBe(1);
+    }
+  });
+
+  it('the window re-clamp is ATTACHED once and REMOVED once, and the removal rides the unmount that already exists', () => {
+    expect(countWidths(layoutPanelsSource, "window.addEventListener('resize', reclampPanelWidths)")).toBe(1);
+    expect(countWidths(layoutPanelsSource, "window.removeEventListener('resize', reclampPanelWidths)")).toBe(1);
+    expect(countWidths(layoutPanelsSource, 'reclampPanelWidths();')).toBe(1); // the boot re-clamp, run once
+    expect(layoutPanelsSource).toContain('onUnmounted(removeResizeListeners)');
+    // The drag listeners of BOTH panels leave through one function, and that function is the unmount's argument.
+    expect(countWidths(layoutPanelsSource, 'const removeDragListeners = () => {')).toBe(1);
+    expect(countWidths(layoutPanelsSource, 'removeDragListeners();')).toBe(3); // two drag ends + the unmount path
+    expect(countWidths(layoutPanelsSource, "document.removeEventListener('mousemove', onResizeAssistant)")).toBe(1);
+    expect(countWidths(layoutPanelsSource, "document.removeEventListener('mouseup', stopResizeAssistant)")).toBe(1);
+  });
+
+  it('the clamp is READ where the width is WRITTEN -- no panel width is set anywhere but through a clamp', () => {
+    expect(countWidths(layoutPanelsSource, 'sidebarWidth.value = ')).toBe(2); // the drag, and the re-clamp
+    expect(countWidths(layoutPanelsSource, 'assistantWidth.value = ')).toBe(2);
+    expect(countWidths(layoutPanelsSource, 'clampSidebarWidth(')).toBe(2); // the export + its one call site
+    expect(countWidths(layoutPanelsSource, 'clampAssistantWidth(')).toBe(2);
+    expect(countWidths(layoutPanelsSource, 'clampDraggedWidth(')).toBe(5); // the export + 4 call sites
+  });
+
+  it('the Vue import line this file is quoted by stands EXACTLY as it was -- no watcher was added to get this', () => {
+    expect(layoutPanelsSource).toContain("import { computed, onMounted, onUnmounted, ref } from 'vue';");
+    expect(countWidths(layoutPanelsSource, 'watch(')).toBe(0);
+    expect(countWidths(layoutPanelsSource, 'matchMedia(')).toBe(1); // the boot colour query only -- the resize half is a listener
   });
 });

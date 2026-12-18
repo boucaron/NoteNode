@@ -110,6 +110,16 @@ const BUNDLE = [
   'model',
   'showSidebar',
   'showAssistant',
+  /* ADDED 2026-12-18 (Option A: user-resizable desktop panels, the owner's ordered word VERBATIM: 'Go for
+     recommendation delegate the work, delegate after the review/tests'): the four names the desktop half of the view's
+     markup binds, placed where they sit in the bundle and in the view's own destructure -- after the two flags they
+     travel beside. They join because markup asks them: `:sidebar-width` / `:assistant-width` / `@start-resize` /
+     `@start-resize-assistant` are four binding sites that did not exist before this stop, and this list's own rule is
+     "the whole of what the view's template binds and nothing else". The mobile tag binds 0 of them. */
+  'sidebarWidth',
+  'assistantWidth',
+  'startResize',
+  'startResizeAssistant',
   'mobileMode',
   'treeData',
   'selectedKey',
@@ -206,8 +216,17 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 29 lines OVER
        panel-`Restore` bindings out of it on 2026-10-28); the numbers P5.10 left are written with the pins below.
        `useBrowseDialogViews.test.ts` measures the same pair from its
        side; the 257/258 reading of the morning stays in the git-ignored logs, not in a pin. */
-    expect(lineCount(compositionSource)).toBe(279);
-    expect(compositionSource.split('\n').length).toBe(280); // the +1 `split` answers on a file ending in a newline
+    /* RE-POINTED 2026-12-18 (Option A: user-resizable desktop panels, the owner's ordered word VERBATIM: 'Go for
+       recommendation delegate the work, delegate after the review/tests'): 279 -> 301 here, +22 lines read off
+       `git diff HEAD --numstat` for that file at this stop (22 insertions, 0 deletions). They are: the four names this
+       file destructures from `useLayoutPanels` and the eight comment lines that say why they cross and what stays on
+       this side of the boundary (12), the four members added to the return bundle with the two lines naming them (6),
+       the four-line correction written BESIDE the D18 line rather than over it (4). Nothing else moved, and the pair
+       file moved 0 line. THE OVERSHOOT IS HONEST: 51 OVER the 250 aim against the 500 redesign line -- the ceiling this
+       file's own header records your ruling of 2026-10-30 sets -- with 199 lines of room left, 22 more than the last
+       reading spent. */
+    expect(lineCount(compositionSource)).toBe(301);
+    expect(compositionSource.split('\n').length).toBe(302); // the +1 `split` answers on a file ending in a newline
     /* P5.10 (2026-10-29), your word "Ok all" on the over-budget list of this piece: 249 -> 259 while the piece was
        written, 253 after `prettier --write` re-broke the long destructuring lines (six lines it saved, none of them
        meaning). The 9 lines the paging piece added are the wiring destructure's two new names, the dialog-half call's
@@ -264,10 +283,12 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 29 lines OVER
     expect(lineCount(dialogViewsSource)).toBe(322);
     expect(lineCount(dialogViewsSource) - 250).toBe(72);
     // the redesign line the ruling of 2026-10-30 names, measured for both halves of the pair off this tree
-    expect(500 - lineCount(compositionSource)).toBe(221);
+    // RE-POINTED 2026-12-18 (Option A): 221 -> 199, the 22 lines the pair above counts.
+    expect(500 - lineCount(compositionSource)).toBe(199);
     expect(500 - lineCount(dialogViewsSource)).toBe(178);
     // and the overshoot itself, as the ruling measures it: 29 OVER the aim here, 72 OVER in the pair
-    expect(lineCount(compositionSource) - 250).toBe(29);
+    // RE-POINTED 2026-12-18 (Option A): 29 -> 51 here; the pair's 72 stands, that file moved 0 line at this stop.
+    expect(lineCount(compositionSource) - 250).toBe(51);
     // the file the row half moved into is inside the same budget, measured rather than assumed
     expect(lineCount(rowWiringSource)).toBeLessThanOrEqual(250);
     expect(250 - lineCount(rowWiringSource)).toBe(158);
@@ -278,7 +299,12 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 29 lines OVER
     expect(lineCount(browseSource)).toBeLessThanOrEqual(200);
     // measured 185 (176 before P5.10: the view grew by its three new markup bindings x 2 layouts, plus the three
     // names it destructures to feed them)
-    expect(200 - lineCount(browseSource)).toBe(15);
+    /* RE-POINTED 2026-12-18 (Option A): 15 -> 1, the view standing at 199 of the 200 the collapse aimed at. The 14 lines
+       it took, counted off `git diff HEAD --numstat` for that file (14 insertions, 0 deletions): four bindings on the
+       DESKTOP layout tag only, four names in its one destructure, and the six comment lines that say which half they
+       belong to and who owns them. THE HEADROOM IS ALMOST GONE and that is a finding,
+       not a pass: the next binding this view needs has ONE line to live in. */
+    expect(200 - lineCount(browseSource)).toBe(1);
   });
 
   it('it is ONE exported function: no options-object component shape, no default export, no registration list', () => {
@@ -341,11 +367,17 @@ describe('the return bundle vs what the view binds - 22 names, measured against 
      calls back. All three are bound in the view's markup (two sites each, in both layouts), which is what the binding
      count below re-measures. */
   it('the bundle is exactly the 22 names, in the order the file returns them', () => {
+    /* RE-POINTED 2026-12-18 (Option A: user-resizable desktop panels, the owner's ordered word VERBATIM: 'Go for
+       recommendation delegate the work, delegate after the review/tests'): 22 became 26, and the title above stands as
+       the record of the reading it was written on -- 22 is what this bundle held from 2026-10-29 to 2026-12-17. Four
+       names joined it (`sidebarWidth`, `assistantWidth`, `startResize`, `startResizeAssistant`), and each one of them
+       joined because a binding of the view's markup reads it, which is the rule this list carries. */
     expect(returnNames(compositionSource)).toEqual(BUNDLE);
-    expect(returnNames(compositionSource)).toHaveLength(22);
+    expect(returnNames(compositionSource)).toHaveLength(26);
   });
 
   it('the view destructures the SAME 22 names, in the SAME order, exactly once', () => {
+    // RE-POINTED 2026-12-18 (Option A): 22 -> 26 here too -- the SAME list, read from both ends, both moved together.
     expect(destructureNames(browseSource, '} = useBrowseComposition();')).toEqual(BUNDLE);
     expect(count(browseSource, '} = useBrowseComposition();')).toBe(1);
     expect(count(browseSource, 'useBrowseComposition')).toBe(4); // import + call + destructure end + the move comment
@@ -363,6 +395,19 @@ describe('the return bundle vs what the view binds - 22 names, measured against 
     ['model', [['<BrowseChrome :model="model" />', 1]]],
     ['showSidebar', [[':show-sidebar="showSidebar"', 2]]],
     ['showAssistant', [[':show-assistant="showAssistant"', 2]]],
+    /* ADDED 2026-12-18 (Option A, the ordered word above): the four resize bindings, ONE site each -- the desktop tag is
+       bound and the mobile tag is left the stacked column its own 2026-11-09 ruling made it. `@start-resize="startResize"`
+       and `@start-resize-assistant="startResizeAssistant"` are spelled with their `=` on purpose (G54: the first is a
+       prefix of the second up to that `=`, and a shorter needle without it would count the longer binding too). THE
+       POINTER ABOVE THIS BLOCK IS NOW STALE, named rather than chased: `MobileLayout.vue:104` cites
+       `useBrowseComposition.test.ts:365` for the `:show-assistant` row and 185 for the view's length -- re-taken off this
+       tree at this stop, that row answers at `:396` of this file and the view stands at 199 lines. Both numbers are in
+       the row above this one; the committed sentence in that layout is that stop's record and this hand does not
+       rewrite it. */
+    ['sidebarWidth', [[':sidebar-width="sidebarWidth"', 1]]],
+    ['assistantWidth', [[':assistant-width="assistantWidth"', 1]]],
+    ['startResize', [['@start-resize="startResize"', 1]]],
+    ['startResizeAssistant', [['@start-resize-assistant="startResizeAssistant"', 1]]],
     ['mobileMode', [[':mobile-mode="mobileMode"', 1]]],
     ['treeData', [[':tree-data="treeData"', 2]]],
     [
@@ -405,7 +450,7 @@ describe('the return bundle vs what the view binds - 22 names, measured against 
         sites += expected;
       }
     }
-    expect(sites).toBe(43);
+    expect(sites).toBe(47); // RE-POINTED 2026-12-18 (Option A): 43 -> 47, the four new sites all on the desktop tag
   });
 
   it('and nothing else is bound: the openers the bundle does NOT return answer 0 in the view markup', () => {

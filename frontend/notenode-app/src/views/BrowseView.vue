@@ -14,9 +14,17 @@
            does not): it renders the desktop split, mobileMode is the mobile drawer's business.
            Until now the binding survived as a stray attribute on the component's root div.
            MobileLayout below declares mobileMode: String, required - that binding stays. -->
+    <!-- THE TWO PANEL WIDTHS AND THE TWO DRAG STARTS (2026-12-18, Option A: user-resizable desktop panels, the owner's
+         ordered word VERBATIM: 'Go for recommendation delegate the work, delegate after the review/tests'). Bound on the
+         DESKTOP HALF ONLY -- the mobile half stays the stacked column its own 2026-11-09 ruling made it -- and the owner
+         of all four names is `../features/navigation/useLayoutPanels.ts`: this view hands them across, decides nothing. -->
     <DesktopLayout
       :show-sidebar="showSidebar"
       :show-assistant="showAssistant"
+      :sidebar-width="sidebarWidth"
+      :assistant-width="assistantWidth"
+      @start-resize="startResize"
+      @start-resize-assistant="startResizeAssistant"
       :tree-data="treeData"
       :selected-key="selectedKey"
       :expanded-keys="expandedKeys"
@@ -100,10 +108,16 @@ import DesktopLayout from '../components/DesktopLayout.vue';
 import MobileLayout from '../components/MobileLayout.vue';
 import { useBrowseComposition } from '../features/browse/useBrowseComposition';
 
+/* 2026-12-18 (Option A, the owner's ordered word VERBATIM: 'Go for recommendation delegate the work, delegate after
+   the review/tests'): the four resize names travel in the SAME destructure as the two flags; this view declares 0 of them. */
 const {
   model,
   showSidebar,
   showAssistant,
+  sidebarWidth,
+  assistantWidth,
+  startResize,
+  startResizeAssistant,
   mobileMode,
   treeData,
   selectedKey,

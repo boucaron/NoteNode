@@ -42,7 +42,25 @@
        owner's ruling, exactly as the block above already says. -->
   <div class="row q-pa-none q-ma-none gt-sm" style="flex: 1 1 auto; min-height: 0">
     <!-- Sidebar -->
-    <div v-show="showSidebar" class="col-3 q-pa-sm scroll" style="height: 100%; min-height: 0; overflow-y: auto">
+    <!-- THE SIDEBAR WIDTH, HANDED TO THE OWNER'S HAND -- 2026-12-18 (Option A: user-resizable desktop panels), on the
+         owner's ordered word VERBATIM: 'Go for recommendation delegate the work, delegate after the review/tests'.
+         Every static attribute of this div is byte-intact -- the class list and the height pair stand exactly as the two
+         blocks above record them -- and ONE binding is added beside them: an inline width in px. It is allowed to move
+         the panel because Quasar gives a `col-N` its share as a `width` rule (`quasar.css:10074-10077` spells
+         `.row > .col-3 { height: auto; width: 25% }`) on top of a flex basis of `auto` (`:10032-10033`), and a basis of
+         `auto` resolves to that width -- so the px answer replaces the 25% answer while the class list stays. The max
+         that keeps this panel from ever taking more than the row can hold lives in
+         `../features/navigation/useLayoutPanels.ts`, and it is mandatory because that row wraps instead of overflowing
+         (`:9763-9765`). THE FIRST RUN IS NARROWER than today and the number is measured, not guessed: the pinned
+         default is 300 where this div's own share at a 1280 viewport answered 317.5 (25% of the 1270 px row this page
+         measures), so the sidebar opens 17.5 px narrower and a resize is what moves it from there -- ONE constant to
+         move (`SIDEBAR_DEFAULT_WIDTH`) if the old share is wanted back. -->
+    <div
+      v-show="showSidebar"
+      class="col-3 q-pa-sm scroll"
+      style="height: 100%; min-height: 0; overflow-y: auto"
+      :style="{ width: sidebarWidth + 'px' }"
+    >
       <!-- THE TREE PANEL (`TreePanel.vue`, 2026-10-26): this panel and the mobile one were two copies that differed in
            one attribute, so they are one file now - that file's header carries the move, the class each surface passes
            it and why. A tree selection still emits TWO events onward here: `update:selectedKey` and `node-select`. -->
@@ -77,7 +95,21 @@
       />
     </div>
 
+    <!-- THE SIDEBAR HANDLE (2026-12-18, Option A, same ordered word): the drag source of the width above. It is a row
+         child like the panels it sits between, it carries NO column class (its width is spelled in the style block at
+         the bottom of this file and budgeted as `RESIZE_HANDLE_WIDTH` by every max in
+         `../features/navigation/useLayoutPanels.ts`), and it hides with the panel it resizes. Its mousedown is handed
+         UP: this layout emits, `src/views/BrowseView.vue` wires it, and the owner of the width is the one that listens
+         to the mouse -- the same route the two history relays of this file already take. -->
+    <div v-show="showSidebar" class="resize-handle" @mousedown="onSidebarHandleDown"></div>
+
     <!-- Editor -->
+    <!-- THE EDITOR ABSORBS WHAT IS LEFT (2026-12-18, Option A): one flex binding, and it is the half of the shape that
+         makes the two handles a RESIZE and not a squeeze. The `col-5 / col-9 / col-7 / col-12` arithmetic below is
+         byte-intact and still decides which share the editor would take; the binding answers `flex: 1 1 0` for this
+         element where Quasar answers `flex: 0 0 auto`, so a basis of 0 grows into whatever the two side panels leave.
+         THE HEIGHT HALVES OF THIS DIV ARE UNTOUCHED and the 14 Nov block above them is why they must stay: a share of
+         the row beside a floor of 0 is what gives Vditor its scroller. -->
     <div
       :class="[
         showSidebar && showAssistant
@@ -90,6 +122,7 @@
       ]"
       class="relative"
       style="height: 100%; min-height: 0; overflow-y: auto"
+      :style="{ flex: '1 1 0' }"
     >
       <div class="q-pa-sm">
         <q-expansion-item dense dense-toggle default-opened icon="edit" :label="currentNote?.title">
@@ -140,11 +173,18 @@
          (editor) + 3 (assistant) = 11 -- one whole column of gap, which is the gap this panel
          was named for. The assistant half grows to 4 and the row closes at 3 + 5 + 4 = 12.
          0 other column moved: the sidebar's col-3 and the editor's 5/9/7/12 stand. -->
+    <!-- THE ASSISTANT HANDLE (2026-12-18, Option A, same ordered word): the mirror of the sidebar's handle, placed on
+         this panel's LEFT side -- the one thing that runs the other way, a pointer moved right NARROWS this panel and
+         WIDENS the editor, which is why its owner reads `startX - clientX`. It carries the same width, the same class
+         and the same handing-up, and it answers 0 width while this panel is closed. -->
+    <div v-show="showAssistant" class="resize-handle" @mousedown="onAssistantHandleDown"></div>
+
     <div
       v-if="showAssistant"
       :class="[showSidebar ? 'col-4' : 'col-5']"
       class="assistant-panel relative q-pa-sm"
       style="height: 100%; min-height: 0"
+      :style="{ width: assistantWidth + 'px' }"
     >
       <!-- P8 ROW `R8.3` GROUP A (2026-11-07, the owner's letter "B" naming the whole group): the two words this panel prints
            are rows of `src/i18n/messages.ts` now, asked at the moment the panel is drawn -- and they are the SAME two rows
@@ -191,6 +231,14 @@ export default defineComponent({
     showSidebar: Boolean,
     showAssistant: Boolean,
 
+    /* THE TWO PANEL WIDTHS, PASSED THROUGH AND DECIDED NOWHERE HERE (2026-12-18, Option A, the owner's ordered word
+       VERBATIM: 'Go for recommendation delegate the work, delegate after the review/tests'). The numbers belong to
+       `../features/navigation/useLayoutPanels.ts`, which owns the refs, the clamps and the storage; this file only
+       draws them. `required` on purpose: the view hands both, and a width nobody hands is a bug this would rather be
+       told about than paper over with a second default of its own. */
+    sidebarWidth: { type: Number, required: true },
+    assistantWidth: { type: Number, required: true },
+
     treeData: { type: Array as PropType<AppTreeNode[]>, required: true },
     notesData: { type: Array as PropType<Note[]>, required: true },
     noteColumns: { type: Array as PropType<QTableColumn[]>, required: true },
@@ -234,6 +282,11 @@ export default defineComponent({
     // (the col-* classes below), so they were two names for a hook that did not exist.
   },
 
+  /* THE TWO DRAG STARTS join the list below (2026-12-18, Option A, the owner's ordered word VERBATIM: 'Go for
+     recommendation delegate the work, delegate after the review/tests'): the layout draws the handle and says "a hand
+     went down on it", and the owner of the width is the one that attaches the mouse. The comment stands ABOVE the
+     list and not inside it on purpose -- `notesStore.test.ts:281-285` reads this list and the mobile one with a regex
+     that runs to the first `]`, and a sentence inside would be read as part of the contract. */
   emits: [
     'update:selectedKey',
     'update:expandedKeys',
@@ -243,6 +296,8 @@ export default defineComponent({
     'history',
     'node-history',
     'pagination',
+    'start-resize',
+    'start-resize-assistant',
   ],
 
   setup(_, { emit }) {
@@ -296,6 +351,16 @@ export default defineComponent({
       emit('pagination', pagination);
     };
 
+    /* 2026-12-18 (Option A): the two handles' mousedown, relayed the way the two history relays above are relayed -
+       the event payload is the browser's own MouseEvent and this file reads none of it. */
+    const onSidebarHandleDown = (event: MouseEvent) => {
+      emit('start-resize', event);
+    };
+
+    const onAssistantHandleDown = (event: MouseEvent) => {
+      emit('start-resize-assistant', event);
+    };
+
     return {
       // 2026-12-18 (the same act as the heading `<p>` above, the owner's word verbatim: "Remove 'Assistant' label on
       // the top of the assistant panel, we don't need it"): the `msg` binding left this return with its last ask --
@@ -307,7 +372,37 @@ export default defineComponent({
       handleHistory,
       handleNodeHistory,
       onNotesPagination,
+      onSidebarHandleDown,
+      onAssistantHandleDown,
     };
   },
 });
 </script>
+
+<style scoped>
+/* THE TWO RESIZE HANDLES -- 2026-12-18 (Option A: user-resizable desktop panels), on the owner's ordered word VERBATIM:
+   'Go for recommendation delegate the work, delegate after the review/tests'. Six declarations, each with its reason:
+   `flex: 0 0 auto` keeps a handle out of the row's growing (the editor is the panel that absorbs, not this sliver);
+   the width is the number the clamp arithmetic budgets -- `RESIZE_HANDLE_WIDTH` in
+   `../features/navigation/useLayoutPanels.ts` subtracts TWO of them from every max, so a handle widened here would eat
+   room the row has already promised elsewhere; `align-self: stretch` makes a handle as tall as the row WITHOUT spelling
+   a height of its own, which is the one rule the two blocks at the top of this file are written to keep out of this
+   markup; the cursor says "drag me", spelled the two-word east-west way and not the other two-word way this project's
+   own tests count as a column needle (`MobileLayout.test.ts:160` counts that prefix seven times on this markup);
+   `user-select: none` stops a drag from highlighting the tree behind it; and the two backgrounds are the day and the
+   night face of one sliver, read from the host that draws this panel. */
+.resize-handle {
+  flex: 0 0 auto;
+  width: 8px;
+  align-self: stretch;
+  cursor: ew-resize;
+  user-select: none;
+  background: rgba(0, 0, 0, 0.14);
+}
+
+/* The night face, reached the way this app reaches every other night rule: the host body Quasar repaints, read here
+   and never toggled by this panel (`useLayoutPanels.ts`'s day / night handlers are the one writer). */
+body.body--dark .resize-handle {
+  background: rgba(255, 255, 255, 0.16);
+}
+</style>

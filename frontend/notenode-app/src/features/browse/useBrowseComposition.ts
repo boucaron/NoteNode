@@ -74,6 +74,18 @@ export function useBrowseComposition() {
   const {
     showSidebar,
     showAssistant,
+    /* THE FOUR RESIZE NAMES, destructured at last (2026-12-18, Option A: user-resizable desktop panels, the owner's
+       ordered word VERBATIM: 'Go for recommendation delegate the work, delegate after the review/tests'). The D18 line
+       at `:195` of this file, re-taken here and not remembered, recorded that these names crossed no boundary because
+       no binding read them;
+       `src/views/BrowseView.vue` reads two of them as props and wires two emits with the other two, and the desktop
+       half of the layout is where they land. Only the two WIDTHS and the two DRAG STARTS cross: the mousemove / mouseup
+       listeners and the storage write stay with the owner in `../navigation/useLayoutPanels.ts`, which is the only
+       place a width is ever written. */
+    sidebarWidth,
+    assistantWidth,
+    startResize,
+    startResizeAssistant,
     toggleSidebar,
     toggleAssistant,
     mobileMenuOpen,
@@ -181,6 +193,10 @@ export function useBrowseComposition() {
   });
 
   /* P4.2's unread names - `sidebarWidth` / `startResize` / `onResize` / `stopResize` - are not destructured here (D18). */
+  /* CORRECTED IN NEW TEXT 2026-12-18 (Option A), the line above standing byte-intact as the record of the stop that
+     wrote it: this file destructures `sidebarWidth` and `startResize` now, with `assistantWidth` and
+     `startResizeAssistant` beside them, because the desktop layout binds all four. `onResize` / `stopResize` and their
+     assistant twins stay undestructured -- no binding reads a mousemove or a mouseup. */
   const { handleRefresh, onNodeSelect, onNotesPagination, notesPage, onMoveNoteSelect, findAndSelectNode } =
     useBrowseTreeWiring({
       treeStore,
@@ -256,6 +272,12 @@ export function useBrowseComposition() {
     model,
     showSidebar,
     showAssistant,
+    /* 2026-12-18 (Option A): the four names the desktop markup binds, handed on by reference exactly as the two flags
+       above them are - this file re-declares none of them. */
+    sidebarWidth,
+    assistantWidth,
+    startResize,
+    startResizeAssistant,
     mobileMode,
     treeData,
     selectedKey,
