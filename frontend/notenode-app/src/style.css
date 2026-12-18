@@ -286,3 +286,37 @@ body.body--dark #vditorMobile .vditor-reset,
 body.body--dark #vditorHistory .vditor-reset {
   --blockquote-text-color: #9aa0a6;
 }
+
+/* THE EDITOR MEASURE FOLLOWS ITS OWN PANEL -- 2026-12-18, at the owner's report VERBATIM "when you resize the
+   desktop layout and reduce slightly the width of the editor panel, there is an offset issue in the vditor".
+   MEASURED live (bundled chromium 1280 x 900, 0 login: every api call answered by a scratch stub; scratch runners
+   under /c/msys64/Downloads named nn_resize), at ONE editor width reached two ways. DRAGGED (a handle moved, 0
+   window resize): editor column 842, Vditor content box 824, the editing surface padded 72 px left AND right, text
+   column 680 wide, toolbar 71 tall on TWO rows. The SAME 842 built at mount: 35 px, 754 wide, 36 tall, ONE row.
+   WHO WRITES THE 72: Vditor's own `setPadding` (`node_modules/vditor/dist/index.js:7150`) -- half of (the box it
+   measures minus its `preview.maxWidth` 800, index.js:14841), floored at 35 (its desktop `minPadding`, :7151) and
+   copied onto the toolbar's inline left padding (:7163) -- and it runs at render and on a WINDOW resize only
+   (`afterRender`, :7205). A panel drag changes THIS box with 0 window resize, so the inline padding keeps the number
+   read in the WIDER panel: 37 px of offset on each side, 74 px of text column lost, and a toolbar that wraps a row
+   early (842 wraps, 882 does not) because that padding ate its line. WHAT LANDS: the same arithmetic in CSS, live at
+   every width change -- a percentage padding resolves against the very box Vditor measures (944 answers 72, 824
+   answers 12, 704 answers -48) and the floor is its own 35. `!important` because what it replaces is an INLINE style
+   Vditor rewrites at every render; 0 other rule of this file needs it. SCOPE IS `#vditor` ALONE -- the desktop editor
+   the two handles move; `#vditorMobile` and `#vditorHistory` change 0 width but the window's own, which Vditor
+   already follows, and both stand untouched. AFTER, same probe, day AND night: 842 answers 35 / 754 / ONE row, 802
+   answers 35 / 714, 722 answers 35 / 634, 1024 answers 35 / 618 unchanged, and the default 962 (box 944) is
+   byte-identical to the before readings at 72 / 800 / ONE row; measured in `wysiwyg` mode too (35 / 35); 0 horizontal
+   clip on the editor column or on the document (scrollWidth == clientWidth at every width probed). FINDINGS NAMED,
+   0 ACT: in `sv` mode Vditor pads 0 element and puts the toolbar at 5 (read off :7163, 0 measured live -- the menu
+   path refused this hand), so this rule keeps the measure value there too; the toolbar wrapping at all is Vditor's
+   own float behaviour and is 0 part of this row. */
+#vditor .vditor-ir pre.vditor-reset,
+#vditor .vditor-wysiwyg pre.vditor-reset,
+#vditor .vditor-toolbar {
+  padding-left: max(35px, calc(50% - 400px)) !important;
+}
+
+#vditor .vditor-ir pre.vditor-reset,
+#vditor .vditor-wysiwyg pre.vditor-reset {
+  padding-right: max(35px, calc(50% - 400px)) !important;
+}
