@@ -270,3 +270,19 @@ body.body--dark #vditorHistory .vditor-reset table th {
   border: 1px solid #dfe2e5;
   color: var(--textarea-text-color, #d1d5da);
 }
+
+/* BLOCKQUOTE AND CALLOUT WORDS AT NIGHT, 2026-12-18, at the owner's ordered word VERBATIM "Yes". THE ROW: at
+   night the blockquote and callout text renders the DAY grey #5f6368 -- 2.42:1 on the editor bg #24292e and
+   2.02:1 on the History bg #2f363d -- because vditor 4.0.0 auto-loads content-theme/light.css even at night
+   (the fact the two table blocks above name) and its `.vditor-reset` carries `--blockquote-text-color:
+   #5f6368` (light.css:29). WHAT LANDS: that ONE custom property restated on the three `.vditor-reset`
+   containers with vditor's OWN dark value #9aa0a6 (dark.css:30, the same value index.css:104 carries on
+   `.vditor--dark`), read by index.css:961 `blockquote:not(.callout)` and index.css:1406 `.callout`. AFTER,
+   re-taken from hex: 5.56:1 on #24292e, 4.63:1 on #2f363d. NIGHT-GATED: every selector demands
+   `body.body--dark` -- the day face is 0 touched. NAMED UNCLOSED, 0 ACT: the callout MARKER colors
+   (`--callout-*`) stay as found; the auto-loaded `light.css` itself stays as found. */
+body.body--dark #vditor .vditor-reset,
+body.body--dark #vditorMobile .vditor-reset,
+body.body--dark #vditorHistory .vditor-reset {
+  --blockquote-text-color: #9aa0a6;
+}
