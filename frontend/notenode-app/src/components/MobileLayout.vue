@@ -104,7 +104,24 @@
              `useBrowseComposition.test.ts:365` pins `BrowseView.vue`'s two `:show-assistant="showAssistant"` bindings at
              2 and `BrowseView.vue`'s line count is pinned at 185. -->
     <div v-show="mobileMode === 'assistant'" class="col-12">
-      <div class="assistant-panel relative q-pa-sm">
+      <!-- THE 2026-12-18 HEIGHT, on the owner's ordered word, verbatim: "there is no vertical scroller in the
+           assistant panel, and the assistant panel is not taking the full width, there is a gap, fix that". NEITHER HALF
+           OF THIS PANEL HAS EVER CARRIED A HEIGHT RULE -- not the mode wrapper above it, not this div -- and the desktop
+           block in `DesktopLayout.vue` named exactly that as an open item on 14 Nov and left it. WHAT THE SAME DEFECT
+           DOES HERE: the module now chains 100% of the box its host hands it (the HOST FITMENT block of
+           `src/features/assistant/styles/assistant.css`, the same day), and a share of a box that carries NO height IS
+           the content again -- so this panel answers its own content floor: 0 bar, the composer below the fold, the
+           list's own overflow clipping inside a region the page clips. WHAT CHANGES HERE: this div takes the height its
+           OWN two siblings carry -- the editor's exact spelling, `height: calc(100vh - 128px)`, plus the `overflow-y: auto`
+           beside it -- because on this half a share can only land on a box that already HAS a height, and neither this
+           wrapper nor the row above it carries one. WHAT THIS ACT DOES, named and not smoothed: it makes a THIRD copy of
+           the hardcoded VIEWPORT HEIGHT this file's own blocks carry as the owner's open ruling (2 -> 3 here, pinned in
+           `MobileLayout.test.ts` and in `DesktopLayout.test.ts`), and 0 new number is invented -- the string is the
+           editor's, byte for byte. WHAT IS MEASURED AND WHAT IS NOT: the mock behind the desktop half is a DESKTOP chain
+           (1280x900); this half's pixels still need his narrow window, exactly as the block above the editor says. THE
+           PLAN DOCUMENT THIS FILE'S BLOCKS POINT AT, `docs/P8-PLAN.md`, answers 0 in this tree at this stop (a `find` over
+           the repository, 0 outside `node_modules`); named here as a finding, 0 act taken on it by this hand. -->
+      <div class="assistant-panel relative q-pa-sm" style="height: calc(100vh - 128px); overflow-y: auto">
         <!-- P8 ROW `R8.3` GROUP A (2026-11-07, the owner's letter "B"): the same two rows `DesktopLayout.vue` asks, asked
              here too -- one row each for the heading and the honest sentence, because both layouts print the same words in
              the same panel. The ruling behind the sentence ("there is no AI behind this panel") is untouched: only where the

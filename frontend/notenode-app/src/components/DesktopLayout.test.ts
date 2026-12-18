@@ -49,9 +49,19 @@ describe('THE DESKTOP LAYOUT AFTER THE 2026-11-09 FIX (the owner: "Fix it")', ()
     // 2026-11-14: FIVE `height:` now -- the row's flex floor, plus each panel's own PAIR. The pair is the fix and the
     // number is not decoration: `height: 100%` ALONE is clamped straight back to the content by the flex floor
     // `min-height: auto`, which was measured in the owner's Firefox and not reasoned out here.
-    expect(count(layoutMarkup, 'height:'), 'height: in the markup').toBe(5);
-    expect(count(layoutMarkup, 'min-height: 0'), 'three of them are a flex floor').toBe(3);
-    expect(count(layoutMarkup, '100%'), 'two are a share of the row, never of the viewport').toBe(2);
+    /* RE-POINTED 2026-12-18 (the owner's ordered word, verbatim: "there is no vertical scroller in the assistant
+       panel, and the assistant panel is not taking the full width, there is a gap, fix that"): the assistant div took
+       the PAIR its two siblings already carried, so THREE numbers of this row moved and nothing else in it did.
+       `height:` answers 7 now and not 5 because a panel spells the needle TWICE -- `height: 100%` and `min-height: 0`,
+       the second containing the first -- so 2026-11-14's FIVE was 1 row floor + 2 panels x 2 and this stop is
+       1 + 3 x 2. `min-height: 0` 3 -> 4 and `100%` 2 -> 3 are that same third panel. 0 VIEWPORT number joined the
+       markup doing it: the three needles above still answer 0, and the record pin below still answers 1. */
+    expect(count(layoutMarkup, 'height:'), 'height: in the markup -- RE-POINTED 2026-12-18, 5 -> 7').toBe(7);
+    expect(
+      count(layoutMarkup, 'min-height: 0'),
+      'three of them are a flex floor -- RE-POINTED 2026-12-18, 3 -> 4',
+    ).toBe(4);
+    expect(count(layoutMarkup, '100%'), 'two are a share of the row -- RE-POINTED 2026-12-18, 2 -> 3').toBe(3);
   });
 
   it('AND THE REASON IS WRITTEN BESIDE IT, NOT HIDDEN: the old number survives ONCE, inside the comment that names it', () => {
@@ -70,6 +80,16 @@ describe('THE DESKTOP LAYOUT AFTER THE 2026-11-09 FIX (the owner: "Fix it")', ()
       count(layoutMarkup, 'style="height: 100%; min-height: 0; overflow-y: auto"'),
       'both panels are GIVEN the row height AND a floor of 0, which is what makes their overflow scrollable',
     ).toBe(2);
+    /* RE-POINTED 2026-12-18 (the same ordered word): this number STANDS at 2 and the reason it does is the shape of
+       the fix. The sidebar and the editor carry the trio; the assistant panel carries the PAIR ALONE -- no `overflow-y:
+       auto` -- because its own module owns the list scroller (`.native-list` in `src/features/assistant/styles/
+       assistant.css`) and a bar on the panel too would be two scrollers over one content. Read 2 as "the two panels
+       that scroll themselves", never as "every panel". The spelling the assistant div added is pinned below so a later
+       hand cannot drop half of it. */
+    expect(
+      count(layoutMarkup, 'style="height: 100%; min-height: 0"'),
+      'NEW PIN 2026-12-18: the assistant panel carries the PAIR ALONE, and it is the only such spelling',
+    ).toBe(1);
     expect(
       count(layoutMarkup, 'style="overflow-y: auto"'),
       'the pre-2026-11-14 spelling, an overflow with nothing to scroll, is gone',
@@ -121,8 +141,17 @@ describe('THE DESKTOP LAYOUT AFTER THE 2026-11-09 FIX (the owner: "Fix it")', ()
     // `MobileLayout.vue` carries the same two hardcoded heights at its own two lines. It is hidden at a desktop width
     // (root class `lt-md`), its ruling is the owner's, and this act named it instead of changing it. Pinned so "untouched"
     // is a measurement a later hand can re-take and not a claim.
-    expect(count(mobileMarkup, '100vh'), 'the mobile half still spells its own two heights').toBe(2);
-    expect(count(mobileMarkup, '128px')).toBe(2);
+    /* RE-POINTED 2026-12-18 (the same ordered word, and it reached this file because the mobile half is pinned HERE
+       too): the mobile assistant wrapper joined the editor's exact height spelling, so the mobile half now spells its
+       own heights THREE times and not two -- `100vh` 2 -> 3, `128px` 2 -> 3, and `MobileLayout.test.ts` carries the
+       matching moves on `calc(`, `height:` and `overflow-y: auto`. What stands UNMOVED is the ruling itself: 0 new
+       viewport number was written, the string is the mobile editor's byte for byte, and the open item the file's own
+       blocks name is wider by one copy -- HIS to rule, not this hand's. */
+    expect(
+      count(mobileMarkup, '100vh'),
+      'the mobile half spells its own heights -- RE-POINTED 2026-12-18, 2 -> 3',
+    ).toBe(3);
+    expect(count(mobileMarkup, '128px'), 'RE-POINTED 2026-12-18, 2 -> 3').toBe(3);
     expect(count(mobileMarkup, 'lt-md'), 'and it is still the mobile half of the split').toBe(1);
   });
 });

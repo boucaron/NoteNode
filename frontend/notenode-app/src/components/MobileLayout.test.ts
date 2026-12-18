@@ -93,12 +93,28 @@ describe('THE MOBILE LAYOUT AFTER THE 2026-11-09 WIDTH FIX (the owner: "the edit
     // ruling (his hand, his word); this act named them and did not touch them. The tree wrapper and the assistant
     // wrapper are the same content-sized shape and his word named the editor, so they are named in section 53 and not
     // changed here. Pinned, so "untouched" is a number a later hand can re-take.
-    expect(count(mobileMarkup, 'height: calc(-128px + 100vh)'), 'the sidebar height, one').toBe(1);
-    expect(count(mobileMarkup, 'height: calc(100vh - 128px)'), 'the editor height, one').toBe(1);
-    expect(count(mobileMarkup, '100vh'), 'both heights together').toBe(2);
-    expect(count(mobileMarkup, '128px')).toBe(2);
-    expect(count(mobileMarkup, 'calc(')).toBe(2);
-    expect(count(mobileMarkup, 'height:'), 'and they are the only two heights this half spells').toBe(2);
+    /* RE-POINTED 2026-12-18 (the owner's ordered word, verbatim: "there is no vertical scroller in the assistant
+       panel, and the assistant panel is not taking the full width, there is a gap, fix that"): the assistant wrapper
+       took a height, and it took the ONE spelling this half already owns -- the editor's, byte for byte -- so that
+       spelling answers 2 now and 0 new viewport number was written. WHAT MOVED, all of it from that one attribute: this
+       spelling 1 -> 2, `100vh` 2 -> 3, `128px` 2 -> 3, `calc(` 2 -> 3, `height:` 2 -> 3 (no `min-height:` is spelled in
+       this half's markup and none was added), and `overflow-y: auto` 2 -> 3, pinned in the row below. WHAT DID NOT MOVE
+       is the ruling: these are still hardcoded VIEWPORT heights, still the open item this file's own blocks name as the
+       owner's, and this act made them THREE copies instead of two -- wider by one copy, HIS to rule. */
+    expect(count(mobileMarkup, 'height: calc(-128px + 100vh)'), 'the sidebar height, one -- UNMOVED 2026-12-18').toBe(
+      1,
+    );
+    expect(
+      count(mobileMarkup, 'height: calc(100vh - 128px)'),
+      'the editor height, one -- RE-POINTED 2026-12-18, 1 -> 2: the assistant wrapper spells the same string',
+    ).toBe(2);
+    expect(count(mobileMarkup, '100vh'), 'both heights together -- RE-POINTED 2026-12-18, 2 -> 3').toBe(3);
+    expect(count(mobileMarkup, '128px'), 'RE-POINTED 2026-12-18, 2 -> 3').toBe(3);
+    expect(count(mobileMarkup, 'calc('), 'RE-POINTED 2026-12-18, 2 -> 3').toBe(3);
+    expect(
+      count(mobileMarkup, 'height:'),
+      'and they are the only two heights this half spells -- RE-POINTED 2026-12-18, 2 -> 3',
+    ).toBe(3);
   });
 
   it('NOTHING ELSE ABOUT THIS SURFACE MOVED: the panels, the editor surface, the classes they carry', () => {
@@ -108,7 +124,10 @@ describe('THE MOBILE LAYOUT AFTER THE 2026-11-09 WIDTH FIX (the owner: "the edit
     expect(count(mobileMarkup, 'class="q-pa-sm relative"'), 'the editor panel the wrapper holds').toBe(1);
     expect(count(mobileMarkup, 'assistant-panel'), 'the assistant placeholder').toBe(1);
     expect(count(mobileMarkup, 'q-pa-sm scroll'), 'the sidebar panel class list').toBe(1);
-    expect(count(mobileMarkup, 'overflow-y: auto'), 'both scroll panels').toBe(2);
+    /* RE-POINTED 2026-12-18 (the same ordered word): THREE scroll panels now -- the assistant wrapper joins the tree
+       wrapper and the editor in carrying the `overflow-y: auto` beside its height. On this panel it is a fallback bar
+       only; the module's own list scroller is the working one, named in the component's own block. */
+    expect(count(mobileMarkup, 'overflow-y: auto'), 'both scroll panels -- RE-POINTED 2026-12-18, 2 -> 3').toBe(3);
   });
 
   it('G50, BOTH MEASUREMENTS PINNED: the same needles answer a RECORD in the comment and a RENDERING in the markup', () => {
@@ -126,9 +145,12 @@ describe('THE MOBILE LAYOUT AFTER THE 2026-11-09 WIDTH FIX (the owner: "the edit
     expect(count(mobileTemplate, 'col-12'), 'record 5 + markup 3').toBe(8);
     expect(count(mobileTemplate, 'col-')).toBe(12);
     expect(count(mobileTemplate, 'lt-md')).toBe(2);
-    expect(count(mobileTemplate, '100vh')).toBe(5);
-    expect(count(mobileTemplate, '128px')).toBe(5);
-    expect(count(mobileTemplate, 'height:')).toBe(6);
+    /* RE-POINTED 2026-12-18 (the same ordered word): the record view moved by TWO on three of these rows -- one copy
+       added to what the file RENDERS (the new attribute) and one added to what the file SAYS (the new block quotes the
+       editor's height to name it). `col-12`, `col-` and `lt-md` answer UNMOVED: the new block spells none of them. */
+    expect(count(mobileTemplate, '100vh'), 'RE-POINTED 2026-12-18, 5 -> 7').toBe(7);
+    expect(count(mobileTemplate, '128px'), 'RE-POINTED 2026-12-18, 5 -> 7').toBe(7);
+    expect(count(mobileTemplate, 'height:'), 'RE-POINTED 2026-12-18, 6 -> 8').toBe(8);
   });
 
   it('AND THE COMPARISON THAT SHOWS WHY THE DEFECT WAS MOBILE-ONLY: the desktop half was already handed its widths', () => {

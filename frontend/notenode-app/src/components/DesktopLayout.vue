@@ -116,7 +116,31 @@
     <!-- Assistant panel: an honest placeholder. There is no AI behind it - the lightbulb
              button in Browse.vue only toggles this div. Building the assistant is P8 of
              docs/MASTER_PLAN.md; claiming "I am your assistant!" was the opposite of P3's point. -->
-    <div v-if="showAssistant" :class="[showSidebar ? 'col-3' : 'col-5']" class="assistant-panel relative q-pa-sm">
+
+    <!-- THE 2026-12-18 HEIGHT PAIR, on the owner's ordered word, verbatim: "there is no vertical scroller in the
+         assistant panel, and the assistant panel is not taking the full width, there is a gap, fix that". THE DEFECT IS
+         THE ONE THE 14 Nov BLOCK ABOVE NAMED AND LEFT HERE: that block wrote that this panel "carries 0 height rule", and
+         at this stop it still did. MEASURED in the 18 Dec scratch mock of this exact chain (1280x900) that the HOST
+         FITMENT block of `src/features/assistant/styles/assistant.css` names: with 0 height rule here, this div is a flex
+         item answering the row on its OWN CONTENT FLOOR -- panel 4457 tall inside a row measured 748, clip 0, 0 bar
+         anywhere; the module's shell stood a viewport tall inside it, so the composer sat 152 px past the fold while the
+         list's own overflow clipped 3542 inside a region the row had already clipped. WHAT CHANGES HERE: this div now
+         spells the pair its two siblings spell at :45 and at :92 -- `height: 100%` AND `min-height: 0` -- and the block
+         above is the reason BOTH are written: the share alone is clamped straight back to the content by the flex floor.
+         WHAT IS NOT COPIED, named rather than missed: the `overflow-y: auto` those two siblings spell beside their pair.
+         This panel's own module owns its list scroller (`.native-list` in `src/features/assistant/styles/assistant.css`:
+         flex 1, min-height 0, overflow auto) and a bar on the panel too would be two scrollers over one content. THE
+         SAME MOCK WITH THE PAIR: shell 732 against this row's 748 -- the gap under the panel is gone -- and its list 496
+         against 4206 of content under a working bar, composer bottom == shell bottom. THE WIDTH HALF OF HIS SENTENCE, the
+         8 px `q-pa-sm` frame this panel still carries, is answered inside that module's own stylesheet on the same day and
+         not here: the padding stays because the title row sits in it. THE MOBILE HALF is handled the same day, named in
+         `MobileLayout.vue`. -->
+    <div
+      v-if="showAssistant"
+      :class="[showSidebar ? 'col-3' : 'col-5']"
+      class="assistant-panel relative q-pa-sm"
+      style="height: 100%; min-height: 0"
+    >
       <!-- P8 ROW `R8.3` GROUP A (2026-11-07, the owner's letter "B" naming the whole group): the two words this panel prints
            are rows of `src/i18n/messages.ts` now, asked at the moment the panel is drawn -- and they are the SAME two rows
            `MobileLayout.vue` asks, because both layouts print the same heading and the same honest sentence. 'Assistant' is

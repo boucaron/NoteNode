@@ -1560,3 +1560,30 @@ body.body--dark .assistant-chat .menu-panel {
   display: flex;
   justify-content: flex-end;
 }
+
+/* HOST FITMENT (2026-12-18, at the owner's ordered word "there is no vertical scroller in the
+   assistant panel, and the assistant panel is not taking the full width, there is a gap, fix
+   that"): in ScopedChat2 the shell WAS the page, so `height: 100vh` there was true. On this
+   host the panel sits in a row handed `100vh` minus 152 px of chrome (DesktopLayout's 14 Nov
+   block) -- and the panel div itself carried NO height pair (its two siblings carry
+   `height: 100%; min-height: 0` at DesktopLayout.vue:45 / :92; the assistant div at :119
+   carried none), so a flex item's content floor ruled: MEASURED on a headless mock of the
+   exact chain (viewport 1280x900, scratch probe 18 Dec): panel 4457 / shell 4441 / clip 0,
+   0 scroller. Pre-patch the 100vh shell measured 900 in a ~748 row -- a 152 px surplus past
+   the fold with the composer 160 px below it, the list's own overflow clipping 3542 INSIDE
+   a region the row clipped. Both halves are needed: this block re-chains the module onto
+   the box the host gives (100%), and the host side gains the pair its siblings already
+   carry (dated block beside it in both layout files the same day). With both, the same mock
+   measures shell 732, list 496 against 4206 content -- a working scroller -- composer
+   bottom == shell bottom. Width: the 8 px `q-pa-sm` frame (measured 360 panel vs 344
+   content) is eaten by negative margins on this module's root only -- the panel's own
+   padding stays for the title row. */
+.assistant-chat {
+  height: 100%;
+  width: 100%;
+  margin: 0 -8px -8px;
+}
+.assistant-chat .app-shell {
+  height: 100%;
+  width: 100%;
+}
