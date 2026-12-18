@@ -35,6 +35,18 @@
 // untouched (unused labels, 0 locale text moved). Read the header comment above
 // with THIS block as its correction: it names writers that no longer exist, and
 // committed text is not rewritten.
+//
+// ENTRY POINTS (2026-12-18, review row 10): read the header text above as committed
+// but out of date -- the "header toggle" and its `setDayMode` / `setNightMode` writers
+// are gone (the TRIM block above). The day/night switch as of this date is the LIVE
+// FOLLOW block at the foot of this file (landed at f69ccdc): a MutationObserver on the
+// host <body>'s class attribute re-reads `body--dark` into `isDark` on every host flip.
+// The only surfaces that flip that class are NoteNode's OWN View-menu rows -- Day Mode /
+// Night Mode at src/features/ui/menuGroupsScreenAndSession.ts:131-140, running the
+// `dayMode` / `nightMode` handlers of src/features/navigation/useLayoutPanels.ts, which
+// move Quasar's Dark plugin -- and the panel itself holds 0 toggle: its sole entry
+// points into this file are `VEditor.vue`'s `watch(isDark, ...)` and its
+// `theme: editorTheme(isDark.value)` reads. Committed text stands; this block corrects.
 import { ref } from 'vue';
 
 /** The single day/night flag. False is the shipped default face. */

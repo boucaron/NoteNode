@@ -24,8 +24,6 @@ export type AppKey =
   | 'sessionGroup'
   | 'contextGroup'
   | 'viewGroup'
-  | 'dayMode'
-  | 'nightMode'
   | 'newSession'
   | 'clearSession'
   | 'forkSession'
@@ -130,8 +128,6 @@ const M = {
     sessionGroup: 'Session',
     contextGroup: 'Context',
     viewGroup: 'View',
-    dayMode: 'Day Mode',
-    nightMode: 'Night Mode',
     newSession: 'New',
     clearSession: 'Clear',
     forkSession: 'Fork',
@@ -211,8 +207,6 @@ const M = {
     sessionGroup: 'Sitzung',
     contextGroup: 'Kontext',
     viewGroup: 'Ansicht',
-    dayMode: 'Tagmodus',
-    nightMode: 'Nachtmodus',
     newSession: 'Neu',
     clearSession: 'Löschen',
     forkSession: 'Zweigen',
@@ -292,8 +286,6 @@ const M = {
     sessionGroup: 'Sesión',
     contextGroup: 'Contexto',
     viewGroup: 'Vista',
-    dayMode: 'Modo día',
-    nightMode: 'Modo noche',
     newSession: 'Nueva',
     clearSession: 'Limpiar',
     forkSession: 'Ramar',
@@ -373,8 +365,6 @@ const M = {
     sessionGroup: 'Session',
     contextGroup: 'Contexte',
     viewGroup: 'Affichage',
-    dayMode: 'Mode jour',
-    nightMode: 'Mode nuit',
     newSession: 'Nouveau',
     clearSession: 'Effacer',
     forkSession: 'Dériver',
@@ -455,8 +445,6 @@ const M = {
     sessionGroup: 'セッション',
     contextGroup: 'コンテキスト',
     viewGroup: '表示',
-    dayMode: '昼モード',
-    nightMode: '夜モード',
     newSession: '新規',
     clearSession: 'クリア',
     forkSession: '分岐',
@@ -536,8 +524,6 @@ const M = {
     sessionGroup: '세션',
     contextGroup: '컨텍스트',
     viewGroup: '보기',
-    dayMode: '낮 모드',
-    nightMode: '밤 모드',
     newSession: '신규',
     clearSession: '삭제',
     forkSession: '나누기',
@@ -617,8 +603,6 @@ const M = {
     sessionGroup: 'Sessão',
     contextGroup: 'Contexto',
     viewGroup: 'Visualizar',
-    dayMode: 'Modo diurno',
-    nightMode: 'Modo noturno',
     newSession: 'Nova',
     clearSession: 'Limpar',
     forkSession: 'Ramar',
@@ -698,8 +682,6 @@ const M = {
     sessionGroup: 'Сессия',
     contextGroup: 'Контекст',
     viewGroup: 'Вид',
-    dayMode: 'Дневной режим',
-    nightMode: 'Ночной режим',
     newSession: 'Новая',
     clearSession: 'Очистить',
     forkSession: 'Отделить',
@@ -779,8 +761,6 @@ const M = {
     sessionGroup: '会话',
     contextGroup: '上下文',
     viewGroup: '视图',
-    dayMode: '日间模式',
-    nightMode: '夜间模式',
     newSession: '新建',
     clearSession: '清除',
     forkSession: '分叉',
