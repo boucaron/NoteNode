@@ -186,11 +186,11 @@ p {
     color 0.3s;
 }
 
-/* Dark mode customization for Vditor with your new trick */
-.vditor--dark {
-  /* --panel-background-color: #d1d1d1; */ /* Light gray background for better contrast */
-  --panel-background-color: #2f363d; /* Very dark gray background - same color as editing */
-}
+/* 2026-12-18 (review row 5, the owner's ordered fix): the night-panel block this file carried at :189-193 is OUT.
+   `HistoryDialog.vue` spelled the identical block and both are gone; the one copy now stands in `src/style.css`
+   (its dated block records the live before/after readings, the reason a scoped copy here reached 0 element -- the
+   editor container this rule was written for lives in `DesktopLayout.vue` -- and the pin re-pointed in
+   `BrowseChrome.test.ts`). */
 
 /* Quasar customization for q-item-section for the icons */
 :deep(.q-item__section--side > .q-icon) {

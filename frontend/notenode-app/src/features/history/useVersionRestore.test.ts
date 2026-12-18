@@ -540,8 +540,18 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        naming `1-50 of 571` over the same 50 rows of page 1. The file now stands 204 lines OVER the 250-line aim and 46
        short of the 500-line redesign line, carried as a measurement. The 436 / 186 / 64 above and every older pair in
        this block stand exactly as those acts recorded them. */
-    expect(lines(historyDialogSource)).toBe(454);
-    expect(lines(historyDialogSource) - 250).toBe(204);
-    expect(500 - lines(historyDialogSource)).toBe(46);
+    /* RE-POINTED 2026-12-18 (review row 5, the owner's ordered word): 454 -> 452, and this is a SUBTRACTION -- the one
+    this block has never carried. What left this dialog is its whole scoped style block: SEVEN lines (the opening tag,
+    the "Dark mode customization for Vditor" comment, the selector, the commented-out #d1d1d1 line, the
+    `--panel-background-color: #2f363d` line, its closing brace, the closing tag), and FIVE comment lines came back in
+    its place recording that the rule stands once in `src/style.css` now and that a scoped copy here reached this
+    dialog while the byte-identical copy in `BrowseView.vue` reached 0 element. 0 behaviour left this file: the History
+    preview's night panel reads rgb(47,54,61) with the copy and rgb(47,54,61) without it (live probe, bundled
+    chromium, `colorScheme: 'dark'` at context boot, 0 login, scratch runners under /c/msys64/Downloads named nn_w2).
+    The file now stands 202 lines OVER the 250-line aim and 48 short of the 500-line redesign line. The 454 / 204 / 46
+    below and every older pair above it stand exactly as those acts recorded them. */
+    expect(lines(historyDialogSource), 'RE-POINTED 2026-12-18, 454 -> 452').toBe(452);
+    expect(lines(historyDialogSource) - 250, 'RE-POINTED 2026-12-18, 204 -> 202').toBe(202);
+    expect(500 - lines(historyDialogSource), 'RE-POINTED 2026-12-18, 46 -> 48').toBe(48);
   });
 });

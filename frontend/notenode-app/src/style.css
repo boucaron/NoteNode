@@ -352,3 +352,45 @@ body.body--dark #vditorHistory .vditor-reset {
   --callout-warning-color: #ffa657;
   --callout-caution-color: #ffa198;
 }
+
+/* THE NIGHT PANEL COLOUR STANDS ONCE -- 2026-12-18 (review row 5), at the owner's ordered word. THE ROW: one rule
+   was spelled byte-identically in two components -- `BrowseView.vue:189-193` and `HistoryDialog.vue:449-453`, each
+   under the same "Dark mode customization for Vditor with your new trick" heading, each answering the dark panel
+   colour #2f363d. BOTH COPIES ARE OUT; this rule is the one copy, in the stylesheet `src/main.ts:32` imports AFTER
+   `vditor/dist/index.css` (`main.ts:30`) -- the same import order the P7 block above rests on. SELECTOR AND VALUE
+   UNCHANGED from the copies: `.vditor--dark` at (0,1,0) against vditor 4.0.1's own `.vditor--dark` block at the same
+   (0,1,0) (`node_modules/vditor/dist/index.css:86`, its `--panel-background-color: #24292e` at :89), decided by order
+   of appearance alone. 0 DAY rule is written here: this copy rides the vendor class, and at day 0 element carries
+   `vditor--dark` -- the panel keeps vditor's own `.vditor { --panel-background-color: #fff }` (`index.css:53`, :56).
+
+   WHY ONE GLOBAL RULE REACHES WHAT THE TWO COPIES DID NOT. `new Vditor(id, ...)` mounts INTO the app's own container:
+   `node_modules/vditor/dist/index.js:15824` answers `id = document.getElementById(id)` and `initUI` adds the
+   `vditor` class to that very element (:7072), so `vditor.element` IS `#vditor` / `#vditorMobile` / `#vditorHistory`.
+   A Vue scoped block compiles `.vditor--dark` to `.vditor--dark[data-v-XXXX]`, and a data-v id is written only on the
+   markup of the file that declares it. MEASURED live (bundled chromium, `colorScheme: 'dark'` at context boot, 0
+   login, every `/api/**` answered by a scratch stub; scratch runners under /c/msys64/Downloads named nn_w2): BEFORE,
+   `#vditor` answers `data-v-6aefdecc` -- the id of `DesktopLayout.vue`, the file whose own template carries the
+   `<div id="vditor">` this rule was written for --
+   so `BrowseView.vue`'s copy matched 0 element and that panel read the vendor number: computed
+   `--panel-background-color #24292e`, `pre.vditor-reset` rgb(36,41,46), and the rule list beside it spelled only
+   `.vditor = #fff` and `.vditor--dark = #24292e`. The History copy DID match: `#vditorHistory` answers
+   `data-v-d9ef335e` (its own file), its rule list spells `.vditor--dark[data-v-d9ef335e] = #2f363d`, and its surface
+   read rgb(47,54,61). AFTER, same probe, same page, night: `#vditor` #2f363d / rgb(47,54,61); `#vditorHistory`
+   #2f363d / rgb(47,54,61); `#vditorMobile` #2f363d / rgb(47,54,61). DAY, same probe: all three answer #fff /
+   rgb(255,255,255), byte-identical to the before readings. WHAT THAT WIDENS, said plainly: the night panel of BOTH
+   editors moves #24292e -> #2f363d -- the number the copies were written to give them, and the number the two night
+   TABLE blocks above already paint their rows with. Text on it, re-taken from hex (WCAG): #d1d5da (the P7 word) answers
+   8.30:1 on #2f363d against 9.95:1 on the old #24292e, and the five callout pairs above stand >= 3.0 on it.
+
+   STALE POINTERS NAMED, 0 REWRITE (committed prose stands, house rule): :83-85 of this file puts the override in
+   "`BrowseView.vue:178` and `HistoryDialog.vue:340`" -- by this act 0 such rule stands in either file, and the built
+   stylesheet spellings it quotes were the record of a scoped rule that matched 0 element on the editor. :177 says the
+   table row colour "is also what `BrowseView.vue:192` pins" -- that line is gone; the colour it named is pinned here.
+   `../features/assistant/styles/assistant.css:697` names the same two files for the same rule, and
+   `../features/navigation/useLayoutPanels.test.ts:298` says the view's own style block "still carries ... the
+   `.vditor--dark` rule": both sentences stand as committed and both are out of date from this act. PINS RE-POINTED:
+   the loop `the rules the view still renders markup for stayed put` in `BrowseChrome.test.ts` counted that selector in
+   the view at 1 -- it answers 0 now, and 0 count of this file is possible from a test (`css: false`). `node_modules/` and `patches/` untouched. */
+.vditor--dark {
+  --panel-background-color: #2f363d;
+}

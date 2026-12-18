@@ -133,10 +133,18 @@ describe('THE DESKTOP LAYOUT AFTER THE 2026-11-09 FIX (the owner: "Fix it")', ()
     expect(count(layoutMarkup, 'col-3 q-pa-sm scroll'), 'the sidebar keeps its own class list').toBe(1);
     expect(count(layoutMarkup, 'gt-sm'), 'the desktop / mobile split is decided nowhere else').toBe(1);
     // The assistant-driven column arithmetic is untouched: it is a separate decision and this act did not make it.
-    expect(count(layoutMarkup, "'col-5'")).toBe(2);
-    expect(count(layoutMarkup, "'col-9'")).toBe(1);
-    expect(count(layoutMarkup, "'col-7'")).toBe(1);
-    expect(count(layoutMarkup, "'col-12'")).toBe(1);
+    /* RE-POINTED 2026-12-18 (review row 7, the owner's ordered word): the four INERT editor tokens came out of
+       `DesktopLayout.vue`, and these four counts are the pins that saw it. Each one counted the editor's own `:class`
+       ternary, and the `2` above counted its `'col-5'` beside the assistant panel's. The ternary is gone, so the four
+       answer 1 / 0 / 0 / 0 -- and the surviving `1` is the assistant half's `'col-5'`, the token this act named and
+       left. WHAT PINS THE EDITOR'S WIDTH INSTEAD is already pinned in this file: the flex binding
+       `:style="{ flex: '1 1 0' }"` (row `THREE BINDINGS EXIST` below), and what it answers is measured live in the
+       dated block of `DesktopLayout.vue` -- 962 / 706 / 534 against the 952.5 / 760.5 / 529.16 the Quasar shares
+       would have asked. 0 pin was dropped: each of these four moved to a number the markup answers today. */
+    expect(count(layoutMarkup, "'col-5'"), "the assistant panel's half -- RE-POINTED 2026-12-18, 2 -> 1").toBe(1);
+    expect(count(layoutMarkup, "'col-9'"), 'the editor ternary is gone -- RE-POINTED 2026-12-18, 1 -> 0').toBe(0);
+    expect(count(layoutMarkup, "'col-7'"), 'the editor ternary is gone -- RE-POINTED 2026-12-18, 1 -> 0').toBe(0);
+    expect(count(layoutMarkup, "'col-12'"), 'the editor ternary is gone -- RE-POINTED 2026-12-18, 1 -> 0').toBe(0);
     // 2026-12-18, the owner's word verbatim "basically the assistant panel is having a col-3
     // instead of a col-4, fix it": the assistant half is 'col-4' now -- the both-open row
     // closes 3 + 5 + 4 = 12 where it stood 11 with one column of gap. RE-POINTED here,

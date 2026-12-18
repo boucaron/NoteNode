@@ -445,10 +445,8 @@ export default defineComponent({
 });
 </script>
 
-<style scoped>
-/* Dark mode customization for Vditor with your new trick */
-.vditor--dark {
-  /* --panel-background-color: #d1d1d1; */ /* Light gray background for better contrast */
-  --panel-background-color: #2f363d; /* Very dark gray background - same color as editing */
-}
-</style>
+<!-- 2026-12-18 (review row 5, the owner's ordered fix): this file's scoped style block is OUT, and with it
+     the copy of the night-panel rule it held at :449-453 - `BrowseView.vue` spelled the same block byte for byte and
+     both are removed. The one copy stands in `src/style.css`; being global it reaches this dialog's own
+     `#vditorHistory` container the way this scoped copy did (measured: rgb(47,54,61) before, rgb(47,54,61) after),
+     and reaches the two editors the scoped copies could not. The readings are recorded beside that rule. -->

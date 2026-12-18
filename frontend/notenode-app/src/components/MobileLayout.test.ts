@@ -157,8 +157,19 @@ describe('THE MOBILE LAYOUT AFTER THE 2026-11-09 WIDTH FIX (the owner: "the edit
     // `DesktopLayout.vue` puts a column class on every panel it owns -- that is why its sidebar and editor answered 315
     // and 944 px in the 2026-11-09 desktop reading (docs/P8-PLAN.md section 51) while the mobile editor answered the
     // width of its own content. Same row mechanism, one half HANDED a width and the half that was not.
-    expect(count(desktopMarkup, 'col-'), 'every desktop panel carries one').toBe(7);
-    expect(count(desktopMarkup, 'col-12'), 'the both-halves-off case is the same class this fix uses').toBe(1);
+    /* RE-POINTED 2026-12-18 (review row 7, the owner's ordered word): the desktop half's editor stopped spelling its
+       four column tokens, because they answered 0 pixel beside its `flex: 1 1 0` binding -- the measurement is spelled
+       in that file's own dated block. `col-` answers 3 and not 7: the sidebar's `col-3` in its class list and the
+       assistant panel's `'col-4' / 'col-5'` pair, none of which this act touched (both panels carry 0 flex binding,
+       so Quasar's `flex: 0 0 auto` is exactly what their inline px widths replace). `col-12` answers 0: the desktop
+       markup spelled that token ONLY in the editor ternary, and the mobile `col-12` wrappers pinned above are 0
+       touched -- they remain the live case this row compares against, which the mobile counts above still answer at
+       3 / 8. */
+    expect(
+      count(desktopMarkup, 'col-'),
+      'the sidebar and the assistant half carry one -- RE-POINTED 2026-12-18, 7 -> 3',
+    ).toBe(3);
+    expect(count(desktopMarkup, 'col-12'), '0 desktop panel spells it now -- RE-POINTED 2026-12-18, 1 -> 0').toBe(0);
     expect(count(desktopMarkup, '100vh'), 'and no desktop panel carries a viewport height any more').toBe(0);
     expect(count(desktopMarkup, 'calc(')).toBe(0);
   });

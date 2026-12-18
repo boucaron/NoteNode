@@ -510,9 +510,21 @@ describe('the `button` rule travelled with the markup it can match (G41)', () =>
   });
 
   it('the rules the view still renders markup for stayed put', () => {
-    for (const needle of ['font-size: 1.1rem;', '.full-width-input {', '.my-app-dark {', '.vditor--dark {']) {
+    /* RE-POINTED 2026-12-18 (review row 5, the owner's ordered word): the fourth needle of this loop -- the view's own
+       night-panel copy, the block that stood at `BrowseView.vue:189-193` -- is OUT of the view and stands ONCE in
+       `src/style.css` now. It is 0 longer a view rule, and it cannot be pinned from here either: `useHistory.test.ts
+       :2167-2170` measures that this harness reads NO stylesheet (`css: false` -- `../../style.css?raw` answers 0), so
+       the landing spot is recorded in that file's own dated block and in the view's new comment rather than counted in
+       this one. What IS pinned here is the move itself, from the side it can be seen from: 1 -> 0 on the old selector,
+       and 1 on the view's own dated record of it. */
+    for (const needle of ['font-size: 1.1rem;', '.full-width-input {', '.my-app-dark {']) {
       expect(count(browseSource, needle), needle).toBe(1);
     }
+    expect(
+      count(browseSource, '.vditor--dark {'),
+      'the night-panel copy left the view -- RE-POINTED 2026-12-18, 1 -> 0',
+    ).toBe(0);
+    expect(count(browseSource, '(review row 5, the owner'), 'the view carries its own record of that move').toBe(1);
     // The dead ones are left alone, not cleaned (D18): `p {}` and `.header-image` still sit in the view with
     // nothing in this view's template for them to match.
     expect(count(browseSource, '.header-image {')).toBe(1);

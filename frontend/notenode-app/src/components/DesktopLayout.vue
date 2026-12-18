@@ -110,20 +110,42 @@
          element where Quasar answers `flex: 0 0 auto`, so a basis of 0 grows into whatever the two side panels leave.
          THE HEIGHT HALVES OF THIS DIV ARE UNTOUCHED and the 14 Nov block above them is why they must stay: a share of
          the row beside a floor of 0 is what gives Vditor its scroller. -->
-    <div
-      :class="[
-        showSidebar && showAssistant
-          ? 'col-5'
-          : showSidebar && !showAssistant
-            ? 'col-9'
-            : !showSidebar && showAssistant
-              ? 'col-7'
-              : 'col-12',
-      ]"
-      class="relative"
-      style="height: 100%; min-height: 0; overflow-y: auto"
-      :style="{ flex: '1 1 0' }"
-    >
+    <!-- THE FOUR COLUMN TOKENS CAME OUT -- 2026-12-18 (review row 7), at the owner's ordered word. The block above
+         stands as committed and records what those tokens WERE; at this act `col-5 / col-9 / col-7 / col-12` decided
+         0 pixel for this div. THE PROOF, live (bundled chromium, scratch runners under /c/msys64/Downloads named
+         nn_w2, 0 login, every `/api/**` answered by a stub): with the row at 1270 and the two side panels stored at
+         300 / 420 the row answers 300 + 8 + 534 + 8 + 420, and 534 is what the binding leaves -- where
+         `.row > .col-5` (41.6667%) would answer 529.16. With the assistant closed this div carries `col-9` and
+         answers 962 where 75% would answer 952.5; at 1024 the row is 1014 and it answers 706 where 75% would answer
+         760.5; with the sidebar dragged to what the clamp allows the editor answers 362 where 75% would answer 952.5.
+         THE SWEEP THAT SETTLES IT: on the live page the four tokens were moved onto this div one after the other
+         WITH the inline binding standing, and the width never moved -- 962 / 962 / 962 / 962 with the assistant
+         closed, 706 / 706 / 706 / 706 at 1024, 534 / 534 / 534 / 534 with it open; with that same binding lifted the
+         four answer 529.16 / 952.5 / 740.83 / 1270. So the Quasar rules are live CSS (inside `@media (min-width: 0)`
+         the file spells `.col-5, .col-9, ... { flex: 0 0 auto }` and `.row > .col-5, .row > .col-xs-5 { width:
+         41.6667% }`), and it is the inline `flex: 1 1 0` that removes the basis those shares ride on. WHAT STAYS OF
+         THIS DIV: `class="relative"`, its height pair and the binding -- 0 other class was touched. THE OTHER HALF OF
+         THE TOKENS, MEASURED BEFORE IT WAS LEFT OUT: `quasar.css:10019-10023` also gave every `.row > .col-N` a
+         `min-width: 0` and a `max-width: 100%`, and those TWO declarations the binding does not answer -- the computed
+         `min-width` of this div reads `auto` now where it read `0px` with the token on it. MEASURED, because a floor
+         is exactly where a row wraps: the sidebar handle was dragged to what the clamp allows, eight steps, on a note
+         written to be hard to shrink (a 90-character code line, a 90-character unbreakable token, a three-column
+         table). At 1280 the row answers 1014 + 8 + 248 and at 1024 it answers 758 + 8 + 248, and every one of those
+         numbers is BYTE-IDENTICAL with the Quasar floor re-added by hand (`min-width: 0` set inline on the live page):
+         ONE line of children in every case (0 wrap), row scrollWidth == clientWidth, document scrollWidth ==
+         clientWidth, `pre.vditor-reset` 230 wide with 0 sideways clip. So today the floor this row lost answers 0
+         pixel. FINDING NAMED, 0 ACT: if a later note ever carries content whose own minimum is wider than
+         `MIN_EDITOR_WIDTH` (250, `../features/navigation/useLayoutPanels.ts`), the missing `min-width: 0` is where the
+         wrap would start, and spelling that floor on this div is a one-declaration act for that row -- 0 act taken
+         here, because the measured slack is 0. WHAT STANDS
+         UNTOUCHED, named rather than missed: the sidebar's `col-3` and the assistant panel's `'col-4' / 'col-5'` pair
+         -- those two panels carry 0 flex binding, so Quasar's `flex: 0 0 auto` answer is what their inline px widths
+         replace, and it is the number `../features/navigation/useLayoutPanels.ts` budgets against; and
+         `MobileLayout.vue` keeps its own three `col-12` wrappers, which ARE live -- that file spells 0 flex binding
+         at all, and `quasar.css` `.row > .col-12 { width: 100% }` is the whole of what gives those panels their
+         width. The pins that counted the four tokens out of THIS div are re-pointed in `DesktopLayout.test.ts` and
+         `MobileLayout.test.ts`. -->
+    <div class="relative" style="height: 100%; min-height: 0; overflow-y: auto" :style="{ flex: '1 1 0' }">
       <div class="q-pa-sm">
         <q-expansion-item dense dense-toggle default-opened icon="edit" :label="currentNote?.title">
           <div id="vditor"></div>
