@@ -1,14 +1,22 @@
 <script lang="ts" setup>
-import { computed, onBeforeUnmount, onMounted, ref, type ComputedRef } from 'vue';
+import { computed, ref, type ComputedRef } from 'vue';
 import { buildMessages, type Msg } from './memory';
 import type { RequestExtra } from './types';
 import { exportAll, importAll, listSessions, setActive } from './store';
 import { useSession } from './composables/useSession';
-import { useAppLocale } from './i18n/app';
 import { useRequestSettings } from './composables/useRequestSettings';
 import { useSend } from './composables/useSend';
 import { useEditing } from './composables/useEditing';
 import { useFork } from './composables/useFork';
+// SPLIT 2026-12-18 (review row 8, the 250-line aim): two groups left this composition root for siblings
+// under `./composables/` -- the About / Close-tab dialog flags with their confirm and tab label
+// (`useAssistantDialogs.ts`) and the window drop guard (`useWindowDropGuard.ts`). Both are called below,
+// where the groups stood, so the refs still live in THIS setup and the window listeners still attach and
+// detach with THIS component. The `useAppLocale` / `tabLabel` / `onMounted` / `onBeforeUnmount` imports
+// left with the moved text, which stands verbatim in those files. The mounted markup and every binding
+// the template passes are UNCHANGED.
+import { useAssistantDialogs } from './composables/useAssistantDialogs';
+import { useWindowDropGuard } from './composables/useWindowDropGuard';
 import Header from './components/Header.vue';
 import ControlsRow from './components/ControlsRow.vue';
 import TabBar from './components/TabBar.vue';
@@ -16,7 +24,6 @@ import ChatList from './components/ChatList.vue';
 import Composer from './components/Composer.vue';
 import AboutDialog from './components/AboutDialog.vue';
 import CloseTabDialog from './components/CloseTabDialog.vue';
-import { tabLabel } from './ui/tabLabel';
 // THE MODULE'S OWN STYLESHEET, since 2026-12-18: `./styles/assistant.css` is the scoped skin this
 // feature carries with itself, so the mount in `DesktopLayout.vue` / `MobileLayout.vue` needs no import of its own.
 import './styles/assistant.css';
@@ -47,65 +54,18 @@ const fk = useFork({
 // The settings dialog open flag lives here (composition root) so both the header
 // gear button (opener) and ControlsRow (dialog body) share a single source.
 const settingsOpen = ref(false);
-// The About dialog flag (17 Dec 2026, the owner's word "do it" on the About-dialog ask):
-// it lives HERE (composition root) because the About menu row exists in FOUR places -- the
-// desktop bar, the drawer's bar twin, and their press handlers all reach this one flag.
-// The dialog itself is AboutDialog.vue, mounted once below.
-const aboutOpen = ref(false);
-function openAbout(): void {
-  aboutOpen.value = true;
-}
-
-// The Close-tab VALIDATION flag (17 Dec 2026, the owner's word "What is missing now is a
-// close on a session for a given tab, add a menu entry, with a validation dialog"): the
-// Session row raises it HERE (same composition-root habit as About -- the row exists in
-// bar AND drawer). Nothing leaves the store until CloseTabDialog answers 'confirm';
-// then useSession.closeSession removes the ACTIVE tab's session and moves the active
-// tab to its neighbor. The dialog names the tab with the pill's own shared label.
-const closeTabOpen = ref(false);
-const { t } = useAppLocale();
-function openCloseTab(): void {
-  closeTabOpen.value = true;
-}
-function confirmCloseTab(): void {
-  st.closeSession(st.activeId.value as string);
-  closeTabOpen.value = false;
-}
-const closeTabLabel = computed(() => {
-  const list = st.sessionList();
-  const i = list.findIndex((s) => s.id === st.activeId.value);
-  // TYPECHECK FIX 2026-12-18 (`noUncheckedIndexedAccess`, tsconfig.app.json :23): `list[i]` is typed
-  // `Session | undefined`; `i >= 0` already proves the entry exists, so this is the same read written so the checker
-  // can see it. 0 behavior change.
-  const found = list[i];
-  return i >= 0 && found !== undefined ? tabLabel(found, i, t) : '';
+// The About flag, the Close-tab flag, their openers, the confirm and the dialog's tab label now stand
+// VERBATIM in `./composables/useAssistantDialogs.ts`, called here -- the composition-root habit the two
+// committed notes below spelled stands on, only one file further away.
+const { aboutOpen, openAbout, closeTabOpen, openCloseTab, confirmCloseTab, closeTabLabel } = useAssistantDialogs({
+  activeId: st.activeId,
+  sessionList: () => st.sessionList(),
+  closeSession: (id: string) => st.closeSession(id),
 });
 
-// WINDOW DROP GUARD (17 Dec 2026, part of the drop act the owner ordered): with 0 handler
-// on the window, Chromium's default for a file dropped OUTSIDE the composer is to NAVIGATE
-// THE TAB to that file -- the whole app view (draft included) is lost. The probe could not
-// exercise the navigation itself (synthetic events carry no default action) -- the guard
-// stands on the documented default. Composer drops never reach these listeners: the
-// Composer footer's capture guard stopPropagation()s every non-internal drop it accepts.
-function blockForeignDrop(e: DragEvent): void {
-  // The ONE shape the window must not swallow: a Vditor-internal drag (the editor marks
-  // its own dataTransfer 'application/editor', index.js :9632 -- a selection moved INSIDE
-  // the editor). Composer-handled drops stopPropagation before reaching here; internal
-  // drags bubble to the window and their NATIVE move must stay free -- preventing them
-  // would break in-editor drag-to-move. Everything else reaching the window is foreign:
-  // prevented.
-  const dt = e.dataTransfer;
-  if (dt && Array.from(dt.types).includes('application/editor')) return;
-  e.preventDefault();
-}
-onMounted(() => {
-  window.addEventListener('dragover', blockForeignDrop);
-  window.addEventListener('drop', blockForeignDrop);
-});
-onBeforeUnmount(() => {
-  window.removeEventListener('dragover', blockForeignDrop);
-  window.removeEventListener('drop', blockForeignDrop);
-});
+// The WINDOW DROP GUARD (17 Dec 2026 drop act) now stands VERBATIM in `./composables/useWindowDropGuard.ts`,
+// called here so its two window listeners still mount and unmount with this component.
+useWindowDropGuard();
 
 // Each name is pulled from exactly one composable, so there's no cross-composable
 // shadowing and every unqualified template binding is traceable. The template is

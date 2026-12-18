@@ -6,10 +6,13 @@
 // / update:* wiring in App.vue) and persists the new value, exactly as the
 // original ControlsRow did. Native elements in a Quasar-skinned dialog. All
 // visible labels are localized via the shared app locale.
-import { ref, watch } from 'vue';
 import { useAppLocale } from '../i18n/app';
 import type { ThinkingLevel } from '../composables/useRequestSettings';
-import { listModels } from '../llm';
+// SPLIT 2026-12-18 (review row 8): `ref` / `watch` / `listModels` left with the model-list group; the two
+// siblings below take its place. The path and name of this file stand, so its importer
+// `../AssistantChat.vue` needed 0 edit.
+import SettingsModelField from './SettingsModelField.vue';
+import { useModelList } from '../composables/useModelList';
 
 const { t } = useAppLocale();
 
@@ -55,51 +58,20 @@ const emit = defineEmits<{
 function onEndpointValue(e: Event) {
   props.onEndpoint((e.target as HTMLInputElement).value);
 }
-function setModelInput(e: Event) {
-  props.onModelInput(e);
-}
-
 // --- model picker (both modes) ----------------------------------------------
-// The server's /models list is offered in both modes: llama.cpp mode replaces
-// the input with the picker, OpenAI-compatible mode keeps the free-text input
-// (some servers don't expose a usable listing) and ADDS a quick-pick select
-// once the list loads. Manual typing therefore always stays possible in
-// OpenAI mode, even when /models fails.
-const models = ref<string[]>([]);
-const modelsLoading = ref(false);
-const modelsError = ref('');
-
-async function fetchModels() {
-  modelsLoading.value = true;
-  modelsError.value = '';
-  try {
-    models.value = await listModels(props.endpoint, props.keyInput || undefined);
-  } catch (err) {
-    models.value = [];
-    modelsError.value = err instanceof Error ? err.message : String(err);
-  } finally {
-    modelsLoading.value = false;
-  }
-}
-
-// Load the list when the dialog opens and whenever the mode is switched,
-// so the picker/quick-pick is ready on show in either mode.
-watch(
-  () => props.settingsOpen,
-  (open) => {
-    if (open) fetchModels();
-  },
-);
-watch(
-  () => props.openaiMode,
-  () => {
-    fetchModels();
-  },
-);
-
-function onModelPick(e: Event) {
-  props.setModel((e.target as HTMLSelectElement).value);
-}
+// SPLIT 2026-12-18 (review row 8, the 250-line aim): `setModelInput` and `onModelPick` moved VERBATIM to
+// `./SettingsModelField.vue`, which now draws this dialog's Model row; the three refs, `fetchModels`, the
+// two watches and the `listModels` import moved VERBATIM to `../composables/useModelList.ts`, and the
+// mode-by-mode note that opened this section stands VERBATIM in `./SettingsModelField.vue`. The call below stays in this
+// setup, so both watches still register on THIS component instance and still read these props at press
+// time; the list state still lives as long as this host does, so a reopen draws the previous list beside
+// the loading option exactly as before. 0 prop and 0 emit of this file changed.
+const { models, modelsLoading, modelsError, fetchModels } = useModelList({
+  endpoint: () => props.endpoint,
+  keyInput: () => props.keyInput,
+  settingsOpen: () => props.settingsOpen,
+  openaiMode: () => props.openaiMode,
+});
 
 // Close the dialog after a change so it shuts on interaction.
 function close() {
@@ -202,63 +174,17 @@ function doReset() {
               <q-icon size="16" name="backspace" />
             </button>
           </span>
-          <span class="native-field settings-field">
-            <span class="settings-label">{{ t('model') }}</span>
-            <!-- OpenAI mode: free-text input (typing always stays possible)
-                 plus a quick-pick select once the /models list loads.
-                 llama.cpp mode: the picker replaces the input entirely. -->
-            <input
-              v-if="openaiMode"
-              class="model-name-field"
-              :value="modelInput"
-              :placeholder="t('model')"
-              :aria-label="t('model')"
-              :title="t('tipModel')"
-              @input="setModelInput"
-            />
-            <select
-              v-else
-              :value="modelInput"
-              :disabled="modelsLoading"
-              :aria-label="t('model')"
-              :title="modelsError || t('tipModel')"
-              @change="onModelPick"
-            >
-              <option v-if="modelsLoading" value="">{{ t('loadingModels') }}</option>
-              <option v-else-if="!models.length && modelsError" value="">{{ t('modelListError') }}</option>
-              <option v-else-if="!models.length" value="">{{ t('noModels') }}</option>
-              <option v-for="m in models" :key="m" :value="m">{{ m }}</option>
-            </select>
-            <!-- OpenAI-mode quick pick: shown only when the list loaded. -->
-            <select
-              v-if="openaiMode && models.length"
-              :value="modelInput"
-              :aria-label="t('pickModel')"
-              :title="t('pickModel')"
-              @change="onModelPick"
-            >
-              <option value="" disabled>{{ t('pickModel') }}</option>
-              <option v-for="m in models" :key="m" :value="m">{{ m }}</option>
-            </select>
-            <button
-              :disabled="modelsLoading"
-              :aria-label="t('refreshModels')"
-              :title="t('refreshModels')"
-              class="q-btn icon-btn"
-              @click="fetchModels"
-            >
-              <q-icon size="16" name="refresh" />
-            </button>
-            <button
-              :disabled="!modelInput"
-              :aria-label="t('clearModel')"
-              :title="t('clearModel')"
-              class="q-btn icon-btn"
-              @click="clearModel"
-            >
-              <q-icon size="16" name="backspace" />
-            </button>
-          </span>
+          <SettingsModelField
+            :model-input="modelInput"
+            :openai-mode="openaiMode"
+            :models="models"
+            :models-loading="modelsLoading"
+            :models-error="modelsError"
+            :on-model-input="onModelInput"
+            :set-model="setModel"
+            :clear-model="clearModel"
+            :fetch-models="fetchModels"
+          />
         </div>
         <label :title="t('tipOpenaiMode')">
           <input type="checkbox" :checked="openaiMode" @change="setOpenAI" />

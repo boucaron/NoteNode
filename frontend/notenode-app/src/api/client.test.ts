@@ -1061,7 +1061,23 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     // 0 `.test.ts` sibling of its own, so the second negative pattern excluded 0 of the 36. Re-taken out-of-band the same
     // way every re-point above did it, through the same two exclusions: `find src` for `.ts` and `.vue`, minus the
     // `src/api/` folder, minus every test sibling, answers 184 on 2026-12-18.
-    expect(paths).toHaveLength(184);
+    // RE-POINTED 2026-12-18 (review row 8, the 250-line aim -- the owner's ordered split of five copied
+    // assistant files into a primary file plus focused siblings, 0 behavior change): 184 -> 194, TEN files, and
+    // every one of them joins `src/features/assistant/` -- NINE `.ts` under its own `composables/`
+    // (`useStoredEndpoint`, `useStoredKeyModel`, `useModelList`, `useCheckRange`, `useChatClipboard`,
+    // `useReasoningPanel`, `useMenuSurface`, `useAssistantDialogs`, `useWindowDropGuard`) and ONE `.vue` under its
+    // own `components/` (`SettingsModelField.vue`). 0 file left the folder and 0 file was deleted, so the folder
+    // now answers 46 where the paragraph above counted 36: 12 `.vue` (was 11), 11 `i18n/`, 6 root `.ts`, 14
+    // `composables/` (was 5) and 3 `ui/`; `styles/assistant.css` still joins NOTHING here, the glob naming only
+    // `.ts` and `.vue`. WHAT MOVES AND WHAT DOES NOT, named rather than left to be discovered: 0 new `.test.ts`
+    // sibling joined this tree, so the second exclusion pattern excluded 0 of the ten; the axios gate below still
+    // answers the empty list (re-taken at this stop: `grep -rn "from 'axios'" src/features/assistant` answers 0);
+    // the shared-CLIENT gate still answers the ONE file `../router/index.ts` (`grep -rn "api/client"
+    // src/features/assistant` answers 0); and the URL-literal gate below is UNMOVED at its 10 occurrences --
+    // `grep -rc "const url = " src/features/assistant` answers 2, both still in `llm.ts`, which this act did not
+    // touch. Re-taken out-of-band through the same two exclusions: `find src` for `.ts` and `.vue`, minus the
+    // `src/api/` folder, minus every test sibling, answers 194 on 2026-12-18.
+    expect(paths).toHaveLength(194);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

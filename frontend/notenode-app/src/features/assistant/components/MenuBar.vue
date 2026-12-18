@@ -1,8 +1,14 @@
 <script lang="ts" setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useAppLocale } from '../i18n/app';
 import { buildMenuGroups } from '../ui/menuGroups';
-import type { MenuItem } from '../ui/menuModel';
+import { useMenuSurface } from '../composables/useMenuSurface';
+// SPLIT 2026-12-18 (review row 8, the 250-line aim): the open-state group (the two open refs,
+// isGroupOpen / isSubOpen / close / toggleGroup, the row press + run, the drawer leaf press and the two
+// document handlers with their mount wiring) moved VERBATIM to `../composables/useMenuSurface.ts`, called
+// below so the listeners still attach to THIS component. `onMounted` / `onBeforeUnmount` and the
+// `MenuItem` type import left with them; `MenuItem` now reads only in that file.
+// 0 prop of this file changed and the path stands, so the importer `./Header.vue` needed 0 edit.
 
 // Native top menu bar (row A slice 1, 17 Dec 2026): NoteNode's model and grouping habit
 // (src/models/MenuModel.ts + features/ui/menuGroups.ts there) rendered with NATIVE
@@ -105,80 +111,11 @@ const groups = computed(() =>
   }),
 );
 
-// Bar: at most one label in the set at a time (toggleGroup clears before opening).
-// Drawer: any number -- independent expansions.
-const openGroups = ref(new Set<string>());
-// 0 more than ONE submenu parent open at a time -- one level deep, the depth the model carries.
-const openSubLabel = ref<string | null>(null);
-
-function isGroupOpen(label: string): boolean {
-  return openGroups.value.has(label);
-}
-function isSubOpen(label: string): boolean {
-  return openSubLabel.value === label;
-}
-function close(): void {
-  openGroups.value.clear();
-  openSubLabel.value = null;
-}
-function toggleGroup(label: string): void {
-  if (openGroups.value.has(label)) {
-    openGroups.value.delete(label);
-  } else {
-    if (isBar.value) openGroups.value.clear();
-    openGroups.value.add(label);
-  }
-  openSubLabel.value = null;
-}
-// A press on a row: a parent opens (or closes) its level; a leaf runs and the whole surface
-// shuts. A disabled row presses nothing, at any level.
-function press(item: MenuItem): void {
-  if (item.disable?.()) return;
-  if (item.items) {
-    openSubLabel.value = isSubOpen(item.label) ? null : item.label;
-    return;
-  }
-  run(item);
-}
-function run(item: MenuItem): void {
-  item.command?.();
-  close();
-}
-
-// A DRAWER leaf press (slice 5): run the command, leave every expansion open -- NoteNode's
-// drawer does exactly this (its MenuList runItem touches no expansion state).
-function runLeaf(item: MenuItem): void {
-  if (item.disable?.()) return;
-  item.command?.();
-}
-
-// Click-outside and Escape live on the document: the panel's own presses stop at the group
-// wrapper (@click.stop), so only an outside press reaches these -- and only the BAR answers
-// an outside press (a drawer shuts through its toggle or backdrop, never through a stray
-// press shutting its expansions). Escape goes deepest first: an open submenu closes before
-// any group does (Quasar's nested menus do the same).
-function onDocClick(): void {
-  if (!isBar.value) return;
-  close();
-}
-function onDocKey(e: KeyboardEvent): void {
-  // Bar only (slice 5): Quasar's expansion items answer no keys and NoteNode's drawer
-  // answers none -- the drawer's open sections now belong to QExpansionItem, not here.
-  if (!isBar.value) return;
-  if (e.key !== 'Escape') return;
-  if (openSubLabel.value !== null) {
-    openSubLabel.value = null;
-    return;
-  }
-  close();
-}
-onMounted(() => {
-  document.addEventListener('click', onDocClick);
-  document.addEventListener('keydown', onDocKey);
-});
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocClick);
-  document.removeEventListener('keydown', onDocKey);
+// The open state, the row press, the drawer leaf press and the document click / Escape shutters now
+// stand VERBATIM in `../composables/useMenuSurface.ts`; the getter below is the same variant read those
+// handlers made here.
+const { isGroupOpen, isSubOpen, toggleGroup, press, runLeaf } = useMenuSurface({
+  isBar: () => isBar.value,
 });
 </script>
 

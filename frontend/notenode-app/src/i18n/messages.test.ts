@@ -3501,7 +3501,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // `memory`, `session`, `store`, `types`), 5 `composables/` and 3 `ui/`. RE-TAKEN out-of-band with the glob's own
     // shape, run from `src/i18n`: `find .. -type f \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' | wc -l`
     // answers 195. The sentence below spelling 159 stands as the record of the 2026-11-10 stop.
-    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(195);
+    // RE-POINTED 2026-12-18 (review row 8, the 250-line aim): the SAME ten files the `client.test.ts` sweep of
+    // this stop re-pointed join this sweep -- nine `.ts` under `src/features/assistant/composables/` and
+    // `SettingsModelField.vue` under its `components/`. 195 -> 205, and 0 file left this tree, so the two sweeps
+    // move by the same ten. RE-TAKEN out-of-band with the glob's own shape, run from `src/i18n`:
+    // `find .. -type f \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' | wc -l` answers 205. The caller
+    // count below did NOT move and is NOT re-pointed: none of the ten asks the entry point (re-taken at this
+    // stop -- `grep -rn "i18n/messages" src/features/assistant` answers 0), so 56 stands.
+    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(205);
     expect(sweepPaths.includes('./messages.ts'), 'the composer itself sits in the sweep, spelled `./messages.ts`').toBe(
       true,
     );

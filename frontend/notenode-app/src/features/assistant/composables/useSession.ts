@@ -3,6 +3,13 @@ import { newSession } from '../session';
 import { loadActive, setActive, getSession, saveSession, listSessions, deleteSession } from '../store';
 import type { Ref, ComputedRef } from 'vue';
 import type { Session, SessionItem } from '../types';
+// SPLIT 2026-12-18 (review row 8, the 250-line aim): two helper groups moved out to siblings of this
+// file -- `./useStoredEndpoint.ts` (the persisted endpoint ref + its normalizing watch) and
+// `./useStoredKeyModel.ts` (the `apiKey` / `model` refs and their five handlers). They are called here,
+// inside `useSession()`, so this file's public surface (`useSession` + `UseSessionReturn`) is UNCHANGED
+// and the importer `../AssistantChat.vue` needed 0 edit. The moved text is verbatim in those files.
+import { useStoredEndpoint } from './useStoredEndpoint';
+import { useStoredKeyModel } from './useStoredKeyModel';
 
 // Session state: the foundational composable. Owns the header inputs, the reactive
 // `session` computed, persistence + ephemeral resets -- and, since 17 Dec 2026 (the
@@ -45,37 +52,19 @@ export interface UseSessionReturn {
 }
 
 export function useSession(): UseSessionReturn {
-  // VITE_ENDPOINT is only defined at build time (Vite); at runtime in tests it
-  // is undefined, so the fallback default is used. import.meta.env is untyped
-  // here (vite/client types not included in tsconfig), hence the cast.
-  // Portable endpoint: persisted so the built app can point at whatever llama.cpp
-  // you have. Precedence: VITE_ENDPOINT (build-time default) > your last-used
-  // endpoint > the localhost default. This keeps build-time config meaningful
-  // while remembering the user's connection across runs.
-  const ENDPOINT_KEY = 'fcp_endpoint';
-  const DEFAULT_ENDPOINT = 'http://localhost:8080/v1';
-  // TYPECHECK FIX 2026-12-18 (`noPropertyAccessFromIndexSignature`, tsconfig.app.json :26): the env key is read with
-  // brackets, the same shape `src/flags.ts` :15 spells for every `import.meta.env` read in this app. 0 behavior change.
-  const envEndpoint = (
-    (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.['VITE_ENDPOINT'] || ''
-  ).trim();
-  const persistedEndpoint = (localStorage.getItem(ENDPOINT_KEY) || '').trim();
-  const endpoint = ref(envEndpoint || persistedEndpoint || DEFAULT_ENDPOINT);
-  // Persist the endpoint whenever it changes. Trims it, and refills the default
-  // when cleared, so the app always has a usable, whitespace-free connection.
-  watch(endpoint, (v) => {
-    const trimmed = (v || '').trim();
-    const next = trimmed || DEFAULT_ENDPOINT;
-    if (next !== (v || '')) endpoint.value = next; // normalize whitespace / refill default
-    localStorage.setItem(ENDPOINT_KEY, endpoint.value);
-  });
+  // The endpoint group (its keys, its default chain, its normalizing watch) stands in
+  // `./useStoredEndpoint.ts`; the call below stands where the block stood, so the ref is still made at
+  // `useSession()` time. 0 behavior change.
+  const endpoint = useStoredEndpoint();
   const sysInput = ref('');
   const msgInput = ref('');
   const busy = ref(false);
   const activeId = ref(loadActive());
   const selected = ref(new Set<number>());
-  const keyInput = ref((localStorage.getItem('apiKey') || '').trim());
-  const modelInput = ref((localStorage.getItem('model') || 'Tiel-Coder-35B-A3B-UD-IQ3_XXS').trim());
+  // The key / model refs stood here; they now stand in `./useStoredKeyModel.ts`, called below at the same
+  // point in this setup. 0 behavior change.
+  const stored = useStoredKeyModel();
+  const { keyInput, modelInput, setModel, onModelInput, onKeyInput, clearKey, clearModel } = stored;
 
   // Bumped whenever the stored session SET changes (a session is created, the
   // set is imported). sessionList() reads it, so any caller that calls it inside
@@ -87,31 +76,9 @@ export function useSession(): UseSessionReturn {
   }
 
   // --- header / key / model inputs ------------------------------------------
-  function setModel(v: string) {
-    modelInput.value = v;
-    if (v) localStorage.setItem('model', v);
-    else localStorage.removeItem('model');
-  }
-  function onModelInput(e: Event) {
-    setModel((e.target as HTMLInputElement).value);
-  }
-  function onKeyInput(e: Event) {
-    const v = (e.target as HTMLInputElement).value;
-    keyInput.value = v;
-    if (v) localStorage.setItem('apiKey', v);
-    else localStorage.removeItem('apiKey');
-  }
-  // Clear a stored value only if it's already filled in (guard against wiping the default).
-  function clearKey() {
-    if (keyInput.value && !window.confirm('Clear the stored API key?')) return;
-    keyInput.value = '';
-    localStorage.removeItem('apiKey');
-  }
-  function clearModel() {
-    if (modelInput.value && !window.confirm('Clear the stored model?')) return;
-    modelInput.value = '';
-    localStorage.removeItem('model');
-  }
+  // The five handlers (setModel / onModelInput / onKeyInput / clearKey / clearModel) moved verbatim to
+  // `./useStoredKeyModel.ts` and are destructured above. 0 behavior change; the `apiKey` / `model`
+  // localStorage keys keep their spelling there (renaming them is row 2, a LATER decision).
 
   const session = computed<Session>(() => reactive(getSession(activeId.value) || newSession()));
 

@@ -4,6 +4,15 @@ import Markdown from './Markdown.vue';
 import VEditor from './VEditor.vue';
 import { useAppLocale } from '../i18n/app';
 import type { Session, SessionItem } from '../types';
+import { useCheckRange } from '../composables/useCheckRange';
+import { useChatClipboard } from '../composables/useChatClipboard';
+import { useReasoningPanel } from '../composables/useReasoningPanel';
+// SPLIT 2026-12-18 (review row 8, the 250-line aim): three groups left this file for siblings under
+// `../composables/` -- the shift+click range selection (`useCheckRange.ts`), the clipboard copies and
+// their transient 'Copied' refs (`useChatClipboard.ts`), and the reasoning-panel collapse state
+// (`useReasoningPanel.ts`). Each is called below, inside this setup, so every ref, watch and timeout
+// still belongs to THIS component instance. 0 prop and 0 emit of this file changed, and the path stands,
+// so the importer `../AssistantChat.vue` needed 0 edit. The moved text is verbatim in those files.
 
 // The message list. Pure presentational over the reactive session items. Each
 // binding forwards to a prop owned by App.vue's composable wiring (session,
@@ -59,64 +68,13 @@ function stateLabel(state: string): string {
   return state;
 }
 
-// (17 Dec 2026, owner's ordered ask "add the power user version with Shift + Click on
-// the checkbox, performing the selection of items (and on unselect the reverse)"):
-// shift+click behaves like a click on the box you pressed, applied to the CONTIGUOUS
-// BLOCK between the last clicked row and this one, inclusive, in listed order.
-// Direction comes from the pressed box itself: shift-click an unchecked box ticks the
-// block; shift-click a checked box unticks it. 0 hint line, 0 height added -- the
-// owner's standing ruling against wasted rows. lastCheckSeq dies with the session
-// (watch below) so a range can never reach across tabs.
-const lastCheckSeq = ref<number | null>(null);
-let shiftHeld = false;
-watch(
-  () => props.session.id,
-  () => {
-    lastCheckSeq.value = null;
-  },
-);
-
-// The shift state rides the click event; the change event that follows answers no
-// modifiers in any browser, so the click records it and the change consumes it.
-// Space on a focused box dispatches a real click too, so keyboard paths obey.
-function noteShift(e: MouseEvent): void {
-  shiftHeld = e.shiftKey;
-}
-
-function onCheck(it: SessionItem, e: Event): void {
-  const checked = (e.target as HTMLInputElement).checked;
-  const shift = shiftHeld;
-  shiftHeld = false;
-  const prev = lastCheckSeq.value;
-  lastCheckSeq.value = it.seq;
-  if (!shift || prev === null || prev === it.seq) {
-    props.toggle(it.seq);
-    return;
-  }
-  const seqs = props.session.items.map((x) => x.seq);
-  const a = seqs.indexOf(prev),
-    b = seqs.indexOf(it.seq);
-  if (a === -1 || b === -1) {
-    props.toggle(it.seq);
-    return;
-  }
-  for (let i = Math.min(a, b); i <= Math.max(a, b); i++) {
-    const s = seqs[i];
-    // TYPECHECK FIX 2026-12-18 (`noUncheckedIndexedAccess`): `seqs[i]` is typed `number | undefined`; the range is
-    // bounded by two indexes `indexOf` found, so every `s` in it exists. The guard says what the loop already means.
-    if (s === undefined) continue;
-    if (props.sel(s) !== checked) props.toggle(s);
-  }
-}
-
-// Copies a message's raw markdown to the clipboard. Uses the async Clipboard
-// API when available (localhost/HTTPS) and falls back to execCommand in a
-// non-secure context. A transient `Copied` label confirms the action for its
-// seq; jsdom has no clipboard and no test clicks the button, so this is inert
-// in the suite.
-const copiedSeq = ref<number | null>(null);
-// Same transient confirmation, tracked per reasoning panel ('Copy thinking').
-const copiedReasoningSeq = ref<number | null>(null);
+// Shift+click range selection -- the group and its session watch now stand VERBATIM in
+// `../composables/useCheckRange.ts`; the getters below are the same prop reads `onCheck` made here.
+const { noteShift, onCheck } = useCheckRange({
+  session: () => props.session,
+  sel: (seq: number) => props.sel(seq),
+  toggle: (seq: number) => props.toggle(seq),
+});
 
 // The list container, used to auto-follow the newest message.
 const listRef = ref<HTMLElement | null>(null);
@@ -149,80 +107,17 @@ function isThinking(it: SessionItem): boolean {
   return it.role === 'assistant' && (it.state === 'sending' || it.state === 'receiving');
 }
 
-// Per-item collapse state for the streaming reasoning/thinking tokens. The
-// watch below auto-expands the latest reply once tokens arrive; the button
-// toggles it in/out either way.
-const expandedReasoning = ref<Record<number, boolean>>({});
-function reasonExpanded(seq: number): boolean {
-  return !!expandedReasoning.value[seq];
-}
-function toggleReasoning(seq: number) {
-  expandedReasoning.value = { ...expandedReasoning.value, [seq]: !expandedReasoning.value[seq] };
-}
-function reasoningTokenCount(text?: string): number {
-  return text ? (text.match(/\S+/g) || []).length : 0;
-}
+// Reasoning-panel collapse state -- the state, its three helpers and the auto-expand watch now stand
+// VERBATIM in `../composables/useReasoningPanel.ts`; the getter below is the same `items` read that watch
+// made here.
+const { reasonExpanded, toggleReasoning, reasoningTokenCount } = useReasoningPanel({
+  items: () => props.session.items,
+});
 
-// Auto-expand the latest assistant reply's reasoning panel as soon as thinking
-// tokens stream in, so the thinking is visible by default. Collapsible via the
-// toggle button; once expanded it never re-collapses on its own. The explicit
-// collapse stays in the user's hand.
-watch(
-  () => props.session.items,
-  (items) => {
-    const withTokens = items.filter((i) => i.role === 'assistant' && reasoningTokenCount(i.reasoning) > 0);
-    const latest = withTokens[withTokens.length - 1];
-    if (latest && !expandedReasoning.value[latest.seq]) {
-      expandedReasoning.value = { ...expandedReasoning.value, [latest.seq]: true };
-    }
-  },
-  { deep: true },
-);
-
-// Write text to the clipboard: async Clipboard API when available
-// (localhost/HTTPS), execCommand fallback in non-secure contexts.
-async function writeClipboard(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    // Non-secure context fallback.
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.top = '-1000px';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    try {
-      document.execCommand('copy');
-    } catch {
-      /* clipboard unavailable */
-    }
-    document.body.removeChild(ta);
-  }
-}
-
-// Copies the raw thinking/reasoning text of an assistant reply; the transient
-// 'Copied' label is tracked per reasoning panel (copiedReasoningSeq).
-async function copyThinking(it: SessionItem) {
-  if (!it.reasoning) return;
-  await writeClipboard(it.reasoning);
-  copiedReasoningSeq.value = it.seq;
-  window.setTimeout(() => {
-    if (copiedReasoningSeq.value === it.seq) copiedReasoningSeq.value = null;
-  }, 1500);
-}
-
-async function copyContent(text: string, seq?: number) {
-  await writeClipboard(text);
-  if (seq != null) {
-    copiedSeq.value = seq;
-    window.setTimeout(() => {
-      if (copiedSeq.value === seq) copiedSeq.value = null;
-    }, 1500);
-  }
-}
+// Clipboard copies + the two transient 'Copied' refs -- VERBATIM in `../composables/useChatClipboard.ts`.
+// The refs come back as refs, so the template bindings `copiedSeq === it.seq` and
+// `copiedReasoningSeq === it.seq` unwrap exactly as they did when the refs were declared here.
+const { copiedSeq, copiedReasoningSeq, copyThinking, copyContent } = useChatClipboard();
 </script>
 
 <template>
