@@ -30,9 +30,35 @@ import type { RequestExtra, ToolDef } from '../features/assistant/types';
 
 const ENDPOINT_KEY = 'fcp_endpoint';
 const DEFAULT_ENDPOINT = 'http://localhost:8080/v1';
-const DEFAULT_MODEL = 'Tiel-Coder-35B-A3B-UD-IQ3_XXS';
 const THINKING_STORAGE = 'fcp_thinking_level';
 const DEFAULT_THINKING: ThinkingLevel = 'medium';
+
+/* 2026-12-19 (REMAINS row 3 item 1, the owner's ordered FIX): the literal model name is no longer THE default -- it
+ * is the LAST RESORT, and the default now resolves from the list this store fetches. MEASURED at 1c89644, re-taken
+ * not inherited: the literal stood at ONE site (`grep -rn "Tiel-Coder" src e2e` answered 1, this file's :33), and a
+ * boot fetch of `/models` stands 0 -- the call sites of `fetchModels()` are exactly THREE triggers: the settings
+ * dialog opening (`../features/assistant/composables/useModelList.ts:48`), the `openaiMode` flip (the watch below),
+ * and the dialog's refresh click (`../features/assistant/components/SettingsModelField.vue:84`). So the empty-list
+ * state the fix asked me to prove before keeping the literal EXISTS as measured fact: `models` starts at `[]` here
+ * and 0 fetch has answered by the time the store (and the model input it seeds) is created. The exact condition of
+ * this constant, named: it answers ONLY when (a) no model is stored AND (b) the `/models` list is empty or has not
+ * been fetched yet -- i.e. every read before the first successful fetch, and every read after a fetch that failed
+ * or listed nothing. The resolution order, pinned in `./assistantRequestStore.test.ts`: a stored model beats the
+ * list; empty storage + a fetched list answers the list's FIRST USABLE entry (first non-blank id after trim --
+ * `listModels` sorts alphabetically and drops only 0-length ids, so a whitespace id can still arrive); list
+ * unavailable answers this constant. 0 network behavior moved: 0 request was added, the three triggers above are
+ * the ones that already asked. */
+const LAST_RESORT_MODEL = 'Tiel-Coder-35B-A3B-UD-IQ3_XXS';
+
+/** The first entry of a fetched model list that a request could actually name: the first id that is not blank
+ *  after trimming. '' when the list answers nothing usable -- the caller then holds the last resort above. */
+function firstUsableModel(list: string[]): string {
+  for (const entry of list) {
+    const name = (entry || '').trim();
+    if (name) return name;
+  }
+  return '';
+}
 
 /** The selectable thinking/reasoning level: 'off' disables the phase, else low|medium|high. It moved here with the
  *  state it names; `useRequestSettings.ts` re-exports the name, so `ControlsRow.vue` and `SettingsModelField.vue`
@@ -64,7 +90,12 @@ export const useAssistantRequestStore = defineStore('assistantRequest', () => {
   // THE KEY / MODEL INPUTS -- moved 2026-12-19 out of `useStoredKeyModel.ts`: the two refs read off localStorage and
   // the five handlers that write and clear them. The keys keep their spellings (`apiKey`, `model`).
   const keyInput = ref((localStorage.getItem('apiKey') || '').trim());
-  const modelInput = ref((localStorage.getItem('model') || DEFAULT_MODEL).trim());
+  // THE MODEL, RESOLVED (REMAINS row 3 item 1, 2026-12-19): stored model first; at creation the list has not been
+  // asked yet (`models` stands `[]` further down and the three fetch triggers all need a press or a flip), so an
+  // unset model boots on the named last resort; the `watch(models)` in the /models section below re-resolves an
+  // unset model to the list's first usable entry the moment any fetch lands. `setModel`/`clearModel` below keep
+  // their storage semantics untouched: a stored value is exactly what wins over the list.
+  const modelInput = ref((localStorage.getItem('model') || '').trim() || LAST_RESORT_MODEL);
 
   function setModel(v: string) {
     modelInput.value = v;
@@ -214,6 +245,19 @@ export const useAssistantRequestStore = defineStore('assistantRequest', () => {
   // mode. ONE registration per Pinia instance -- where the two mounted `ControlsRow`s used to hold one each.
   watch(openaiMode, () => {
     fetchModels();
+  });
+
+  // THE DEFAULT RE-RESOLVES WHEN A LIST LANDS (REMAINS row 3 item 1, 2026-12-19): with no model stored, the first
+  // usable entry of the list becomes this store's model -- the boot last resort gives way to the server's real
+  // answer without 0 new request (this watch reads the fetches the three triggers already make). A stored model is
+  // read from storage here and beats the list; a fetch that failed or listed nothing (`fetchModels` sets `models`
+  // to `[]` in both cases) re-seeds nothing. A cleared model (`clearModel` below removes the stored row) is an
+  // unset model again, so the next landed list seeds it too -- the same refill a fresh boot gets.
+  watch(models, (list) => {
+    const stored = (localStorage.getItem('model') || '').trim();
+    if (stored) return;
+    const first = firstUsableModel(list);
+    if (first) modelInput.value = first;
   });
 
   return {
