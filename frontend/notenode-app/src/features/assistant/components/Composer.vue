@@ -117,6 +117,13 @@ function isInternalDrag(e: DragEvent): boolean {
    exists, which is exactly the "transfer written while this footer did not exist yet" case the block above owns. This
    harness mounts 0 component (0 jsdom, `src/api/client.test.ts` names why), so the claim is pinned as source text in
    `src/stores/transferStore.test.ts`. */
+/* CORRECTION OF THE BLOCK ABOVE, same act, 2026-12-19 (rule 9: a pointer is read before it is quoted). Three file
+   pointers above were written from a partial read and re-taken here with `grep -n` on this tree: `<DesktopLayout`
+   stands at `src/views/BrowseView.vue:21` and `<MobileLayout` at `:48` (the block above said :19 / :49), and the mobile
+   assistant wrapper `v-show="mobileMode === 'assistant'"` stands at `MobileLayout.vue:133` (the block above said
+   :119). NAMED, NOT QUIETLY FIXED, per the house rule that committed text is never rewritten. 0 CLAIM of that block
+   moved: both halves mount, the mobile half's Composer is mounted whatever the mode chip answers, and the hidden half
+   used to take the one-shot slot first. */
 const composerEl = ref<HTMLElement | null>(null);
 
 /** False only when this footer sits under a `display:none` ancestor -- the BrowseView half the owner is not on. */
