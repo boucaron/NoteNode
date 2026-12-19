@@ -162,10 +162,13 @@ describe('the About pair (user / aboutDialogVisible / showAboutDialog)', () => {
     expect(model.aboutDialogVisible.value).toBe(false);
   });
 
-  it('the opener logs, writes the shipped copy out of the user store and opens the dialog', () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): old truth kept -- the opener
+     logged 'showAboutDialog'. That debug line left `./useBrowseModel.ts`; the opener's real work (the copy read
+     and the dialog open) stands pinned below, and the log pin moved to the absence. */
+  it('the opener writes the shipped copy out of the user store and opens the dialog (old truth: it also logged its name)', () => {
     model.showAboutDialog();
 
-    expect(log).toHaveBeenCalledWith('showAboutDialog');
+    expect(log).not.toHaveBeenCalledWith('showAboutDialog');
     // A store this test never fills renders as two spaces and a pair of parentheses, and that is still a REAL case on
     // 2026-10-25: the identity read the router guard makes may fail (no session, a refusal, a network failure) or may
     // answer four empty strings (which is what an account with no profile gets - docs/P5-PLAN.md section 0 names the
@@ -190,8 +193,11 @@ describe('the About pair (user / aboutDialogVisible / showAboutDialog)', () => {
     expect(model.user.value).toBe('Ada Lovelace (ada)');
   });
 
-  it('the log line and the copy travelled verbatim: once in the facade, none left in the view', () => {
-    expect(count(modelBody, "console.log('showAboutDialog');")).toBe(1);
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, console strip): the facade count moved 1 -> 0 -- the log line
+     left the facade with the strip (dated comment in the file names the act). "None left in the view" was true
+     then and is true of both files now; the COPY travel halves below stand unmoved. */
+  it('the copy travelled verbatim and no log line is left in facade or view', () => {
+    expect(count(modelBody, "console.log('showAboutDialog');")).toBe(0);
     expect(count(browseSource, "console.log('showAboutDialog');")).toBe(0);
     expect(count(modelBody, 'user.value = `${userStore.firstname}')).toBe(1);
     expect(count(browseSource, 'user.value = `${userStore.firstname}')).toBe(0);

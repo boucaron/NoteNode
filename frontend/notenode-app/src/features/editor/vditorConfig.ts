@@ -255,12 +255,10 @@ export function markdownLinkFor(result: UploadResult): string {
 export function uploadSuccess(insertMarkdown: (markdown: string) => void) {
   return (_vditor: HTMLPreElement, responseText: string) => {
     try {
-      console.log('response text = ' + responseText);
+      // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 5 debug console.log lines removed here; 0 behavior moved beyond the printing.
       const response = parseUploadResponse(responseText); // fallback if already an object
-      console.log('Parsed upload response:', response);
       const isImage = isImageUpload(response);
       if (response?.isDuplicated) {
-        console.log('The uploaded file already exists, skipping and retrieving the existing file');
         Notify.create({
           type: 'positive',
           message: msg('editor.upload.duplicate.copy'),
@@ -274,10 +272,8 @@ export function uploadSuccess(insertMarkdown: (markdown: string) => void) {
 
       // Two branches because that is what the original was, `console` lines included; both insert the same way.
       if (isImage) {
-        console.log('isImage true');
         insertMarkdown(markdownLinkFor(response));
       } else {
-        console.log('isImage false');
         insertMarkdown(markdownLinkFor(response));
       }
     } catch (err) {

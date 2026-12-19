@@ -198,7 +198,7 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
       return;
     }
 
-    console.log('selectedFolderNode = ' + JSON.stringify(node));
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 5 debug console.log lines removed here; 0 behavior moved beyond the printing.
     folderHistoryEntries.value = [];
     // P5.10: the count and the page leave with the rows, for the same reason the note twin does it.
     tablePage.clear();
@@ -212,9 +212,6 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
 
     NodeService.listNodeHistory(node.key, pageNumber, TABLE_PAGE_SIZE)
       .then(function (response) {
-        console.log(response);
-        console.log('Success');
-
         if (response !== null && response !== undefined) {
           folderHistoryEntries.value = response.content;
           tablePage.loaded(pageNumber, response.totalElements);
@@ -227,7 +224,6 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
           const newest = folderHistoryEntries.value[0];
 
           if (newest !== undefined) {
-            console.log('Folder history newest state: ' + newest.id);
             selectedFolderHistoryEntry.value = [newest];
           }
         }
@@ -274,9 +270,7 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
 
   /** The row route, the shape `onRowHistorySelect` has: QTable emits `rowClick` and touches no selection of its own,
    *  so the selection write is what makes the tick appear. */
-  const onRowFolderHistorySelect = (_evt: Event, row: NoteNodeHistory, index: number) => {
-    console.log('onRowFolderHistorySelect row =', row, 'index =', index);
-
+  const onRowFolderHistorySelect = (_evt: Event, row: NoteNodeHistory, _index: number) => {
     selectFolderHistoryRow(row);
   };
 

@@ -612,14 +612,17 @@ describe('the two Restore openers (your word: "only if I click on restore it is 
     expect(h.notesStore.selected).toEqual([]);
   });
 
-  it('each opener logs its own name first (the shipped console line the other menu openers write)', async () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): old truth kept -- the two
+     openers logged 'Note Restore' / 'Node Restore' first; those lines left `./useTrashPanel.ts` with the strip
+     (dated comment in the file). The openers themselves stay pinned by the restore rows beside this one. */
+  it('each opener runs (old truth: each logged its own name first)', async () => {
     const h = makeHarness();
 
     h.panel.handleNoteRestore();
     h.panel.handleNodeRestore();
     await settled();
 
-    expect(logs.slice(0, 2)).toEqual(['Note Restore', 'Node Restore']);
+    expect(logs).toEqual([]);
   });
 
   it('the two restores never cross: a note never reaches the folder address and a folder never the note address', async () => {
@@ -970,7 +973,12 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
        spell the sentences, the two comment lines naming those rows, and one line shed by prettier's join. No behaviour 
        moved and NO STATE joined this file: the two `NodeService.*` / `NoteService.*` counts above still answer as they 
        did, and the refusal half is still the BACKEND's sentence (STAGE E), keyed nowhere. */
-    expect(lineCount(panelSource)).toBe(282);
+    /* THE OLD PIN (282) STANDS IN THE COMMITTED TEXT ABOVE AS THE RECORD; the live assertion follows. */
+    /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): 282 -> 280 -- two debug
+       console.log lines left `useTrashPanel.ts` and the dated line naming the act; prettier joined one blank
+       line left at a removal site; 0 behavior moved beyond the printing, and the file stands 30 OVER the 250
+       aim where the committed text above names it over. */
+    expect(lineCount(panelSource)).toBe(280);
     /* RE-POINTED A SEVENTH TIME 2026-11-07 (`R8.3` GROUP B): 33 -> 37, four lines and every one of them this act's -- the
        `msg` import and the three comment lines that name the REUSE instead of spelling the word a second time. No
        behaviour moved: `active` is still the only thing either function looks at, and the file sits far inside the 250
@@ -998,7 +1006,8 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
        the pin above, read the other way. THE MEASUREMENT STANDS AND NOTHING WAS SHED: `scripts/gate.sh` NAMES this file 
        among the non-test files over 250 lines, naming is not failing, and the split this panel owes its own header names 
        is the owner's act. */
-    expect(lineCount(panelSource) - 250).toBe(32);
+    // RE-POINTED with the panel pin above, 2026-12-19 (REMAINS row 3 item 3, console strip): 32 -> 30.
+    expect(lineCount(panelSource) - 250).toBe(30);
   });
 
   it('no file of this feature imports axios or the shared client: every request goes through the two endpoint modules', () => {

@@ -227,13 +227,17 @@ describe('a dirty editor, answered Cancel', () => {
     expect(actions).toEqual([]);
   });
 
-  it('logs the line the three copies logged', () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): old truth kept -- the guard
+     logged 'User rejected action due to unsaved changes.' in all three copies; that debug line left
+     `./useUnsavedChangesGuard.ts` (dated comment in the file). The cancel half stands pinned by the dialog rows
+     and the `onDiscardRejected` row above this one. */
+  it('ships no log line on the cancel path (old truth: it logged the rejection)', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     const { guard } = makeGuard({ dirty: true, answer: 'cancel' });
 
     guard(() => {});
 
-    expect(log).toHaveBeenCalledWith('User rejected action due to unsaved changes.');
+    expect(log).not.toHaveBeenCalled();
   });
 });
 

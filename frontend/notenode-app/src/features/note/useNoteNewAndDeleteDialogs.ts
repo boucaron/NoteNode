@@ -150,7 +150,7 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
    * ------------------------------------------------------------------ */
 
   const handleNewNote = () => {
-    console.log('NewNote action triggered!');
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 4 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
     /* D2 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense" to the observation section 23
        opened): refused BEFORE the dialog, in the shape ask 29 (29b A) set for `handleDeleteNote` below. The `Note` group's
@@ -199,7 +199,6 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
   });
 
   const cancelNewNote = () => {
-    console.log('NewNote canceled');
     newNoteDialogVisible.value = false;
     // D3 (2026-11-02): a pick made inside a dialog the user threw away is not a pick any more. `handleNewNote` re-fills
     // this ref on EVERY open, so this is hygiene and not the only thing standing between two dialogs - the twin of
@@ -212,8 +211,6 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
    * ------------------------------------------------------------------ */
 
   const handleDeleteNote = () => {
-    console.log('Delete action triggered!');
-
     // ASK 29 (29a C + 29b A): a marked note is not marked again - refused BEFORE the confirmation dialog, because the
     // `Delete` entry is dark over one and `useShortcuts.ts` brings `Alt+D` / `Cmd+D` here, past any menu.
     if (noteActionIsBlocked(notesStore.selected[0], editor.currentNote.value)) {
@@ -229,7 +226,6 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
      travelled to ./useNoteConfirmHandlers.ts in the same cut, with `trash` and `reRead` handed in as before. */
 
   const cancelDeleteNote = () => {
-    console.log('DeleteNote canceled');
     deleteNoteDialogVisible.value = false;
   };
 

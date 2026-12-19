@@ -117,7 +117,7 @@ export function useAttachments(deps: AttachmentsDeps) {
    *  decide the scope from the answer (a note open opens on THAT note's attachments, no note open opens on the whole
    *  list as it always did), then load, clear, open in the shipped order. */
   const showAttachmentDialog = async () => {
-    console.log('showAttachmentDialog');
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 8 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
     scopeNoteId.value = attachmentNoteId();
     attachmentsScope.value = scopeNoteId.value ? 'note' : 'none';
@@ -147,8 +147,6 @@ export function useAttachments(deps: AttachmentsDeps) {
    * showing. A scope of `'none'` — no note open — answers this handler NOTHING, request included.
    */
   const onAttachmentScopeToggle = async () => {
-    console.log('onAttachmentScopeToggle');
-
     if (attachmentsScope.value === 'none') {
       return;
     }
@@ -220,8 +218,10 @@ export function useAttachments(deps: AttachmentsDeps) {
   /** `Browse.vue`'s `onRowAttachmentClick`, body unchanged: a row click marks the row (QTable writes
    *  `update:selected`, which the dialog re-emits as `update:selectedAttachment`) and logs. It selects nothing
    *  by itself and inserts nothing — what Insert does with the selection is `insertDialogAttachment` below. */
-  const onRowAttachmentClick = (_evt: Event, row: NoteAttachment, _index: number) => {
-    console.log('onRowAttachmentClick = ' + JSON.stringify(row));
+  const onRowAttachmentClick = (_evt: Event, _row: NoteAttachment, _index: number) => {
+    // RE-POINTED 2026-12-19 (REMAINS row 3 item 3, owner-ordered console strip): the shipped 'log' the JSDoc above
+    // names was this handler's whole body -- a debug row dump, removed by the strip. The no-select / no-insert
+    // behavior the JSDoc states stands; the row and index now ride the underscore names QTable's shape needs.
   };
 
   /**
@@ -231,13 +231,9 @@ export function useAttachments(deps: AttachmentsDeps) {
    *  later request**, not a request this module makes (G44; the same distinction `vditorConfig.ts`'s
    *  `markdownLinkFor` documents for an uploaded file). Image versus link is decided on `mimeType` alone.
    */
-  const insertDialogAttachment = (attachments: NoteAttachment[]) => {
-    console.log('insertDialogAttachment');
-    console.log('attachments = ' + JSON.stringify(attachments));
-
+  const insertDialogAttachment = (_attachments: NoteAttachment[]) => {
     if (selectedAttachment.value !== null && selectedAttachment.value !== undefined) {
       for (let i = 0; i < selectedAttachment.value.length; i++) {
-        console.log(' attachment = ' + JSON.stringify(selectedAttachment.value[i]));
         const response = selectedAttachment.value[i];
 
         // `i < selectedAttachment.value.length` bounds this loop, so the read is `NoteAttachment | undefined` for the
@@ -250,10 +246,8 @@ export function useAttachments(deps: AttachmentsDeps) {
         const isImage = response.mimeType && response.mimeType.startsWith('image/');
 
         if (isImage) {
-          console.log('isImage true');
           insertValue(`![${response.filename}](/api/attachments/download/${response.sha256Signature})`, true);
         } else {
-          console.log('isImage false');
           insertValue(`[${response.filename}](/api/attachments/download/${response.sha256Signature})`, false);
         }
       }

@@ -129,7 +129,7 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
       return;
     }
 
-    console.log('selectedNote = ' + JSON.stringify(row));
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 4 debug console.log lines removed here; 0 behavior moved beyond the printing.
     historyEntries.value = [];
     // P5.10: the count leaves with the rows, so a pager never draws pages for a list this table is no longer showing.
     tablePage.clear();
@@ -151,8 +151,6 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     NoteService.notesHistory(row.id, pageNumber, TABLE_PAGE_SIZE)
       .then(function (response) {
         // handle success
-        console.log(response);
-        console.log('Success');
         if (response !== null && response !== undefined) {
           // Update note history data - `NoteService.notesHistory` answers a PAGE now (P5.10), so the rows are
           // `response.content` and the count the pager is drawn from is `response.totalElements`. An id with no
@@ -172,7 +170,6 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
 
             setTimeout(() => {
               if (lastEntry) {
-                console.log('Set content of the history on the last instance');
                 preview.setPreviewContent(lastEntry.content);
                 preview.updateDarkMode();
               }

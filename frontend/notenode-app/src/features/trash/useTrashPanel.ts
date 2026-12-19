@@ -254,7 +254,7 @@ export function useTrashPanel(deps: TrashPanelDeps) {
    *  bought: a soft deleted folder used to be unreachable from a selection, which is why the committed `Trash` entries
    *  carried no guard. With the tick on it IS selectable; nothing picked, or a live one picked, answers nothing. */
   const handleNodeRestore = () => {
-    console.log('Node Restore');
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 2 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
     const key = treeStore.selectedKey;
 
@@ -267,8 +267,6 @@ export function useTrashPanel(deps: TrashPanelDeps) {
 
   /** THE `Note` MENU ENTRY, its twin: the notes table's own selection, deleted row or nothing. */
   const handleNoteRestore = () => {
-    console.log('Note Restore');
-
     const row = notesStore.selected[0];
 
     if (!noteRowIsDeleted(row)) {

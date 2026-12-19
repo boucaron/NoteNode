@@ -530,10 +530,8 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   /* D-3 fix (P4.fix-2), moved verbatim — the `watch(isMobileLayout, …)` `useLayoutPanels.test.ts` pins. Both
      layouts are always mounted (only CSS hides one), so crossing 768 px rebuilds into the container that just
      became visible, carrying the live text over and NOT re-baselining. */
-  watch(isMobileLayout, (nowMobile, wasMobile) => {
-    console.log(
-      `layout crossed 768px: ${wasMobile ? 'mobile' : 'desktop'} -> ${nowMobile ? 'mobile' : 'desktop'}, re-init Vditor`,
-    );
+  watch(isMobileLayout, (nowMobile, _wasMobile) => {
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 5 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
     const carried = vditorInstance.value?.getValue() ?? contentBaseline.value ?? '';
 
@@ -561,8 +559,6 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     () => currentAppLocale(),
     (nextLocale, wasLocale) => {
       if (nextLocale === wasLocale || vditorInstance.value === null) return;
-
-      console.log(`locale changed: ${wasLocale} -> ${nextLocale}, re-init Vditor`);
 
       const carried = vditorInstance.value.getValue() ?? contentBaseline.value ?? '';
 
@@ -606,7 +602,6 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   const hasContentChanged = (): boolean => isEditorDirty(contentBaseline.value, vditorInstance.value?.getValue());
 
   const handleSaveNote = () => {
-    console.log('Save action triggered!');
     const note = openNote();
     const instance = vditorInstance.value;
 
@@ -652,8 +647,6 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     NoteService.updateNote(noteId, payload)
       .then(function (response) {
         // handle success
-        console.log(response);
-        console.log('Success');
         Notify.create({
           type: 'positive',
           message: msg('editor.note.saved.copy'),

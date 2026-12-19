@@ -98,10 +98,8 @@ export function useHistoryTableRoutes(deps: HistoryTableRoutesDeps) {
   };
 
   /** `HistoryDialog`'s `onRowHistorySelect`, log lines unchanged, plus D-13's selection write. */
-  const onRowHistorySelect = (_evt: Event, row: NoteHistory, index: number) => {
-    console.log('onRowHistorySelect row =', row, 'index =', index);
-
-    console.log('onRowHistorySelect = ' + JSON.stringify(row));
+  const onRowHistorySelect = (_evt: Event, row: NoteHistory, _index: number) => {
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 2 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
     selectHistoryRow(row);
   };

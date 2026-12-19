@@ -158,14 +158,19 @@ export function useVersionRestore(deps: VersionRestoreDeps): VersionRestore {
     const note = noteUnderDialog();
 
     if (note === undefined) {
-      console.log('No note is open in the history dialog: nothing to restore, no request made.');
+      // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 1 debug console.log lines removed here and 2 re-classified log -> warn. Both re-classifications report a problem the path otherwise leaves silent; 0 other behavior moved.
+      // log -> warn (REMAINS row 3 item 3, 2026-12-19): this reports a refusal or an invalid attempt the path
+      // otherwise leaves silent; re-classified so the record survives the strip. 0 other behavior moved.
+      console.warn('No note is open in the history dialog: nothing to restore, no request made.');
       return;
     }
 
     if (!canRestoreSavedVersion(saved)) {
       // A dark button is not a request. Reachable from a click only in the race where a row stopped being restorable
       // between the render and the click, and the answer to that race is the refusal the button already showed.
-      console.log('That saved version cannot be restored right now: no request made.');
+      // log -> warn (REMAINS row 3 item 3, 2026-12-19): this reports a refusal or an invalid attempt the path
+      // otherwise leaves silent; re-classified so the record survives the strip. 0 other behavior moved.
+      console.warn('That saved version cannot be restored right now: no request made.');
       return;
     }
 
@@ -181,7 +186,6 @@ export function useVersionRestore(deps: VersionRestoreDeps): VersionRestore {
         // 204, the only other success this address answers: the saved version was already the text the row carries.
         // Nothing was written, so nothing is re-read and nothing is patched - the screen already agrees with the server,
         // and a request here would prove nothing.
-        console.log('That saved version is the text the note already carries: nothing written.');
         return;
       }
 

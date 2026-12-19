@@ -181,7 +181,7 @@ export function useBrowseModel(deps: BrowseModelDeps): BrowseModel {
 
   // ABOUT
   const showAboutDialog = () => {
-    console.log('showAboutDialog');
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 1 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
     const userStore = useUserStore();
     user.value = `${userStore.firstname} ${userStore.lastname} (${userStore.login})`;

@@ -78,7 +78,7 @@ export function useUnsavedChangesGuard(deps: UnsavedChangesDeps): { guard: Unsav
         action();
       })
       .onCancel(() => {
-        console.log('User rejected action due to unsaved changes.');
+        // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 1 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
         options.onDiscardRejected?.();
       });

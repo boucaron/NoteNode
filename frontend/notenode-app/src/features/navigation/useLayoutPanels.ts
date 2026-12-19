@@ -597,7 +597,7 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
   };
 
   const dayMode = () => {
-    console.log('dayMode');
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 2 debug console.log lines removed here; 0 behavior moved beyond the printing.
     ui.setDark(false);
 
     // Quasar light mode
@@ -612,7 +612,6 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
   };
 
   const nightMode = () => {
-    console.log('nightMode');
     ui.setDark(true);
 
     // Quasar dark mode

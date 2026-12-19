@@ -74,7 +74,7 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
    * ------------------------------------------------------------------ */
 
   const handleRenameNote = () => {
-    console.log('Rename action triggered!');
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 12 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
     /* ASK 29 (29a C, 29b A, 29d B): the `Rename` entry is dark over a deleted note, and this handler refuses on the
        same one account because its own tooltip advertises two openers a menu cannot grey out - `Alt+R` / `Cmd+R` and
@@ -94,7 +94,6 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
 
   const confirmNoteRename = (newTitle: string) => {
     renameNoteInput.value = newTitle;
-    console.log('Rename confirmed:', renameNoteInput.value);
 
     if (!renameNoteInput.value.trim()) {
       alert(msg('alert.titleEmpty.copy'));
@@ -112,8 +111,6 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
       NoteService.renameNote(note.id, renameNoteInput.value, note.revision)
         .then(function (response) {
           // handle success
-          console.log(response);
-          console.log('Success');
           renameNoteDialogVisible.value = false;
           if (response !== null && response !== undefined) {
             const patched: Note = {
@@ -168,7 +165,6 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
   };
 
   const cancelNoteRename = () => {
-    console.log('Rename canceled');
     renameNoteDialogVisible.value = false;
   };
 
@@ -177,8 +173,6 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
    * ------------------------------------------------------------------ */
 
   const handleMoveNote = () => {
-    console.log('Move action triggered!');
-
     // P4.4: the picked node lives on the tree store now, so it is cleared here — one place — instead of
     // relying on a dialog-local collection that kept whatever the last move had picked. The dialog opens
     // with nothing selected, which is what the user saw before too (the array-shaped key marked nothing).
@@ -204,8 +198,6 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
     answered !== null && answered !== undefined && typeof answered === 'object' && !Array.isArray(answered);
 
   const confirmMoveNote = () => {
-    console.log('ConfirmMoveNote triggered !');
-
     const currentNote = editor.currentNote.value;
 
     if (currentNote !== null && currentNote !== undefined) {
@@ -217,9 +209,6 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
         alert(msg('alert.moveNoteTargetMissing.copy'));
         return;
       }
-
-      console.log('Moving currentNote id = ' + currentNote.id + ' parent Id = ' + currentNote.parentNotenodeId);
-      console.log(' --> to moveNoteNodeSelected = ' + newParentId);
 
       // Not a request: dialog text, as in `confirmNoteRename` above.
       const url = '/api/notes/' + currentNote.id + '/move/' + newParentId;
@@ -233,11 +222,8 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
              note is not re-hung in the list (it is where it already was) and `findAndSelectNode` is not asked (no tree
              re-read for a tree that already agrees with the server). The dialog closes at the tail all the same. */
           if (!movedNoteWasWritten(response)) {
-            console.log('Nothing written: this note is already under the folder that was picked.');
             return;
           }
-
-          console.log('Move success:', response);
 
           moveNoteDialogVisible.value = false;
 
@@ -287,7 +273,6 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
   };
 
   const cancelMoveNote = () => {
-    console.log('MoveNote canceled');
     moveNoteDialogVisible.value = false;
   };
 

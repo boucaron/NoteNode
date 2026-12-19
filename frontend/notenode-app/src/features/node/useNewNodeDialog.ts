@@ -100,7 +100,7 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
    * ------------------------------------------------------------------ */
 
   const handleNewNode = () => {
-    console.log('NewNode ');
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 2 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
     /* D2 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense"): refused BEFORE the dialog,
        the same ask-29 (29b A) shape `handleDeleteNote` keeps in `../note/useNoteNewAndDeleteDialogs.ts` - and refused on
@@ -130,7 +130,6 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
   };
 
   const cancelNewNode = () => {
-    console.log('NewNode canceled');
     newNodeDialogVisible.value = false;
     // D3 (2026-11-02): a pick thrown away with the dialog is not a pick. `handleNewNode` re-fills on EVERY open, so this is
     // hygiene - the twin of `cancelMoveFolder` clearing the folder move's target.

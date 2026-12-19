@@ -64,8 +64,8 @@ export function useNoteRowSelection(deps: NoteRowSelectionDeps) {
   /** `Browse.vue`'s `onRowClick`, moved verbatim: same signature (QTable hands `(event, row, index)`), same
    *  log line, same guard in front of the same action. The search feature's `findAndSelectNode` calls it
    *  directly with a synthetic event, and `P4.5` keeps doing that through this one function. */
-  const onRowClick = (_evt: Event, row: Note, index: number) => {
-    console.log('onRowClick row =', row, 'index =', index);
+  const onRowClick = (_evt: Event, row: Note, _index: number) => {
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 2 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
     guard(() => applySelection(row));
   };
@@ -92,8 +92,6 @@ export function useNoteRowSelection(deps: NoteRowSelectionDeps) {
    * `selection="single"` (no row for that id at all) loads nothing rather than loading `undefined`.
    */
   const onTableSelection = (selection: Note[]) => {
-    console.log('onTableSelection selection =', selection);
-
     if (selection.length === 0) {
       notesStore.setSelected([]);
       return;

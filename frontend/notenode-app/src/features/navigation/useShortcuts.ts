@@ -58,9 +58,20 @@ export interface ShortcutDeps {
  * change a pinned stub deliberately, not by accident.
  */
 export function useShortcuts(deps: ShortcutDeps) {
-  const handleCopy = () => console.log('Copy action triggered!');
-  const handlePaste = () => console.log('Paste action triggered!');
-  const handleCut = () => console.log('Cut action triggered!');
+  /* REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): the three shipped console lines these stubs
+   * carried ('Copy action triggered!', 'Paste action triggered!', 'Cut action triggered!') were removed as debug
+   * chatter. The stubs stay no-ops until P5/P8 owns a real clipboard; the header above stands as the record of the
+   * era that shipped and pinned the strings, and `./useShortcuts.test.ts` carries the re-pointed pins with the old
+   * truth kept in dated notes. */
+  const handleCopy = () => {
+    // shipped no-op (its console line was removed 2026-12-19)
+  };
+  const handlePaste = () => {
+    // shipped no-op (its console line was removed 2026-12-19)
+  };
+  const handleCut = () => {
+    // shipped no-op (its console line was removed 2026-12-19)
+  };
   // P3.3: these three stay exactly as they were - console stubs - but their keyboard binding
   // became Alt-only, so macOS Cmd+X / Cmd+C / Cmd+V reach the editor instead of being swallowed
   // here (see handleKeyDown). Implementing the real note clipboard is P5/P8 work.

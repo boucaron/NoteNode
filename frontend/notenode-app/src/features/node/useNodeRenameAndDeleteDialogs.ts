@@ -83,7 +83,7 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
    * ------------------------------------------------------------------ */
 
   const handleRenameNode = () => {
-    console.log('RenameNode');
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 7 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
     const node = treeStore.selectedNode;
 
@@ -106,7 +106,6 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
   };
 
   const cancelNodeRename = () => {
-    console.log('RenameNode canceled');
     renameNodeDialogVisible.value = false;
   };
 
@@ -132,12 +131,8 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
 
     const nodeId = node.data.id;
 
-    console.log('Rename confirmed:', newTitle);
-
     try {
       const answered = await NodeService.renameNode(nodeId, newTitle, node.data.revision);
-
-      console.log('Rename success');
 
       // update the one tree — the sidebar and the Move-note dialog read the same object
       treeStore.renameNodeLabel(nodeId, newTitle);
@@ -188,13 +183,10 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
   };
 
   const cancelDeleteNode = () => {
-    console.log('DeleteNode canceled');
     deleteNodeDialogVisible.value = false;
   };
 
   const confirmDeleteNode = async () => {
-    console.log('ConfirmDeleteNode triggered');
-
     const node = treeStore.selectedNode;
 
     if (!node) return;
@@ -222,8 +214,6 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
 
     try {
       await NodeService.deleteNode(key, node.data.revision);
-
-      console.log('Node deleted successfully');
 
       /* WHICH OF THE TWO MODEL ANSWERS a marking-delete gets is the tree panel's tick, not a rule this handler
          invents. TICK OFF - the shipped answer, unchanged: the tree is built out of the active walk alone, a marked

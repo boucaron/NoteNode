@@ -393,7 +393,10 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
     expect(logs).toEqual([]);
   });
 
-  it('exactly one row opens it, in the shipped order: the visibility write first, then the log', () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): old truth kept -- the note
+     route logged 'selectedNote = <row json>' after the visibility write. Both logs of this file left with the
+     strip (dated comment in `./useHistory.ts`); the order the title names is now the order of the WRITES. */
+  it('exactly one row opens it (old truth: the visibility write came first, then the log)', () => {
     const { historyDialogVisible, historyTarget, showHistory } = useHistory({
       selectedNote: ref([note('n-1')]),
       treeStore: fakeTree(null),
@@ -404,7 +407,7 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
     expect(historyDialogVisible.value).toBe(true);
     // Piece B's name for WHICH dialog this opening is: the note route writes 'note' at the moment it opens.
     expect(historyTarget.value).toBe('note');
-    expect(logs).toEqual(['selectedNote = ' + JSON.stringify(note('n-1'))]);
+    expect(logs).toEqual([]);
   });
 
   it('closeDialogHistory closes it', () => {
@@ -419,11 +422,14 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
     expect(historyDialogVisible.value).toBe(false);
   });
 
-  it('handleHistory is the layouts’ @history emit: it logs History, then defers to the same guard', () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, console strip): old truth kept -- the closed case answered
+     ['History'] and the opened case TWO lines ('History' then the row name). Both console lines left
+     `./useHistory.ts`; the guard behavior the row tests stands needle for needle. */
+  it('handleHistory is the layouts’ @history emit: it defers to the same guard (old truth: it logged History first)', () => {
     const closed = useHistory({ selectedNote: ref([]), treeStore: fakeTree(null) });
     closed.handleHistory();
     expect(closed.historyDialogVisible.value).toBe(false);
-    expect(logs).toEqual(['History']);
+    expect(logs).toEqual([]);
 
     logs = [];
     const opened = useHistory({
@@ -432,8 +438,7 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
     });
     opened.handleHistory();
     expect(opened.historyDialogVisible.value).toBe(true);
-    expect(logs[0]).toBe('History');
-    expect(logs).toHaveLength(2);
+    expect(logs).toEqual([]);
   });
 
   it('it is wired under the names the markup binds - since `2h` by the dialog half, not by the view (G39)', () => {
@@ -539,7 +544,9 @@ describe('the folder route (Piece B): the guard the ruling asked for, and the na
     expect(historyTarget.value).toBe('note');
   });
 
-  it('a picked folder opens the dialog, names this opening as the folder one, and logs the folder it opened for', () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, console strip): old truth kept -- the folder route logged
+     'selectedFolderNode = <node json>'; that line left with the strip. */
+  it('a picked folder opens the dialog and names this opening as the folder one (old truth: it also logged the folder)', () => {
     const picked = folderNode('f-1', 'My folder');
     const { historyDialogVisible, historyTarget, showFolderHistory } = useHistory({
       selectedNote: ref([]),
@@ -550,7 +557,7 @@ describe('the folder route (Piece B): the guard the ruling asked for, and the na
 
     expect(historyDialogVisible.value).toBe(true);
     expect(historyTarget.value).toBe('node');
-    expect(logs).toEqual(['selectedFolderNode = ' + JSON.stringify(picked)]);
+    expect(logs).toEqual([]);
   });
 
   it('the two routes share ONE visibility flag, and each writes its own name at the moment it opens (no leftover)', () => {
@@ -575,14 +582,16 @@ describe('the folder route (Piece B): the guard the ruling asked for, and the na
     expect(historyTarget.value).toBe('node');
   });
 
-  it("handleNodeHistory is the menu entry's command: it logs its own name, then defers to the same guard", () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, console strip): old truth kept -- the closed case answered
+     ['Node History'] and the opened case TWO lines. Both console lines left `./useHistory.ts`. */
+  it("handleNodeHistory is the menu entry's command: it defers to the same guard (old truth: it logged its own name)", () => {
     const closed = useHistory({ selectedNote: ref([]), treeStore: fakeTree(null) });
 
     closed.handleNodeHistory();
 
     expect(closed.historyDialogVisible.value).toBe(false);
     expect(closed.historyTarget.value).toBe('note');
-    expect(logs).toEqual(['Node History']);
+    expect(logs).toEqual([]);
 
     logs = [];
     const opened = useHistory({ selectedNote: ref([]), treeStore: fakeTree(folderNode('f-1')) });
@@ -591,8 +600,7 @@ describe('the folder route (Piece B): the guard the ruling asked for, and the na
 
     expect(opened.historyDialogVisible.value).toBe(true);
     expect(opened.historyTarget.value).toBe('node');
-    expect(logs[0]).toBe('Node History');
-    expect(logs).toHaveLength(2);
+    expect(logs).toEqual([]);
   });
 
   it("the folder guard is the tree's own answer for 'nothing picked', spelled ONCE, on the store it is a dep of", () => {
@@ -606,8 +614,11 @@ describe('the folder route (Piece B): the guard the ruling asked for, and the na
     // The name is written where the dialog is opened - twice, once per route - and it is never read here.
     expect(count(useHistorySource, "historyTarget.value = 'note';")).toBe(1);
     expect(count(useHistorySource, "historyTarget.value = 'node';")).toBe(1);
-    // ...and the shipped order of the note route is unchanged: its visibility write still comes before its log.
-    expect(useHistorySource).toContain("historyDialogVisible.value = true;\n    console.log('selectedNote = '");
+    // ...the shipped order of the note route: RE-POINTED 2026-12-19 (REMAINS row 3 item 3, console strip) --
+    // the needle used to read "visibility write then the log"; the log left the file, so the write stands pinned
+    // alone and the log spelling is pinned ABSENT (old truth kept in this line).
+    expect(useHistorySource).toContain('historyDialogVisible.value = true;');
+    expect(useHistorySource).not.toContain("console.log('selectedNote = '");
     // The folder route writes its name first, then opens, then logs - the order the file spells.
     expect(useHistorySource).toContain("historyTarget.value = 'node';\n    historyDialogVisible.value = true;");
   });
@@ -1333,7 +1344,11 @@ describe('D-13 (the history selection): a row click and a checkbox tick converge
     expect(preview.setPreviewContent).not.toHaveBeenCalled();
   });
 
-  it('the row route keeps its two shipped log lines and adds no third one', () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): old truth kept -- the row
+     route shipped TWO log lines ('onRowHistorySelect row = ...' and 'onRowHistorySelect = <row json>'); both
+     left `./useHistoryTableRoutes.ts` with the strip (dated comment in the file). The selection itself is
+     pinned by the rows beside this one. */
+  it('the row route ships no log line now (old truth: it kept its two shipped log lines, and added no third)', () => {
     const { onRowHistorySelect } = panelHarness([note('note-1')]);
     const row = historyEntry('h-1', 'body');
 
@@ -1341,8 +1356,7 @@ describe('D-13 (the history selection): a row click and a checkbox tick converge
     onRowHistorySelect(new Event('click'), row, 0);
 
     const selectionLogs = logs.filter((line) => line.includes('onRowHistorySelect'));
-    expect(selectionLogs).toHaveLength(2);
-    expect(selectionLogs[1]).toBe('onRowHistorySelect = ' + JSON.stringify(row));
+    expect(selectionLogs).toHaveLength(0);
   });
 
   it('the notes table’s opposite rule is NOT touched: an empty payload there is an un-tick (P4.5a / D-5)', () => {

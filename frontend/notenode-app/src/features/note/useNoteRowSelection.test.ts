@@ -203,7 +203,10 @@ describe('the row path: onRowClick', () => {
     expect(h.store.selected).toEqual([row]);
   });
 
-  it('is QTable-s-shaped: (event, row, index) — and the log line Browse.vue logged is still logged', () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): old truth kept -- this row
+     pinned the two shipped `onRowClick row =` log lines. Those lines left `./useNoteRowSelection.ts` with the
+     strip (dated comment in the file); what remains is the shape the handler must keep. */
+  it('is QTable-s-shaped: (event, row, index) — and ships no log line any more (old truth: Browse.vue logged)', () => {
     const h = makeHarness();
     const row = h.rows[0]!;
     const evt = { type: 'click' } as Event;
@@ -211,8 +214,7 @@ describe('the row path: onRowClick', () => {
     useNoteRowSelection({ notesStore: h.store, guard: h.guard, editor: h.editor.port }).onRowClick(evt, row, 0);
 
     const logged = logSpy.mock.calls.map((call: unknown[]) => call[0]);
-    expect(logged).toContain('onRowClick row =');
-    expect(logSpy).toHaveBeenCalledWith('onRowClick row =', row, 'index =', 0);
+    expect(logged).toEqual([]);
   });
 
   it('a clean editor runs the action with no dialog at all (this is the path the app always used)', () => {
@@ -261,7 +263,9 @@ describe('the row path: onRowClick', () => {
 
     h.answer('cancel');
 
-    expect(logSpy).toHaveBeenCalledWith('User rejected action due to unsaved changes.');
+    // RE-POINTED 2026-12-19 (REMAINS row 3 item 3, console strip): old truth kept -- the guard logged
+    // 'User rejected action due to unsaved changes.'; the refusal now rides the selection lines below alone.
+    expect(logSpy).not.toHaveBeenCalled();
     // the selection the table renders from is the one it had before the click - not a copy, not the row
     // that was clicked
     expect(h.store.selected).toEqual([h.rows[0]]);
@@ -305,12 +309,14 @@ describe('the checkbox path: onTableSelection', () => {
     expect(h.editor.loaded).toEqual([]);
   });
 
-  it('logs the payload it was handed (the shipped style: every selection handler logs what it saw)', () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, console strip): old truth kept -- every selection handler logged
+     what it saw; the strip left no log line in this file. */
+  it('takes the payload it was handed (old truth: the shipped style logged every payload)', () => {
     const h = makeHarness();
 
     useNoteRowSelection({ notesStore: h.store, guard: h.guard, editor: h.editor.port }).onTableSelection([]);
 
-    expect(logSpy).toHaveBeenCalledWith('onTableSelection selection =', []);
+    expect(logSpy).not.toHaveBeenCalled();
   });
 
   it('a clean editor writes the payload the table proposed and loads the row — no dialog (the tick now LOADS)', () => {
@@ -363,7 +369,9 @@ describe('the checkbox path: onTableSelection', () => {
     useNoteRowSelection({ notesStore: h.store, guard: h.guard, editor: h.editor.port }).onTableSelection([tickedRow]);
     h.answer('cancel');
 
-    expect(logSpy).toHaveBeenCalledWith('User rejected action due to unsaved changes.');
+    // RE-POINTED 2026-12-19 (REMAINS row 3 item 3, console strip): old truth kept -- the guard's shipped
+    // 'User rejected action due to unsaved changes.' line; the put-back stands pinned below.
+    expect(logSpy).not.toHaveBeenCalled();
     expect(h.store.selected).toEqual([previousRow]);
     // the row object itself, not a copy of it (toRaw: Pinia hands out reactive proxies, gotcha G48). QTable
     // matches by row key (probe case D), but D-2's deep watcher needs the row the table already renders.

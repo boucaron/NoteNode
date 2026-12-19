@@ -75,7 +75,7 @@ export function useHistory(deps: HistoryDeps) {
     // Show dialog box
     historyTarget.value = 'note';
     historyDialogVisible.value = true;
-    console.log('selectedNote = ' + JSON.stringify(selectedNote.value[0]));
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 4 debug console.log lines removed here; 0 behavior moved beyond the printing.
   };
 
   /** Piece B's opener, the folder twin of `showHistory` and the guard the ruling asked for. It reads the tree's own
@@ -90,7 +90,6 @@ export function useHistory(deps: HistoryDeps) {
 
     historyTarget.value = 'node';
     historyDialogVisible.value = true;
-    console.log('selectedFolderNode = ' + JSON.stringify(folder));
   };
 
   const closeDialogHistory = () => {
@@ -99,7 +98,6 @@ export function useHistory(deps: HistoryDeps) {
 
   /** `Browse.vue`'s `handleHistory`, body unchanged: the Desktop/Mobile layout `@history` emit and nothing else. */
   const handleHistory = () => {
-    console.log('History');
     showHistory();
   };
 
@@ -107,7 +105,6 @@ export function useHistory(deps: HistoryDeps) {
    *  the shipped idiom of the other node openers `handleNewNode` / `handleRenameNode` / `handleDeleteNode`, and the
    *  same menu-thunk indirection reaches it (`src/features/browse/useBrowseComposition.ts`). */
   const handleNodeHistory = () => {
-    console.log('Node History');
     showFolderHistory();
   };
 

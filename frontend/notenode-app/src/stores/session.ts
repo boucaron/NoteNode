@@ -27,7 +27,7 @@ export const useSessionStore = defineStore('session', () => {
   // removed - an unauthenticated /check-auth with no redirect answers 401, which is not a
   // login path, so there is nothing sensible to navigate to.
   const redirectToLogin = (redirectUrl?: string, delayMs: number = REDIRECT_DELAY_MS) => {
-    console.log('Redirect to Login');
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 3 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
     if (redirectUrl === null || redirectUrl === undefined) {
       console.error('redirectToLogin not expected no url given');
@@ -35,7 +35,6 @@ export const useSessionStore = defineStore('session', () => {
     }
 
     const go = () => {
-      console.log('Redirecting to the URL = ' + redirectUrl);
       window.location.href = `${BACKEND_URL}/check-auth?redirect=${encodeURIComponent(redirectUrl)}`;
     };
 
@@ -64,7 +63,6 @@ export const useSessionStore = defineStore('session', () => {
   // ends the Keycloak session too), and today that is the backend root, not the SPA. Naming and moving that target is
   // a configuration question for you, not a decision this file makes.
   const logout = () => {
-    console.log('Logout: navigating to the backend logout address');
     window.location.href = `${BACKEND_URL}/logout`;
   };
 

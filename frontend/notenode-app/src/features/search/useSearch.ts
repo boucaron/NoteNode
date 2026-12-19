@@ -294,9 +294,7 @@ export function useSearch(deps: SearchDeps) {
           selectedNote.value = [];
           selectedNote.value.push(note);
         } else {
-          console.log('Load the node, then load the note:', note);
-          console.log('nodes = ' + JSON.stringify(treeData.value));
-          console.log(' parent = ' + note.parentNotenodeId);
+          // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 3 debug console.log lines removed here; 0 behavior moved beyond the printing.
           // `parentNotenodeId` is optional on the model, and a real row can carry null (defect D-11: the FTS
           // index also answers notes whose parent node is not in the tree at all). `?? ''` keeps the
           // pre-existing outcome — the lookup simply finds nothing. Per decision **D21** that stays SILENT

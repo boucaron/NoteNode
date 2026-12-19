@@ -609,10 +609,18 @@ describe("the owner, measured (docs/P5-PLAN.md section 3's line budget, your rul
     // this act reached the dialog component. BOTH files are STILL INSIDE THE AIM and the owner keeps 43 lines of room --
     // and the "49 lines of it" comment below the pins stands exactly as committed, because it measured the tree group C
     // was written on.
-    expect(lines(ownerSource)).toBe(207);
+    // was written on.
+    /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): 207 -> 201 -- six debug
+       console.log lines left `./useMoveFolderDialog.ts` and the 'Target refused' line was RE-CLASSIFIED log ->
+       warn (the sole standing record of that silent refusal), each re-classification carrying a two-line
+       justification plus the dated strip note; prettier joined the blank lines left at the removal sites.
+       0 behavior moved beyond the printing. The owner file is still inside the AIM, with room left -- the pin
+       below. `lines(dialogSource)` 131 is UNCHANGED. */
+    expect(lines(ownerSource)).toBe(201);
     expect(lines(dialogSource)).toBe(131);
-    // The owner is still inside the AIM, with room left: 49 lines of it.
-    expect(250 - lines(ownerSource)).toBe(43);
+    // The owner is still inside the AIM, with room left: 49 lines of it. -- RE-POINTED 2026-12-19 (console
+    // strip): the count moved with the pin above.
+    expect(250 - lines(ownerSource)).toBe(49);
   });
 
   it('the owner reaches no dialog component and no renderer: it is a handler file (D26 rule 2, one owner per name)', () => {

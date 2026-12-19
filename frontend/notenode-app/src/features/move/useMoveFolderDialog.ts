@@ -81,7 +81,7 @@ export function useMoveFolderDialog(deps: MoveFolderDialogDeps) {
   const moveFolderTargetKey = ref<string | null>(null);
 
   const handleMoveFolder = () => {
-    console.log('MoveFolder');
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 6 debug console.log lines removed here and 1 re-classified log -> warn. Both re-classifications report a problem the path otherwise leaves silent; 0 other behavior moved.
 
     // The opener opens for a picked folder and for nothing else. The menu greys this entry over a folder the delete
     // marked (`../ui/menuGroups.ts`, `folderActionBlocked`), and this line is the same refusal for a tree with nothing
@@ -95,8 +95,6 @@ export function useMoveFolderDialog(deps: MoveFolderDialogDeps) {
   };
 
   const onMoveFolderTargetSelect = (key: string | null) => {
-    console.log('onMoveFolderTargetSelect key:', key);
-
     // Your word of 2026-10-30 (item 26's third open question): a folder the delete has marked is NOT a destination this
     // dialog will take. The row stays on screen struck through with its `Deleted` badge - `../trash/trashLabels.ts`'s one
     // reading of the row's own `active`, the same one the sidebar and the badges of both move dialogs already read, so no
@@ -106,7 +104,9 @@ export function useMoveFolderDialog(deps: MoveFolderDialogDeps) {
     const picked = key === null ? null : (treeStore.index[key]?.data ?? null);
 
     if (picked !== null && folderStateLabel(picked) !== null) {
-      console.log('Target refused: this folder is deleted and cannot receive a move. key:', key);
+      // log -> warn (REMAINS row 3 item 3, 2026-12-19): this reports a refusal or an invalid attempt the path
+      // otherwise leaves silent; re-classified so the record survives the strip. 0 other behavior moved.
+      console.warn('Target refused: this folder is deleted and cannot receive a move. key:', key);
       moveFolderTargetKey.value = null;
       return;
     }
@@ -115,7 +115,6 @@ export function useMoveFolderDialog(deps: MoveFolderDialogDeps) {
   };
 
   const cancelMoveFolder = () => {
-    console.log('MoveFolder canceled');
     moveFolderDialogVisible.value = false;
     moveFolderTargetKey.value = null;
   };
@@ -130,8 +129,6 @@ export function useMoveFolderDialog(deps: MoveFolderDialogDeps) {
     answered !== null && answered !== undefined && typeof answered === 'object' && !Array.isArray(answered);
 
   const confirmMoveFolder = async () => {
-    console.log('ConfirmMoveFolder triggered');
-
     const node = treeStore.selectedNode;
 
     if (!node?.data?.id) {
@@ -157,11 +154,8 @@ export function useMoveFolderDialog(deps: MoveFolderDialogDeps) {
         // 204: this folder is already under the one that was picked. Nothing was saved, so nothing here is patched and
         // the tree is NOT re-read - the row keeps the counter it holds (still the right one, because nobody moved it)
         // and the stamp it holds (because nobody stamped it), and the screen already says where the folder hangs.
-        console.log('Nothing written: this folder is already under the folder that was picked.');
         return;
       }
-
-      console.log('Move success:', answered);
 
       // P5.7's rule, the folder twin of the rename's (your word "all of them"): the move raised this row's counter, and
       // the tree holds THE row the next folder write names - `data` is the same object the index and the rendered tree

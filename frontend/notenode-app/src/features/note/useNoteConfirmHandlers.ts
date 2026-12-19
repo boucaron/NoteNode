@@ -71,7 +71,7 @@ export function useNoteConfirmHandlers(deps: NoteConfirmHandlerDeps) {
 
   const confirmNewNote = (title: string) => {
     newNoteInput.value = title;
-    console.log('NewNote confirmed:', newNoteInput.value);
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 5 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
     if (!newNoteInput.value.trim()) {
       alert(msg('alert.titleEmpty.copy'));
@@ -144,8 +144,6 @@ export function useNoteConfirmHandlers(deps: NoteConfirmHandlerDeps) {
     NoteService.createNote(note)
       .then(function (data) {
         // handle success
-        console.log(data);
-        console.log('Success');
         if (data !== null && data !== undefined) {
           // Map the response data into the correct Note structure
           const createdNote: Note = {
@@ -201,8 +199,6 @@ export function useNoteConfirmHandlers(deps: NoteConfirmHandlerDeps) {
   };
 
   const confirmDeleteNote = async () => {
-    console.log('ConfirmDeleteNote triggered !');
-
     const currentNote = editor.currentNote.value;
 
     if (!currentNote) return;
@@ -211,8 +207,6 @@ export function useNoteConfirmHandlers(deps: NoteConfirmHandlerDeps) {
 
     try {
       await NoteService.deleteNote(noteId, currentNote.revision);
-
-      console.log('Note deleted successfully!');
 
       /* WHICH OF THE TWO ROW WRITES a marking-delete gets is the notes panel's tick, not a rule this handler invents.
          TICK OFF - the shipped splice, unchanged: an unticked table is the node's live rows and a marked row belongs to

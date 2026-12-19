@@ -184,12 +184,16 @@ describe('showAttachmentDialog (the one request this feature makes)', () => {
     expect(h.selectedAttachment.value).toEqual([]);
   });
 
-  it('logs its own name before anything else (the shipped console line)', async () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): old truth kept -- this row
+     pinned `logs[0] === 'showAttachmentDialog'`, the shipped console line. The strip removed that debug line from
+     `./useAttachments.ts` (dated comment in the file names the act); the pin reads the absence now, and the dialog
+     opening itself stays pinned by the visible-state lines beside it. */
+  it('logs nothing about itself any more (old truth: it logged its own name first)', async () => {
     const h = harness();
 
     await h.showAttachmentDialog();
 
-    expect(logs[0]).toBe('showAttachmentDialog');
+    expect(logs).toEqual([]);
   });
 
   it('a FAILED list opens NO dialog and raises the network-error dialog with the fixed copy', async () => {
@@ -497,12 +501,14 @@ describe('insertDialogAttachment (the dialog’s Insert button, writing through 
  * ------------------------------------------------------------------ */
 
 describe('onRowAttachmentClick and the three columns (pinned as data)', () => {
-  it('a row click only logs the row: it selects nothing and inserts nothing by itself', () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, console strip): old truth kept -- the click logged
+     'onRowAttachmentClick = <row json>'. The log left the file; the no-select / no-insert half stands. */
+  it('a row click selects nothing and inserts nothing by itself (old truth: it also logged the row)', () => {
     const h = harness();
 
     h.onRowAttachmentClick(new Event('click'), attachment(), 0);
 
-    expect(logs).toEqual(['onRowAttachmentClick = ' + JSON.stringify(attachment())]);
+    expect(logs).toEqual([]);
     expect(h.insertValue).not.toHaveBeenCalled();
     expect(h.selectedAttachment.value).toEqual([]);
   });
@@ -744,7 +750,13 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     // that named them, 5 lines of guard, 2 of prettier's spacing). THE FILE IS NOW 21 LINES OVER the 250-line AIM and
     // still 229 short of the 500-line redesign line, and the pin carries the measurement instead of the file being
     // shaved to pass it.
-    expect(lines(attachmentsSource)).toBe(279);
+    /* THE OLD PIN STANDS IN THE COMMENT ABOVE AS THE RECORD; the live assertion follows. */
+    /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): 279 -> 273 -- eight debug
+       console.log lines left `useAttachments.ts` (the emptied row-click handler keeps a 3-line dated note naming
+       the act; prettier joined the blank lines left at the removal sites). The file stands 23 lines OVER the 250
+       aim and 227 short of the 500 redesign line; 0 code line was shaved for this pin -- only logs and their
+       dated record moved. The 279 / 221 above stand as the measurement of the tree they were written on. */
+    expect(lines(attachmentsSource)).toBe(273);
     // the same two files measured against the 500-line redesign line the ruling of 2026-10-30 names: 229 lines of room
     // here, 342 in the dialog. Both numbers read off this tree, neither remembered.
     // RE-POINTED A FIFTH TIME 2026-11-07 (`R8.3`, the dialog tranche): the dialog 158 -> 164 lines, so the room is 336
@@ -763,7 +775,8 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
        and 221 short of the 500-line redesign line, and the pin carries the measurement. The `158` in this row's title and
        the `229 / 342` and `271 / 229` above stand exactly as those two earlier acts recorded them -- a number is corrected
        in NEW text beside the record, never by rewriting the record. */
-    expect(500 - lines(attachmentsSource)).toBe(221);
+    // RE-POINTED with the pin above, 2026-12-19 (console strip): 221 -> 227.
+    expect(500 - lines(attachmentsSource)).toBe(227);
     /* RE-POINTED 21 Nov 2026 (`ASK 261` answered VERBATIM "A", F53 -- the pager's own `request` event wired): the dialog
        went 164 -> 182 lines, `git diff --numstat` 18 / 0 -- APPEND ONLY, 0 line of it removed or re-wrapped. What the 18
        are, read off that diff: ONE template line (`@request="onRequest"`), the 13-line comment naming the vendor lines

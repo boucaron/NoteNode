@@ -106,7 +106,7 @@ export function useHistoryPreview(deps: { isDark: { value: boolean } }) {
   const vditorHistoryContent = ref('');
 
   const getVDitorHistoryContent = () => {
-    console.log('getVDitorHistoryContent called + ' + vditorHistoryInstance.value?.getValue());
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 3 debug console.log lines removed here; 0 behavior moved beyond the printing.
     vditorHistoryContent.value = vditorHistoryInstance.value?.getValue() ?? msg('history.preview.noValue.copy');
   };
 
@@ -122,7 +122,6 @@ export function useHistoryPreview(deps: { isDark: { value: boolean } }) {
   };
 
   const setVDitorHistoryContent = () => {
-    console.log('setVDitorHistoryContent called + ');
     vditorHistoryInstance.value?.setValue(msg('history.preview.empty.copy'));
     // 2026-11-06: `setValue` re-renders the editing DOM, so the read-only state is RE-ASSERTED after it rather than
     // assumed to survive it. Idempotent - `disabled()` on an already-disabled instance adds nothing.
@@ -179,8 +178,6 @@ export function useHistoryPreview(deps: { isDark: { value: boolean } }) {
         updateDarkMode();
         // 2026-11-06: read-only from the first paint, not only after the first pick.
         applyHistoryPreviewReadOnly();
-
-        console.log('After init for VDitor history');
       },
     });
   };

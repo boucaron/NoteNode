@@ -164,19 +164,18 @@ describe('G37 — the clipboard keys are Alt-only (the P3.3 macOS fix, must not 
     }
   });
 
-  it('Alt+C / Alt+V / Alt+X run the app stubs and swallow the key', () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): the stubs no longer log —
+     old truth kept, the three shipped strings were 'Copy action triggered!', 'Paste action triggered!',
+     'Cut action triggered!' and this row watched the log. The observable is now the swallow alone
+     (`preventDefault`), which is what the key stops being handed to the browser. */
+  it('Alt+C / Alt+V / Alt+X reach the app stubs and swallow the key (old truth: the stubs logged first)', () => {
     const deps = makeDeps();
     const { handleKeyDown } = useShortcuts(deps);
 
-    const cases = [
-      { key: 'c', log: 'Copy action triggered!' },
-      { key: 'v', log: 'Paste action triggered!' },
-      { key: 'x', log: 'Cut action triggered!' },
-    ];
-    for (const { key, log } of cases) {
+    for (const key of ['c', 'v', 'x']) {
       const { event, preventDefault } = keyEvent({ key, altKey: true });
       handleKeyDown(event);
-      expect(consoleLog).toHaveBeenCalledWith(log);
+      expect(count(logged(), 'action triggered!')).toBe(0);
       expect(preventDefault).toHaveBeenCalledTimes(1);
     }
   });
@@ -187,7 +186,9 @@ describe('G37 — the clipboard keys are Alt-only (the P3.3 macOS fix, must not 
 
     const { event, preventDefault } = keyEvent({ key: 'c', altKey: true, metaKey: true });
     handleKeyDown(event);
-    expect(consoleLog).toHaveBeenCalledWith('Copy action triggered!');
+    // RE-POINTED 2026-12-19 (REMAINS row 3 item 3, console strip): old truth kept -- this asked the shipped
+    // 'Copy action triggered!' line; the stub no longer logs, the swallow stands as the pin.
+    expect(count(logged(), 'Copy action triggered!')).toBe(0);
     expect(preventDefault).toHaveBeenCalledTimes(1);
   });
 
@@ -286,17 +287,19 @@ describe('the app hotkey switch (seven cases, unchanged)', () => {
     expect(altF2.preventDefault).not.toHaveBeenCalled();
   });
 
-  it('the three clipboard stubs are still console stubs, with their three shipped strings (P5/P8 owns a real clipboard)', () => {
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): old truth kept -- these three
+     handlers WERE console stubs and this row pinned their three shipped strings. The strip removed the three
+     logs; the stubs stay shipped no-ops until P5/P8 owns a real clipboard (dated comment in `./useShortcuts.ts`
+     says where the strings went). A later real clipboard still has to pass this row deliberately: it must keep
+     answering 0 log calls. */
+  it('the three clipboard stubs ship silent now (old truth: they were console stubs, pinned by their three strings)', () => {
     const deps = makeDeps();
     const { handleCut, handleCopy, handlePaste } = useShortcuts(deps);
 
     handleCut();
     handleCopy();
     handlePaste();
-    expect(consoleLog).toHaveBeenCalledWith('Cut action triggered!');
-    expect(consoleLog).toHaveBeenCalledWith('Copy action triggered!');
-    expect(consoleLog).toHaveBeenCalledWith('Paste action triggered!');
-    expect(consoleLog).toHaveBeenCalledTimes(3);
+    expect(consoleLog).toHaveBeenCalledTimes(0);
     expect(deps.newNote).not.toHaveBeenCalled();
   });
 
@@ -443,9 +446,12 @@ describe('the shape of the move, pinned from source (G37 / G39 / G50)', () => {
     expect(count(shortcutsBody, 'handleCopy();')).toBe(1);
     expect(count(shortcutsBody, 'handlePaste();')).toBe(1);
     expect(count(shortcutsBody, 'handleCut();')).toBe(1);
-    expect(count(shortcutsBody, "console.log('Copy action triggered!')")).toBe(1);
-    expect(count(shortcutsBody, "console.log('Paste action triggered!')")).toBe(1);
-    expect(count(shortcutsBody, "console.log('Cut action triggered!')")).toBe(1);
+    /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, console strip): 1 -> 0 each -- the three shipped strings left
+       `./useShortcuts.ts` with the strip (old truth kept in its dated block); the stub NAMES and their calls the
+       switch reaches stand pinned above and below. */
+    expect(count(shortcutsBody, "console.log('Copy action triggered!')")).toBe(0);
+    expect(count(shortcutsBody, "console.log('Paste action triggered!')")).toBe(0);
+    expect(count(shortcutsBody, "console.log('Cut action triggered!')")).toBe(0);
     // No note handler name is reachable from this file any more (it never had them; it must not start).
     expect(count(shortcutsBody, 'handleNewNote(')).toBe(0);
     expect(count(shortcutsBody, 'handleDeleteNote(')).toBe(0);

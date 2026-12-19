@@ -3375,12 +3375,20 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        is the assistant module's own row (`features/assistant/i18n/app.ts`), re-asked UNMOVED in
        `features/assistant/i18n/copyToEditor.test.ts`. THE SIBLING PIN stands in `features/editor/useMarkdownEditor.test.ts`
        and is re-pointed in the same act to the same 721; 715 stands in the block above as the measurement of its tree. */
+    /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): FIVE rows of this table
+       moved and every one of them moved for 0 dictionary reason -- 28 debug console.log lines left these five
+       files, each file keeping the dated line that names the act (prettier then joined the blank lines left at
+       the removal sites, which is where the last few lines of these deltas went): `useMarkdownEditor.ts` 721 ->
+       714 (464 OVER), `useFolderHistoryPanel.ts` 313 -> 307 (57 OVER), `useHistoryPanel.ts` 259 -> 256 (6 OVER),
+       `useNoteConfirmHandlers.ts` 260 -> 254 (4 OVER), `useNoteRenameAndMoveDialogs.ts` 306 -> 291 (41 OVER).
+       0 `msg('` count moved in any of them (re-taken at this stop). The numbers written above stand as the
+       measurements of the trees they were written on. */
     const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 721, 471],
-      ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
-      ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
-      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260, 10],
-      ['features/note/useNoteRenameAndMoveDialogs.ts', noteRenameAndMoveSource, 306, 56],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 714, 464],
+      ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 307, 57],
+      ['features/history/useHistoryPanel.ts', historyPanelSource, 256, 6],
+      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 254, 4],
+      ['features/note/useNoteRenameAndMoveDialogs.ts', noteRenameAndMoveSource, 291, 41],
     ];
     for (const [name, source, linesNow, overAim] of grew) {
       expect(lines(source), name).toBe(linesNow);
@@ -3587,15 +3595,24 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        is where 378 comes from. The rest of the growth is the tag branch of `loadNotesFor`, the chip tail after
        `applyLoadedNotes`, the `filterTag` watch and their comments. A row `R8.3` wrote for the copy act therefore moves for a
        tag act, and the reason is written here rather than left to a diff. The OTHER SEVEN entries of this list are UNCHANGED. */
+    /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): SEVEN of these eight rows
+       moved, 0 of them for a dictionary reason -- the strip took debug console.log lines out (and left one dated
+       line per file; in `useVersionRestore.ts` and `useMoveFolderDialog.ts` the two 'refusal' lines were
+       RE-CLASSIFIED log -> warn with a two-line justification each, which is why that row stands where it does),
+       and prettier joined the blank lines left at the removal sites: browseTreeWiring 378 -> 366,
+       useVersionRestore 223 -> 227, useMoveFolderDialog 207 -> 201, useNewNodeDialog 232 -> 231,
+       useNodeRenameAndDeleteDialogs 274 -> 264, useNoteConfirmHandlers 260 -> 254, useTrashPanel 282 -> 280.
+       `useRestoreRecord.ts` 123 is UNMOVED -- it carried 0 console.log to begin with.
+       NO file crossed the 250 aim in this act; the numbers above stand as the measurements of their trees. */
     const grewHere: [string, string, number][] = [
-      ['features/browse/useBrowseTreeWiring.ts', browseTreeWiringMoveSource, 378],
+      ['features/browse/useBrowseTreeWiring.ts', browseTreeWiringMoveSource, 366],
       ['features/history/useRestoreRecord.ts', restoreRecordMoveSource, 123],
-      ['features/history/useVersionRestore.ts', versionRestoreMoveSource, 223],
-      ['features/move/useMoveFolderDialog.ts', moveFolderOpenerSource, 207],
-      ['features/node/useNewNodeDialog.ts', newNodeOpenerSource, 232],
-      ['features/node/useNodeRenameAndDeleteDialogs.ts', nodeRenameAndDeleteSource, 274],
-      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260],
-      ['features/trash/useTrashPanel.ts', trashPanelMoveSource, 282],
+      ['features/history/useVersionRestore.ts', versionRestoreMoveSource, 227],
+      ['features/move/useMoveFolderDialog.ts', moveFolderOpenerSource, 201],
+      ['features/node/useNewNodeDialog.ts', newNodeOpenerSource, 231],
+      ['features/node/useNodeRenameAndDeleteDialogs.ts', nodeRenameAndDeleteSource, 264],
+      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 254],
+      ['features/trash/useTrashPanel.ts', trashPanelMoveSource, 280],
     ];
     for (const [name, source, linesNow] of grewHere) {
       expect(lines(source), name).toBe(linesNow);

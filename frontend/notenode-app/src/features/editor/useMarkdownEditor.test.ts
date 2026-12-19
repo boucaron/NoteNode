@@ -350,7 +350,10 @@ describe('what the composable now owns (the same lines, read where they live)', 
     expect(markdownEditorSource).toContain('resetContentBaseline: false');
     expect(markdownEditorSource).toContain('if (resetContentBaseline) {');
     expect(markdownEditorSource).toContain('vditorInstance.value?.destroy();');
-    expect(markdownEditorSource).toContain('console.log(\n      `layout crossed 768px:');
+    // RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): the 'layout crossed 768px'
+    // log line left `./useMarkdownEditor.ts` -- old truth kept; it stood at the head of this watcher. The
+    // rebuild needles beside this one stand needle for needle; the log spelling is now pinned ABSENT.
+    expect(markdownEditorSource).not.toContain('console.log(\n      `layout crossed 768px:');
   });
 
   /* `R8.3` STAGE D's rebuild half (2026-11-08, the owner's word "Build it", answering the ask this hand put). WHAT
@@ -398,16 +401,20 @@ describe('what the composable now owns (the same lines, read where they live)', 
        `contentBaseline.value =` 2, `editorStore.setContentBaseline(` 2. THE ACT ADDS 0 `Notify`, 0 `msg('`, 0 dictionary
        row and 0 `getValue()` read -- the insert reuses the hook the upload and the attachment dialog already call. */
     expect(count(markdownEditorSource, 'watch(')).toBe(4); // 2 rebuild routes + the D-3 comment + 2026-12-19 SECOND HALF's consume watcher
-    // The 768 px route is UNTOUCHED by this act, needle for needle.
+    // The 768 px route is UNTOUCHED by this act, needle for needle -- except the 2026-12-19 console strip
+    // re-point above (REMAINS row 3 item 3), which moved this needle from present to absent, old truth kept.
     expect(markdownEditorSource).toContain('watch(isMobileLayout,');
-    expect(markdownEditorSource).toContain('console.log(\n      `layout crossed 768px:');
+    expect(markdownEditorSource).not.toContain('console.log(\n      `layout crossed 768px:');
     // And this act KEYED NOTHING: the file still asks the dictionary 6 times, and what the rebuild did is said to the
     // developer in a log line -- developer copy, not screen copy, so it joins no dictionary row.
     // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 6 became 8 -- the transfer button's `Notify` wrapper asks
     // the new pair (`editor.transfer.sent.copy` / `editor.transfer.empty.copy`); the 6 stands above as the record of the
     // rebuild stop that wrote this row.
     expect(count(markdownEditorSource, "msg('")).toBe(8);
-    expect(markdownEditorSource).toContain('`locale changed: ${wasLocale} -> ${nextLocale}, re-init Vditor`');
+    // RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): the language-rebuild log
+    // line left `./useMarkdownEditor.ts` -- old truth kept, it announced the swap in exactly this spelling;
+    // the rebuild itself stands pinned above.
+    expect(markdownEditorSource).not.toContain('`locale changed: ${wasLocale} -> ${nextLocale}, re-init Vditor`');
   });
 
   it('the save is a NoteService call on the shared client; the /api string left in this file is dialog text', () => {
@@ -1053,8 +1060,15 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        0 `insertValue(` joined -- the censuses above stand. THE SIBLING PIN OF THIS SAME NUMBER stands in
        `src/i18n/messages.test.ts` (the `grew` table) and is re-pointed in the same act to the same 721; 715 stands
        in the block above as the measurement of the tree it was written on. */
-    expect(lines(markdownEditorSource)).toBe(721);
-    expect(lines(vditorConfigSource)).toBe(292);
+    /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): 721 -> 715 -- five debug
+       console.log lines left `./useMarkdownEditor.ts` (the 'layout crossed 768px' one standing as a three-line
+       statement) and one dated line names the act; prettier joined the blank lines left at the removal sites;
+       `vditorConfig.ts` 292 -> 288 the same way (five lines out, one note in). 0 behavior moved beyond the
+       printing; the censuses above (`watch(` 4, `msg('` 8, `Notify.create(` 7) were re-taken at this stop and
+       STAND. THE SIBLING PIN stands in `src/i18n/messages.test.ts` (the `grew` table) and is re-pointed in the
+       same act to the same 714; 721 stands in the block above as the measurement of the tree it was written on. */
+    expect(lines(markdownEditorSource)).toBe(714);
+    expect(lines(vditorConfigSource)).toBe(288);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(112);
   });

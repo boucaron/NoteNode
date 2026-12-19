@@ -83,7 +83,7 @@ export interface BrowseTreeWiringDeps {
 export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
   const {
     treeStore,
-    treeData,
+    treeData: _treeData, // 2026-12-19 (REMAINS row 3 item 3): its last read was the removed 'Tree loaded' debug log; the DEP shape stands, the binding keeps the underscore name
     notesStore,
     networkErrorDialogMessage,
     networkErrorDialogVisible,
@@ -113,13 +113,11 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
   const { loadChipsFor } = useTagPanel({ tagsStore, notesStore });
 
   const handleRefresh = () => {
-    console.log('RefreshNodeNotes');
+    // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 9 debug console.log lines removed here and 1 re-classified log -> warn. Both re-classifications report a problem the path otherwise leaves silent; 0 other behavior moved.
     loadNodeNodes();
   };
 
   const loadNodeNodes = async () => {
-    console.log('loadNodeNodes called');
-
     try {
       // P4.4: one request, one build. `fetchNodeTrees()` (src/api/endpoints/nodeTreeService.ts, now
       // deleted) built TWO trees out of this one response - `mainTree`/`mainMap` for the sidebar and a
@@ -129,8 +127,6 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
       const records = await folderRecords();
 
       treeStore.loadTree(records);
-
-      console.log('Tree loaded:', treeData.value);
     } catch (error) {
       // Not a request: this literal is the text of the "tree could not load" dialog, and `src/api/client.test.ts`
       // counts it as the one non-request URL in this file. The request itself is `/notenodes/active` on
@@ -174,8 +170,6 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
    *  with fewer rows than the page it was on. */
   const loadNotesFor = async (key: string | null, pageNumber = 0) => {
     try {
-      console.log('Fetching notes for node:', key, 'page:', pageNumber);
-
       const filter = tagsStore.filterTag;
       const window = filter === null ? await noteRows(key, pageNumber) : await notesCarryingTag(filter, pageNumber);
 
@@ -212,8 +206,6 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
    *  50, NOT the tree's 200: a filtered list is drawn by the same pager the folder's own list is drawn by, and a bigger page
    *  would be a table with a pager that lies about how many rows it is holding. */
   const notesCarryingTag = async (name: string, pageNumber: number) => {
-    console.log('Filtering notes by tag:', name);
-
     const tagged = await TagService.getNotesCarryingTag(name, pageNumber, TABLE_PAGE_SIZE);
 
     return { rows: tagged.content, total: tagged.totalElements, pageNumber: tagged.number };
@@ -229,8 +221,6 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
   };
 
   const onNodeSelect = async (key: string | null) => {
-    console.log('onNodeSelect key:', key);
-
     if (!key) {
       treeStore.selectNodeKey(null);
       await loadNotesFor(null, 0);
@@ -276,8 +266,6 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
    * refusing here un-marks the row instead of leaving a highlight the confirm would then ignore.
    */
   const onMoveNoteSelect = (key: string | null) => {
-    console.log('onMoveNoteSelect key:', key);
-
     if (!key) {
       treeStore.selectMoveTarget(null);
       return;
@@ -289,7 +277,9 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
     const picked = treeStore.index[key]?.data;
 
     if (picked !== undefined && folderStateLabel(picked) !== null) {
-      console.log('Target refused: this folder is deleted and cannot receive a move. key:', key);
+      // log -> warn (REMAINS row 3 item 3, 2026-12-19): this reports a refusal or an invalid attempt the path
+      // otherwise leaves silent; re-classified so the record survives the strip. 0 other behavior moved.
+      console.warn('Target refused: this folder is deleted and cannot receive a move. key:', key);
       treeStore.selectMoveTarget(null);
       return;
     }
@@ -303,7 +293,6 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
   };
 
   const findAndSelectNode = async (nodeKey: string, noteKey: string) => {
-    console.log('findAndSelectNode node:', nodeKey, 'note:', noteKey);
     // 1. load node + notes (WAIT for it)
     await onNodeSelect(nodeKey);
     treeStore.selectNodeKey(nodeKey);
@@ -321,7 +310,6 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
       console.warn('Note not found after node load:', noteKey);
       return;
     }
-    console.log('findAndSelectNode key found = loading');
     // 3. directly call row click (no fake event)
     onRowClick({} as Event, row, notesStore.rows.indexOf(row));
   };

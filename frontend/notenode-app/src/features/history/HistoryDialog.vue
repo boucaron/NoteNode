@@ -388,7 +388,7 @@ export default defineComponent({
       (entries) => {
         const entry = entries.length > 0 ? entries[entries.length - 1] : undefined;
         if (entry !== undefined) {
-          console.log('selectedHistoryEntry watcher -> preview');
+          // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 1 debug console.log lines removed here; 0 behavior moved beyond the printing.
           setPreviewContent(entry.content);
           updateDarkMode();
         }

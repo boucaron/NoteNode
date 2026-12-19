@@ -21,7 +21,7 @@ export const useUserStore = defineStore('user', {
      * @param metadata - Partial<UserMetadata>
      */
     setUserMetadata(metadata: Partial<UserMetadata>) {
-      console.log('Updating user metadata:', metadata);
+      // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 2 debug console.log lines removed here; 0 behavior moved beyond the printing.
       Object.assign(this, metadata);
     },
 
@@ -29,7 +29,6 @@ export const useUserStore = defineStore('user', {
      * Resets the user's metadata
      */
     clearUserMetadata() {
-      console.log('Clearing user metadata');
       this.login = '';
       this.email = '';
       this.firstname = '';

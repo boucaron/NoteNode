@@ -421,9 +421,14 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        `../../i18n/messages.ts`, the three comment lines naming the keyed fallback, and prettier's wrap of the call from 
        one line into three. `refusalSentence`, `adoptStamp`, the optional `refreshRestoreRecord` dep and the write itself 
        did not move. THE FILE IS STILL INSIDE THE AIM: 27 lines of room left, 277 short of the redesign line. */
-    expect(lines(versionRestoreSource)).toBe(223);
-    expect(250 - lines(versionRestoreSource)).toBe(27);
-    expect(500 - lines(versionRestoreSource)).toBe(277);
+    /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): 223 -> 227 -- one debug
+       console.log left `./useVersionRestore.ts` and the two refusal guards' lines were RE-CLASSIFIED log -> warn
+       (they report an invalid attempt the path otherwise leaves silent; each carries a two-line justification),
+       and one dated line names the act. Net +4 lines of comment for -3 lines of chatter; 0 behavior moved beyond
+       the printing. THE FILE IS STILL INSIDE THE AIM: 23 lines of room left, 273 short of the redesign line. */
+    expect(lines(versionRestoreSource)).toBe(227);
+    expect(250 - lines(versionRestoreSource)).toBe(23);
+    expect(500 - lines(versionRestoreSource)).toBe(273);
 
     /* 288 -> 315 (+27, 0 removed): the SECOND READ this dialog makes, which is what ruling 4b owed - the saved-version
        rows are written by six postgres triggers and a trigger never sees an HTTP caller, so no row of `note_history`
@@ -482,9 +487,13 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        composition). The `const url = '/api/notesHistory/' + row.id;` line did NOT move, `refusalSentence` did not move,
        and no request line moved. THE PANEL IS 9 OVER THE 250 AIM now, 241 short of the 500 redesign line -- named and not
        shaved, still on `scripts/gate.sh`'s named list (D18). The 250, the 370 and the 255 above stand exactly as written. */
-    expect(lines(historyPanelSource)).toBe(259);
-    expect(lines(historyPanelSource) - 250).toBe(9);
-    expect(500 - lines(historyPanelSource)).toBe(241);
+    /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): 259 -> 256 -- four debug
+       console.log lines left `./useHistoryPanel.ts` and one dated line names the act; 0 behavior moved beyond
+       the printing. THE PANEL IS 6 OVER THE 250 AIM now, still named, still unshaved (D18); the 259 / 9 / 241
+       above stand as the measurement of the tree they were written on. */
+    expect(lines(historyPanelSource)).toBe(256);
+    expect(lines(historyPanelSource) - 250).toBe(6);
+    expect(500 - lines(historyPanelSource)).toBe(244);
 
     /* 289 -> 315 (+26, 0 removed): one line of markup at the top of the note body - the restore record printed IN THE
        OPEN, because your own browser pass of 2026-10-22 rejected this dialog's tooltip family twice and then rejected
