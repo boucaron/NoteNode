@@ -537,3 +537,38 @@ body.body--dark .vditor--dark .vditor-reset pre {
 body.body--dark .vditor--dark .vditor-reset .hljs {
   background: #3a3a42;
 }
+/* NIGHT ABC NOTATION PAPER -- 2026-12-19, at the owner's ordered fix, his report VERBATIM:
+   "I noticed an issue in the ai tab, when using abc music notation, there is still style in darkmode, and it is
+   very difficult to read frankly: body.body--dark .vditor--dark .vditor-reset pre { background: #2c2c32; border:
+   1px solid #8b949e; }". THE RENDER, live-measured at this stop (chromium 1280x900 on the vite dev server,
+   scratch /c/msys64/Downloads/nn_abcfix_20261219, /api stubbed the nn_gap3_live way, 0 backend write, 0 login):
+   a fenced abc block renders in the Assistant chat (read-only mount, chain pre.vditor-reset > div.vditor-ir__node
+   > pre.vditor-ir__preview > div.language-abc > svg) and in the Browse editor alike -- index.js:9446-9448 runs
+   processCodeRender over every ir__preview that carries data-render 2; index.js:5516-5518 routes language abc to
+   abcRender; index.js:2869 finds the element by querySelectorAll of language-abc; index.js:2813 hands it to
+   ABCJS.renderAbc; :2814-2815 write the inline overflow and the data-processed marker. abcjs v5.10.3
+   (public/vditor/dist/js/abcjs/abcjs_basic.min.js, its header line) REPLACES the code element with a div of the
+   same class and draws the staff in dark ink meant for light paper: measured on the live svg, 64 nodes computed
+   rgb(0,0,0) fill plus 25 rgb(0,0,0) stroke. THE FAULT: the chip block above out-ranks assistant.css:463 (0,3,1)
+   and assistant.css:590 and paints the NOTATION face like a code fence -- measured rgb(44,44,50) background with
+   a 1px rgb(139,148,158) border on BOTH surfaces at night -- so the ink sits at 1.51:1 (WCAG, hex re-taken by
+   scratch script): under the 3.0 floor this house holds graphics to, and far under the 4.5 it holds the
+   text-like glyphs of the same ink to (title, meter, key signature). WHAT LANDS, ONE property on ONE face: light
+   paper #ffffff -- the very face the chat measures in day (measured day: chat #ffffff, ink 21.00; editor face
+   transparent over the vendor panel). THE MATCH IS THE RENDER MARKER: the guard below asks for a rendered
+   div.language-abc marked data-processed as the DIRECT CHILD of the pre. A source fence
+   (pre.vditor-ir__marker--pre) carries code.language-abc, never a div, so every ordinary code fence this chip
+   has ever painted -- chat, editor, History preview -- keeps its face and its border BYTE-UNCHANGED; mermaid,
+   math and the themed previews keep their own painted faces; and where abcjs never renders (script absent, 0
+   marker, the element stays code) the fence keeps the chip and stays readable. SPECIFICITY: this selector rides
+   (0,5,3) -- the chip's (0,3,2) plus the div.language-abc class and its data-processed attribute counted through
+   the guard -- and stands later in the sheet, so only the background flips; the chip's border stands UNWRITTEN
+   and now reads 3.08 on the paper (>= 3.0; a frame is graphics, not text). CONTRAST AFTER, re-taken: ink
+   rgb(0,0,0) on #ffffff = 21.00 on both surfaces, was 1.51; source-fence text 0 touched. NIGHT ONLY: every
+   selector here demands body.body--dark AND .vditor--dark; the day faces were re-taken at this stop and moved 0.
+   Assistant.css 0 touched -- its :463 and :590 fences never painted the night face (the chip out-ranked them).
+   node_modules/, the vendor sheets and every committed line above stand untouched; this block is tail-appended
+   at the file's end, 0 committed line rewritten. */
+body.body--dark .vditor--dark .vditor-reset pre:has(> div.language-abc[data-processed]) {
+  background: #ffffff;
+}

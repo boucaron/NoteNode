@@ -611,9 +611,18 @@ describe('the budget (D20) and the rung this file can reach (G46)', () => {
        1, so this act adds 0 rule of that exact shape -- it rides (0,4,1) through `.vditor-reset` and outranks the
        committed base rule at (0,3,1) by specificity instead of position. THE HEXES are the chat's own night pair:
        #2c2c32 = --sc-input-bg (`assistant.css:66`), #3a3a42 = --sc-border (:65). */
-    expect(count(styleSource, 'body.body--dark .vditor--dark .vditor-reset pre {')).toBe(1);
+    /* 2026-12-19 RE-TAKE (the ABC NOTATION PAPER act, the owner's ordered ai-tab fix): the selector needle moved
+       to RULE SHAPE (selector line + the rule's own declaration line) because the NIGHT ABC NOTATION PAPER block
+       quotes the owner's report VERBATIM -- his quote spells this very selector and its face hex as one prose
+       line, and committed text is not rewritten to dodge a quote. The house way, same as the hljs-section note
+       above: read the fact off the rule body. The shape answers 1 -- one rule of that shape still ships, and the
+       paper act added 0 fence rule. The face-hex prose count moves 1 -> 2 for the same quote, re-taken below;
+       the border and chip hexes answer 1 still. */
+    expect(count(styleSource, 'body.body--dark .vditor--dark .vditor-reset pre {\n  background: #2c2c32;')).toBe(1);
     expect(count(styleSource, 'body.body--dark .vditor--dark .vditor-reset .hljs {')).toBe(1);
-    expect(count(styleSource, 'background: #2c2c32;')).toBe(1);
+    /* 2026-12-19 RE-TAKE (same act): the face-hex count moves 1 -> 2 with 0 chip rule touched -- the owner's
+       verbatim quote spells this very declaration as prose (a one-line quote; 0 rule added). */
+    expect(count(styleSource, 'background: #2c2c32;')).toBe(2);
     expect(count(styleSource, 'border: 1px solid #8b949e;')).toBe(1);
     expect(count(styleSource, 'background: #3a3a42;')).toBe(1);
   });
@@ -629,7 +638,11 @@ describe('the budget (D20) and the rung this file can reach (G46)', () => {
     const chipAct = styleSource.slice(chipFaceAt);
     expect(count(chipAct, 'color:')).toBe(0);
     expect(count(chipAct, '!important')).toBe(0);
-    expect(count(chipAct, '}')).toBe(2);
+    /* 2026-12-19 RE-TAKE (the ABC NOTATION PAPER act): this region now runs to the sheet's end and carries
+       THREE closing braces of rule -- the committed two chip rules plus the appended paper rule -- and the
+       owner's quoted rule inside that block's comment spells its own closing brace, so the count is 4, re-taken.
+       The color census 0 stands: the paper rule writes 0 color line and its comment quotes none either. */
+    expect(count(chipAct, '}')).toBe(4);
     expect(count(styleSource, 'background: #2f363d;')).toBe(1);
   });
 });
