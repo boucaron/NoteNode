@@ -82,6 +82,10 @@ export function useBrowseComposition() {
        half of the layout is where they land. Only the two WIDTHS and the two DRAG STARTS cross: the mousemove / mouseup
        listeners and the storage write stay with the owner in `../navigation/useLayoutPanels.ts`, which is the only
        place a width is ever written. */
+    /* RE-POINTED IN NEW TEXT 2026-12-20 (the owner's ordered iPad pointer swap, option 1): the two DRAG STARTS
+        above carry a `PointerEvent` now and the listener names on the owner's side are `pointermove` / `pointerup` --
+        the sentence above stands as committed and is the record of the stop that wrote it. Nothing of THIS file moved
+        in that act: the same four names cross, 0 width is written here, and the listener pair still has ONE owner. */
     sidebarWidth,
     assistantWidth,
     startResize,
@@ -197,6 +201,9 @@ export function useBrowseComposition() {
      wrote it: this file destructures `sidebarWidth` and `startResize` now, with `assistantWidth` and
      `startResizeAssistant` beside them, because the desktop layout binds all four. `onResize` / `stopResize` and their
      assistant twins stay undestructured -- no binding reads a mousemove or a mouseup. */
+  /* RE-POINTED IN NEW TEXT 2026-12-20 (option 1, the pointer swap): as of that stop the machine this sentence names
+     runs on `pointermove` / `pointerup`. The claim this row guards survives unchanged -- 0 binding of this file reads a
+     drag-step listener, whichever name it carries. */
   const { handleRefresh, onNodeSelect, onNotesPagination, notesPage, onMoveNoteSelect, findAndSelectNode } =
     useBrowseTreeWiring({
       treeStore,

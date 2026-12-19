@@ -353,7 +353,10 @@ describe('the shape of the move (what a gate cannot see)', () => {
     expect(layoutPanelsSource).toContain("classList.remove('my-app-dark')");
     expect(layoutPanelsSource).toContain("classList.add('my-app-day')");
     expect(layoutPanelsSource).toContain('--app-font-size');
-    expect(layoutPanelsSource).toContain("document.addEventListener('mousemove', onResize)");
+    // RE-POINTED 2026-12-20 (the owner's ordered iPad pointer swap, option 1): the needle this row quotes is the drag
+    // machine's START listener, and that listener is a `pointermove` now -- 0 claim of THIS row moved (the machine still
+    // attaches its own listeners and still removes them on unmount).
+    expect(layoutPanelsSource).toContain("document.addEventListener('pointermove', onResize)");
     expect(layoutPanelsSource).toContain('onUnmounted(removeResizeListeners)');
     expect(layoutPanelsSource).toContain("from 'quasar'");
   });
@@ -709,8 +712,53 @@ describe('THE ASSISTANT TRIO AND THE WINDOW WATCHER, pinned as source shape (202
     // The drag listeners of BOTH panels leave through one function, and that function is the unmount's argument.
     expect(countWidths(layoutPanelsSource, 'const removeDragListeners = () => {')).toBe(1);
     expect(countWidths(layoutPanelsSource, 'removeDragListeners();')).toBe(3); // two drag ends + the unmount path
-    expect(countWidths(layoutPanelsSource, "document.removeEventListener('mousemove', onResizeAssistant)")).toBe(1);
-    expect(countWidths(layoutPanelsSource, "document.removeEventListener('mouseup', stopResizeAssistant)")).toBe(1);
+    // RE-POINTED 2026-12-20 (the pointer swap, option 1): the same two removals, the other half of the pair, read under
+    // the names the machine now uses. 0 claim of this row moved -- one removal function, one unmount route.
+    expect(countWidths(layoutPanelsSource, "document.removeEventListener('pointermove', onResizeAssistant)")).toBe(1);
+    expect(countWidths(layoutPanelsSource, "document.removeEventListener('pointerup', stopResizeAssistant)")).toBe(1);
+  });
+
+  /* THE POINTER SWAP, pinned as source shape -- 2026-12-20 (the owner's ordered iPad fix, option 1). The pixels a finger
+     moves are a live reading, taken in the scratch proof beside this commit; what CAN be pinned in a `node` run is that
+     the drag machine attaches and removes ONE add-site and ONE remove-site per handler per name, and that 0 mouse name
+     of it is left live. Prose is excluded here for the same reason `src/stores/transferStore.test.ts` excludes it with
+     its own `codeOnly`: this file carries committed sentences about `mousemove` / `mouseup` (the P4.2 header item 2,
+     the storage-write note) and a count through prose measures the sentence, not the machine. */
+  it('THE DRAG MACHINE IS POINTER-ONLY (2026-12-20, option 1): 0 live mouse listener, and every pair balances', () => {
+    // Comments stripped the same way `transferStore.test.ts:codeOnly` strips them: block first, then line.
+    const codeOnly = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    const code = codeOnly(layoutPanelsSource);
+
+    for (const dead of [
+      "document.addEventListener('mousemove'",
+      "document.removeEventListener('mousemove'",
+      "document.addEventListener('mouseup'",
+      "document.removeEventListener('mouseup'",
+    ]) {
+      expect(countWidths(code, dead), `${dead} -- 0 live site left`).toBe(0);
+    }
+
+    // One add-site and one remove-site per handler, both halves, per the idiom the rows above already count.
+    for (const name of ['onResize', 'onResizeAssistant', 'stopResize', 'stopResizeAssistant']) {
+      const kind = name.startsWith('stop') ? 'pointerup' : 'pointermove';
+      expect(countWidths(code, `document.addEventListener('${kind}', ${name})`), `the add-site of ${name}`).toBe(1);
+      expect(countWidths(code, `document.removeEventListener('${kind}', ${name})`), `the remove-site of ${name}`).toBe(
+        1,
+      );
+    }
+
+    // THE DRAG STARTS TAKE A PointerEvent, and 0 mouse-typed relay is left in the machine.
+    for (const declaration of [
+      'const startResize = (event: PointerEvent) => {',
+      'const onResize = (event: PointerEvent) => {',
+      'const stopResize = () => {',
+      'const startResizeAssistant = (event: PointerEvent) => {',
+      'const onResizeAssistant = (event: PointerEvent) => {',
+      'const stopResizeAssistant = () => {',
+    ]) {
+      expect(countWidths(layoutPanelsSource, declaration), declaration).toBe(1);
+    }
+    expect(countWidths(code, 'event: MouseEvent'), '0 MouseEvent handler left live in this file').toBe(0);
   });
 
   it('the clamp is READ where the width is WRITTEN -- no panel width is set anywhere but through a clamp', () => {

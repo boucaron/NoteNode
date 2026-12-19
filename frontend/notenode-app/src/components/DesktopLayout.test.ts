@@ -191,10 +191,15 @@ describe('THE DESKTOP LAYOUT AFTER THE 2026-11-09 FIX (the owner: "Fix it")', ()
  * proof beside this commit, on the real DOM at 1280 x 900, and reported there.
  * --------------------------------------------------------------------------------------------- */
 describe('THE RESIZE SHAPE JOINED THIS MARKUP AND NOTHING ABOVE IT MOVED (2026-12-18, Option A)', () => {
-  it('TWO HANDLES EXIST, one per side panel, each handing its mousedown up', () => {
+  it('TWO HANDLES EXIST, one per side panel, each handing its pointerdown up (RE-POINTED 2026-12-20 BY THE OWNER-ORDERED iPad POINTER SWAP, option 1: the two rows below read `@pointerdown`, and the `@mousedown` spelling they used to count is pinned as GONE in the two rows beside them -- 0 claim of the handle COUNT moved, the two handles and their two `v-show` partners answer the same numbers as 18 Dec)', () => {
     expect(count(layoutMarkup, 'class="resize-handle"'), 'the two handles').toBe(2);
-    expect(count(layoutMarkup, '@mousedown="onSidebarHandleDown"'), 'the sidebar handle').toBe(1);
-    expect(count(layoutMarkup, '@mousedown="onAssistantHandleDown"'), 'the assistant handle').toBe(1);
+    expect(count(layoutMarkup, '@pointerdown="onSidebarHandleDown"'), 'the sidebar handle').toBe(1);
+    expect(count(layoutMarkup, '@pointerdown="onAssistantHandleDown"'), 'the assistant handle').toBe(1);
+    // The old spelling is pinned as a 0 and not left to drift: a handle that answers BOTH would double-start a drag.
+    expect(count(layoutMarkup, '@mousedown'), '0 mouse-bound handle left in this markup').toBe(0);
+    expect(count(desktopLayoutSource, '@mousedown'), '0 mouse-bound handle in the whole file, comments included').toBe(
+      0,
+    );
     // Each hides with the panel it resizes, and 0 of them is a `v-if` -- the panel's own `v-if` count stands at 1 above.
     expect(count(layoutMarkup, 'v-show="showSidebar"'), 'the sidebar div and its handle').toBe(2);
     expect(
@@ -240,5 +245,30 @@ describe('THE RESIZE SHAPE JOINED THIS MARKUP AND NOTHING ABOVE IT MOVED (2026-1
     expect(count(styleBlock, 'height:'), '0 height rule in the style block').toBe(0);
     expect(count(styleBlock, '100%'), '0 share either').toBe(0);
     expect(count(styleBlock, 'align-self: stretch;'), 'the handle takes the row cross size').toBe(1);
+  });
+
+  /* THE POINTER SWAP'S OWN ROWS -- 2026-12-20 (the owner's ordered iPad fix, option 1). The pixels a touch drag moves
+     are a live reading (`/c/msys64/Downloads/nn_ipadfix_20261220/`, beside this commit); what THESE rows can prove is
+     the shape that makes the reading possible: the handle is bound to the event a finger fires, and it keeps the finger
+     for the drag instead of handing it to the browser's pan. */
+  it('THE RELAY TYPES ARE PointerEvent, and 0 handle of this file relays a MouseEvent any more', () => {
+    expect(
+      count(desktopLayoutSource, 'const onSidebarHandleDown = (event: PointerEvent) => {'),
+      'the sidebar relay',
+    ).toBe(1);
+    expect(
+      count(desktopLayoutSource, 'const onAssistantHandleDown = (event: PointerEvent) => {'),
+      'the assistant relay',
+    ).toBe(1);
+    expect(count(desktopLayoutSource, '(event: MouseEvent)'), '0 MouseEvent relay left').toBe(0);
+  });
+
+  it('THE HANDLE SPELLS `touch-action: none` EXACTLY ONCE -- the rule a finger drag needs to stay a drag', () => {
+    const styleBlock = desktopLayoutSource.slice(desktopLayoutSource.indexOf('<style scoped>'));
+    expect(count(styleBlock, 'touch-action: none;'), 'the declaration, semicolon spelled').toBe(1);
+    // The same needle counted over the whole style block answers FOUR, and the difference is named rather than hidden:
+    // ONE declaration plus THREE mentions in the dated comment that records why it joined (`touch-action: none` once,
+    // `touch-action: auto` twice). A count through a file's own prose is a different measurement (G50).
+    expect(count(styleBlock, 'touch-action'), 'declaration plus prose').toBe(4);
   });
 });

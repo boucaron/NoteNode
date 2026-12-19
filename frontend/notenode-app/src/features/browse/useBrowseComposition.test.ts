@@ -225,8 +225,8 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 29 lines OVER
        file moved 0 line. THE OVERSHOOT IS HONEST: 51 OVER the 250 aim against the 500 redesign line -- the ceiling this
        file's own header records your ruling of 2026-10-30 sets -- with 199 lines of room left, 22 more than the last
        reading spent. */
-    expect(lineCount(compositionSource)).toBe(301);
-    expect(compositionSource.split('\n').length).toBe(302); // the +1 `split` answers on a file ending in a newline
+    expect(lineCount(compositionSource)).toBe(308);
+    expect(compositionSource.split('\n').length).toBe(309); // the +1 `split` answers on a file ending in a newline
     /* P5.10 (2026-10-29), your word "Ok all" on the over-budget list of this piece: 249 -> 259 while the piece was
        written, 253 after `prettier --write` re-broke the long destructuring lines (six lines it saved, none of them
        meaning). The 9 lines the paging piece added are the wiring destructure's two new names, the dialog-half call's
@@ -284,11 +284,15 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 29 lines OVER
     expect(lineCount(dialogViewsSource) - 250).toBe(72);
     // the redesign line the ruling of 2026-10-30 names, measured for both halves of the pair off this tree
     // RE-POINTED 2026-12-18 (Option A): 221 -> 199, the 22 lines the pair above counts.
-    expect(500 - lineCount(compositionSource)).toBe(199);
+    // RE-POINTED 2026-12-20 (the owner's ordered iPad pointer swap, option 1): 199 -> 192, the SEVEN comment lines this
+    // act wrote BESIDE the two stale `mousemove / mouseup` sentences of `useBrowseComposition.ts` rather than over them
+    // (0 committed sentence rewritten; 0 code line of that file moved).
+    expect(500 - lineCount(compositionSource)).toBe(192);
     expect(500 - lineCount(dialogViewsSource)).toBe(178);
     // and the overshoot itself, as the ruling measures it: 29 OVER the aim here, 72 OVER in the pair
     // RE-POINTED 2026-12-18 (Option A): 29 -> 51 here; the pair's 72 stands, that file moved 0 line at this stop.
-    expect(lineCount(compositionSource) - 250).toBe(51);
+    // RE-POINTED 2026-12-20 (the pointer swap above): 51 -> 58, the same seven comment lines read the other way.
+    expect(lineCount(compositionSource) - 250).toBe(58);
     // the file the row half moved into is inside the same budget, measured rather than assumed
     expect(lineCount(rowWiringSource)).toBeLessThanOrEqual(250);
     expect(250 - lineCount(rowWiringSource)).toBe(158);

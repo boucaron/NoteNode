@@ -101,7 +101,15 @@
          `../features/navigation/useLayoutPanels.ts`), and it hides with the panel it resizes. Its mousedown is handed
          UP: this layout emits, `src/views/BrowseView.vue` wires it, and the owner of the width is the one that listens
          to the mouse -- the same route the two history relays of this file already take. -->
-    <div v-show="showSidebar" class="resize-handle" @mousedown="onSidebarHandleDown"></div>
+    <!-- THE BINDING IS A POINTERDOWN NOW, NOT A MOUSEDOWN -- 2026-12-20 (the owner's ordered iPad fix, option 1: the
+         pointer swap). THE SENTENCE ABOVE STANDS AS COMMITTED and it is what this file did until this act. WHAT MEASURED
+         CHANGED IT: on a touch device the vendor chain never begins with a `mousedown`. The 2026-12-20 scratch matrix
+         (`/c/msys64/Downloads/nn_ipad_matrix_20261220/matrix.mjs`, live at :5173, iPad UA, `hasTouch: true`) dispatched a
+         six-step touch drag on this handle at 1024 / 1180 / 1280 and the sidebar answered 0 px at EVERY width, while the
+         same page's mouse drag answered 38 / 180 / 180. `pointerdown` is the one event both a mouse and a finger fire,
+         and `MouseEvent` is a subtype of `PointerEvent`, so the swap costs 0 mouse behaviour: the same relay, the same
+         payload, one name wider. The assistant handle below carries the same swap. -->
+    <div v-show="showSidebar" class="resize-handle" @pointerdown="onSidebarHandleDown"></div>
 
     <!-- Editor -->
     <!-- THE EDITOR ABSORBS WHAT IS LEFT (2026-12-18, Option A): one flex binding, and it is the half of the shape that
@@ -199,7 +207,8 @@
          this panel's LEFT side -- the one thing that runs the other way, a pointer moved right NARROWS this panel and
          WIDENS the editor, which is why its owner reads `startX - clientX`. It carries the same width, the same class
          and the same handing-up, and it answers 0 width while this panel is closed. -->
-    <div v-show="showAssistant" class="resize-handle" @mousedown="onAssistantHandleDown"></div>
+    <!-- 2026-12-20 (the same act as the sidebar handle above, option 1): `@pointerdown`, for the same measured reason. -->
+    <div v-show="showAssistant" class="resize-handle" @pointerdown="onAssistantHandleDown"></div>
 
     <div
       v-if="showAssistant"
@@ -375,11 +384,15 @@ export default defineComponent({
 
     /* 2026-12-18 (Option A): the two handles' mousedown, relayed the way the two history relays above are relayed -
        the event payload is the browser's own MouseEvent and this file reads none of it. */
-    const onSidebarHandleDown = (event: MouseEvent) => {
+    /* THE RELAY CARRIES A PointerEvent NOW -- 2026-12-20 (option 1, the pointer swap; the block above stands as
+       committed). THE TYPE IS WIDER, NOT DIFFERENT: `PointerEvent extends MouseEvent` (`typescript`'s own lib.dom.d.ts),
+       so every read `../features/navigation/useLayoutPanels.ts` makes of this payload (`event.clientX`) is the same read
+       on the same object, and `BrowseView.vue`'s `@start-resize` wiring is untouched by the swap. */
+    const onSidebarHandleDown = (event: PointerEvent) => {
       emit('start-resize', event);
     };
 
-    const onAssistantHandleDown = (event: MouseEvent) => {
+    const onAssistantHandleDown = (event: PointerEvent) => {
       emit('start-resize-assistant', event);
     };
 
@@ -413,12 +426,23 @@ export default defineComponent({
    own tests count as a column needle (`MobileLayout.test.ts:160` counts that prefix seven times on this markup);
    `user-select: none` stops a drag from highlighting the tree behind it; and the two backgrounds are the day and the
    night face of one sliver, read from the host that draws this panel. */
+
+/* THE SEVENTH DECLARATION, JOINED 2026-12-20 (the owner's ordered iPad fix, option 1): `touch-action: none`. THE SIX
+   ABOVE STAND AS WRITTEN and this row names only what joined them. WHY THIS ONE IS MANDATORY AND NOT POLISH: with the
+   default `touch-action: auto` the browser keeps the finger for its own gestures -- a horizontal drag on a handle that
+   sits in a scrolling row is handed to the pan, the pointer sequence is cut with a `pointercancel`, and the drag lands
+   nothing. MEASURED at this stop (`/c/msys64/Downloads/nn_ipadfix_20261220/`, live at :5173, iPad UA, `hasTouch: true`,
+   CDP `Input.dispatchTouchEvent` steps on the sidebar handle at 1024): the handle answered computed
+   `touch-action: auto` and the sidebar moved 0 px. WITH this rule standing, the same drag moves the column -- the number
+   is in the scratch JSON beside this commit. `none` is spelled on the handle only: 0 other element of this page has its
+   pan behaviour touched, and the mobile half of this app (`MobileLayout.vue`) carries 0 resize handle at all. */
 .resize-handle {
   flex: 0 0 auto;
   width: 8px;
   align-self: stretch;
   cursor: ew-resize;
   user-select: none;
+  touch-action: none;
   background: rgba(0, 0, 0, 0.14);
 }
 

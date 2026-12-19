@@ -230,7 +230,10 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
     // recommendation delegate the work, delegate after the review/tests'): 221 -> 199 in the PAIR. This file moved 0 line
     // at that stop -- four resize names cross a caller that only hands them on, and a caller that hands names on adds
     // names and comments to ITSELF, not to the dialog half it calls.
-    expect(500 - lineCount(compositionSource)).toBe(199);
+    // RE-POINTED 2026-12-20 (the owner's ordered iPad pointer swap, option 1): 199 -> 192, and the 7 lines are the
+    // dated comments the swap wrote BESIDE the two stale `mousemove / mouseup` sentences of that file rather than over
+    // them. THIS file moved 0 line again at this stop -- the two rows below re-take it at 322 / 72 OVER unchanged.
+    expect(500 - lineCount(compositionSource)).toBe(192);
     /* MEASURED TWICE ON 2026-10-27 (docs/P5-PLAN.md item 22), and again on 2026-10-29 (P5.10), each time off this tree.
        The 2026-10-27 reading: 238 here with 12 lines of headroom, the pair 249 with one - after a morning run measured
        the pair at 257 (7 OVER) and item 22's `Restore`-button reshape paid it back by shedding ten lines of
@@ -260,8 +263,9 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
     // RE-POINTED 2026-12-18 (Option A, same ordered word): the pair 279 -> 301, 29 -> 51 OVER the 250 aim, both read off
     // `git diff HEAD --numstat` for that file at that stop (22 insertions, 0 deletions). `./useBrowseDialogViews.ts`
     // itself stands UNMOVED at 322 / 72 OVER -- the two rows above this one are its own re-take.
-    expect(lineCount(compositionSource)).toBe(301);
-    expect(lineCount(compositionSource) - 250).toBe(51);
+    expect(lineCount(compositionSource)).toBe(308);
+    // RE-POINTED 2026-12-20 (the pointer swap): 301 -> 308 and 51 -> 58, the same seven comment lines read as overshoot.
+    expect(lineCount(compositionSource) - 250).toBe(58);
     // the same allowance read from this side, so the pair's budget claim is measured in both directions: this half is
     // 72 OVER the 250 aim and has 178 lines before the redesign line, its pair 29 OVER with 221.
     // and the file the seam moved into is inside the same budget, measured rather than assumed

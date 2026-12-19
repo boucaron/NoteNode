@@ -491,14 +491,31 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
   let startX = 0;
   let startWidth = 0;
 
-  const startResize = (event: MouseEvent) => {
+  /* THE DRAG MACHINE RUNS ON POINTER EVENTS NOW -- 2026-12-20 (the owner's ordered iPad fix, option 1: the pointer
+     swap). WHAT MEASURED, and 0 of it reasoned out (`/c/msys64/Downloads/nn_ipad_matrix_20261220/matrix.mjs`, live at
+     :5173, iPad UA, `hasTouch: true`): a six-step touch drag on the sidebar handle moved the column 0 px at 1024, 1180
+     and 1280, while the same page's mouse drag moved it 38 / 180 / 180. The handle bound `mousedown`, which a finger
+     never fires, and this machine then hung `mousemove` / `mouseup` off a start that never happened.
+     WHY POINTER AND NOT A TOUCH BRANCH BESIDE THIS ONE: `pointerdown` / `pointermove` / `pointerup` are the one set of
+     events a mouse, a finger and a pen all fire (`PointerEvent extends MouseEvent`, typescript's own `lib.dom.d.ts`), so
+     one machine covers all three instead of two half-machines -- and every read this file makes of the payload is
+     `event.clientX`, a name `PointerEvent` carries exactly as `MouseEvent` did. THE LEAK DISCIPLINE IS UNMOVED: the two
+     `document` listeners of each half still leave through `removeDragListeners` at the drag end AND through
+     `onUnmounted(removeResizeListeners)` mid-drag, the same two add-sites and two remove-sites per name this file had
+     before. `setPointerCapture` was TRIED and NOT KEPT: with `touch-action: none` spelled on the handle
+     (`DesktopLayout.vue`'s own style block, same act) the live run answers a full pointer sequence at `document` level
+     and 0 `pointercancel`, so capture buys 0 px here -- a fact of the scratch JSON beside this commit, not an opinion.
+     THE PINS OF THIS MACHINE live in `./useLayoutPanels.test.ts`; the mouse spellings that prose in this file still
+     carries (item 2 of the header above, and the two comments below at the storage write and at this file's own D18 note
+     in `../browse/useBrowseComposition.ts`) stand as committed text of the stops that wrote them. */
+  const startResize = (event: PointerEvent) => {
     startX = event.clientX;
     startWidth = sidebarWidth.value;
-    document.addEventListener('mousemove', onResize);
-    document.addEventListener('mouseup', stopResize);
+    document.addEventListener('pointermove', onResize);
+    document.addEventListener('pointerup', stopResize);
   };
 
-  const onResize = (event: MouseEvent) => {
+  const onResize = (event: PointerEvent) => {
     const delta = event.clientX - startX;
     sidebarWidth.value = clampSidebarWidth(startWidth, delta, sidebarMaxWidth()); // min 150px, capped at the row
     dispatchPanelResize(); // 2026-12-18 (row 4 rework): let Vditor re-run its own padding -- see the helper above
@@ -515,14 +532,14 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
      taste: the sidebar handle is the sidebar's RIGHT edge, so a pointer moved right WIDENS that panel; the assistant
      handle is the assistant's LEFT edge, so the same rightward move NARROWS it. Hence `startX - event.clientX` below
      against the sidebar's `event.clientX - startX`. */
-  const startResizeAssistant = (event: MouseEvent) => {
+  const startResizeAssistant = (event: PointerEvent) => {
     startX = event.clientX;
     startWidth = assistantWidth.value;
-    document.addEventListener('mousemove', onResizeAssistant);
-    document.addEventListener('mouseup', stopResizeAssistant);
+    document.addEventListener('pointermove', onResizeAssistant);
+    document.addEventListener('pointerup', stopResizeAssistant);
   };
 
-  const onResizeAssistant = (event: MouseEvent) => {
+  const onResizeAssistant = (event: PointerEvent) => {
     const delta = startX - event.clientX;
     assistantWidth.value = clampAssistantWidth(startWidth, delta, assistantMaxWidth());
     dispatchPanelResize(); // 2026-12-18 (row 4 rework): the same synthetic resize on this side
@@ -534,10 +551,10 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
   };
 
   const removeDragListeners = () => {
-    document.removeEventListener('mousemove', onResize);
-    document.removeEventListener('mouseup', stopResize);
-    document.removeEventListener('mousemove', onResizeAssistant);
-    document.removeEventListener('mouseup', stopResizeAssistant);
+    document.removeEventListener('pointermove', onResize);
+    document.removeEventListener('pointerup', stopResize);
+    document.removeEventListener('pointermove', onResizeAssistant);
+    document.removeEventListener('pointerup', stopResizeAssistant);
   };
 
   /* THE WINDOW'S OWN LISTENER, next to the drag listeners it now shares a removal with: one removal path for every
