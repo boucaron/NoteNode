@@ -77,8 +77,13 @@ button:focus-visible {
 }
 
 /* P7 (2026-11-04, ASK 46 ruled "fold it into the app CSS -- re-derive the fix, do not keep a
-   third-party patch"): vditor 4.0.0 hardcodes the content colour -- `.vditor-reset { color: #24292e; }` is
-   node_modules/vditor/dist/index.css line 832 and it is the ONLY text-colour rule that class owns. The editing
+   third-party patch"): vditor 4.0.1 hardcodes the content colour -- `.vditor-reset { color: #24292e; }` is
+   node_modules/vditor/dist/index.css line 832 (VERSION LABEL CORRECTED 19 Dec 2026: this block was written
+   2026-11-04 against 4.0.0 and the pin moved 4.0.0 -> 4.0.1 at `7a4c026` on 2026-11-05; the four `index.css`
+   line numbers of this block are that 4.0.0 reading, re-taken today against the installed 4.0.1 --
+   `.vditor-reset` colour 832 -> 825-826, `.vditor-wysiwyg pre.vditor-reset` 1472 -> 1516, `.vditor--dark`'s
+   `--panel-background-color` 92 -> 89, `--textarea-text-color` 98 -> 95 -- 0 colour value moved) and it is the
+   ONLY text-colour rule that class owns. The editing
    surface it paints, `.vditor-wysiwyg pre.vditor-reset` (line 1472), sets a background and no colour, and that
    background is `--panel-background-color`, which vditor sets to #24292e for `.vditor--dark` (line 92) and which
    this app overrides to #2f363d in `BrowseView.vue:178` and `HistoryDialog.vue:340` (visible in the built
@@ -273,7 +278,7 @@ body.body--dark #vditorHistory .vditor-reset table th {
 
 /* BLOCKQUOTE AND CALLOUT WORDS AT NIGHT, 2026-12-18, at the owner's ordered word VERBATIM "Yes". THE ROW: at
    night the blockquote and callout text renders the DAY grey #5f6368 -- 2.42:1 on the editor bg #24292e and
-   2.02:1 on the History bg #2f363d -- because vditor 4.0.0 auto-loads content-theme/light.css even at night
+   2.02:1 on the History bg #2f363d -- because vditor 4.0.1 auto-loads content-theme/light.css even at night
    (the fact the two table blocks above name) and its `.vditor-reset` carries `--blockquote-text-color:
    #5f6368` (light.css:29). WHAT LANDS: that ONE custom property restated on the three `.vditor-reset`
    containers with vditor's OWN dark value #9aa0a6 (dark.css:30, the same value index.css:104 carries on

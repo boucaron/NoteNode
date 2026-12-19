@@ -132,7 +132,7 @@ The version numbers below are the values the deciding file carries. If your read
 
 ## Backend -- `backend/pom.xml`
 
-- **Spring Boot 4.1.2**, `java.version` **17**. Starters: webmvc (`spring-boot-starter-web` is deprecated in Boot 4), data-jpa, validation, security, oauth2-client, oauth2-resource-server. **0 actuator** in the build and 0 in the shipped jar.
+- **Spring Boot 4.2.0** (label corrected 19 Dec 2026 -- `backend/pom.xml:32` reads `<version>4.2.0</version>`; the 18 Dec block "Pin correction, 18 Dec 2026" below corrected `java.version` on this line and left this one), `java.version` **17**. Starters: webmvc (`spring-boot-starter-web` is deprecated in Boot 4), data-jpa, validation, security, oauth2-client, oauth2-resource-server. **0 actuator** in the build and 0 in the shipped jar.
 - **PostgreSQL** driver (version Boot-managed).
 - Object store: **`io.minio:minio` 9.0.4** -- that is the Java CLIENT this build compiles, and the code keeps its `Minio*` names. The SERVER this project runs is **pgsty/silo**, a MinIO fork that preserves the S3 API, the `MINIO_*` variables, the `/minio/*` routes and the `.minio.sys` storage format. `okhttp 4.12.0` and `okio 3.9.0` are hand-pinned because Boot 4.1.2 does not manage them.
 - `bcprov-jdk18on 1.86` (declared because Boot does not manage it), `springdoc-openapi-starter-webmvc-ui 3.2.0` (`/v3/api-docs` and `/swagger-ui/**`, both behind this app's own security rule).

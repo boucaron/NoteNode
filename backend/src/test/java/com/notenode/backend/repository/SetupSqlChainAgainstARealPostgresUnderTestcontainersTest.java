@@ -94,12 +94,17 @@ import com.notenode.backend.model.NoteNode;
  *
  * `ddl-auto` IS `validate` HERE, AND THAT IS THE POINT. The first half of DOOR A could not compare this suite's
  * mapping against the SQL that was actually applied. Here Hibernate refuses at boot if the chain's DDL and the
- * committed mapping disagree -- the same check the running application makes on every start (`application.yaml:70`),
+ * committed mapping disagree -- the same check the running application makes on every start (`application.yaml:106`
+ * today; this header wrote `:70`, re-pointed 19 Dec 2026),
  * taken against a database this repository built itself.
  *
- * HOW IT RUNS, AND HOW IT STAYS OUT OF THE DEFAULT RUN. `ASK 172` ruled "B": `backend/pom.xml:348` excludes every
+ * HOW IT RUNS, AND HOW IT STAYS OUT OF THE DEFAULT RUN. `ASK 172` ruled "B": `backend/pom.xml:423` (re-pointed 19
+ * Dec 2026; this header wrote `:348`) excludes every
  * file whose name ends `UnderTestcontainersTest.java`, so the offline suite and the gate never see this file, and
- * `backend/pom.xml:424-438` (`-Pcontainer-tests`) is what lets it run. The ruled recipe (ledger line 5007) is
+ * `backend/pom.xml:505-520` (`-Pcontainer-tests`, re-pointed 19 Dec 2026; this header wrote `:424-438`) is what
+ * lets it run. The ruled
+ * recipe (ledger line 5007 -- a pointer that answers 0: `docs/RULING-LEDGER-2026-11-06.md` is 3,415 lines today and
+ * 0 line of it carries that number, so it stands named and 0 re-pointed here) is
  * `podman system service --time=0 tcp://127.0.0.1:8889` inside `wsl.exe -d Ubuntu`, then `DOCKER_HOST`,
  * `TESTCONTAINERS_HOST_OVERRIDE` and `TESTCONTAINERS_RYUK_DISABLED` on the command line: 0 runtime address lives in
  * this file or in the POM. With no container API reachable `@Testcontainers(disabledWithoutDocker = true)` skips the

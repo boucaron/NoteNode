@@ -241,7 +241,8 @@ function onPaste(e: ClipboardEvent): void {
     <!-- THE DRAFT-TO-EDITOR BUTTON (2026-12-19 SECOND HALF), the reverse of the editor toolbar's `AI` button: it hands
          the WHOLE draft to the editor instead of taking text out of it. Its guard is the empty half of the Send
          guard only -- 0 send, so a request in flight is untouched by this button -- and it stands AFTER the editor
-         mount and BEFORE the Send button, so the footer's element order stands (`composerScroller.test.ts` pins Send
+         mount and BEFORE the Send button, so the footer's element order stands
+         (`src/features/assistant/styles/composerScroller.test.ts` pins Send
          after the mount). -->
     <button
       :disabled="!msgInput.trim()"
