@@ -3312,8 +3312,20 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED 2026-12-19 (the transfer toolbar-button act): the FIRST row moved, 485 became 538 (the file stands 288
        OVER the 250 aim -- named, not shaved; the sibling pin in `useMarkdownEditor.test.ts` was re-pointed to the same
        number in the same act). 0 other row of this table moved. */
+    /* RE-POINTED A SECOND TIME 2026-12-19, same day (the FENCE act -- the owner's ordered fix, his report VERBATIM
+        "the selection should be taken INSIDE the vditor instance, there is a problem with ```md for instance"): ONLY
+        THIS TABLE'S FIRST ROW MOVED AGAIN. `useMarkdownEditor.ts` 538 became 676 (426 OVER the 250 aim, 126 short of
+        the 500 redesign line) -- `git diff --numstat` at this stop reads 148 / 10 for that path: FIVE module-level
+        helpers (`fenceRegionOf`, `fenceBodyOf`, `fenceLanguageOf`, `fencedTransferText`, `containedSelectionRange` --
+        the vendor's own ancestor walk and the both-ends containment rule, re-spelled here because the bundle exports
+        the `Vditor` class only), the fence rebuild beside the shared body's refusal with its dated note, the range
+        read moved out of the PREVIEW-HALF FALLBACK, and the chord's gate re-keyed on the SELECTION instead of
+        `event.target`. THE ACT KEYS NO DICTIONARY ROW and adds no locale: the `msg('` count of that file is re-taken
+        at this stop and answers 8, UNMOVED. THE SIBLING PIN OF THIS SAME NUMBER stands in
+        `features/editor/useMarkdownEditor.test.ts` and was re-pointed in the same act to the same 676 -- the two pins
+        of one file are re-pointed TOGETHER, the lesson section 57 wrote down. */
     const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 538, 288],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 676, 426],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260, 10],

@@ -155,9 +155,20 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
     expect(markdownEditorSource).toContain(
       'const container = document.getElementById(editorContainerId(isMobileLayout.value));',
     );
-    expect(markdownEditorSource).toContain(
-      'if (container === null || !(target instanceof Node) || !container.contains(target)) return;',
-    );
+    /* RE-POINTED 2026-12-19 (the FENCE act -- the owner's ordered fix, his report VERBATIM "the selection should be
+       taken INSIDE the vditor instance, there is a problem with ```md for instance", closing the tester's finding
+       quoted VERBATIM beside the code: "the chord gates on event.target containment -- a preview-half selection
+       leaves the keydown target outside the editor element so the chord refuses before the fallback runs"). THE
+       NEEDLE THIS ROW USED TO PIN IS GONE -- `if (container === null || !(target instanceof Node) ||
+       !container.contains(target)) return;` answers 0 in that file now -- and the chord accepts on the SELECTION
+       instead: `containedSelectionRange(container)` answers a Range only when BOTH ends sit inside the live
+       container. THE SCOPE CLAIM ABOVE STANDS UNMOVED, asked of the range instead of the target: the container is
+       still `#vditor` / `#vditorMobile`, so the assistant composer (its text lives in its own Vditor,
+       `../assistant/components/Composer.vue` -> `VEditor.vue`), a table cell, a tree field, a rename input and a
+       dialog are still 0 contained node and still refuse. WHAT THE CHORD READS OF THE EVENT NOW: the keys only. */
+    expect(count(markdownEditorSource, '!(target instanceof Node) || !container.contains(target)')).toBe(0); // the 2026-12-18 gate line, GONE -- named by its own absence, the idiom this suite uses elsewhere
+    expect(markdownEditorSource).toContain('if (containedSelectionRange(container) === null) return;');
+    expect(count(codeOnly(markdownEditorSource), 'event.target')).toBe(0);
     // the read, and both silent refusals it answers
     /* RE-POINTED 2026-12-19 (preview-half fallback -- the owner's ordered fix, his report on the chord VERBATIM
        "not working"): `const` -> `let` on the read line. That is the ONE line of the 2026-12-18 handler the fix
@@ -176,6 +187,10 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
        `#vditor`, so this covers the preview half); and what the fallback hands on is the TRIMMED range text, a trim
        to `''` landing on the refusal pinned above. */
     expect(markdownEditorSource).toContain('const sel = window.getSelection();');
+    /* RE-POINTED A SECOND TIME 2026-12-19 (the FENCE act): the count is UNMOVED at 2 and the reason moved -- the
+       both-ends pair left the fallback body and became the ONE implementation of `containedSelectionRange`, which
+       the chord gate and the fallback now share. `getSelection()` is read ONCE per transfer, and the SAME range
+       feeds the fallback text and the fence rebuild. */
     expect(count(codeOnly(markdownEditorSource), 'container.contains(range.')).toBe(2);
     expect(markdownEditorSource).toContain('selected = range.toString().trim();');
     // one Vditor selection read in the whole file (the comment above is stripped out of the count), and 0 selection

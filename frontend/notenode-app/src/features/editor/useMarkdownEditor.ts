@@ -96,6 +96,120 @@ export function isEditorDirty(baseline: string, liveValue: string | undefined): 
   return baseline !== liveValue;
 }
 
+/* FENCE-AWARE TRANSFER (dated 2026-12-19, the owner's ordered fix, his report VERBATIM: "the selection should be
+   taken INSIDE the vditor instance, there is a problem with ```md for instance"). WHAT A FENCE SELECTION ANSWERED
+   BEFORE THIS ACT, read off the vendor tree:
+    - THE IR HALF. This app mounts IR: `buildEditor` names no `mode:` option, so the vendor default stands
+      (`mode: "ir",` at `node_modules/vditor/src/ts/util/Options.ts:47`). `getSelection()` routes to `getSelectText`
+      (`node_modules/vditor/dist/index.js:9558-9563`), and that answers `getSelection().toString()` -- DOM text. The
+      fence markers are NOT DOM text: read through the vendored parser (`public/vditor/dist/js/lute/lute.min.js`,
+      `Md2VditorIRDOM` fed "```md`` newline hello **world**``` newline") a code block is a
+      `div[data-type="code-block"]` carrying its ``` in a `span[data-type="code-block-open-marker"]` and a closing
+      twin, its language in a `span[data-type="code-block-info"]`, its body in
+      `pre.vditor-ir__marker--pre > code.language-md`, and a SECOND copy of that body in `pre.vditor-ir__preview`.
+      The shipped CSS hides the marker spans (`public/vditor/dist/index.css:1779-1786`, `display: none;`) and draws
+      the fence on the caret's node as pseudo-content (`:1767-1770`, `content: '```';`) -- 0 DOM text, so it can
+      never reach any `toString()`. A drag over a ```md block therefore answered the CODE TEXT ALONE, fences and
+      language gone, and the composer re-parsed that as prose: `../assistant/components/VEditor.vue` mounts its own
+      Vditor (again the default `'ir'`), which read `hello **world**` as a PARAGRAPH and rendered its `**`.
+    - THE PREVIEW HALF (the split view's `.vditor-preview`, and the `vditor-ir__preview` copy inside the same IR
+      node). Same answer, same loss: measured `Md2HTML` output for the same fence is `<pre><code
+      class="language-md">` with no fence and no info string -- and an IR drag that crosses the node reads its code
+      text TWICE, because the node holds the source copy and the preview copy one after the other.
+   WHAT THIS ACT ADDS: the three helpers below, and ONE call in the shared body -- when the range lies inside a
+   single code fence, the transfer is REBUILT from the fence's own source element instead of the selection's text. */
+
+/** The vendor's own ancestor walk, re-spelled here because the bundle exports 0 of it (`node_modules/vditor/dist/
+ *  index.js` exports the `Vditor` class only; the helpers are internal webpack modules -- `hasClosestByClassName`
+ *  at :4711-4729 and `hasClosestByTag` at :4749-4767 both read a `nodeType === 3` start as its `parentElement` and
+ *  stop the walk at `.vditor-reset`, and `hasTopClosestByAttribute` at :4602-4612 keeps walking to the TOP-most
+ *  match). THIS one looks for the fence itself: the top-most ancestor whose `data-type` is `code-block` -- the
+ *  IR node (`div.vditor-ir__node[data-type="code-block"]`) and the WYSIWYG block
+ *  (`div.vditor-wysiwyg__block[data-type="code-block"]`, measured) both answer it. A math block, an html block or a
+ *  yaml block carries its own `data-type` and answers `null`: this act rebuilds CODE FENCES only, named not guessed. */
+const fenceRegionOf = (node: Node): HTMLElement | null => {
+  let current: Node | null = node.nodeType === 3 ? node.parentElement : node;
+  let region: HTMLElement | null = null;
+  while (current instanceof HTMLElement) {
+    if (current.classList.contains('vditor-reset')) break; // the vendor's own stop, cited above
+    if (current.getAttribute('data-type') === 'code-block') region = current; // keep walking: top-most wins
+    current = current.parentElement;
+  }
+  return region;
+};
+
+/** The element whose OWN text is the fence body. Inside a code-block node: its FIRST `pre > code`, which is the
+ *  source copy in both modes (measured IR: `pre.vditor-ir__marker--pre` first, `pre.vditor-ir__preview` after it;
+ *  measured WYSIWYG: the hidden `pre.vditor-wysiwyg__pre` first, `pre.vditor-wysiwyg__preview` after it) -- so a
+ *  selection dragged in a node's PREVIEW copy is rebuilt from the source copy, and a rendered diagram (mermaid,
+ *  echarts, ...) never supplies the text. Outside a code-block node (the split view's `.vditor-preview`): the `code`
+ *  that is the first child of the `pre` the selection sits in. `null` for anything that is not a fenced block --
+ *  inline `code` has no `pre` above it, and the walk stops at `.vditor-reset` exactly as the vendor's does. */
+const fenceBodyOf = (node: Node): HTMLElement | null => {
+  const region = fenceRegionOf(node);
+  if (region !== null) {
+    const source = region.querySelector('pre > code');
+    return source instanceof HTMLElement ? source : null;
+  }
+  let current: Node | null = node.nodeType === 3 ? node.parentElement : node;
+  while (current instanceof HTMLElement) {
+    if (current.classList.contains('vditor-reset')) return null;
+    if (current.nodeName === 'PRE') {
+      const first = current.firstElementChild;
+      return first instanceof HTMLElement && first.nodeName === 'CODE' ? first : null;
+    }
+    current = current.parentElement;
+  }
+  return null;
+};
+
+/** The fence's language, the three reads this act was told to take, in order: the code element's own `language-*`
+ *  class (lute writes it -- measured `code.language-md` for a ```md fence, and 0 class at all for a fence with no
+ *  info string; hljs only ADDS `hljs` (`node_modules/vditor/src/ts/markdown/highlightRender.ts:59`) and skips the
+ *  IR source pre entirely (`:31`), so the class is readable at transfer time); else the fence's own info marker
+ *  text, `span[data-type="code-block-info"]`, whose first character is lute's caret placeholder -- measured
+ *  U+200B (a zero-width space), written here as an escape so this file stays ASCII -- stripped, then trimmed; else
+ *  the empty string, which builds a plain fence. */
+const fenceLanguageOf = (body: HTMLElement): string => {
+  for (const cls of Array.from(body.classList)) {
+    if (cls.startsWith('language-')) return cls.slice('language-'.length);
+  }
+  const region = fenceRegionOf(body);
+  const info = region === null ? null : region.querySelector('[data-type="code-block-info"]');
+  return info === null ? '' : (info.textContent ?? '').replace(/\u200B/g, '').trim();
+};
+
+/** THE REBUILD: '```' + lang + newline + the fence's own raw text + newline + '```', or `null` when this range is
+ *  NOT a fence selection -- the honest rule, named: `null` when either end sits outside a fence, and `null` when the
+ *  two ends resolve to DIFFERENT fences, because a range that spans beyond one fence is transferred as the plain
+ *  range text it always was (0 silent mangling, 0 half-built fence). The raw text is trimmed of its TRAILING
+ *  NEWLINE ONLY -- lute writes exactly one into the code element (measured `hello **world**` then a newline before
+ *  `</code>`) and a fence body must not carry it twice. */
+const fencedTransferText = (range: Range): string | null => {
+  const body = fenceBodyOf(range.startContainer);
+  if (body === null || body !== fenceBodyOf(range.endContainer)) return null;
+  const code = (body.textContent ?? '').replace(/\r?\n$/, '');
+  if (code === '') return null;
+  return '```' + fenceLanguageOf(body) + '\n' + code + '\n```';
+};
+
+/** Range 0 of the WINDOW selection, and only when BOTH of its ends sit inside `container` -- the both-ends rule the
+ *  PREVIEW-HALF FALLBACK below already insisted on, taken out of the fallback so the CHORD GATE can ask the same
+ *  question of the SELECTION instead of of the event target (the tester's finding, named: a chord typed while the
+ *  caret sits in the preview half had its `event.target` on the EDITOR element the preview half is inside, but a
+ *  drag that leaves that element -- the split view's `.vditor-preview`, `public/vditor/dist/index.css:551` -- put
+ *  the keydown target outside it, so the 2026-12-18 gate refused BEFORE the fallback could run). The container is
+ *  still `#vditor` / `#vditorMobile`, so the assistant composer stays refused: its text lives in its own element,
+ *  outside that container (`../assistant/components/VEditor.vue`), and 0 of its nodes is contained by it. */
+const containedSelectionRange = (container: HTMLElement | null): Range | null => {
+  if (container === null) return null;
+  const sel = window.getSelection();
+  if (sel === null || sel.rangeCount === 0) return null;
+  const range = sel.getRangeAt(0);
+  if (!container.contains(range.startContainer) || !container.contains(range.endContainer)) return null;
+  return range;
+};
+
 /** RULING (b) OF 2026-10-29 (docs/P5-PLAN.md item 24, your word "refuse"): the copy a save whose row carries no
  * identifier answers with. The refusal happens in `handleSaveNote`, before any payload and before any request. */
 /* RE-POINTED 2026-11-07 (`R8.3`, group D): the const this comment documented is GONE -- the sentence is the row
@@ -216,20 +330,37 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
        that is live while the selection sits in the preview half. A fallback that trims to `''` lands on the same
        silent refusal as before. `let` replaces `const` on the read line below -- the one prior line this amendment
        edits, and only because the fallback must be able to fill it. */
+    /* CORRECTION OF THE BLOCK ABOVE, same act 2026-12-19 (the fence act): the range read and the both-ends
+       containment it describes moved OUT of this body into `containedSelectionRange(container)` above, which the
+       CHORD now gates on too. THE CLAIMS STAND UNCHANGED -- range 0 only, both ends contained, the trimmed range
+       text handed on -- and the `container !== null && range !== null` pair below became `range !== null` because
+       that helper answers `null` for a 0 container. `window.getSelection()` is read ONCE per transfer now, and the
+       range is read ONCE so the fence rebuild and the fallback speak about the SAME range. */
+    const range = containedSelectionRange(container);
+
     let selected = instance.getSelection() as string | undefined; // `undefined` in preview mode, typed `string`
     if (selected === undefined || selected === '') {
-      const sel = window.getSelection();
-      const range = sel !== null && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
-      if (
-        container !== null &&
-        range !== null &&
-        container.contains(range.startContainer) &&
-        container.contains(range.endContainer)
-      ) {
+      if (range !== null) {
         selected = range.toString().trim();
       }
     }
     if (selected === undefined || selected === '') return false;
+
+    /* THE FENCE HALF OF THE READ (dated amendment 2026-12-19, the owner's "the selection should be taken INSIDE the
+       vditor instance"): when both ends of the range resolve to ONE fence, the text that goes to the composer is
+       REBUILT from the fence's source element -- `'```' + lang + '\n' + text + '\n```'` -- so a ```md selection
+       arrives as a fence with its language instead of as loose prose. IT REPLACES the instance read above, because
+       that read is the same DOM text: `getSelectText` -> `getSelection().toString()` (cited in the header block)
+       knows nothing about fences. WHAT STAYS AS TODAY: 0 fence found, or ends in DIFFERENT fences -- a mixed
+       prose-plus-fence drag is transferred exactly as it was, junk and all, and the limitation is named instead of
+       hidden; an empty fence body answers no rebuild either. THE NAMED LIMITATIONS OF THIS MVP, all of them: a
+       selection of PART of a fence transfers the WHOLE fence (the rebuild reads the code element, not the selection);
+       a selection that starts or ends outside the fence keeps today's rendered text, doubled text included; a
+       fence inside a math/html/yaml block is 0 code fence and is 0 rebuild; and in SV mode the vendor reads a
+       `value.substring` of the source instead of a DOM range (`src/index.ts:194-198`), so this rebuild answers
+       `null` there and the source -- fences and all -- already came across correctly. */
+    const fenced = range === null ? null : fencedTransferText(range);
+    if (fenced !== null) selected = fenced;
 
     transferStore.sendToAssistant(selected);
     return true;
@@ -243,8 +374,15 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     if (!isChordKey || !event.shiftKey || !ctrlOrCmd) return;
 
     const container = document.getElementById(editorContainerId(isMobileLayout.value));
-    const target = event.target;
-    if (container === null || !(target instanceof Node) || !container.contains(target)) return;
+    /* THE GATE, RELAXED 2026-12-19 (the owner's ordered fix -- the tester's finding this act closes: the chord
+       "gates on event.target containment -- a preview-half selection leaves the keydown target outside the editor
+       element so the chord refuses before the fallback runs"). THE GATE NOW ASKS THE SELECTION, NOT THE TARGET:
+       `containedSelectionRange` answers a range only when BOTH of its ends sit inside the live container, so a
+       preview-half chord passes and a chord typed in the assistant composer, a table cell, a tree field, a rename
+       input or a dialog still answers `null` -- every one of those sits outside `#vditor`. `event.target` is read
+       0 time here now. THE ORDER STANDS: the chord keys first, this gate next, and the shared body's no-instance
+       refusal is STILL the first thing that body asks. */
+    if (containedSelectionRange(container) === null) return;
 
     // 2026-12-19 (the toolbar-button act): the READ and the store write moved into `transferSelectionToAssistant()`,
     // shared with the toolbar button -- 0 second copy. THE REFUSAL ORDER OF THIS HANDLER IS UNMOVED: the chord keys,

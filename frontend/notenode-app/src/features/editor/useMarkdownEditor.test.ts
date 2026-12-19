@@ -63,6 +63,10 @@ const VDITOR_CSS_IMPORT_TEXT = ['import ', "'vditor/dist/index.css'"].join('');
  *  nothing and every count then reads 0. */
 const count = (source: string, needle: string) => source.split(needle).length - 1;
 const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
+/* ADDED 2026-12-19 (the fence act): the comment-stripped reading this file did not have, copied from the one suite
+   that already runs it (`src/stores/transferStore.test.ts:47`). A count that must not see a CITATION runs on this
+   text; a count that pins a citation runs on the raw source. Both readings are taken, every time. */
+const codeOnly = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
 
 const note = (overrides: Partial<Note> = {}): Note => ({
   id: 'note-1',
@@ -694,6 +698,71 @@ describe('the transfer runs ONE body -- the chord and the toolbar button share i
   });
 });
 
+/* FENCE PINS (2026-12-19, the owner's ordered fix, his report VERBATIM "the selection should be taken INSIDE the
+   vditor instance, there is a problem with ```md for instance"). Source-text pins again (G48: counted with `split`,
+   never with a constructed RegExp), because this harness mounts 0 DOM (0 jsdom -- `src/api/client.test.ts` names
+   why): what is provable here is the SHAPE of the read, and the vendored DOM facts behind it are quoted in the dated
+   comment they edit. THE CLAIM WORTH PINNING: a ```md selection used to arrive as LOOSE CODE TEXT -- the fence
+   markers live in spans the shipped CSS hides (`public/vditor/dist/index.css:1779-1786`) or in CSS pseudo-content
+   (`:1767-1770`), and 0 of that is DOM text a `toString()` can read -- so the composer, which is a Vditor of its own
+   (`../assistant/components/VEditor.vue`), re-parsed the block as a PARAGRAPH. The transfer now finds the fence from
+   inside the instance and REBUILDS it from the fence's own source element. */
+describe('the fence transfer: a ``` selection is rebuilt as a fence, inside the instance (2026-12-19)', () => {
+  it('the fence is FOUND the vendor way -- the vendor walk is cited, its needles are copied', () => {
+    /* The helpers this walk mirrors are named in the comment and called 0 time: `node_modules/vditor/dist/index.js`
+       exports the `Vditor` class only, `hasClosestByClassName` (:4711-4729), `hasClosestByTag` (:4749-4767) and
+       `hasTopClosestByAttribute` (:4602-4612) are internal webpack modules. So the citation is pinned in the RAW
+       source and the 0-call claim in the code-only text -- both readings, per the house rule on citations. */
+    expect(count(markdownEditorSource, 'hasClosestBy')).toBe(2);
+    expect(count(codeOnly(markdownEditorSource), 'hasClosestBy')).toBe(0);
+    // the fence region: the vendor's `data-type` spelling of a code block (IR `div.vditor-ir__node`, WYSIWYG
+    // `div.vditor-wysiwyg__block`, both measured out of the vendored parser this stop)
+    expect(count(markdownEditorSource, "current.getAttribute('data-type') === 'code-block'")).toBe(1);
+    // the fence's SOURCE copy, not its rendered copy: the FIRST `pre > code` of that region
+    expect(count(markdownEditorSource, "region.querySelector('pre > code')")).toBe(1);
+    // the language fallback: the fence's own info marker span
+    expect(count(markdownEditorSource, 'region.querySelector(\'[data-type="code-block-info"]\')')).toBe(1);
+    // the vendor's own stop of the walk, asked twice (the region walk and the preview-half walk)
+    expect(count(markdownEditorSource, "classList.contains('vditor-reset')")).toBe(2);
+    // the first language read: the `language-*` class lute writes and hljs never strips (`highlightRender.ts:59`)
+    expect(count(markdownEditorSource, "cls.startsWith('language-')")).toBe(1);
+  });
+
+  it('the rebuild spells a FENCE, reads the raw text once, and refuses every case it cannot spell honestly', () => {
+    // the shape the composer needs: '```' + lang + newline + text + newline + '```'
+    expect(markdownEditorSource).toContain("'```' + fenceLanguageOf(body) + '\\n' + code + '\\n```';");
+    // the trailing newline ONLY -- lute writes exactly one into the code element (measured), and 0 other trim of a
+    // fence body happens anywhere in this file
+    expect(markdownEditorSource).toContain("replace(/\\r?\\n$/, '')");
+    // the info-marker read, with lute's caret placeholder (measured U+200B) spelled as an ESCAPE, so this file stays ASCII
+    expect(markdownEditorSource).toContain("replace(/\\u200B/g, '')");
+    // ONE call, inside the shared body, beside the nothing-selected refusal it cannot bypass
+    expect(count(markdownEditorSource, 'const fenced = range === null ? null : fencedTransferText(range);')).toBe(1);
+    expect(count(markdownEditorSource, 'if (fenced !== null) selected = fenced;')).toBe(1);
+    /* MIXED IS NAMED, NOT MANGLED: an end outside a fence, or two ends in DIFFERENT fences, answers `null` and the
+       transfer stays the plain range text it always was (the limitation is spelled in the dated comment beside the
+       call). 0 half-built fence can leave this file. */
+    expect(markdownEditorSource).toContain(
+      'if (body === null || body !== fenceBodyOf(range.endContainer)) return null;',
+    );
+    expect(count(markdownEditorSource, "if (code === '') return null;")).toBe(1);
+  });
+
+  it('the chord gate asks the RANGE, not the event target, and the range is read ONCE', () => {
+    // the gate line this act replaced (the 2026-12-18 target containment) answers 0 in the code, and its successor
+    // answers 1 -- the full pair is pinned in `src/stores/transferStore.test.ts`, dated
+    expect(count(codeOnly(markdownEditorSource), '!(target instanceof Node)')).toBe(0);
+    expect(count(markdownEditorSource, 'if (containedSelectionRange(container) === null) return;')).toBe(1);
+    // ONE containment implementation, shared by the chord gate and the preview-half fallback: definition + 2 calls
+    expect(count(codeOnly(markdownEditorSource), 'containedSelectionRange')).toBe(3);
+    // ONE `window.getSelection()` read per transfer, so the fence rebuild and the fallback speak about the SAME range
+    expect(count(codeOnly(markdownEditorSource), 'window.getSelection()')).toBe(1);
+    // the fallback's own text path stands UNMOVED, and 0 selection is ever put back into the instance
+    expect(count(markdownEditorSource, 'selected = range.toString().trim();')).toBe(1);
+    expect(count(codeOnly(markdownEditorSource), 'setSelection')).toBe(0);
+  });
+});
+
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
   it('useMarkdownEditor.ts 349 (99 OVER the aim - measured, not softened), vditorConfig.ts 260 (10 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 112 (inside the aim, 138 lines of room) (RE-POINTED 2026-11-07 BY THE R8.3 GROUP D LEFTOVER ACT: 349 became 354, 104 OVER the aim - the 349 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-08 BY THE R8.3 STAGE D REBUILD ACT: 354 became 383, 133 OVER the aim - the 354 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-10 BY `P8` WORKING SESSION 45, NIGHT AT BOOT, ON THE WORD "Do the recommendation" FOR OPTION (B) OF docs/P8-PLAN.md SECTION 74: 383 became 394, 144 OVER the aim - the 383 above stands as the measurement of the tree it was written on)', () => {
     /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
@@ -848,7 +917,24 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        its six-line note, and two array lines. THE FILE NOW STANDS 288 OVER the 250 aim -- named, not shaved; the
        sibling pin of the 538 stands in `src/i18n/messages.test.ts` (the `grew` table) and was re-pointed in the
        same act. */
-    expect(lines(markdownEditorSource)).toBe(538);
+    /* RE-POINTED A SECOND TIME 2026-12-19, same day (the FENCE act -- the owner's ordered fix, his report VERBATIM
+       "the selection should be taken INSIDE the vditor instance, there is a problem with ```md for instance"). THE
+       COMMENT ABOVE IT STANDS AS COMMITTED. `git diff --numstat` at this stop reads 148 / 10 for
+       `useMarkdownEditor.ts` -- 538 became 676, +138 net, and the file now stands 426 OVER the 250 aim and 126 short
+       of the 500 redesign line -- named, not shaved, already on `scripts/gate.sh`'s over-aim list. Read off that
+       diff: ONE 30-line dated header naming what a fence selection answered before (the IR half and the preview
+       half, each with its measured vendored structure); FIVE module-level helpers with their dated notes --
+       `fenceRegionOf`, `fenceBodyOf`, `fenceLanguageOf`, `fencedTransferText` and `containedSelectionRange`, the
+       vendor's own walk re-spelled because `node_modules/vditor/dist/index.js` exports the `Vditor` class only; a
+       17-line dated note beside the rebuild call naming the mixed-selection rule and the SV case; the range read
+       moved out of the PREVIEW-HALF FALLBACK into the helper it already described; and the chord's gate swapped for
+       a range check with its 10-line dated note quoting the tester's finding. WHAT THIS ACT DID NOT TOUCH, counted
+       rather than promised: `Notify.create(` still 7, `msg('` still 8, `instance.getSelection()` still 1,
+       `transferStore.sendToAssistant(selected);` still 1, `selected = range.toString().trim();` still 1,
+       `event.preventDefault();` still 1, `buildEditor({` still 3, `readOnlyNote.` still 4, `watch(` still 3, 0
+       dictionary row keyed, 0 locale added, 0 element order changed. THE SIBLING PIN OF THIS SAME NUMBER stands in
+       `src/i18n/messages.test.ts` (the `grew` table) and was re-pointed in the same act to the same 676. */
+    expect(lines(markdownEditorSource)).toBe(676);
     expect(lines(vditorConfigSource)).toBe(292);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(112);
