@@ -119,78 +119,55 @@ export function isEditorDirty(baseline: string, liveValue: string | undefined): 
    WHAT THIS ACT ADDS: the three helpers below, and ONE call in the shared body -- when the range lies inside a
    single code fence, the transfer is REBUILT from the fence's own source element instead of the selection's text. */
 
-/** The vendor's own ancestor walk, re-spelled here because the bundle exports 0 of it (`node_modules/vditor/dist/
- *  index.js` exports the `Vditor` class only; the helpers are internal webpack modules -- `hasClosestByClassName`
- *  at :4711-4729 and `hasClosestByTag` at :4749-4767 both read a `nodeType === 3` start as its `parentElement` and
- *  stop the walk at `.vditor-reset`, and `hasTopClosestByAttribute` at :4602-4612 keeps walking to the TOP-most
- *  match). THIS one looks for the fence itself: the top-most ancestor whose `data-type` is `code-block` -- the
- *  IR node (`div.vditor-ir__node[data-type="code-block"]`) and the WYSIWYG block
- *  (`div.vditor-wysiwyg__block[data-type="code-block"]`, measured) both answer it. A math block, an html block or a
- *  yaml block carries its own `data-type` and answers `null`: this act rebuilds CODE FENCES only, named not guessed. */
-const fenceRegionOf = (node: Node): HTMLElement | null => {
-  let current: Node | null = node.nodeType === 3 ? node.parentElement : node;
-  let region: HTMLElement | null = null;
-  while (current instanceof HTMLElement) {
-    if (current.classList.contains('vditor-reset')) break; // the vendor's own stop, cited above
-    if (current.getAttribute('data-type') === 'code-block') region = current; // keep walking: top-most wins
-    current = current.parentElement;
-  }
-  return region;
-};
+/* SUPERSEDED 2026-12-19 (the owner's ordered supersession of the act above, his word VERBATIM: "It does not make
+   sense, you should get the data by retrieving it directly on the vditor instance!"): the DOM FENCE WALKER --
+   `fenceRegionOf`, `fenceBodyOf`, `fenceLanguageOf`, `fencedTransferText` -- is DELETED with its four helper
+   comments; the dated block above stands as committed. WHAT REPLACES IT: the transferred fence comes out of the
+   INSTANCE -- `instance.getValue()`, typed `getValue(): string` at `node_modules/vditor/dist/index.d.ts:18`, which
+   `dist/index.js:15876-15878` answers through `getMarkdown` (:5199-5210): the RAW SOURCE in every mode (IR
+   `VditorIRDOM2Md`, WYSIWYG `VditorDOM2Md`, SV the textarea value) -- fences, info strings, exact source. It is the
+   read `after()` (:472), both re-init watches (:495, :523), `loadRowContent` (:541), `writeContent` (:558),
+   `hasContentChanged` (:561) and the save's `liveValue` (:592) already stand on. The range keeps its one job: to
+   know WHAT was selected -- the chord gate and the preview-half fallback stand unmoved. */
 
-/** The element whose OWN text is the fence body. Inside a code-block node: its FIRST `pre > code`, which is the
- *  source copy in both modes (measured IR: `pre.vditor-ir__marker--pre` first, `pre.vditor-ir__preview` after it;
- *  measured WYSIWYG: the hidden `pre.vditor-wysiwyg__pre` first, `pre.vditor-wysiwyg__preview` after it) -- so a
- *  selection dragged in a node's PREVIEW copy is rebuilt from the source copy, and a rendered diagram (mermaid,
- *  echarts, ...) never supplies the text. Outside a code-block node (the split view's `.vditor-preview`): the `code`
- *  that is the first child of the `pre` the selection sits in. `null` for anything that is not a fenced block --
- *  inline `code` has no `pre` above it, and the walk stops at `.vditor-reset` exactly as the vendor's does. */
-const fenceBodyOf = (node: Node): HTMLElement | null => {
-  const region = fenceRegionOf(node);
-  if (region !== null) {
-    const source = region.querySelector('pre > code');
-    return source instanceof HTMLElement ? source : null;
-  }
-  let current: Node | null = node.nodeType === 3 ? node.parentElement : node;
-  while (current instanceof HTMLElement) {
-    if (current.classList.contains('vditor-reset')) return null;
-    if (current.nodeName === 'PRE') {
-      const first = current.firstElementChild;
-      return first instanceof HTMLElement && first.nodeName === 'CODE' ? first : null;
+/** THE LINE-SCAN: a fence OPENS on a line starting (up to 3 leading spaces) with ``` or ~~~ -- 3+ of either marker,
+ *  an info string rides the opener line -- and CLOSES on the next line that is ONLY a fence of the same character,
+ *  at least as long. An unclosed opener builds 0 block; a complete block's interior is 0 re-scanned. For each
+ *  complete block: if its body, TRIMMED (trailing newline removed), CONTAINS the selected text, the WHOLE block --
+ *  opener line with its info string, body, closer -- answers VERBATIM from the value, first hit wins. An empty body
+ *  or an empty needle matches 0 -- 0 vacuous fence leaves this helper. A PART of a fence still matches, and the
+ *  WHOLE fence transfers -- the superseded walker's own rule, kept. In IR mode a fence selection's DOM text IS this
+ *  body text (the header block above measured it), which is what makes the containment match land. */
+const fenceBlockHolding = (value: string, selectedText: string): string | null => {
+  const lines = value.split('\n');
+  let open = 0;
+  while (open < lines.length) {
+    const openRun = /^ {0,3}(`{3,}|~{3,})/.exec(lines[open] ?? '')?.[1] ?? null;
+    if (openRun === null) {
+      open += 1;
+      continue;
     }
-    current = current.parentElement;
+    let close = -1;
+    for (let next = open + 1; next < lines.length; next += 1) {
+      const line = lines[next] ?? '';
+      const run = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1] ?? null;
+      if (run !== null && run === line.trim() && run[0] === openRun[0] && run.length >= openRun.length) {
+        close = next;
+        break;
+      }
+    }
+    if (close === -1) {
+      open += 1; // an unclosed opener: 0 block built from it
+      continue;
+    }
+    const blockBody = lines.slice(open + 1, close).join('\n');
+    const body = blockBody.trim(); // trimmed for the match: the trailing newline is not part of it
+    if (selectedText !== '' && body !== '' && body.includes(selectedText)) {
+      return lines.slice(open, close + 1).join('\n'); // the WHOLE block, VERBATIM from the value
+    }
+    open = close + 1; // a matched block stands behind the scan now
   }
   return null;
-};
-
-/** The fence's language, the three reads this act was told to take, in order: the code element's own `language-*`
- *  class (lute writes it -- measured `code.language-md` for a ```md fence, and 0 class at all for a fence with no
- *  info string; hljs only ADDS `hljs` (`node_modules/vditor/src/ts/markdown/highlightRender.ts:59`) and skips the
- *  IR source pre entirely (`:31`), so the class is readable at transfer time); else the fence's own info marker
- *  text, `span[data-type="code-block-info"]`, whose first character is lute's caret placeholder -- measured
- *  U+200B (a zero-width space), written here as an escape so this file stays ASCII -- stripped, then trimmed; else
- *  the empty string, which builds a plain fence. */
-const fenceLanguageOf = (body: HTMLElement): string => {
-  for (const cls of Array.from(body.classList)) {
-    if (cls.startsWith('language-')) return cls.slice('language-'.length);
-  }
-  const region = fenceRegionOf(body);
-  const info = region === null ? null : region.querySelector('[data-type="code-block-info"]');
-  return info === null ? '' : (info.textContent ?? '').replace(/\u200B/g, '').trim();
-};
-
-/** THE REBUILD: '```' + lang + newline + the fence's own raw text + newline + '```', or `null` when this range is
- *  NOT a fence selection -- the honest rule, named: `null` when either end sits outside a fence, and `null` when the
- *  two ends resolve to DIFFERENT fences, because a range that spans beyond one fence is transferred as the plain
- *  range text it always was (0 silent mangling, 0 half-built fence). The raw text is trimmed of its TRAILING
- *  NEWLINE ONLY -- lute writes exactly one into the code element (measured `hello **world**` then a newline before
- *  `</code>`) and a fence body must not carry it twice. */
-const fencedTransferText = (range: Range): string | null => {
-  const body = fenceBodyOf(range.startContainer);
-  if (body === null || body !== fenceBodyOf(range.endContainer)) return null;
-  const code = (body.textContent ?? '').replace(/\r?\n$/, '');
-  if (code === '') return null;
-  return '```' + fenceLanguageOf(body) + '\n' + code + '\n```';
 };
 
 /** Range 0 of the WINDOW selection, and only when BOTH of its ends sit inside `container` -- the both-ends rule the
@@ -359,7 +336,19 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
        fence inside a math/html/yaml block is 0 code fence and is 0 rebuild; and in SV mode the vendor reads a
        `value.substring` of the source instead of a DOM range (`src/index.ts:194-198`), so this rebuild answers
        `null` there and the source -- fences and all -- already came across correctly. */
-    const fenced = range === null ? null : fencedTransferText(range);
+    /* THE FENCE READ, FROM THE INSTANCE'S OWN VALUE (dated supersession 2026-12-19, the owner's word VERBATIM "It
+       does not make sense, you should get the data by retrieving it directly on the vditor instance!"): the block
+       above stands as committed; its walker is GONE, named beside `fenceBlockHolding` -- its RULES stand. WHAT THIS
+       CALL DOES: line-scan `instance.getValue()` -- the instance's own raw markdown, cited there -- for fenced
+       blocks, and transfer the FIRST one whose trimmed body CONTAINS the text read above, VERBATIM: fences, info
+       string, exact source. A partial selection inside a fence still takes the WHOLE fence. WHAT STAYS AS TODAY:
+       0 hit -- a mixed drag, a non-fence selection, an SV read that already carries its fences -- `selected`
+       crosses unchanged, junk and all; the non-fence source-half text IS the instance's source text in IR mode
+       (measured in the header block), and the preview half keeps its named rendered-text behavior. THE ONE
+       LIMITATION NEW TO THIS PATH, named not hidden: the match is TEXTUAL -- a non-fence selection whose trimmed
+       text sits whole inside some other fence's body in the same note takes THAT fence, first hit wins, because
+       0 DOM fact is consulted any more; that is what "directly on the vditor instance" asks for. */
+    const fenced = fenceBlockHolding(instance.getValue(), selected);
     if (fenced !== null) selected = fenced;
 
     transferStore.sendToAssistant(selected);

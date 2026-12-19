@@ -193,6 +193,16 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
        feeds the fallback text and the fence rebuild. */
     expect(count(codeOnly(markdownEditorSource), 'container.contains(range.')).toBe(2);
     expect(markdownEditorSource).toContain('selected = range.toString().trim();');
+    /* RE-POINTED A THIRD TIME 2026-12-19, same day (the owner's ordered SUPERSESSION of the fence act, his word
+       VERBATIM "It does not make sense, you should get the data by retrieving it directly on the vditor
+       instance!"): the rows above stand UNMOVED -- the chord, the gate on the RANGE, the fallback and its trimmed
+       text all still answer 1. WHAT MOVED: the FENCE read no longer walks DOM from the range's ends -- it
+       line-scans the INSTANCE's own markdown and transfers the fence block VERBATIM. THE NEW SEAM PINS: the
+       transfer asks `fenceBlockHolding(instance.getValue(), selected)` ONCE, and that `instance.getValue()` read
+       answers 2 in the file (this transfer read + the save's `liveValue`); the full set of dead walker needles is
+       pinned, dated, in `../features/editor/useMarkdownEditor.test.ts`. */
+    expect(markdownEditorSource).toContain('const fenced = fenceBlockHolding(instance.getValue(), selected);');
+    expect(count(codeOnly(markdownEditorSource), 'instance.getValue()')).toBe(2);
     // one Vditor selection read in the whole file (the comment above is stripped out of the count), and 0 selection
     // write anywhere -- this hand reads the selection out, it never puts one back
     /* RE-POINTED 2026-12-19 (preview-half fallback): 1 -> 2. The second `getSelection()` match is the fallback's

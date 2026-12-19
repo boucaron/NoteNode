@@ -3324,8 +3324,20 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
         at this stop and answers 8, UNMOVED. THE SIBLING PIN OF THIS SAME NUMBER stands in
         `features/editor/useMarkdownEditor.test.ts` and was re-pointed in the same act to the same 676 -- the two pins
         of one file are re-pointed TOGETHER, the lesson section 57 wrote down. */
+    /* RE-POINTED A THIRD TIME 2026-12-19, same day (the owner's ordered SUPERSESSION of the fence act, his word
+        VERBATIM "It does not make sense, you should get the data by retrieving it directly on the vditor
+        instance!"): ONLY THIS TABLE'S FIRST ROW MOVED AGAIN. `useMarkdownEditor.ts` 676 became 665 (415 OVER the
+        250 aim -- 11 short of the 426 named above) -- `git diff --numstat` at this stop reads 59 / 70 for that
+        path: the DOM FENCE WALKER (`fenceRegionOf`, `fenceBodyOf`, `fenceLanguageOf`, `fencedTransferText` and
+        their four helper comments) is DELETED on the owner's ordered supersession, a 31-line value-based
+        line-scan (`fenceBlockHolding`, fed by `instance.getValue()` -- the instance's own raw markdown) stands in
+        its place, and the act's comment blocks are kept or re-keyed, never rewritten. THE ACT KEYS NO DICTIONARY
+        ROW and adds no locale: the `msg('` count of that file is re-taken at this stop and answers 8, UNMOVED.
+        THE SIBLING PIN OF THIS SAME NUMBER stands in `features/editor/useMarkdownEditor.test.ts` and was
+        re-pointed in the same act to the same 665 -- the two pins of one file are re-pointed TOGETHER, the lesson
+        section 57 wrote down. */
     const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 676, 426],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 665, 415],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260, 10],
