@@ -164,27 +164,19 @@ p {
   box-sizing: border-box; /* Ensure padding/border are included in width */
 }
 
-/* Optional: Fine-tune dark mode if Aura's default isn't perfect */
-.my-app-dark {
-  /* These can be removed if Aura handles dark mode fully */
-  --surface-ground: #1e1e1e;
-  --text-color: #ffffff;
-  color: #cccccc; /* Your perfect text color for dark mode */
-  /* Add transition for smooth switch */
-  transition:
-    background-color 0.3s,
-    color 0.3s;
-}
-.my-app-day {
-  --surface-ground: #ffffff;
-  --text-color: #000000;
-  color: #333333;
-
-  /* Add transition for smooth switch */
-  transition:
-    background-color 0.3s,
-    color 0.3s;
-}
+/* 2026-12-19 (REMAINS row 3 item 3 -- the row is item 3's console; THIS removal is REMAINS row 3 item 4, the
+   owner's ordered FIX): the scaffold pair `.my-app-dark` / `.my-app-day` and their hardcoded colors are OUT.
+   DEAD, measured not assumed: this file's <style> is `scoped` (:143 at this act), so each rule here can only
+   match an element carrying this file's scope id, and the two classes are written ONLY onto
+   `document.documentElement` (`../features/navigation/useLayoutPanels.ts` -- the one writer, `:607-623` at this
+   stop), which carries no scope id: a grep at this stop answers 0 element in 0 template of `src` giving either
+   class, 0 CSS rule outside this file naming either class (the only outside mentions are comments:
+   `BrowseChrome.vue`'s dead-list and `assistant.css`'s copied-transition note), and both custom properties they
+   set (`--surface-ground`, `--text-color`) are read by 0 rule anywhere. `useLayoutPanels.ts` KEEPS writing the
+   two classes on <html> (0 behavior moved there -- a ruling to stop writing them is the owner's, not this act's)
+   and `e2e/uiRead.spec.ts` keeps asserting them on the document; what this act removed is only the scoped CSS
+   that never reached them. D18's "dead ones are left alone, not cleaned" stands in `BrowseChrome.vue` as the
+   ruling this ordered act supersedes for these two, and `BrowseChrome.test.ts` carries the re-pointed pin. */
 
 /* 2026-12-18 (review row 5, the owner's ordered fix): the night-panel block this file carried at :189-193 is OUT.
    `HistoryDialog.vue` spelled the identical block and both are gone; the one copy now stands in `src/style.css`

@@ -304,7 +304,11 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 29 lines OVER
        DESKTOP layout tag only, four names in its one destructure, and the six comment lines that say which half they
        belong to and who owns them. THE HEADROOM IS ALMOST GONE and that is a finding,
        not a pass: the next binding this view needs has ONE line to live in. */
-    expect(200 - lineCount(browseSource)).toBe(1);
+    /* RE-POINTED 2026-12-19 (REMAINS row 3 item 4, the owner's ordered FIX): 1 -> 9 -- `BrowseView.vue` 199 -> 191:
+       the dead scaffold pair `.my-app-dark` / `.my-app-day` and their hardcoded colors (21 lines, scoped rules that
+       measured 0 element they could ever match) left, and a 13-line dated block names the removal where they stood.
+       The view's aim of 200 is UNMOVED and the headroom finding above reads as the record of its tree. */
+    expect(200 - lineCount(browseSource)).toBe(9);
   });
 
   it('it is ONE exported function: no options-object component shape, no default export, no registration list', () => {

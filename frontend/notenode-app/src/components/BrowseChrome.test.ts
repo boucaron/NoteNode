@@ -527,9 +527,17 @@ describe('the `button` rule travelled with the markup it can match (G41)', () =>
        the landing spot is recorded in that file's own dated block and in the view's new comment rather than counted in
        this one. What IS pinned here is the move itself, from the side it can be seen from: 1 -> 0 on the old selector,
        and 1 on the view's own dated record of it. */
-    for (const needle of ['font-size: 1.1rem;', '.full-width-input {', '.my-app-dark {']) {
+    for (const needle of ['font-size: 1.1rem;', '.full-width-input {']) {
       expect(count(browseSource, needle), needle).toBe(1);
     }
+    /* RE-POINTED 2026-12-19 (REMAINS row 3 item 4, the owner's ordered FIX): the loop used to carry a THIRD
+       needle -- '.my-app-dark {' at 1. The scaffold pair `.my-app-dark` / `.my-app-day` and their hardcoded
+       colors left `BrowseView.vue` with that act, DEAD as measured there (a scoped rule cannot reach the
+       `document.documentElement` that carries the classes; 0 element, 0 reader of their two custom properties).
+       D18's "left alone, not cleaned" was the ruling this ordered act supersedes for these two, and the view's
+       own dated block is the record. The old needle stands here as the record: 1 -> 0 for '.my-app-dark {'. */
+    expect(count(browseSource, '.my-app-dark {'), "'.my-app-dark {' -- RE-POINTED 2026-12-19, 1 -> 0").toBe(0);
+    expect(count(browseSource, '.my-app-day {'), "'.my-app-day {' -- never pinned here, re-taken 2026-12-19").toBe(0);
     expect(
       count(browseSource, '.vditor--dark {'),
       'the night-panel copy left the view -- RE-POINTED 2026-12-18, 1 -> 0',
