@@ -458,7 +458,13 @@ describe('NIGHT AT BOOT: the wiring in useLayoutPanels, pinned as source shape',
     // RE-POINTED 2026-12-19 (the deferred transfer wake, `toggleSidebar`): the Vue import line this needle quotes
     // grew by ONE name, `nextTick`, which that act needs. 0 claim of THIS row moved: the mounted hook is still
     // the only one and it still stands before the boot act in the source.
-    expect(layoutPanelsSource).toContain("import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';");
+    // RE-POINTED AGAIN 2026-12-19 THIRD ACT (the reverse wake watcher, the REMAINS fix of the "Copy to Editor"
+    // transfer): the same line grew by a SECOND name, `watch`. 0 claim of THIS row moved again -- one mounted hook,
+    // standing before the boot act -- and `watch(` in that file is counted by its own row below and by
+    // `src/stores/transferStore.test.ts`, not here.
+    expect(layoutPanelsSource).toContain(
+      "import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';",
+    );
     expect(count(layoutPanelsSource, 'onMounted(')).toBe(1); // the hook itself; comments never spell it
     const hookAt = layoutPanelsSource.indexOf('onMounted(() => {');
     const bootAt = layoutPanelsSource.indexOf('bootColourSchemeTaken = true;');
@@ -715,12 +721,23 @@ describe('THE ASSISTANT TRIO AND THE WINDOW WATCHER, pinned as source shape (202
     expect(countWidths(layoutPanelsSource, 'clampDraggedWidth(')).toBe(5); // the export + 4 call sites
   });
 
-  it('the Vue import line this file is quoted by stands EXACTLY as it was -- no watcher was added to get this', () => {
+  it('the Vue import line this file is quoted by stands EXACTLY as it was -- no watcher was added to get this (RE-POINTED 2026-12-19 THIRD ACT: a watcher WAS added, the reverse wake, and 0 name of this import stands unmoved -- the claim this row now guards is the ONE `watch(` and the ONE `matchMedia(`)', () => {
     // RE-POINTED 2026-12-19 (the deferred transfer wake): the line grew by ONE name, `nextTick`, and ONLY for that.
     // THE TWO CLAIMS THIS ROW GUARDS ARE UNMOVED and still asked below: 0 `watch(` in the file, and the ONE
     // `matchMedia(` that the boot colour query owns.
-    expect(layoutPanelsSource).toContain("import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';");
-    expect(countWidths(layoutPanelsSource, 'watch(')).toBe(0);
+    // RE-POINTED AGAIN 2026-12-19 THIRD ACT (the REMAINS fix of the "Copy to Editor" transfer, the owner's ordered word
+    // VERBATIM "Copy to Editor" is "really annoying"): 0 `watch(` became ONE. The reverse direction needed a hand that
+    // owns `mobileMode`, and this file is that owner -- the press side cannot flip a mode it does not own. The 0 above
+    // stands as the measurement of the tree it was written on, and the claim under it stands re-asked: the watcher is
+    // ONE, its desktop branch returns before 0 write, and its wake is deferred (pinned in
+    // `src/stores/transferStoreReverse.test.ts`), so 0 timer, 0 poll and 0 observer still answer 0 here.
+    expect(layoutPanelsSource).toContain(
+      "import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';",
+    );
+    expect(countWidths(layoutPanelsSource, 'watch(')).toBe(1);
+    expect(countWidths(layoutPanelsSource, 'setTimeout(')).toBe(0);
+    expect(countWidths(layoutPanelsSource, 'setInterval(')).toBe(0);
+    expect(countWidths(layoutPanelsSource, 'IntersectionObserver')).toBe(0);
     expect(countWidths(layoutPanelsSource, 'matchMedia(')).toBe(1); // the boot colour query only -- the resize half is a listener
   });
 });

@@ -98,9 +98,13 @@ export type AppKey =
   // COPY TO EDITOR (2026-12-19 SECOND HALF, the assistant -> editor transfer): the button label, the prefix row of the
   // success toast (the character count is APPENDED to it, the `editor.transfer.sent.copy` idiom), and the refusal the
   // press answers when the editor panel is not on screen. Three rows, nine locales, the module's OWN dictionary.
+  // THE FOURTH ROW (2026-12-19 THIRD ACT, the REMAINS fix of the same transfer): the queue answer a press gives when
+  // the editor IS published but its half is hidden -- the same prefix idiom, the count appended the same way. The
+  // refusal row above stays keyed and stays the answer for a page with 0 editor on it.
   | 'copyToEditor'
   | 'copyToEditorSent'
-  | 'copyToEditorRefused';
+  | 'copyToEditorRefused'
+  | 'copyToEditorQueued';
 
 // Display names shown in the switcher, in each language's own script.
 export const LOCALE_NAMES: Record<AppLocale, string> = {
@@ -199,6 +203,7 @@ const M = {
     copyToEditor: 'Copy to Editor',
     copyToEditorSent: 'Text sent to the editor: ',
     copyToEditorRefused: 'The editor is not on screen - open it first',
+    copyToEditorQueued: 'Text queued for the editor: ',
   },
   de_DE: {
     brand: 'ScopedChat2',
@@ -281,6 +286,7 @@ const M = {
     copyToEditor: 'In Editor kopieren',
     copyToEditorSent: 'Text an Editor gesendet: ',
     copyToEditorRefused: 'Der Editor ist nicht sichtbar - zuerst öffnen',
+    copyToEditorQueued: 'Text für den Editor vorgemerkt: ',
   },
   es_ES: {
     brand: 'ScopedChat2',
@@ -363,6 +369,7 @@ const M = {
     copyToEditor: 'Copiar al editor',
     copyToEditorSent: 'Texto enviado al editor: ',
     copyToEditorRefused: 'El editor no está visible - ábrelo primero',
+    copyToEditorQueued: 'Texto en cola para el editor: ',
   },
   fr_FR: {
     brand: 'ScopedChat2',
@@ -446,6 +453,7 @@ const M = {
     copyToEditor: "Copier dans l'éditeur",
     copyToEditorSent: "Texte envoyé à l'éditeur : ",
     copyToEditorRefused: "L'éditeur n'est pas visible - ouvrez-le d'abord",
+    copyToEditorQueued: "Texte mis en attente pour l'éditeur: ",
   },
   ja_JP: {
     brand: 'ScopedChat2',
@@ -528,6 +536,7 @@ const M = {
     copyToEditor: 'エディターにコピー',
     copyToEditorSent: 'テキストをエディターに送信しました: ',
     copyToEditorRefused: 'エディターが表示されていません - まず開いてください',
+    copyToEditorQueued: 'テキストをエディター用に待機させました: ',
   },
   ko_KR: {
     brand: 'ScopedChat2',
@@ -610,6 +619,7 @@ const M = {
     copyToEditor: '편집기에 복사',
     copyToEditorSent: '텍스트를 편집기에 보냈습니다: ',
     copyToEditorRefused: '편집기가 화면에 없습니다 - 먼저 여세요',
+    copyToEditorQueued: '텍스트를 편집기에 대기시켰습니다: ',
   },
   pt_BR: {
     brand: 'ScopedChat2',
@@ -692,6 +702,7 @@ const M = {
     copyToEditor: 'Copiar para o editor',
     copyToEditorSent: 'Texto enviado ao editor: ',
     copyToEditorRefused: 'O editor não está na tela - abra-o primeiro',
+    copyToEditorQueued: 'Texto na fila para o editor: ',
   },
   ru_RU: {
     brand: 'ScopedChat2',
@@ -774,6 +785,7 @@ const M = {
     copyToEditor: 'Скопировать в редактор',
     copyToEditorSent: 'Текст отправлен в редактор: ',
     copyToEditorRefused: 'Редактор не на экране - сначала откройте его',
+    copyToEditorQueued: 'Текст поставлен в очередь для редактора: ',
   },
   zh_CN: {
     brand: 'ScopedChat2',
@@ -856,6 +868,7 @@ const M = {
     copyToEditor: '复制到编辑器',
     copyToEditorSent: '文本已发送到编辑器: ',
     copyToEditorRefused: '编辑器不在屏幕上 - 请先打开它',
+    copyToEditorQueued: '文本已排入编辑器队列: ',
   },
 } as const;
 

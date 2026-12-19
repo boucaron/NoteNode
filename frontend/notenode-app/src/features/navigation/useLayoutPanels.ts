@@ -1,4 +1,4 @@
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Dark, useQuasar } from 'quasar';
 
 import { msg } from '../../i18n/messages';
@@ -423,6 +423,37 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
       nextTick(wakeTheTransfer);
     }
   };
+
+  /* THE REVERSE WAKE, CONSUMED HERE (2026-12-19 THIRD ACT, the owner's ordered REMAINS fix on the mobile "Copy to
+     Editor" button, his words VERBATIM "Copy to Editor" is "really annoying"). THE BREAK, read out of this tree: on a
+     phone-width window the editor half stands under the `v-show` at `MobileLayout.vue:77`, so a press made in the
+     assistant half stands over a LIVE editor whose container answers 0 client rects, and
+     `../assistant/composables/useSendToEditor.ts` used to answer it "The editor is not on screen", 0 slot written, 0
+     text landing. THE FIX, one watcher of the store's `editorWakeTick`, mirroring the forward wake above rather than
+     inventing a second mechanism: the press bumps that tick as the REQUEST, this file is the ONLY owner of
+     `mobileMode` (BrowseView hands the name across and decides nothing), so this file is the only hand that can answer
+     it -- and the answer is to land on the editor half, which is what makes the press VISIBLY land for the owner.
+     THE DEFERRAL IS THE `8d5b945` LESSON, KEPT, not re-argued: the second bump -- the one the editor's own
+     decline-or-consume needs -- runs inside `nextTick`, i.e. after the render flush this very write queued has lifted
+     the `display: none`; a wake spent while the half is still collapsed is spent on nothing.
+     WHY 0 LOOP, measured line by line: this handler's own deferred bump wakes this watcher a second time, the guard
+     below answers `mobileMode.value === 'editor'` by then, and the handler writes nothing more -- TWO bumps per
+     queued press and a landing, not a cycle. WHY THE DESKTOP BRANCH STAYS WRITE-FREE, like the forward wake above:
+     `lt.md` returns first, and a desktop editor answers client rects at the press, so the desktop press never asks
+     and never needs an answer. 0 timer, 0 polling, 0 observer, 0 new store field of its own, and the forward wake of
+     `toggleSidebar` above stands UNMOVED at its one call site. */
+  watch(
+    () => useTransferStore().editorWakeTick,
+    () => {
+      if (!$q.screen.lt.md) return; // 0 desktop write: the mode chip is the mobile drawer's business, as above
+      if (mobileMode.value === 'editor') return; // the echo of this handler's own deferred bump lands here
+      mobileMode.value = 'editor';
+      const wakeTheEditorHalf = () => {
+        useTransferStore().wakeEditor();
+      };
+      nextTick(wakeTheEditorHalf);
+    },
+  );
 
   /* THE CONTAINER, AND WHY IT IS THE WINDOW. The row these widths are handed to is the desktop layout's own root and
      it spans the page. The only drawer this app mounts is `BrowseChrome.vue`'s own `q-drawer`, which spells

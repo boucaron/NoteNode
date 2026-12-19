@@ -366,10 +366,15 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
      render the mode write queues. */
   it('the wake runs AFTER the render the mode write queues -- 0 synchronous wake (2026-12-19)', () => {
     // the one wake call of the whole owner is still ONE, and it now sits inside a named callback
+    // (2026-12-19 THIRD ACT: `useTransferStore().wake();` is still exactly ONE -- the forward wake stands UNMOVED; the
+    // reverse direction added its own action `wakeEditor()`, counted in `transferStoreReverse.test.ts`.)
     expect(count(codeOnly(layoutPanelsSource), 'useTransferStore().wake();')).toBe(1);
     expect(count(codeOnly(layoutPanelsSource), 'const wakeTheTransfer = () => {')).toBe(1);
     // that callback is handed to Vue's own render queue: ONE `nextTick` call in the file, and it carries the name
-    expect(count(codeOnly(layoutPanelsSource), 'nextTick(')).toBe(1);
+    // RE-POINTED 2026-12-19 THIRD ACT (the reverse wake, the REMAINS fix of the "Copy to Editor" transfer): ONE became
+    // TWO -- the forward deferral below and the new `nextTick(wakeTheEditorHalf)` of the reverse watcher, in the ratio
+    // 1:1 with the two wake callbacks. The 1 above stands as the measurement of the tree it was written on.
+    expect(count(codeOnly(layoutPanelsSource), 'nextTick(')).toBe(2);
     expect(codeOnly(layoutPanelsSource)).toContain('nextTick(wakeTheTransfer);');
     // the order the older row pinned stands UNMOVED, now measured against the callback rather than the call
     expect(layoutPanelsSource.indexOf('if (!isMobile) {')).toBeLessThan(
@@ -379,9 +384,13 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
       layoutPanelsSource.indexOf('const wakeTheTransfer = () => {'),
     );
     // and the deferral was bought with 0 timer, 0 poll, 0 observer and 0 watcher added to that file
+    // RE-POINTED 2026-12-19 THIRD ACT: 0 `watch(` became ONE, the reverse wake watcher that consumes the store's
+    // `editorWakeTick` and lands the mobile mode on the editor half -- the forward deferral above is still bought with
+    // 0 timer, 0 poll and 0 observer, and the reverse one is bought the same way. The 0 above stands as the measurement
+    // of the tree it was written on.
     expect(count(codeOnly(layoutPanelsSource), 'setTimeout(')).toBe(0);
     expect(count(codeOnly(layoutPanelsSource), 'setInterval(')).toBe(0);
-    expect(count(codeOnly(layoutPanelsSource), 'watch(')).toBe(0);
+    expect(count(codeOnly(layoutPanelsSource), 'watch(')).toBe(1);
   });
 
   it('the bridge keeps its property: neither feature imports the other (0 site, both ways)', () => {

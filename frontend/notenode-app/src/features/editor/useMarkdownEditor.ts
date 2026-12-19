@@ -404,19 +404,50 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
      focus). So the text lands where the caret is, exactly as an attachment insert lands there today. 0 baseline moves:
      this writes the editor and NOT `contentBaseline`, so the 'Unsaved Changes / Discard' guard (step 12) sees the insert
      as the dirty edit it is and the save path stays the only writer of the note. */
+  /* THE SECOND DECLINE, AND THE TICK THAT RE-RUNS THIS HAND (2026-12-19 THIRD ACT, the owner's ordered REMAINS fix on
+     the mobile "Copy to Editor" button, his words VERBATIM "Copy to Editor" is "really annoying"); rule 9 -- the row
+     above is quoted before it is moved. "WHY 0 WAKE IS ENOUGH HERE, unlike the composer: this watcher is woken by the
+     only write the slot ever gets, and the press is refused unless an instance was live and on screen at the press"
+     reads TRUE of its first half and FALSE of its last clause, MEASURED OFF THE LAYOUT: on a phone-width window the
+     press was refused PRECISELY BECAUSE an instance was live and its panel off screen -- `MobileLayout.vue:77` keeps
+     the mobile editor half under `v-show="mobileMode === 'editor'"`, so the instance builds from page load and its
+     container answers 0 client rects. And `../assistant/composables/useSendToEditor.ts`, same act, now QUEUES for that
+     half instead of refusing it, which means THE SLOT CAN BE WRITTEN WHILE THIS PANEL IS COLLAPSED. WHAT LANDS IT:
+     1. THE SECOND DECLINE below, the composer's own rule (`Composer.vue`'s `isComposerVisible()`) asked of the element
+        this file already reads by name twice (`document.getElementById(editorContainerId(...))`, :300 and :338): while
+        the panel answers 0 client rects this hand reads 0 slot and clears 0 slot, so the payload WAITS instead of
+        being pushed into a collapsed Vditor whose caret a hidden element cannot answer.
+     2. THE PAIR below. `transferStore.editorWakeTick` is bumped TWICE per queued press and named in
+        `../stores/transferStore.ts`: once by the press (the request that the layout bring its editor half on screen)
+        and once by `../navigation/useLayoutPanels.ts` inside `nextTick` -- i.e. after the render flush that lifts the
+        `display: none`, the `8d5b945` deferral this file does not re-argue. That second wake re-runs the decline-or-
+        consume with the half visible, and the text inserts.
+     WHY 0 DESKTOP BEHAVIOUR MOVES: a desktop editor answers client rects at the press, the press takes its immediate
+     branch, and this hand is still woken by the write alone -- 19 Dec's single-source answer, unchanged. THE ONE-SHOT
+     RULE STANDS THROUGH THE WAKE: a wake over an already-taken slot reads `null` below and inserts nothing, which is
+     what makes the two bumps of one queued press land ONE copy. 0 toast, 0 dictionary row and 0 selection read joins
+     this file -- the visible answer stays the assistant's. */
+  /** THE VISIBILITY READ OF THIS FEATURE'S OWN PANEL, the twin of `useSendToEditor.ts`'s press-time gate: the id comes
+   *  from the seam (it is the container this composable published), the element read is this hand's own, and 0 id is
+   *  spelled here. */
+  const editorPanelIsOnScreen = () => {
+    const el = document.getElementById(transferStore.editorPanelId);
+    return el !== null && el.getClientRects().length > 0;
+  };
+
   const takeTextFromAssistant = () => {
     if (vditorInstance.value === null) return; // THE DECLINE, before any read of the slot
+    if (!editorPanelIsOnScreen()) return; // THE SECOND DECLINE (2026-12-19 THIRD ACT), asked before the consume too
     const pending = transferStore.consumePendingEditorText();
     if (pending === null) return;
     insertValue(pending, true);
   };
 
-  watch(
-    () => transferStore.pendingEditorText,
-    () => {
-      takeTextFromAssistant();
-    },
-  );
+  // 2026-12-19 THIRD ACT: the pair (slot, tick), the same seam the composer watches -- the block above names why the
+  // slot alone stopped being enough once a press could queue for a hidden editor half.
+  watch([() => transferStore.pendingEditorText, () => transferStore.editorWakeTick], () => {
+    takeTextFromAssistant();
+  });
 
   // The one registration and the one removal, on the `useShortcuts.ts` idiom: the SAME function object both ways, so
   // an unmount really does detach this composable's listener.

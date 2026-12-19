@@ -3358,8 +3358,18 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        re-taken at this stop and answers 8, UNMOVED, and `Notify.create(` answers 7, UNMOVED. THE SIBLING PIN OF THIS
        SAME NUMBER stands in `features/editor/useMarkdownEditor.test.ts` and is re-pointed in the same act to the same
        684 -- the two pins of one file are re-pointed TOGETHER, the lesson section 57 wrote down. */
+    /* RE-POINTED 2026-12-19 THIRD ACT (the REMAINS fix of the same reverse transfer, at the owner's ordered word on the
+       mobile "Copy to Editor" button VERBATIM "Copy to Editor" is "really annoying"): ONLY THIS TABLE'S FIRST ROW MOVED
+       AGAIN. `useMarkdownEditor.ts` 684 became 715 (465 OVER the 250 aim, 35 short of the 500 redesign line) -- `git diff
+       --numstat` at this stop reads 37 / 6 for that path (net +31): the second decline (a hidden editor half now declines
+       before it consumes), the 4-line visibility helper, the (`pendingEditorText`, `editorWakeTick`) watcher pair standing
+       where the 6-line single-source watcher stood, and 28 lines of dated comment. THE ACT KEYS NO ROW OF THIS DICTIONARY
+       and adds no locale: the new queue sentence is the assistant module's own row (`features/assistant/i18n/app.ts`, nine
+       locales), `msg('` in that file is re-taken at this stop and answers 8, UNMOVED, and `Notify.create(` answers 7,
+       UNMOVED. THE SIBLING PIN OF THIS SAME NUMBER stands in `features/editor/useMarkdownEditor.test.ts` and is re-pointed
+       in the same act to the same 715 -- 684 stands in the block above as the measurement of the tree it was written on. */
     const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 684, 434],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 715, 465],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260, 10],

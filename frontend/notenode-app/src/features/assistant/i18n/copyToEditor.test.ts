@@ -26,13 +26,21 @@ import appSource from './app?raw';
  * `src/api/client.test.ts` names why), and a proof that the other 76 keys of this dictionary are worded well.
  */
 
+/* THE FOURTH ROW, 2026-12-19 THIRD ACT (the REMAINS fix of the transfer these rows serve, the owner's ordered word on
+   the mobile button VERBATIM "Copy to Editor" is "really annoying"): the three rows above are UNMOVED and the block
+   above is quoted rather than rewritten -- "all three rows ... 27 asks" was the census of the tree it was written on,
+   and 36 is the census of this one. WHY A FOURTH SENTENCE WAS NEEDED: `copyToEditorRefused` above speaks a fact the fix
+   made two different facts -- "0 editor on this page" (still a refusal, still 0 write) and "the editor is here, its
+   half is hidden" (a QUEUED payload, 1 write). THE NEW ROW IS A PREFIX ROW, the `copyToEditorSent` idiom kept: it ends
+   in a colon and a space and carries 0 digit, because the toast appends the character count to it. */
+
 const LOCALES: AppLocale[] = ['de_DE', 'en_US', 'es_ES', 'fr_FR', 'ja_JP', 'ko_KR', 'pt_BR', 'ru_RU', 'zh_CN'];
 
-const NEW_KEYS = ['copyToEditor', 'copyToEditorSent', 'copyToEditorRefused'] as const;
+const NEW_KEYS = ['copyToEditor', 'copyToEditorSent', 'copyToEditorRefused', 'copyToEditorQueued'] as const;
 
 const count = (source: string, needle: string) => source.split(needle).length - 1;
 
-describe('the three COPY TO EDITOR rows of the assistant dictionary (2026-12-19 SECOND HALF)', () => {
+describe('the COPY TO EDITOR rows of the assistant dictionary (2026-12-19 SECOND HALF, four rows as of the THIRD ACT)', () => {
   it('the nine locales this app supports are the nine the module ships (re-taken, not inherited)', () => {
     expect(LOCALES.length).toBe(9);
     // the union of `AppLocale` is the nine the picker offers; a tenth locale cannot join quietly
@@ -50,7 +58,7 @@ describe('the three COPY TO EDITOR rows of the assistant dictionary (2026-12-19 
     ]);
   });
 
-  it('all three rows land in all nine tables: 27 asks, 27 answers, and none of them answers its own key', () => {
+  it('all four rows land in all nine tables: 36 asks, 36 answers, and none of them answers its own key (27 asks on the tree the block above was written on)', () => {
     const { t } = useAppLocale();
     const was = appLocale.value;
 
@@ -70,28 +78,33 @@ describe('the three COPY TO EDITOR rows of the assistant dictionary (2026-12-19 
     }
   });
 
-  it('the nine locale tables hold each new row EXACTLY ONCE, in the file as it stands (9 / 9 / 9)', () => {
+  it('the nine locale tables hold each new row EXACTLY ONCE, in the file as it stands (9 / 9 / 9, and 9 for the fourth row of 2026-12-19 THIRD ACT)', () => {
     expect(count(appSource, 'copyToEditor:')).toBe(9);
     expect(count(appSource, 'copyToEditorSent:')).toBe(9);
     expect(count(appSource, 'copyToEditorRefused:')).toBe(9);
+    expect(count(appSource, 'copyToEditorQueued:')).toBe(9);
     // ...and the rows were APPENDED after the last key the table already carried, 0 older row moved
     expect(count(appSource, "    language: '")).toBe(9);
     expect(count(appSource, "  | 'copyToEditor'")).toBe(1);
     expect(count(appSource, "  | 'copyToEditorSent'")).toBe(1);
     expect(count(appSource, "  | 'copyToEditorRefused'")).toBe(1);
+    expect(count(appSource, "  | 'copyToEditorQueued'")).toBe(1);
   });
 
-  it('the success row is a PREFIX row in every locale -- the count is appended to it, the `editor.transfer.sent.copy` idiom', () => {
+  it('the success row and the queue row are PREFIX rows in every locale -- the count is appended to them, the `editor.transfer.sent.copy` idiom', () => {
     const { t } = useAppLocale();
     const was = appLocale.value;
 
     try {
       for (const locale of LOCALES) {
         appLocale.value = locale;
-        const prefix = t('copyToEditorSent');
-        expect(prefix.endsWith(': '), `${locale} ends in a colon and a space`).toBe(true);
-        // the toast this row feeds is the prefix plus a number, so the row must not already carry a digit
-        expect(/\d/.test(prefix), `${locale} carries 0 digit`).toBe(false);
+        // 2026-12-19 THIRD ACT: the queue row joins the prefix idiom and is asked the same two ways
+        for (const key of ['copyToEditorSent', 'copyToEditorQueued'] as const) {
+          const prefix = t(key);
+          expect(prefix.endsWith(': '), `${locale} / ${key} ends in a colon and a space`).toBe(true);
+          // the toast this row feeds is the prefix plus a number, so the row must not already carry a digit
+          expect(/\d/.test(prefix), `${locale} / ${key} carries 0 digit`).toBe(false);
+        }
       }
     } finally {
       appLocale.value = was;
@@ -101,8 +114,9 @@ describe('the three COPY TO EDITOR rows of the assistant dictionary (2026-12-19 
   it("the rows are the module's own: 0 of them joins `src/i18n/messages.ts`, and 0 older key of this dictionary moved", () => {
     // the shared dictionary is not asked by this module at all, before or after this act
     expect(count(appSource, 'i18n/messages')).toBe(0);
-    // the union grew by exactly the three new names: 76 became 79
-    expect(count(appSource, "  | '")).toBe(79);
+    // the union grew by exactly the four new names: 76 became 79 on the 19 Dec tree -- the number this row carried
+    // until the queue row of 2026-12-19 THIRD ACT made it 80
+    expect(count(appSource, "  | '")).toBe(80);
     // a sample of what the 17 Dec act keyed stays in place, asked the same dynamic way
     const { t } = useAppLocale();
     const was = appLocale.value;

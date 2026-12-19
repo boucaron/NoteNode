@@ -40,6 +40,16 @@ import transferStoreSource from './transferStore?raw';
  * cited to the vendor there).
  */
 
+/* THE THIRD ACT OF THIS ROW, 2026-12-19 (the REMAINS fix of the reverse transfer, the owner's ordered word VERBATIM
+   "Copy to Editor" is "really annoying"): the bullet above about "the press asks `editorReady` and the panel's own
+   client rects BEFORE it writes" stands as the 19 Dec shape it was written on and is re-pointed below, because the
+   client-rect read stopped being a gate BEFORE 0 write and became the branch SELECTOR: 0 published panel still writes 0
+   slot, a published panel with 0 client rects now writes the slot AND bumps the store's new `editorWakeTick`, and a
+   published panel with client rects writes exactly as before. THE STORE BULLETS THAT DO NOT MOVE are re-asked and still
+   hold: 0 storage, 0 request, one-shot slots, the forward wake tick and its single call site. WHAT JOINED: a second
+   tick, a second wake call site (the layout's), a second decline (the editor's visibility one) and 0 new import between
+   the two features -- the pair (slot, tick) is still the whole seam on both sides. */
+
 const codeOnly = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
 
 function count(source: string, needle: string): number {
@@ -63,6 +73,10 @@ describe('transferStore, the reverse slot (assistant -> editor, 2026-12-19 SECON
     expect(store.pendingEditorText).toBeNull();
     expect(store.editorPanelId).toBe('');
     expect(store.editorReady).toBe(false);
+    // 2026-12-19 THIRD ACT (the REMAINS fix of this transfer): the FOURTH field of the reverse half, the wake tick the
+    // press bumps and the layout answers. It starts at 0 for the same reason the three above do -- a page that never
+    // saw the button never queued a press.
+    expect(store.editorWakeTick).toBe(0);
     // and the forward half stands exactly where the first half of this day left it
     expect(store.pendingDraft).toBeNull();
     expect(store.wakeTick).toBe(0);
@@ -148,6 +162,75 @@ describe('transferStore, the reverse slot (assistant -> editor, 2026-12-19 SECON
     });
   });
 
+  it('the reverse tick starts at 0, a wakeEditor bump writes 0 slot, and the two ticks stay apart (2026-12-19 THIRD ACT)', () => {
+    /* THE SIBLING OF THE FORWARD `wake()`, at the owner's ordered REMAINS fix on the mobile "Copy to Editor" button
+       (his words VERBATIM "Copy to Editor" is "really annoying"): a press over the hidden mobile editor half now queues
+       its payload and asks the layout to bring that half on screen, and the ask is a counter -- 0 payload, 0 mode read,
+       0 element. THE TWO TICKS STAY APART: the forward wake bumps 0 reverse tick and the reverse wake bumps 0 forward
+       tick, so neither direction can wake the other's watcher by accident. */
+    const store = useTransferStore();
+
+    expect(store.editorWakeTick).toBe(0);
+    store.wakeEditor();
+    store.wakeEditor();
+    expect(store.editorWakeTick).toBe(2);
+    expect(store.pendingEditorText).toBeNull();
+
+    // a wake over a waiting reverse slot leaves the transfer standing for the next read -- the wake is not a consume
+    store.sendToEditor('# waiting');
+    store.wakeEditor();
+    expect(store.pendingEditorText).toBe('# waiting');
+
+    // the pair, asked in both directions
+    store.wake();
+    expect(store.wakeTick).toBe(1);
+    expect(store.editorWakeTick).toBe(3);
+    store.wakeEditor();
+    expect(store.wakeTick).toBe(1);
+    expect(store.editorWakeTick).toBe(4);
+    expect(store.pendingEditorText).toBe('# waiting');
+  });
+
+  it('a watcher of the reverse PAIR lands a queued transfer ONCE - the two bumps of one press are one copy (2026-12-19 THIRD ACT)', () => {
+    /* THE SHAPE `useMarkdownEditor.ts` mounts today: the (reverse slot, reverse tick) pair, and a hand that DECLINES
+       while its panel answers 0 client rects. The first bump is the press's own ask (the half is still collapsed -- the
+       composable's `editorPanelIsOnScreen()` reads false, modelled here by `visible`), the second bump is the layout's,
+       deferred one render after `mobileMode` landed on the editor half (the `8d5b945` lesson this file quotes and does
+       not re-argue). WHAT THE THREE WAKES PROVE: the queued slot survives the first wake, lands on the second, and the
+       third -- the one the consume's own null write provokes -- lands nothing. THE ONE-SHOT RULE SURVIVES THE WAKE PATH. */
+    const store = useTransferStore();
+    const landed: string[] = [];
+    let editorHalfIsVisible = false;
+
+    watch([() => store.pendingEditorText, () => store.editorWakeTick], () => {
+      if (!editorHalfIsVisible) return; // THE SECOND DECLINE, asked before the consume
+      const pending = store.consumePendingEditorText();
+      if (pending === null) return;
+      landed.push(pending);
+    });
+
+    store.sendToEditor('# queued reply'); // THE PRESS WRITE, followed by
+    store.wakeEditor(); // THE PRESS ASK -- and the editor half is still `display: none`
+
+    return nextTick()
+      .then(() => {
+        expect(landed).toEqual([]); // the decline spent 0 slot
+        expect(store.pendingEditorText).toBe('# queued reply'); // the payload survived the wake
+
+        editorHalfIsVisible = true; // the layout landed the mode and deferred its own bump
+        store.wakeEditor();
+        return nextTick();
+      })
+      .then(() => {
+        expect(landed).toEqual(['# queued reply']); // the deferred wake is the one that lands it
+        expect(store.pendingEditorText).toBeNull();
+        return nextTick(); // the consume's own null write wakes the pair a third time
+      })
+      .then(() => {
+        expect(landed).toEqual(['# queued reply']); // and 0 second copy
+      });
+  });
+
   it('publishEditorPanel names the container and says an instance lives in it; withdraw flips 0 slot', () => {
     const store = useTransferStore();
 
@@ -184,6 +267,10 @@ describe('transferStore, the reverse slot (assistant -> editor, 2026-12-19 SECON
     expect(transferStoreSource).toContain('pendingEditorText: null,');
     expect(transferStoreSource).toContain("editorPanelId: '',");
     expect(transferStoreSource).toContain('editorReady: false,');
+    // 2026-12-19 THIRD ACT: the fourth reverse line, state like the three above it and 0 storage like them
+    expect(transferStoreSource).toContain('editorWakeTick: number;');
+    expect(transferStoreSource).toContain('editorWakeTick: 0,');
+    expect(count(codeOnly(transferStoreSource), 'this.editorWakeTick += 1;')).toBe(1);
   });
 
   it('the forward half stands UNMOVED: one draft consume, one clear of that slot, one wake action', () => {
@@ -196,7 +283,7 @@ describe('transferStore, the reverse slot (assistant -> editor, 2026-12-19 SECON
 });
 
 describe('the four seams of the reverse transfer, pinned as source text (2026-12-19 SECOND HALF)', () => {
-  it('the assistant press: gate BEFORE the write, an empty text is silent, and both answers are toasts', () => {
+  it('the assistant press: gate BEFORE the write, an empty text is silent, and both answers are toasts (RE-POINTED 2026-12-19 THIRD ACT: THREE answers, and only the 0-editor refusal still writes 0)', () => {
     expect(sendToEditorSource).toContain("import { useTransferStore } from '../../../stores/transferStore';");
     expect(sendToEditorSource).toContain("import { Notify } from 'quasar';");
     expect(sendToEditorSource).toContain('const value = text.trim();');
@@ -206,20 +293,48 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
     expect(sendToEditorSource).toContain('if (!transferStore.editorReady) return false;');
     expect(sendToEditorSource).toContain('const el = document.getElementById(transferStore.editorPanelId);');
     expect(sendToEditorSource).toContain('return el !== null && el.getClientRects().length > 0;');
-    expect(count(sendToEditorSource, 'getClientRects()')).toBe(1);
+    expect(count(sendToEditorSource, 'getClientRects()')).toBe(1); // 0 new element read bought by the fix
+    // THE SPLIT OF THE SAME GATE (2026-12-19 THIRD ACT): "is there an editor on this page" is now asked on its own,
+    // because it is the fact that separates the 0-write refusal from the queue
+    expect(sendToEditorSource).toContain('function editorPanelIsPublished(): boolean {');
+    expect(sendToEditorSource).toContain('return transferStore.editorReady;');
 
-    // THE ORDER: the refusal lands before the store write, so a hidden or absent editor is never handed a payload
-    expect(sendToEditorSource.indexOf('if (!editorPanelIsOnScreen()) {')).toBeLessThan(
-      sendToEditorSource.indexOf('transferStore.sendToEditor(value);'),
+    // THE ORDER, re-taken for the three branches the fix landed (the 19 Dec order pinned here was: the refusal first,
+    // then the ONLY write. It stands for the 0-editor case and it moved for the hidden-half case, which now writes):
+    //  1. 0 published panel -> warning toast -> `return;`, and 0 write anywhere in that branch;
+    //  2. published but 0 client rects -> write, then the tick ask, then the queued toast;
+    //  3. published and on screen -> the 19 Dec write and the 19 Dec toast, UNMOVED and LAST.
+    const refusalAt = sendToEditorSource.indexOf('if (!editorPanelIsPublished()) {');
+    const hiddenAt = sendToEditorSource.indexOf('if (!editorPanelIsOnScreen()) {');
+    const firstWriteAt = sendToEditorSource.indexOf('transferStore.sendToEditor(value);');
+    const askAt = sendToEditorSource.indexOf('transferStore.wakeEditor();');
+    const queuedToastAt = sendToEditorSource.indexOf("t('copyToEditorQueued')");
+    const lastWriteAt = sendToEditorSource.lastIndexOf('transferStore.sendToEditor(value);');
+    expect(refusalAt).toBeGreaterThan(-1);
+    expect(hiddenAt).toBeGreaterThan(refusalAt);
+    expect(firstWriteAt).toBeGreaterThan(hiddenAt); // THE WRITE joins the hidden-half branch: 0 refusal-before-write there
+    expect(askAt).toBeGreaterThan(firstWriteAt); // the payload is in the slot BEFORE the layout is asked
+    expect(queuedToastAt).toBeGreaterThan(askAt); // and the owner is told after both
+    // THE REFUSAL BRANCH WRITES 0: its own `return;` follows its toast, so nothing below it can run
+    expect(sendToEditorSource.slice(refusalAt, refusalAt + 200)).toContain("message: t('copyToEditorRefused')");
+    expect(sendToEditorSource.slice(refusalAt, refusalAt + 200)).toContain('return;');
+    expect(sendToEditorSource.indexOf('transferStore.sendToEditor(value);')).toBeGreaterThan(
+      sendToEditorSource.indexOf("message: t('copyToEditorRefused'), timeout: 5000"),
     );
-    expect(sendToEditorSource.indexOf('transferStore.sendToEditor(value);')).toBeLessThan(
-      sendToEditorSource.indexOf("type: 'positive'"),
-    );
+    // THE IMMEDIATE BRANCH STANDS: the last write of the file still precedes the 19 Dec count toast
+    expect(lastWriteAt).toBeGreaterThan(queuedToastAt);
+    expect(lastWriteAt).toBeLessThan(sendToEditorSource.indexOf("t('copyToEditorSent')"));
+    expect(count(sendToEditorSource, 'transferStore.sendToEditor(value);')).toBe(2); // 19 Dec: 1 -- the queue branch is the second
+    expect(count(sendToEditorSource, 'transferStore.wakeEditor();')).toBe(1);
 
-    // TWO ANSWERS, on the forward direction's pattern: a warning for the refusal, a positive carrying the count
+    // THREE ANSWERS now, on the forward direction's pattern: a warning for the 0-editor refusal and TWO positives
+    // carrying the count (19 Dec counted 1 positive -- the queued branch is the second, and 0 warning was added)
     expect(count(sendToEditorSource, "type: 'warning'")).toBe(1);
-    expect(count(sendToEditorSource, "type: 'positive'")).toBe(1);
+    expect(count(sendToEditorSource, "type: 'positive'")).toBe(2);
     expect(sendToEditorSource).toContain("message: t('copyToEditorRefused'), timeout: 5000");
+    expect(sendToEditorSource).toContain(
+      "t('copyToEditorQueued') + String(transferStore.pendingEditorText?.length ?? 0)",
+    );
     expect(sendToEditorSource).toContain(
       "t('copyToEditorSent') + String(transferStore.pendingEditorText?.length ?? 0)",
     );
@@ -297,12 +412,58 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
     expect(composerSource).toContain('{ immediate: true },');
   });
 
-  it('0 wake joined the reverse direction, and the wake this app already has still stands at one call site', () => {
-    // the composer still needs the tick (its panel hides behind a `v-show`); the editor watcher does not
-    expect(count(codeOnly(sendToEditorSource), 'wakeTick')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'wake(')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'wakeTick')).toBe(0);
-    expect(count(codeOnly(layoutPanelsSource), 'useTransferStore().wake();')).toBe(1);
+  it('0 wake joined the reverse direction, and the wake this app already has still stands at one call site (RE-POINTED 2026-12-19 THIRD ACT: a wake DID join the reverse direction -- a tick of its own, and the forward one stands UNMOVED)', () => {
+    // the composer still needs the tick (its panel hides behind a `v-show`); the editor watcher used to need none, and
+    // the REMAINS fix is the reason it now does -- a press can queue for a hidden editor half, and 0 slot change
+    // follows that queue until the layout lands the mode
+    expect(count(codeOnly(sendToEditorSource), 'wakeTick')).toBe(0); // 0 FORWARD tick: the press bumps the reverse one
+    expect(count(codeOnly(sendToEditorSource), 'transferStore.wakeEditor();')).toBe(1); // THE ASK, in the press alone
+    expect(count(codeOnly(markdownEditorSource), 'wake(')).toBe(0); // the editor half is WOKEN, it never wakes
+    expect(count(codeOnly(markdownEditorSource), 'wakeEditor(')).toBe(0);
+    expect(count(codeOnly(markdownEditorSource), 'wakeTick')).toBe(0); // 0 forward tick read -- its pair is the REVERSE tick
+    expect(count(codeOnly(markdownEditorSource), '() => transferStore.editorWakeTick')).toBe(1);
+    expect(count(codeOnly(composerSource), 'wakeEditor(')).toBe(0); // the forward footer joins 0 reverse wake
+    expect(count(codeOnly(layoutPanelsSource), 'useTransferStore().wake();')).toBe(1); // THE FORWARD CALL, UNMOVED
+  });
+
+  it('THE DEFER, AS SOURCE TEXT (2026-12-19 THIRD ACT): the press writes then asks, the layout lands the mode and defers its own bump one render, the editor declines a hidden half BEFORE it consumes', () => {
+    // 2. THE LAYOUT HALF, the only owner of `mobileMode`: ONE watcher of the reverse tick; its desktop guard FIRST (0
+    // desktop write, as the forward wake above it); the mode write; and the wake handed to `nextTick` -- the `8d5b945`
+    // shape, re-used for the other direction rather than re-argued in a second mechanism.
+    expect(count(codeOnly(layoutPanelsSource), 'watch(')).toBe(1);
+    expect(count(codeOnly(layoutPanelsSource), 'useTransferStore().wakeEditor();')).toBe(1);
+    expect(count(codeOnly(layoutPanelsSource), 'nextTick(')).toBe(2); // one deferred wake per direction, 0 synchronous
+    expect(layoutPanelsSource).toContain('() => useTransferStore().editorWakeTick,');
+    const watchAt = layoutPanelsSource.indexOf('() => useTransferStore().editorWakeTick,');
+    const guardAt = layoutPanelsSource.indexOf('if (!$q.screen.lt.md) return;', watchAt);
+    const echoAt = layoutPanelsSource.indexOf("if (mobileMode.value === 'editor') return;", watchAt);
+    const modeAt = layoutPanelsSource.indexOf("mobileMode.value = 'editor';", watchAt);
+    const bumpAt = layoutPanelsSource.indexOf('const wakeTheEditorHalf = () => {', watchAt);
+    expect(watchAt).toBeGreaterThan(-1);
+    expect(guardAt).toBeGreaterThan(watchAt);
+    expect(echoAt).toBeGreaterThan(guardAt); // the guard that keeps this handler's own deferred bump from looping
+    expect(modeAt).toBeGreaterThan(echoAt);
+    expect(bumpAt).toBeGreaterThan(modeAt); // the bump is asked AFTER the mode write queues the render
+    expect(layoutPanelsSource).toContain('nextTick(wakeTheEditorHalf);');
+    expect(count(codeOnly(layoutPanelsSource), 'setTimeout(')).toBe(0);
+    expect(count(codeOnly(layoutPanelsSource), 'setInterval(')).toBe(0);
+
+    // 3. THE EDITOR HALF: the pair it watches, and the SECOND decline asked before the consume -- 0 slot read and 0
+    // slot cleared while the published panel answers 0 client rects, so a queued payload waits instead of being
+    // pushed into a collapsed Vditor. THE ONE CONSUME AND THE ONE INSERT HOOK STAND UNMOVED through the change.
+    expect(markdownEditorSource).toContain(
+      '[() => transferStore.pendingEditorText, () => transferStore.editorWakeTick],',
+    );
+    expect(markdownEditorSource).toContain('const editorPanelIsOnScreen = () => {');
+    expect(markdownEditorSource).toContain('if (!editorPanelIsOnScreen()) return;');
+    expect(markdownEditorSource.indexOf('if (vditorInstance.value === null) return;')).toBeLessThan(
+      markdownEditorSource.indexOf('if (!editorPanelIsOnScreen()) return;'),
+    ); // the instance decline still stands FIRST, the visibility decline is asked next
+    expect(markdownEditorSource.indexOf('if (!editorPanelIsOnScreen()) return;')).toBeLessThan(
+      markdownEditorSource.indexOf('const pending = transferStore.consumePendingEditorText();'),
+    );
+    expect(count(codeOnly(markdownEditorSource), 'consumePendingEditorText()')).toBe(1);
+    expect(count(codeOnly(markdownEditorSource), 'getClientRects()')).toBe(1); // the one new read, in the helper alone
   });
 
   it('neither feature imports the other (0 site, both ways), and both reach the middle', () => {

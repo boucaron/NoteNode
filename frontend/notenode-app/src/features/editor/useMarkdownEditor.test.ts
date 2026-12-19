@@ -1034,7 +1034,20 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        `buildEditor({` still 3, `sendToAssistant(captured);` still 1, `event.preventDefault();` still 1. THE SIBLING PIN
        OF THIS SAME NUMBER stands in `src/i18n/messages.test.ts` (the `grew` table) and is re-pointed in the same act to
        the same 684, the lesson section 57 wrote down. */
-    expect(lines(markdownEditorSource)).toBe(684);
+    /* RE-POINTED 2026-12-19 THIRD ACT (the REMAINS fix of the reverse transfer, the owner's ordered word on the mobile
+       "Copy to Editor" button VERBATIM "Copy to Editor" is "really annoying"): 684 became 715 (465 OVER the 250 aim, 35
+       short of the 500 redesign line) -- `git diff --numstat` at this stop reads 37 / 6 for that path, net +31 after the
+       act's own formatting: a 23-line dated block (THE SECOND DECLINE note, which quotes the 19 Dec "WHY 0 WAKE IS ENOUGH
+       HERE" row before moving it), a 3-line doc comment, the 4-line `editorPanelIsOnScreen` visibility helper, its 1-line
+       decline, 1 blank line, 2 lines of watcher comment, and the watcher itself -- the 6-line single-source form goes, a
+       3-line `[() => transferStore.pendingEditorText, () => transferStore.editorWakeTick]` pair form stands (Prettier
+       collapses it, which is 3 of the 6 lines the diff sheds). THE ACT ADDS NOTHING the rows above count: `Notify.create(`
+       still 7, `msg('` still 8, `watch(` still 4 (the helper and its notes spell 0 new `watch(`), `consumePendingEditorText()`
+       in the CODE still 1, `insertValue(pending, true);` still 1, `getValue()` in the CODE still 7, `buildEditor({` still 3,
+       `withdrawEditorPanel();` still 3, 0 dictionary row keyed, 0 locale added. THE SIBLING PIN OF THIS SAME NUMBER stands
+       in `src/i18n/messages.test.ts` (the `grew` table) and is re-pointed in the same act to the same 715 -- 684 stands
+       above as the measurement of the tree it was written on. */
+    expect(lines(markdownEditorSource)).toBe(715);
     expect(lines(vditorConfigSource)).toBe(292);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(112);

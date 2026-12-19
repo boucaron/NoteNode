@@ -56,6 +56,18 @@ export interface TransferState {
    *  `destroy()`, false before the first build and through a rebuild. State only -- the editor writes it at its four
    *  build/destroy sites and nothing reads it but the assistant's press-side refusal. */
   editorReady: boolean;
+
+  /** THE REVERSE WAKE TICK (2026-12-19 THIRD ACT, the owner's ordered REMAINS fix on the mobile "Copy to Editor"
+   *  button, his words VERBATIM "really annoying"): the sibling of `wakeTick` above, aimed the other way. A counter
+   *  and nothing else -- 0 payload, 0 meaning beyond "watchers of the reverse slot, look again". TWO call sites, each
+   *  dated in its own file: the assistant's press bumps it as the REQUEST (a panel the editor has PUBLISHED but that
+   *  answers 0 client rects -- the mobile editor half under `MobileLayout.vue`'s `v-show` -- is asked to come on
+   *  screen), and `../features/navigation/useLayoutPanels.ts`, the only owner of `mobileMode`, bumps it a second time
+   *  inside a `nextTick` as the ANSWER, after the render that lifts the `display: none` has run -- the deferral the
+   *  19 Dec commit `8d5b945` measured for the forward direction and re-used here unchanged. The editor's watcher wakes
+   *  on the pair (this tick, `pendingEditorText`) and re-runs its own decline-or-consume. WHAT STAYS BLIND: the
+   *  assistant reads 0 mode, 0 wrapper, 0 layout, and (slot, tick) is the whole seam on both sides. */
+  editorWakeTick: number;
 }
 
 export const useTransferStore = defineStore('transfer', {
@@ -67,6 +79,9 @@ export const useTransferStore = defineStore('transfer', {
     pendingEditorText: null,
     editorPanelId: '',
     editorReady: false,
+    // 2026-12-19 THIRD ACT (the REMAINS fix of the reverse transfer): the reverse tick, 0 for a page that has never
+    // seen a queued press. State only, like the line above it, and it joins 0 storage.
+    editorWakeTick: 0,
   }),
 
   actions: {
@@ -106,6 +121,14 @@ export const useTransferStore = defineStore('transfer', {
       const pending = this.pendingEditorText;
       this.pendingEditorText = null;
       return pending;
+    },
+
+    /** THE REVERSE WAKE (2026-12-19 THIRD ACT): the sibling of `wake()` above and the twin of it line for line -- it
+     *  bumps its own tick and writes 0 slot, so a waiting transfer stands untouched through a wake and a taken slot
+     *  stays taken. The press asks, the layout answers, and the one-shot rule of `consumePendingEditorText` is what
+     *  makes the two bumps of one queued press land ONE insert instead of two. */
+    wakeEditor() {
+      this.editorWakeTick += 1;
     },
 
     /** THE EDITOR'S ANNOUNCEMENT (2026-12-19 SECOND HALF): written in `useMarkdownEditor.ts`'s `after()` -- the vendor's own "the
