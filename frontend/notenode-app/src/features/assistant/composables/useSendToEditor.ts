@@ -1,3 +1,4 @@
+import { watch } from 'vue';
 import { Notify } from 'quasar';
 
 import { useTransferStore } from '../../../stores/transferStore';
@@ -111,6 +112,10 @@ export function useSendToEditor(): UseSendToEditorReturn {
        is one-shot and survives within the page like the forward slot: if the editor instance is not mounted yet, the
        watcher's own decline leaves it waiting rather than swallowing it. */
     if (!editorPanelIsOnScreen()) {
+      // GAP 2 (2026-12-19 GAP ACT): the press records its door BEFORE the slot write -- this one queued, and its
+      // "queued N" below is the whole visible answer this press owes. The landing of a QUEUED press stays quiet:
+      // the mobile queue the owner tested keeps its ONE toast (the watcher at the foot of this file reads the door).
+      transferStore.recordEditorPress(true);
       transferStore.sendToEditor(value);
       transferStore.wakeEditor();
       Notify.create({
@@ -121,14 +126,40 @@ export function useSendToEditor(): UseSendToEditorReturn {
       return;
     }
 
+    /* THE ANSWER MOVED (2026-12-19 GAP ACT, gap 2); rule 9 -- the row this moves is quoted whole before it moves:
+       "THE ANSWER, on the forward direction's own shape: the count is read back off the slot the transfer just
+       filled." The write stands unmoved; the SENTENCE moved, because the write alone says 0 about the insert: the
+       editor's watcher runs AFTER this press and its own refusal (a marked note, `refuseInsert`) already speaks --
+       the owner was reading "Sent to editor: N" and "insert refused" side by side. The count sentence now waits
+       for the landing report at the foot of this file and is said only when the insert really ran. */
+    transferStore.recordEditorPress(false);
     transferStore.sendToEditor(value);
-    // THE ANSWER, on the forward direction's own shape: the count is read back off the slot the transfer just filled.
-    Notify.create({
-      type: 'positive',
-      message: t('copyToEditorSent') + String(transferStore.pendingEditorText?.length ?? 0),
-      timeout: 5000,
-    });
   }
+
+  /* THE LANDING ANNOUNCE (2026-12-19 GAP ACT, gap 2). WHY A WATCHER AND 0 AWAIT: the insert is decided in the
+     editor's consume half, after this press; this file's own rule -- "0 promise, 0 timer and 0 poll joins this
+     file", the THIRD ACT block above -- stands, so the consume half reports through the store
+     (`reportEditorLanding` / `consumeEditorLanding`) and this watcher speaks off the report: the same (slot, tick)
+     seam shape the app already watches, 0 timer, 0 storage, 0 network. WHY ONCE: `consumeEditorLanding` is
+     one-shot like the slots it mirrors -- `ChatList.vue` and `Composer.vue` each call this composable and each
+     own a watcher, and the first read wins; 0 double toast. WHY 0 TOAST FOR A REFUSED INSERT: a refusal writes 0
+     report and the editor's own negative toast already speaks -- a read-only note gets ONE outcome, not a
+     contradictory pair. THE QUEUED BRANCH IS UNMOVED: "queued N" is the truth at press, and the `editorPressQueued`
+     guard below keeps 0 second toast off the mobile flow. 0 dictionary row joined: the `copyToEditorSent` prefix
+     row rides the landing unchanged, its count read off the consumed text. */
+  watch(
+    () => transferStore.editorLandedCount,
+    () => {
+      const count = transferStore.consumeEditorLanding();
+      if (count === null) return; // 0 landing reported -- 0 word said
+      if (transferStore.editorPressQueued) return; // a queued press already answered itself, at press
+      Notify.create({
+        type: 'positive',
+        message: t('copyToEditorSent') + String(count),
+        timeout: 5000,
+      });
+    },
+  );
 
   return { editorPanelIsOnScreen, editorPanelIsPublished, sendToEditor };
 }

@@ -68,6 +68,24 @@ export interface TransferState {
    *  on the pair (this tick, `pendingEditorText`) and re-runs its own decline-or-consume. WHAT STAYS BLIND: the
    *  assistant reads 0 mode, 0 wrapper, 0 layout, and (slot, tick) is the whole seam on both sides. */
   editorWakeTick: number;
+
+  /* THE LANDING REPORT (2026-12-19 GAP ACT, the owner's ordered finish of the Copy-to-Editor gaps -- gap 2, "the toast
+   *  lies before the insert lands"): the outcome the consume half reports back -- the character count of a text that
+   *  REALLY inserted, `null` when no landing waits to be announced. It is written ONLY through `reportEditorLanding`
+   *  below, by the editor's watcher, on the one path where the insert ran; a read-only refusal reports 0, because that
+   *  refusal already speaks through the editor's own `refuseInsert` toast and 0 second sentence joins it. Read once
+   *  and cleared by `consumeEditorLanding` -- the same one-shot rule as the two slots above, because the two
+   *  components that call the press composable each watch this field and only the first read may speak. State only,
+   *  like every field here: 0 storage, 0 request. */
+  editorLandedCount: number | null;
+
+  /** WHICH DOOR THE LAST PRESS TOOK (2026-12-19 GAP ACT, gap 2): `true` when the press queued for a hidden editor
+   *  half -- that press's own toast is its press-time "queued N", the truth at press -- and `false` when it wrote for
+   *  a panel that stands on screen. The landing announcement consults this instead of guessing: only an immediate
+   *  press's landing is toasted, so the mobile queue the owner tested keeps its ONE press toast and a desktop press
+   *  answers only what really landed. Written by `recordEditorPress`; every press records its own door, so no stale
+   *  door carries into the next transfer. */
+  editorPressQueued: boolean;
 }
 
 export const useTransferStore = defineStore('transfer', {
@@ -82,6 +100,11 @@ export const useTransferStore = defineStore('transfer', {
     // 2026-12-19 THIRD ACT (the REMAINS fix of the reverse transfer): the reverse tick, 0 for a page that has never
     // seen a queued press. State only, like the line above it, and it joins 0 storage.
     editorWakeTick: 0,
+    // 2026-12-19 GAP ACT (gap 2): the landing report and the press's door. State only like every field here; they
+    // start quiet for the same reason the slots do -- a page that never pressed has 0 landing to announce and no
+    // press took any door.
+    editorLandedCount: null,
+    editorPressQueued: false,
   }),
 
   actions: {
@@ -129,6 +152,31 @@ export const useTransferStore = defineStore('transfer', {
      *  makes the two bumps of one queued press land ONE insert instead of two. */
     wakeEditor() {
       this.editorWakeTick += 1;
+    },
+
+    /** THE PRESS RECORDS ITS OWN DOOR (2026-12-19 GAP ACT, gap 2): both branches of the press call it BEFORE they
+     *  write the slot -- `(true)` from the queued branch, `(false)` from the immediate one. State only: it writes 0
+     *  payload and asks 0 layout; it only remembers which toast that press owes itself. */
+    recordEditorPress(queued: boolean) {
+      this.editorPressQueued = queued;
+    },
+
+    /** THE CONSUME HALF REPORTS A REAL LANDING (2026-12-19 GAP ACT, gap 2): called by the editor's watcher AFTER
+     *  `insertValue` ran its insert, with the character count read off the consumed text. A refused insert writes 0
+     *  report -- the read-only refusal is `refuseInsert`'s own voice -- and this report is what the assistant's
+     *  `copyToEditorSent` sentence waits for. */
+    reportEditorLanding(count: number) {
+      this.editorLandedCount = count;
+    },
+
+    /** THE ONE-SHOT READ OF THE REPORT (2026-12-19 GAP ACT, gap 2): the read and the clear are one act, like
+     *  `consumePendingDraft` and `consumePendingEditorText` above, so one landing is announced at most once even
+     *  though `ChatList.vue` and `Composer.vue` each run a watcher of the field. `null` means 0 landing to announce
+     *  -- which is what a second watcher waking on an already-read report answers. */
+    consumeEditorLanding(): number | null {
+      const landed = this.editorLandedCount;
+      this.editorLandedCount = null;
+      return landed;
     },
 
     /** THE EDITOR'S ANNOUNCEMENT (2026-12-19 SECOND HALF): written in `useMarkdownEditor.ts`'s `after()` -- the vendor's own "the

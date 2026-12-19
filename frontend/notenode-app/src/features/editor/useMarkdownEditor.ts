@@ -440,7 +440,13 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     if (!editorPanelIsOnScreen()) return; // THE SECOND DECLINE (2026-12-19 THIRD ACT), asked before the consume too
     const pending = transferStore.consumePendingEditorText();
     if (pending === null) return;
+    // THE LANDING REPORT (2026-12-19 GAP ACT, gap 2): the same fact `insertValue` asks one line below is asked
+    // here FIRST, so the report rides only the path that really inserted. A read-only refusal keeps `refuseInsert`'s
+    // own voice -- 0 report, 0 second toast -- and the assistant-side count sentence waits for a landing it never
+    // sees. THE HOOK BELOW STANDS BYTE-UNCHANGED and 0 second insert path joins this file.
+    const refusedAtHand = readOnlyNote.isOn();
     insertValue(pending, true);
+    if (!refusedAtHand) transferStore.reportEditorLanding(pending.length);
   };
 
   // 2026-12-19 THIRD ACT: the pair (slot, tick), the same seam the composer watches -- the block above names why the

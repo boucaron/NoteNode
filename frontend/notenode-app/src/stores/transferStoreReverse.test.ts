@@ -77,6 +77,11 @@ describe('transferStore, the reverse slot (assistant -> editor, 2026-12-19 SECON
     // press bumps and the layout answers. It starts at 0 for the same reason the three above do -- a page that never
     // saw the button never queued a press.
     expect(store.editorWakeTick).toBe(0);
+    // 2026-12-19 GAP ACT (gap 2, the owner's ordered Copy-to-Editor finish): the FIFTH and SIXTH fields of the
+    // reverse half -- the landing report and the press's door. Quiet for the same reason as all the others: 0 press
+    // ever took a door and 0 landing waits to be told.
+    expect(store.editorLandedCount).toBeNull();
+    expect(store.editorPressQueued).toBe(false);
     // and the forward half stands exactly where the first half of this day left it
     expect(store.pendingDraft).toBeNull();
     expect(store.wakeTick).toBe(0);
@@ -280,10 +285,32 @@ describe('transferStore, the reverse slot (assistant -> editor, 2026-12-19 SECON
     expect(count(codeOnly(transferStoreSource), 'sendToAssistant(')).toBe(1);
     expect(count(codeOnly(transferStoreSource), 'sendToEditor(')).toBe(1);
   });
+
+  it('the landing report is one-shot and every press overwrites the door (2026-12-19 GAP Act, gap 2)', () => {
+    const store = useTransferStore();
+    // the report reads ONCE: `ChatList.vue` and `Composer.vue` each run a watcher of the landing field, and only
+    // the first read may speak -- the same consume-once rule the two payload slots above carry
+    store.reportEditorLanding(12);
+    expect(store.editorLandedCount).toBe(12);
+    expect(store.consumeEditorLanding()).toBe(12);
+    expect(store.editorLandedCount, 'the read and the clear are one act').toBeNull();
+    expect(store.consumeEditorLanding(), 'a second read of an already-read report answers null').toBeNull();
+    // the door records per press: a queued press says so, the next press overwrites it -- 0 stale door outlives
+    // its own press and suppresses a later landing
+    store.recordEditorPress(true);
+    expect(store.editorPressQueued).toBe(true);
+    store.recordEditorPress(false);
+    expect(store.editorPressQueued).toBe(false);
+    // and the report rides its own field: 0 landing writes 0 report, and reading the report clears 0 payload slot
+    store.sendToEditor('kept standing');
+    expect(store.editorLandedCount, '0 landing means 0 report').toBeNull();
+    expect(store.consumeEditorLanding()).toBeNull();
+    expect(store.pendingEditorText, 'the waiting payload stands through 0 reads of the report').toBe('kept standing');
+  });
 });
 
 describe('the four seams of the reverse transfer, pinned as source text (2026-12-19 SECOND HALF)', () => {
-  it('the assistant press: gate BEFORE the write, an empty text is silent, and both answers are toasts (RE-POINTED 2026-12-19 THIRD ACT: THREE answers, and only the 0-editor refusal still writes 0)', () => {
+  it('the assistant press: gate BEFORE the write, an empty text is silent, and both answers are toasts (RE-POINTED 2026-12-19 THIRD ACT: THREE answers, and only the 0-editor refusal still writes 0) (RE-POINTED 2026-12-19 GAP ACT: two of the three answers still stand at press -- the 0-editor refusal and the queue -- and the count sentence left the press for the landing report)', () => {
     expect(sendToEditorSource).toContain("import { useTransferStore } from '../../../stores/transferStore';");
     expect(sendToEditorSource).toContain("import { Notify } from 'quasar';");
     expect(sendToEditorSource).toContain('const value = text.trim();');
@@ -322,8 +349,17 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
       sendToEditorSource.indexOf("message: t('copyToEditorRefused'), timeout: 5000"),
     );
     // THE IMMEDIATE BRANCH STANDS: the last write of the file still precedes the 19 Dec count toast
+    /* RE-POINTED 2026-12-19 GAP ACT (gap 2, the owner's "the toast lies before the insert lands"): the claim the
+       row above pinned moved -- the toast left the press. It stands quoted there as the record; byte order still
+       reads that way (the landing watcher sits after the press), but the pins below ask the NEW shape: every press
+       records its door BEFORE its own slot write, and the immediate branch ends with 0 word said. */
     expect(lastWriteAt).toBeGreaterThan(queuedToastAt);
-    expect(lastWriteAt).toBeLessThan(sendToEditorSource.indexOf("t('copyToEditorSent')"));
+    expect(sendToEditorSource.slice(lastWriteAt, lastWriteAt + 160)).not.toContain('Notify'); // the immediate press toasts 0 now
+    expect(count(sendToEditorSource, 'transferStore.recordEditorPress(')).toBe(2); // one door per branch, 0 press unrecorded
+    expect(sendToEditorSource.indexOf('transferStore.recordEditorPress(true);')).toBeGreaterThan(hiddenAt); // the queued door...
+    expect(sendToEditorSource.indexOf('transferStore.recordEditorPress(true);')).toBeLessThan(firstWriteAt); // ...stands BEFORE its write
+    expect(sendToEditorSource.indexOf('transferStore.recordEditorPress(false);')).toBeGreaterThan(queuedToastAt); // the immediate door...
+    expect(sendToEditorSource.indexOf('transferStore.recordEditorPress(false);')).toBeLessThan(lastWriteAt); // ...stands BEFORE its write
     expect(count(sendToEditorSource, 'transferStore.sendToEditor(value);')).toBe(2); // 19 Dec: 1 -- the queue branch is the second
     expect(count(sendToEditorSource, 'transferStore.wakeEditor();')).toBe(1);
 
@@ -335,9 +371,19 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
     expect(sendToEditorSource).toContain(
       "t('copyToEditorQueued') + String(transferStore.pendingEditorText?.length ?? 0)",
     );
-    expect(sendToEditorSource).toContain(
-      "t('copyToEditorSent') + String(transferStore.pendingEditorText?.length ?? 0)",
-    );
+    /* RE-POINTED 2026-12-19 GAP ACT (gap 2): the old needle read the count off the slot AT the press --
+       "t('copyToEditorSent') + String(transferStore.pendingEditorText?.length ?? 0)" -- and answers 0 from this act
+       on. The sentence survived with the same prefix idiom; the count is read off the CONSUMED text (the store's
+       landing report) and said by the watcher at the foot of the composable, after every press. */
+    expect(sendToEditorSource).toContain("t('copyToEditorSent') + String(count)");
+    expect(count(sendToEditorSource, "t('copyToEditorSent')")).toBe(1); // said ONCE in the file -- by the landing, 0 by the press
+    expect(sendToEditorSource).toContain('() => transferStore.editorLandedCount,');
+    expect(sendToEditorSource).toContain('const count = transferStore.consumeEditorLanding();');
+    expect(sendToEditorSource).toContain('if (count === null) return;'); // 0 landing reported -- 0 word said
+    expect(sendToEditorSource).toContain('if (transferStore.editorPressQueued) return;'); // the queued flow keeps its ONE press toast
+    expect(count(sendToEditorSource, 'consumeEditorLanding()')).toBe(1);
+    expect(count(sendToEditorSource, 'watch(')).toBe(1);
+    expect(sendToEditorSource.indexOf('watch(')).toBeGreaterThan(lastWriteAt); // the announce sits AFTER every press
 
     // 0 request, 0 storage, 0 editor import: the seam is the store and the name it publishes
     expect(codeOnly(sendToEditorSource)).not.toContain('/editor/');
@@ -363,6 +409,20 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
     expect(markdownEditorSource).toContain('insertValue(pending, true);');
     expect(count(codeOnly(markdownEditorSource), 'consumePendingEditorText()')).toBe(1);
 
+    /* THE LANDING REPORT (2026-12-19 GAP ACT, gap 2): the consume half reports the landing it REALLY performed --
+       after the hook, and never on a read-only refusal (that refusal keeps its one voice, and the report writes 0
+       word on it). `refusedAtHand` asks the same fact the hook asks one line later -- 0 new insert path, the hook
+       byte-unchanged. */
+    expect(markdownEditorSource).toContain('const refusedAtHand = readOnlyNote.isOn();');
+    expect(markdownEditorSource).toContain('transferStore.reportEditorLanding(pending.length);');
+    expect(count(codeOnly(markdownEditorSource), 'reportEditorLanding(')).toBe(1);
+    expect(markdownEditorSource.indexOf('const refusedAtHand = readOnlyNote.isOn();')).toBeLessThan(
+      markdownEditorSource.indexOf('insertValue(pending, true);'),
+    );
+    expect(markdownEditorSource.indexOf('transferStore.reportEditorLanding(pending.length);')).toBeGreaterThan(
+      markdownEditorSource.indexOf('insertValue(pending, true);'),
+    );
+
     // THE ANNOUNCEMENT rides the vendor's own ready hook, with the container the instance was built into
     expect(markdownEditorSource).toContain('transferStore.publishEditorPanel(editorContainerId(isMobile));');
     expect(count(codeOnly(markdownEditorSource), 'publishEditorPanel(')).toBe(1);
@@ -379,7 +439,7 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
     expect(codeOnly(markdownEditorSource)).not.toContain('/assistant/');
   });
 
-  it('the four buttons exist: three in the message list, one in the composer footer', () => {
+  it('the four buttons exist: three in the message list, one in the composer footer (RE-POINTED 2026-12-19 GAP ACT: the three message-list buttons gained the empty-text guard the Composer footer already wore -- `:disabled`, 0 toast, the Composer precedent followed)', () => {
     // `ChatList.vue`: the inline-edit draft, the reasoning body, and every message's action row
     expect(chatListSource).toContain("import { useSendToEditor } from '../composables/useSendToEditor';");
     expect(chatListSource).toContain('const { sendToEditor } = useSendToEditor();');
@@ -387,9 +447,23 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
     expect(count(chatListSource, "t('copyToEditor')")).toBe(3);
     expect(count(chatListSource, 'name="edit_note"')).toBe(3);
     // the reply row keeps the `copy-btn` skin -- 0 new selector, 0 new colour
-    expect(count(chatListSource, '<button type="button" class="copy-btn" @click="sendToEditor(it.content)">')).toBe(1);
-    expect(count(chatListSource, '@click.stop="sendToEditor(it.reasoning ?? \'\')">')).toBe(1);
-    expect(chatListSource).toContain('<button type="button" @click="sendToEditor(editDraft)">');
+    // RE-POINTED 2026-12-19 GAP ACT (gap 4): each old spelling ran selector straight into `@click` with 0 guard and
+    // answered 1; each answers 0 now, and the guard is written into the new spelling rather than folded away.
+    expect(
+      count(
+        chatListSource,
+        '<button type="button" class="copy-btn" :disabled="!it.content.trim()" @click="sendToEditor(it.content)">',
+      ),
+    ).toBe(1);
+    expect(count(chatListSource, '@click.stop="sendToEditor(it.reasoning ?? \'\')"')).toBe(1); // the guard joined the attribute list; the click stands byte-unchanged
+    expect(chatListSource).toContain(
+      '<button type="button" :disabled="!editDraft.trim()" @click="sendToEditor(editDraft)">',
+    );
+    expect(chatListSource).toContain(':disabled="!it.reasoning?.trim()"'); // asked on the attribute alone: the row is multi-line after prettier
+    // GAP 4 census: the message list spelled 0 `:disabled="` before this act and 3 now -- the three Copy-to-Editor
+    // buttons, 0 older button guarded. The Composer footer keeps its own 2 (its draft button and Send), UNMOVED.
+    expect(count(chatListSource, ':disabled="')).toBe(3);
+    expect(count(composerSource, ':disabled="')).toBe(2);
     // 0 store import and 0 gate joined this component: the press group owns both
     expect(count(codeOnly(chatListSource), 'transferStore')).toBe(0);
     expect(count(codeOnly(chatListSource), 'getClientRects')).toBe(0);

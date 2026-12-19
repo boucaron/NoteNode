@@ -450,7 +450,7 @@ describe('what the composable now owns (the same lines, read where they live)', 
     expect(markdownEditorSource).toContain(
       'const readOnlyNote = createMarkedNoteReadOnly(() => vditorInstance.value);',
     );
-    expect(count(markdownEditorSource, 'readOnlyNote.')).toBe(4); // 2 insert hooks + `rebuilt` + `applyFor`
+    expect(count(markdownEditorSource, 'readOnlyNote.'), 'RE-POINTED 2026-12-19 GAP ACT, 4 -> 5').toBe(5); // 2 insert hooks + `rebuilt` + `applyFor` + the GAP ACT landing read (gap 2), CODE not comment: `refusedAtHand` asks the hook's own fact before the hook
     // opening a row applies the mode; every build (the mount, and the D-3 rebuild) re-applies it
     expect(markdownEditorSource).toContain('readOnlyNote.applyFor(rowData);');
     expect(markdownEditorSource).toContain('readOnlyNote.rebuilt(currentNote.value);');
@@ -535,7 +535,7 @@ describe('the insert refusal says why (P5.2 pin 5, 2026-11-02)', () => {
 
   it('ONE refusal function, called by BOTH hooks - the hooks are not two accounts of the same refusal', () => {
     expect(count(markdownEditorSource, 'const refuseInsert = () => {')).toBe(1);
-    expect(count(markdownEditorSource, 'refuseInsert')).toBe(3); // 1 declaration + 2 hooks
+    expect(count(markdownEditorSource, 'refuseInsert'), 'RE-POINTED 2026-12-19 GAP ACT, 3 -> 4').toBe(4); // 1 declaration + 2 hooks + 1 name inside the GAP ACT watcher comment (gap 2, naming the refusal the landing report does NOT write); the CALLS below stand at 2
     expect(count(markdownEditorSource, 'refuseInsert();')).toBe(2);
     // the silent return is gone from both hooks (the 0-count above is the same measurement, read the other way)
     expect(count(markdownEditorSource, 'if (readOnlyNote.isOn()) return;')).toBe(0);
@@ -1047,7 +1047,13 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        `withdrawEditorPanel();` still 3, 0 dictionary row keyed, 0 locale added. THE SIBLING PIN OF THIS SAME NUMBER stands
        in `src/i18n/messages.test.ts` (the `grew` table) and is re-pointed in the same act to the same 715 -- 684 stands
        above as the measurement of the tree it was written on. */
-    expect(lines(markdownEditorSource)).toBe(715);
+    /* RE-POINTED 2026-12-19 GAP ACT (gap 2, the owner's ordered Copy-to-Editor finish): 715 became 721 -- `git diff
+       --numstat` at this stop reads 6 / 0 for that path, all six lines inside `takeTextFromAssistant`: a 4-line dated
+       comment, the `refusedAtHand` read and the `reportEditorLanding` line. 0 `Notify.create(`, 0 `msg('`, 0 `watch(`,
+       0 `insertValue(` joined -- the censuses above stand. THE SIBLING PIN OF THIS SAME NUMBER stands in
+       `src/i18n/messages.test.ts` (the `grew` table) and is re-pointed in the same act to the same 721; 715 stands
+       in the block above as the measurement of the tree it was written on. */
+    expect(lines(markdownEditorSource)).toBe(721);
     expect(lines(vditorConfigSource)).toBe(292);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(112);

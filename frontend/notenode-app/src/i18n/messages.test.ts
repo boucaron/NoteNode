@@ -3368,8 +3368,15 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        locales), `msg('` in that file is re-taken at this stop and answers 8, UNMOVED, and `Notify.create(` answers 7,
        UNMOVED. THE SIBLING PIN OF THIS SAME NUMBER stands in `features/editor/useMarkdownEditor.test.ts` and is re-pointed
        in the same act to the same 715 -- 684 stands in the block above as the measurement of the tree it was written on. */
+    /* RE-POINTED 2026-12-19 GAP ACT (gap 2, the owner's ordered Copy-to-Editor finish -- the landing report joined
+       `takeTextFromAssistant`): ONLY THIS TABLE'S FIRST ROW MOVED AGAIN. `useMarkdownEditor.ts` 715 became 721,
+       465 OVER the 250 aim became 471 -- `git diff --numstat` at this stop reads 6 / 0 for that path (4 comment
+       lines + 2 code lines). THE ACT KEYS NO ROW OF THIS DICTIONARY and adds no locale: the announcement it moves
+       is the assistant module's own row (`features/assistant/i18n/app.ts`), re-asked UNMOVED in
+       `features/assistant/i18n/copyToEditor.test.ts`. THE SIBLING PIN stands in `features/editor/useMarkdownEditor.test.ts`
+       and is re-pointed in the same act to the same 721; 715 stands in the block above as the measurement of its tree. */
     const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 715, 465],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 721, 471],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260, 10],

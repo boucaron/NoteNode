@@ -147,7 +147,11 @@ const { sendToEditor } = useSendToEditor();
           <button @click="copyContent(editDraft, it.seq)">
             <q-icon name="content_copy" class="q-mr-xs" /><span>{{ t('copy') }}</span>
           </button>
-          <button type="button" @click="sendToEditor(editDraft)">
+          <!-- GAP 4 (2026-12-19 GAP ACT, the owner's ordered Copy-to-Editor finish): an empty draft pressed 0 and said
+               0 -- the composable's silent empty guard, invisible. The Composer footer's draft button is the house
+               precedent: `:disabled` on the empty trim, 0 toast, 0 dictionary row. Mirrored here; the button is
+               otherwise the same element. -->
+          <button type="button" :disabled="!editDraft.trim()" @click="sendToEditor(editDraft)">
             <q-icon name="edit_note" class="q-mr-xs" /><span>{{ t('copyToEditor') }}</span>
           </button>
           <button @click="saveEdit(it)">
@@ -190,7 +194,14 @@ const { sendToEditor } = useSendToEditor();
               <!-- 2026-12-19 SECOND HALF: the reasoning text takes the same two doors the reply text takes -- clipboard here, the
                    editor there. The `?? ''` is 0 new rule: this branch only renders when reasoning exists, and it is
                    the type that has to be told so (`SessionItem['reasoning']` is `string | undefined`). -->
-              <button type="button" class="reasoning-copy" @click.stop="sendToEditor(it.reasoning ?? '')">
+              <!-- GAP 4 (2026-12-19 GAP ACT): whitespace-only reasoning pressed 0 too -- same Composer mirror,
+                   `:disabled` on the empty trim, 0 toast. -->
+              <button
+                type="button"
+                class="reasoning-copy"
+                :disabled="!it.reasoning?.trim()"
+                @click.stop="sendToEditor(it.reasoning ?? '')"
+              >
                 <q-icon name="edit_note" class="q-mr-xs" /><span>{{ t('copyToEditor') }}</span>
               </button>
             </template>
@@ -206,7 +217,10 @@ const { sendToEditor } = useSendToEditor();
                `AI` button, drawn on the same row the `Copy` button already stands on and carrying the same `copy-btn`
                skin -- 0 new selector, 0 new colour. Role-blind like the Copy beside it: the row is the action row of
                EVERY message, and the text worth a note is often the one the owner typed. -->
-          <button type="button" class="copy-btn" @click="sendToEditor(it.content)">
+          <!-- GAP 4 (2026-12-19 GAP ACT): a streaming reply with no text yet pressed 0 in silence -- the guard was
+               inside the press, out of sight. `it.content` answering an empty trim now gets `:disabled` like the
+               Composer draft button: disabled, 0 toast, the Composer precedent followed. -->
+          <button type="button" class="copy-btn" :disabled="!it.content.trim()" @click="sendToEditor(it.content)">
             <q-icon name="edit_note" class="q-mr-xs" /><span>{{ t('copyToEditor') }}</span>
           </button>
           <button v-if="it.role === 'user'" class="modify-btn" @click="modify(it.seq)">
