@@ -3674,7 +3674,18 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        src/stores/transferStore.ts` answers 0, and the new test sibling is excluded by this sweep anyway). Re-taken
        out-of-band with the glob's own shape, run from `src/i18n`:
        `find .. -type f \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' | wc -l` answers 206 on 2026-12-18. */
-    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(206);
+    /* RE-POINTED 2026-12-19 (ROUTE A -- ONE assistant brain per app, the owner's ordered word VERBATIM "Delegate A to
+       a worker and fix that already, I guess this is the source"): 206 -> 208, TWO files, both under `src/stores/`,
+       which this sweep has always read -- `assistantSessionStore.ts` (the session / tab / selection / reply state the
+       two mounted `AssistantChat` halves each used to hold privately) and `assistantRequestStore.ts` (endpoint, key,
+       model, optional request settings, /models list). WHAT DID NOT MOVE, named: 0 dictionary row joined and 0 word
+       was added (this act keys 0 row), so the `MESSAGE_KEYS` count this row sits beside stands at its pinned 310; and
+       the caller count below is UNMOVED and NOT re-pointed -- neither new store asks the entry point (`grep -c
+       "i18n/messages" src/stores/assistantSessionStore.ts src/stores/assistantRequestStore.ts` answers 0 and 0 at
+       this stop), and the four assistant composables this act thinned to accessors asked it 0 times before and ask it
+       0 times now. Re-taken out-of-band with the glob's own shape, run from `src/i18n`:
+       `find .. -type f \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' | wc -l` answers 208 on 2026-12-19. */
+    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(208);
     expect(sweepPaths.includes('./messages.ts'), 'the composer itself sits in the sweep, spelled `./messages.ts`').toBe(
       true,
     );

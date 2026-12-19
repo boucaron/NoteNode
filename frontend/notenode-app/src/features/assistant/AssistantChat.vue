@@ -34,7 +34,11 @@ import './styles/assistant.css';
 // import/export helper. The template is composed of child SFCs (Header,
 // ControlsRow, ChatList, Composer) that forward bindings to these composables.
 const st = useSession();
-const rt = useRequestSettings(st);
+// 2026-12-19 (ROUTE A): `useRequestSettings()` takes no argument any more -- the model its mapping writes now lives
+// in the same store as the mapping (`../../stores/assistantRequestStore.ts`), so the composition root hands in 0 ref
+// and reads the same value. The payload below, every binding the template passes and the order of the elements are
+// UNCHANGED by this act: both mounted halves now read the same brain through `useSession()`'s store-backed refs.
+const rt = useRequestSettings();
 
 // Exact body the request POSTs, so the working memory always mirrors what's sent.
 const payload: ComputedRef<RequestExtra & { messages: Msg[]; stream: boolean }> = computed(() =>

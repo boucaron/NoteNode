@@ -4,6 +4,7 @@ import type { Msg } from '../memory';
 import { appendItem, nextSeq } from '../session';
 import { streamChat } from '../llm';
 import { saveSession } from '../store';
+import { useAssistantSessionStore } from '../../../stores/assistantSessionStore';
 
 /** The request body slice `useSend` reads from `useRequestSettings`. */
 export type RequestPayload = { messages: Msg[]; stream: boolean };
@@ -21,11 +22,14 @@ export interface UseSendDeps {
 
 export function useSend(deps: UseSendDeps) {
   const { session, payload, requestExtra, endpoint, keyInput, busy, msgInput } = deps;
-  let activeController: AbortController | null = null; // one in-flight reply at a time
-  let ridN = 0; // reply-slot counter (identity-safe drop)
-  function rid() {
-    return 'rid' + ++ridN;
-  }
+  // 2026-12-19 (ROUTE A -- the owner's ordered word VERBATIM "Delegate A to a worker and fix that already, I guess
+  // this is the source"): the two locals that stood HERE -- the one in-flight `AbortController` and the reply-slot
+  // counter (identity-safe drop) -- are the store's now, through `beginReply` / `endReply` / `nextRid` in
+  // `src/stores/assistantSessionStore.ts`. They were per CALL state, and `AssistantChat.vue` is called per MOUNT by
+  // two layouts, so both halves used to hold a counter starting at 0: once ONE session object carried both halves,
+  // both could mint `rid1`, and the superseded-orphan drop below filters the session by `__rid`. Same rule, one
+  // owner now. The deps, the two exported functions and the stream handling stand unchanged.
+  const brain = useAssistantSessionStore();
 
   async function send() {
     const text = msgInput.value.trim();
@@ -42,9 +46,8 @@ export function useSend(deps: UseSendDeps) {
     // Capture owning session at entry: a later Modify can switch the active
     // session away, so the orphan slot must be dropped from THIS session.
     const target = session.value;
-    if (activeController) activeController.abort();
-    const controller = new AbortController();
-    activeController = controller;
+    // one in-flight reply at a time, app-wide: this aborts whatever is running and hands out the new controller
+    const controller = brain.beginReply();
     busy.value = true;
     // Append a fresh reply slot at the END so the edited entry stays the last
     // visible item; hidden tail is excluded from resend (projection) but kept.
@@ -54,7 +57,7 @@ export function useSend(deps: UseSendDeps) {
       content: '',
       hidden: false,
       state: 'sending',
-      __rid: rid(),
+      __rid: brain.nextRid(),
     };
     target.items = [...target.items, slot];
     // Mutate the reactive proxy (not the raw slot) so each streamed chunk
@@ -91,7 +94,7 @@ export function useSend(deps: UseSendDeps) {
     } finally {
       busy.value = false;
       // Only clear the pointer if it's still ours; a newer reply owns it.
-      if (activeController === controller) activeController = null;
+      brain.endReply(controller);
       // Set the settled state — but keep an 'error' the catch just set, so the
       // failure is surfaced instead of being clobbered by 'complete'.
       if (!superseded && live.state !== 'error') live.state = 'complete';

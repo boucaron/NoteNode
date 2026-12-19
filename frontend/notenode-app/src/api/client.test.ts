@@ -1089,7 +1089,26 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     // `src/stores/transferStore.test.ts` joins NOTHING here: this glob's second exclusion drops every `.test.ts`, and
     // the file count of test siblings is not what this row owns. Re-taken out-of-band through the same two exclusions:
     // `find src` for `.ts` and `.vue`, minus the `src/api/` folder, minus every test sibling, answers 195 on 2026-12-18.
-    expect(paths).toHaveLength(195);
+    /* RE-POINTED 2026-12-19 (ROUTE A -- ONE assistant brain per app, the owner's ordered word VERBATIM "Delegate A to
+       a worker and fix that already, I guess this is the source", after his report VERBATIM "this is not the same
+       assistant ai instance in the mobile mode"): 195 -> 197, TWO files, and NEITHER issues a request.
+       `src/stores/assistantSessionStore.ts` (the session, tab, selection and in-flight-reply state the TWO mounted
+       `AssistantChat` halves used to each hold a private copy of) and `src/stores/assistantRequestStore.ts` (the
+       endpoint, the API key, the model, the seven optional request settings and the /models list -- the same groups
+       that left `useStoredEndpoint.ts`, `useStoredKeyModel.ts`, `useRequestSettings.ts` and `useModelList.ts`, all
+       four now accessors). They join `src/stores/` and no feature folder, so the assistant sweep this file owns
+       elsewhere is UNMOVED: `src/features/assistant/` still answers 46 files and its `composables/` still 14
+       (re-taken at this stop by `find`). WHAT MOVES AND WHAT DOES NOT, named rather than left to be discovered: the
+       axios gate below still answers the empty list (`grep -c "from 'axios'"` answers 0 and 0 on the two files); the
+       shared-CLIENT gate still answers the ONE file `../router/index.ts` (`grep -c "api/client"` answers 0 and 0);
+       the URL-literal gate below is UNMOVED at its 10 occurrences (`grep -c "const url = "` answers 0 and 0 -- a
+       store hands the endpoint to `features/assistant/llm.ts`, which this act did not touch, and issues 0 fetch of
+       its own: `grep -c "fetch("` answers 0 and 0). The two files stand 212 and 243 lines -- inside the 250 aim, so
+       0 of them joins an over-aim row. The new test sibling `src/stores/assistantSessionStore.test.ts` joins NOTHING
+       here, the second exclusion dropping every `.test.ts`. Re-taken out-of-band through the same two exclusions:
+       `find src` for `.ts` and `.vue`, minus the `src/api/` folder, minus every test sibling, answers 197 on
+       2026-12-19. */
+    expect(paths).toHaveLength(197);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

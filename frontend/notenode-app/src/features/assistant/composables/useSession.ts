@@ -1,15 +1,16 @@
-import { ref, computed, watch, onMounted, reactive } from 'vue';
-import { newSession } from '../session';
-import { loadActive, setActive, getSession, saveSession, listSessions, deleteSession } from '../store';
-import type { Ref, ComputedRef } from 'vue';
+import { storeToRefs } from 'pinia';
+import type { ComputedRef, Ref } from 'vue';
+
+import { useAssistantSessionStore } from '../../../stores/assistantSessionStore';
+import { useStoredEndpoint } from './useStoredEndpoint';
+import { useStoredKeyModel } from './useStoredKeyModel';
 import type { Session, SessionItem } from '../types';
+
 // SPLIT 2026-12-18 (review row 8, the 250-line aim): two helper groups moved out to siblings of this
 // file -- `./useStoredEndpoint.ts` (the persisted endpoint ref + its normalizing watch) and
 // `./useStoredKeyModel.ts` (the `apiKey` / `model` refs and their five handlers). They are called here,
 // inside `useSession()`, so this file's public surface (`useSession` + `UseSessionReturn`) is UNCHANGED
 // and the importer `../AssistantChat.vue` needed 0 edit. The moved text is verbatim in those files.
-import { useStoredEndpoint } from './useStoredEndpoint';
-import { useStoredKeyModel } from './useStoredKeyModel';
 
 // Session state: the foundational composable. Owns the header inputs, the reactive
 // `session` computed, persistence + ephemeral resets -- and, since 17 Dec 2026 (the
@@ -23,6 +24,20 @@ import { useStoredKeyModel } from './useStoredKeyModel';
 // the in-window create/list/index/setActive family, and the back/forward stepping
 // (ForkNav's Previous/Next buttons). Fork became an in-store copy-session whose
 // parent_id points at its source; New became a new empty session = a new tab.
+
+// 2026-12-19 (ROUTE A -- the owner's ordered word VERBATIM "Delegate A to a worker and fix that already, I guess this
+// is the source", after his report VERBATIM "this is not the same assistant ai instance in the mobile mode"). The two
+// blocks above stand as the record of this file up to that stop; this block is the state as of it. THE STATE LEFT THIS
+// FILE: every ref the call below used to make (`sysInput`, `msgInput`, `busy`, `activeId`, `selected`, `sessionsSig`,
+// and, through the two siblings, the endpoint and the key / model pair) now stands in `src/stores/assistantSessionStore.ts`,
+// together with the four persistence watches and the `ensure()` boot. WHAT CHANGED BECAUSE OF THAT: `AssistantChat.vue`
+// is called by TWO mounted layouts (`DesktopLayout.vue` :229, `MobileLayout.vue` :164), so this function used to build a
+// WHOLE assistant brain per mount -- two drafts, two active tabs, two deep save-watchers writing the one `fcp_sessions`
+// key. Both mounts now call the same store, so `useSession()` is an ACCESSOR: 0 ref made here, 0 watch registered here,
+// 0 localStorage read here. Two things that used to run per mount and run once now: `ensure()` (it stood in an
+// `onMounted` hook; the store makes the first session at its own creation, same writes, one of them) and the watches
+// (they stand in the store setup, which runs once per Pinia instance). `UseSessionReturn` and the two sibling calls
+// stand unchanged, so `../AssistantChat.vue` and its template needed 0 edit for this act.
 
 export interface UseSessionReturn {
   endpoint: Ref<string>;
@@ -52,148 +67,15 @@ export interface UseSessionReturn {
 }
 
 export function useSession(): UseSessionReturn {
-  // The endpoint group (its keys, its default chain, its normalizing watch) stands in
-  // `./useStoredEndpoint.ts`; the call below stands where the block stood, so the ref is still made at
-  // `useSession()` time. 0 behavior change.
+  const store = useAssistantSessionStore();
+  const { sysInput, msgInput, busy, activeId, selected, sessionsSig, session } = storeToRefs(store);
+
+  // The endpoint group and the key / model group are still reached through their own files, at the same two points
+  // of this setup; both now hand back the store's own refs, which is why the names below are the same names the
+  // callers have always read.
   const endpoint = useStoredEndpoint();
-  const sysInput = ref('');
-  const msgInput = ref('');
-  const busy = ref(false);
-  const activeId = ref(loadActive());
-  const selected = ref(new Set<number>());
-  // The key / model refs stood here; they now stand in `./useStoredKeyModel.ts`, called below at the same
-  // point in this setup. 0 behavior change.
   const stored = useStoredKeyModel();
   const { keyInput, modelInput, setModel, onModelInput, onKeyInput, clearKey, clearModel } = stored;
-
-  // Bumped whenever the stored session SET changes (a session is created, the
-  // set is imported). sessionList() reads it, so any caller that calls it inside
-  // a computed or a render tracks the set -- that is what re-renders the TabBar.
-  const sessionsSig = ref(0);
-
-  function resetEphemeral() {
-    selected.value = new Set<number>();
-  }
-
-  // --- header / key / model inputs ------------------------------------------
-  // The five handlers (setModel / onModelInput / onKeyInput / clearKey / clearModel) moved verbatim to
-  // `./useStoredKeyModel.ts` and are destructured above. 0 behavior change; the `apiKey` / `model`
-  // localStorage keys keep their spelling there (renaming them is row 2, a LATER decision).
-
-  const session = computed<Session>(() => reactive(getSession(activeId.value) || newSession()));
-
-  // item selection helpers (template bindings).
-  function sel(seq: number) {
-    return selected.value.has(seq);
-  }
-  function toggle(seq: number) {
-    if (selected.value.has(seq)) selected.value.delete(seq);
-    else selected.value.add(seq);
-  }
-
-  function ensure() {
-    if (!getSession(activeId.value)) {
-      const s = newSession(null, sysInput.value);
-      saveSession(s);
-      setActive(s.id);
-      activeId.value = s.id;
-      sessionsSig.value++;
-    }
-    sysInput.value = session.value.system || '';
-  }
-
-  /** Create + persist + activate ONE session -- a new tab on the same page.
-   *  `parentId` carries lineage (Fork copies point at their source); `items`
-   *  arrive already detached (the caller copied), so nothing aliases another
-   *  session's array. */
-  function createSession(parentId: string | null, system: string, items: SessionItem[] = []): Session {
-    const s = newSession(parentId, system);
-    s.items = items;
-    saveSession(s);
-    setActive(s.id);
-    activeId.value = s.id;
-    sessionsSig.value++;
-    return s;
-  }
-
-  /** Close one tab: its session leaves the store for good (the Close-tab menu row,
-   *  17 Dec 2026, the owner's word "add a menu entry, with a validation dialog" -- the
-   *  dialog lives in App.vue/CloseTabDialog.vue; this is only the confirmed act).
-   *  The active tab moves to its NEIGHBOR in store order (the tab before the closed
-   *  one, or the next when the first tab closes). Closing the LAST standing tab lands
-   *  on the same state boot sees with 0 sessions: ensure() creates one fresh tab. */
-  function closeSession(id: string): void {
-    if (!getSession(id)) return;
-    const idx = listSessions().findIndex((s) => s.id === id);
-    deleteSession(id);
-    if (id === activeId.value) {
-      const rest = listSessions();
-      const neighbor = rest.length ? rest[Math.min(Math.max(idx - 1, 0), rest.length - 1)] : null;
-      if (neighbor) {
-        setActive(neighbor.id);
-        activeId.value = neighbor.id;
-      } else {
-        activeId.value = null;
-        ensure();
-      }
-    }
-    sessionsSig.value++;
-  }
-
-  /** All stored sessions, in store order -- which IS tab order. */
-  function sessionList(): Session[] {
-    void sessionsSig.value;
-    return listSessions();
-  }
-
-  /** Set (or clear) a tab title. Empty text falls back to the derived label.
-   *  When the renamed session is the ACTIVE one, the mutation lands on the
-   *  reactive `session` object itself: the deep save-watch ships that object
-   *  whole, so writing only the store copy would be overwritten by the next
-   *  save of the stale object. */
-  function renameSession(id: string, title: string): void {
-    const t = title.trim();
-    const target = id === activeId.value ? session.value : getSession(id);
-    if (!target) return;
-    if (t) target.title = t;
-    else delete target.title;
-    saveSession(target);
-    sessionsSig.value++;
-  }
-
-  /** Tell the TabBar the set changed without creating anything (import). */
-  function notifySessions() {
-    sessionsSig.value++;
-  }
-
-  onMounted(() => {
-    ensure();
-  });
-
-  // On active-session switch (a tab click), reset ephemeral UI state (editing
-  // reset lives in useEditing, same watch).
-  watch(activeId, () => {
-    selected.value = new Set<number>();
-    sysInput.value = session.value.system || '';
-  });
-  watch(
-    () => session.value.system,
-    (v) => (sysInput.value = v || ''),
-  );
-  watch(sysInput, (v) => {
-    session.value.system = v;
-  });
-  watch(
-    session,
-    (s) => {
-      if (!s) return;
-      saveSession(s);
-      // Same signal as a created session: content of a tab can change (first user
-      // message -> tab label), so the TabBar recomputes on save too.
-      sessionsSig.value++;
-    },
-    { deep: true },
-  );
 
   return {
     endpoint,
@@ -206,19 +88,19 @@ export function useSession(): UseSessionReturn {
     modelInput,
     sessionsSig,
     session,
-    ensure,
+    ensure: store.ensure,
     onModelInput,
     setModel,
     onKeyInput,
     clearKey,
     clearModel,
-    createSession,
-    renameSession,
-    closeSession,
-    sessionList,
-    notifySessions,
-    resetEphemeral,
-    sel,
-    toggle,
+    createSession: store.createSession,
+    renameSession: store.renameSession,
+    closeSession: store.closeSession,
+    sessionList: store.sessionList,
+    notifySessions: store.notifySessions,
+    resetEphemeral: store.resetEphemeral,
+    sel: store.sel,
+    toggle: store.toggle,
   };
 }
