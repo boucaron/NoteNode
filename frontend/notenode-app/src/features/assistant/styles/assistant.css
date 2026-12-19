@@ -962,8 +962,11 @@ body.body--dark .assistant-chat .vditor pre.vditor-reset:empty::before {
 /* --- Menubar aligned to NoteNode (row A follow-up, 17 Dec 2026, the owner's word "There are
    various differences on the menubar for the style (size, alignment and so on): align based
    on NoteNode") ---
-   Both apps run Quasar 2.36.0 (NoteNode pins it, frontend/notenode-app/package.json:25; this
-   repo resolves ^2.35.6 to 2.36.0), so THIS repo's own node_modules/quasar/dist/quasar.css IS
+   Both apps run Quasar 2.36.0 (NoteNode pins it, frontend/notenode-app/package.json:25; the
+   ScopedChat2 sibling repo -- C:/msys64/home/admin/github/boucaron/ScopedChat2, outside this tree --
+   is what used to resolve ^2.35.6 up to 2.36.0, and its own package.json:17 now pins 2.36.0
+   exactly, re-taken read-only 19 Dec 2026 with 0 byte changed there), so THIS repo's own
+   node_modules/quasar/dist/quasar.css IS
    the table; every number below was re-read with sed at this stop before writing, and the
    line numbers are quoted beside each rule. NoteNode's bar (src/components/MenuList.vue:13-22)
    draws each group as a q-btn-dropdown flat dense round size="sm": QBtnDropdown.js forces

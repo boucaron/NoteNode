@@ -61,6 +61,10 @@ COPY ${JAR_FILE} app.jar
 # `spring-boot-loader` to `org/`, `application` to `BOOT-INF/classes/`, `BOOT-INF/classpath.idx`,
 # `BOOT-INF/layers.idx` and `META-INF/`. Note the spelling: `-Djarmode=tools`, the current one, proved against
 # Boot 4.1.2 here (`-Djarmode=layertools` is the retired one and was not written).
+# 19 Dec 2026 re-take, 0 line above rewritten: Boot is 4.2.0 at `backend/pom.xml:32`, and the spelling still is
+# `tools` -- `java -Djarmode=tools -jar backend/target/backend-0.0.1-SNAPSHOT.jar` answers its usage block (extract,
+# list-layers, sbom, help), while `java -Djarmode=layertools -jar` the same jar answers `Error: Unsupported jarmode
+# 'layertools'`. The proof ran read-only at this stop; `extract` was NOT run and 0 file was written by it.
 #
 # `--launcher` WAS MISSING FROM THIS LINE WHEN THE IMAGE WAS FIRST BUILT, AND THE FIRST RUN OF THAT IMAGE PROVED
 # IT. Stated in new text, not smoothed: the first build produced an image that could not boot -- `Error: Could not

@@ -18,7 +18,11 @@ import jakarta.servlet.DispatcherType;
  *
  * WHY A REGISTRATION BEAN AND NOT A {@code @Component} FILTER. A bean of type Filter is picked up by the container
  * too, but its position is then decided by an annotation this project has not measured against Boot 4.1.1's own
- * registration sorting. A registration bean states the order in code, where it can be read, and a test can read it
+ * registration sorting (4.1.1 is the Boot of 2026-11-03, the date this block carries; Boot is 4.2.0
+ * today at {@code backend/pom.xml:32}, and {@code javap -constants} over {@code spring-boot-security-4.2.0.jar},
+ * re-read 19 Dec 2026 at this stop, answers {@code SecurityFilterProperties.DEFAULT_FILTER_ORDER = -100} unchanged,
+ * so the -200 below still sits 100 places before the security chain). A registration bean states the order in code,
+ * where it can be read, and a test can read it
  * back (CorrelationIdFilterTest reads {@code getOrder()}).
  *
  * WHY -200, measured and not guessed. Spring Security's filter chain is itself a container filter, registered as

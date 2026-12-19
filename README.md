@@ -125,10 +125,12 @@ The version numbers below are the values the deciding file carries. If your read
 
 ## Frontend -- `frontend/notenode-app/package.json`
 
-- Runtime: **vue 3.5.46**, **quasar 2.35.6** (UI kit; PrimeVue is fully dropped), `@quasar/extras 2.1.0`, **pinia 4.1.0**, **vue-router 5.5.1**, **axios 1.21.1**, **vditor 4.0.1** (the editor; it brings KaTeX, Mermaid, Graphviz, highlight.js).
-- Build: **vite 8.3.8**, `@vitejs/plugin-vue 6.0.11`, `@quasar/vite-plugin 2.0.2`, `sass-embedded 1.108.2`.
-- Types: **vue-tsc 3.3.14**, **typescript 6.0.2** -- installed under an alias: `typescript` is `npm:@typescript/typescript6@6.0.2`, and `@typescript/native` is `npm:typescript@7.0.2`.
-- Checks: **vitest 5.1.1** (unit), `@playwright/test 1.65.1` (browser), eslint 10.15.0 + eslint-plugin-vue 10.12.1 + `@vue/eslint-config-typescript` 14.9.0 + `@vue/eslint-config-prettier` 10.2.0, prettier 3.10.1.
+- Runtime: **vue 3.5.47**, **quasar 2.36.0** (UI kit; PrimeVue is fully dropped), `@quasar/extras 2.1.0`, **pinia 4.1.0**, **vue-router 5.7.1**, **axios 1.22.0**, **vditor 4.0.1** (the editor; it brings KaTeX, Mermaid, Graphviz, highlight.js). (four versions corrected 19 Dec 2026)
+- Build: **vite 8.4.4**, `@vitejs/plugin-vue 6.1.1`, `@quasar/vite-plugin 2.0.2`, `sass-embedded 1.109.0`. (three versions corrected 19 Dec 2026)
+- Types: **vue-tsc 3.4.2** (corrected 19 Dec 2026), **typescript 6.0.2** -- installed under an alias: `typescript` is `npm:@typescript/typescript6@6.0.2`, and `@typescript/native` is `npm:typescript@7.0.2`.
+- Checks: **vitest 5.1.2** (unit), `@playwright/test 1.66.0` (browser), eslint 10.17.0 + eslint-plugin-vue 10.13.0 + `@vue/eslint-config-typescript` 14.9.0 + `@vue/eslint-config-prettier` 10.2.0, prettier 3.10.3. (five versions corrected 19 Dec 2026)
+
+**The four rows above were corrected in place on 19 Dec 2026, every number re-taken from `frontend/notenode-app/package.json` at this stop (:22-44 -- exact pins, 0 `^` and 0 `~` in that file): vue 3.5.46 -> 3.5.47 (`:27`), quasar 2.35.6 -> 2.36.0 (`:25`), vue-router 5.5.1 -> 5.7.1 (`:28`), axios 1.21.1 -> 1.22.0 (`:23`), vite 8.3.8 -> 8.4.4 (`:42`), `@vitejs/plugin-vue` 6.0.11 -> 6.1.1 (`:34`), `sass-embedded` 1.108.2 -> 1.109.0 (`:40`), vue-tsc 3.3.14 -> 3.4.2 (`:44`), vitest 5.1.1 -> 5.1.2 (`:43`), `@playwright/test` 1.65.1 -> 1.66.0 (`:31`), eslint 10.15.0 -> 10.17.0 (`:37`), eslint-plugin-vue 10.12.1 -> 10.13.0 (`:38`), prettier 3.10.1 -> 3.10.3 (`:39`). The names left standing on those four rows were re-taken as exact: `@quasar/extras 2.1.0`, pinia 4.1.0, vditor 4.0.1, `@quasar/vite-plugin 2.0.2`, `typescript 6.0.2` under its alias and `@typescript/native` on typescript 7.0.2, `@vue/eslint-config-typescript` 14.9.0, `@vue/eslint-config-prettier` 10.2.0.
 
 ## Backend -- `backend/pom.xml`
 
@@ -151,7 +153,9 @@ The version numbers below are the values the deciding file carries. If your read
 
 ## Toolchain used here
 
-node v24.21.0, npm 11.19.0, JDK Temurin 17, Maven Wrapper 3.3.4 (Maven 3.9.9, wrapper-only script, so no local Maven install is needed), podman 5.7.0 with podman-compose 1.5.0. On this box `podman` is reached through `wsl.exe -d Ubuntu -- ...`; `scripts/preflight.sh` and `scripts/deploy.sh` know how.
+node v24.21.0, npm 11.19.0, JDK Temurin 21 (label corrected 19 Dec 2026 -- `backend/pom.xml:43` reads `<java.version>21</java.version>` and `scripts/gate.sh:39` defaults `JDK_GLOB` to `jdk-21*`; both Temurin JDKs stand on this box, `jdk-17.0.14.7-hotspot` and `jdk-21.0.13.10002-hotspot`, and 0 folder is renamed), Maven Wrapper 3.3.4 (Maven 3.9.9, wrapper-only script, so no local Maven install is needed), podman 5.7.0 with podman-compose 1.5.0. On this box `podman` is reached through `wsl.exe -d Ubuntu -- ...`; `scripts/preflight.sh` and `scripts/deploy.sh` know how.
+
+The rest of this line was re-taken as exact at this stop, 19 Dec 2026: `node -v` **v24.21.0**, `npm -v` **11.19.0**, `backend/.mvn/wrapper/maven-wrapper.properties` **wrapperVersion 3.3.4** on the **apache-maven-3.9.9** distribution (`distributionType=only-script`), `podman --version` **5.7.0** and `podman-compose --version` **1.5.0**, both read through `wsl.exe -d Ubuntu`.
 
 **RE-TAKEN 26 Nov 2026 AT THE OWNER'S WORD** ("Ok do the recommended version" -- variant E of the documentation audit recorded in `docs/STATE.md` sections 45 and 46). Everything above this line stands word for word as committed; 0 line above was edited. This block says what the deciding files answer at this stop.
 
@@ -166,7 +170,9 @@ node v24.21.0, npm 11.19.0, JDK Temurin 17, Maven Wrapper 3.3.4 (Maven 3.9.9, wr
 | jacoco-maven-plugin | **0.8.16** | `backend/pom.xml:374` |
 | vitest | **5.1.2** | `frontend/notenode-app/package.json:43` |
 
-Still exact as written above: vue 3.5.46, quasar 2.35.6, axios 1.21.1, pinia 4.1.0, vue-router 5.5.1, vditor 4.0.1, vite 8.3.8, vue-tsc 3.3.14, `@playwright/test` 1.65.1, `io.minio:minio` 9.0.4, `java.version` 17, PostgreSQL 16, the Keycloak image 26.8.2, **0** actuator, and `dependency-check-maven` parked at `phase none` (`backend/pom.xml:429`). Read a number off the file that owns it, never off a doc (gotcha G40).
+Still exact as written above: vue 3.5.47, quasar 2.36.0, axios 1.22.0, pinia 4.1.0, vue-router 5.7.1, vditor 4.0.1, vite 8.4.4, vue-tsc 3.4.2, `@playwright/test` 1.66.0, `io.minio:minio` 9.0.4, `java.version` 21, PostgreSQL 16, the Keycloak image 26.8.2, **0** actuator, and `dependency-check-maven` parked at `phase none` (`backend/pom.xml:429`). Read a number off the file that owns it, never off a doc (gotcha G40).
+
+(Seven frontend numbers and `java.version` corrected in place on 19 Dec 2026, re-taken from `frontend/notenode-app/package.json:23,25,27,28,31,42,44` and from `backend/pom.xml:43`, which has read `<java.version>21</java.version>` since 26 Nov 2026 -- the Backend Spring Boot row above keeps its committed **17** as written and its correction stands forward in the 18 Dec block ("Pin correction, 18 Dec 2026", item 2). Re-taken as still exact at this stop: `io.minio:minio` **9.0.4** (`backend/pom.xml:164`), PostgreSQL **16** (`deploy/compose.yaml:146`), the Keycloak image **26.8.2** (`deploy/compose.yaml:256`), **0** actuator (`grep -c spring-boot-starter-actuator backend/pom.xml` answers **0**), and the `phase none` park -- the pointer above stands as committed and answers `backend/pom.xml:450` today.)
 
 # Editor Extras
 

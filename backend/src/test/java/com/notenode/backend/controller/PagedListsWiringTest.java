@@ -80,8 +80,12 @@ class PagedListsWiringTest {
     }
 
     /**
-     * THE KEYS A PAGE ANSWERS, kept as measured and not as anybody remembers them. Spring Boot 4.1.1 here carries Spring
-     * Data 4.1.1; a scratch probe over a bare page printed these eleven names on 2026-10-29 - including `pageable` and
+     * THE KEYS A PAGE ANSWERS, kept as measured and not as anybody remembers them. Spring Boot 4.2.0 here carries Spring
+     * Data 4.2.0 (labels corrected 19 Dec 2026 -- Boot reads 4.2.0 at `backend/pom.xml:32` and Boot 4.2.0's
+     * `spring-data-bom` 2026.1.0 names `spring-data-commons` 4.2.0, both read off `C:/Users/admin/.m2` at this stop; the
+     * 4.1.1 pair is the tree of the probe day, and the eleven names below are that 2026-10-29 reading -- this test
+     * re-ran green against 4.2.0 at the 19 Dec 2026 gate run); a scratch probe over a bare page printed these eleven names
+     * on 2026-10-29 - including `pageable` and
      * `sort`, which a reader carrying the memory of an older Spring Data would expect to have gone. Pinned so that the
      * next change to a list answer is seen as a change. The live reading of the same list belongs to this piece's probe of
      * the running stack: what a harness prints is what Jackson writes here, and only the live answer says what the shipped
