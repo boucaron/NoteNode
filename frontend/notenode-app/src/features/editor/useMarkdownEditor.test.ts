@@ -392,7 +392,10 @@ describe('what the composable now owns (the same lines, read where they live)', 
     expect(markdownEditorSource).toContain('console.log(\n      `layout crossed 768px:');
     // And this act KEYED NOTHING: the file still asks the dictionary 6 times, and what the rebuild did is said to the
     // developer in a log line -- developer copy, not screen copy, so it joins no dictionary row.
-    expect(count(markdownEditorSource, "msg('")).toBe(6);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 6 became 8 -- the transfer button's `Notify` wrapper asks
+    // the new pair (`editor.transfer.sent.copy` / `editor.transfer.empty.copy`); the 6 stands above as the record of the
+    // rebuild stop that wrote this row.
+    expect(count(markdownEditorSource, "msg('")).toBe(8);
     expect(markdownEditorSource).toContain('`locale changed: ${wasLocale} -> ${nextLocale}, re-init Vditor`');
   });
 
@@ -639,7 +642,55 @@ describe('the save path ADOPTS the counter the answer carries (P5.7, the load-be
     // CALLS of `./noteReadOnly.ts`, so they are not in this count -- the two rows above pin them).
     // RE-POINTED 2026-11-07 (`R8.3` GROUP D's leftover, the owner's "Yes all of it"): 4 became 6 -- the save's failure
     // half asks the new pair (`dialog.networkError.urlStart.copy` / `.errorWord.copy`) and the four asks above it stand.
-    expect(count(markdownEditorSource, "msg('")).toBe(6);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 6 became 8 -- the transfer `Notify` wrapper asks the new
+    // transfer pair; every ask above it stands.
+    expect(count(markdownEditorSource, "msg('")).toBe(8);
+  });
+});
+
+describe('the transfer runs ONE body -- the chord and the toolbar button share it (2026-12-19, the toolbar-button act)', () => {
+  /* Source-text pins (G48: `split`, never a constructed RegExp), the idiom this file uses for the half a mocked
+     Vditor cannot run. THE CLAIM WORTH PINNING: the owner reported the chord "does not work at all" in his live
+     browser, so a button was added -- and a button with its OWN copy of the read would answer a DIFFERENT thing
+     than the chord. One body, two callers, is what makes the button a check of the chord and not a second feature. */
+  it('the shared function exists once, and both callers call it', () => {
+    expect(count(markdownEditorSource, 'const transferSelectionToAssistant = (): boolean => {')).toBe(1);
+    // the chord: delegates, and its `preventDefault` still fires on the success path only
+    expect(count(markdownEditorSource, 'if (!transferSelectionToAssistant()) return;')).toBe(1);
+    expect(count(markdownEditorSource, 'event.preventDefault();')).toBe(1);
+    // the button wrapper: calls the same body, then answers visibly
+    expect(count(markdownEditorSource, 'if (transferSelectionToAssistant()) {')).toBe(1);
+    // 0 second copy: the selection read and the store write each live ONCE, inside the shared body
+    expect(count(markdownEditorSource, 'instance.getSelection()')).toBe(1);
+    expect(count(markdownEditorSource, 'transferStore.sendToAssistant(selected);')).toBe(1);
+  });
+
+  it('the button reaches that body through the toolbar handler, on the saveEntry idiom', () => {
+    // composable side: the third thunk of `toolbarHandlers`, answering the entry
+    expect(count(markdownEditorSource, 'onTransferToAssistant: () => handleTransferToAssistant(),')).toBe(1);
+    // config side: the entry calls ONLY the handler it was handed, and joins BOTH bars
+    expect(count(vditorConfigSource, "name: 'transfer-to-assistant',")).toBe(1);
+    expect(count(vditorConfigSource, 'handlers.onTransferToAssistant();')).toBe(1);
+    expect(count(vditorConfigSource, 'transferEntry(handlers),')).toBe(2); // desktop AND mobile
+    expect(count(vditorConfigSource, "tip: msg('editor.toolbar.transfer.tip')")).toBe(1);
+  });
+
+  it('the two answers are dictionary rows fired from the composable, the `refuseInsert` idiom', () => {
+    expect(
+      count(
+        markdownEditorSource,
+        "Notify.create({ type: 'warning', message: msg('editor.transfer.empty.copy'), timeout: 5000 });",
+      ),
+    ).toBe(1);
+    expect(
+      count(
+        markdownEditorSource,
+        "msg('editor.transfer.sent.copy') + String(transferStore.pendingDraft?.length ?? 0),",
+      ),
+    ).toBe(1);
+    // the chord stayed silent: 0 `Notify` between the chord's guards and its `preventDefault` -- the THREE SILENT
+    // REFUSALS of the 2026-12-18 header are untouched (the file's `Notify` count is now 7: five older, two new).
+    expect(count(markdownEditorSource, 'Notify.create(')).toBe(7);
   });
 });
 
@@ -786,8 +837,19 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        TOGETHER, the lesson section 57 wrote down. THE FILE NOW STANDS 235 OVER the 250 aim and 15 short of the 500
        redesign line -- named, not shaved; it was already 211 over before this hand put a pen near it, already on
        `scripts/gate.sh`'s over-aim list, and 0 NEW file joined that list at this stop. */
-    expect(lines(markdownEditorSource)).toBe(485);
-    expect(lines(vditorConfigSource)).toBe(260);
+    /* RE-POINTED 2026-12-19 (the transfer toolbar-button act -- the owner ordered a SMALL BUTTON IN THE EDITOR
+       TOOLBAR so the editor -> assistant transfer can be checked visibly). THE COMMENT ABOVE IT STANDS AS COMMITTED.
+       `git diff --numstat` at this stop reads 66 / 13 for `useMarkdownEditor.ts` -- 485 became 538, +53 net: the
+       extracted `transferSelectionToAssistant` (its dated comment, the instance guard, the container read, and the
+       PREVIEW-HALF FALLBACK comment and code MOVED VERBATIM from the chord), the chord's three-line delegation
+       with its dated note, the `handleTransferToAssistant` `Notify` wrapper with its dated note, and one line in
+       `toolbarHandlers`. `git diff --numstat` reads 32 / 0 for `vditorConfig.ts` -- 260 became 292: the interface
+       line and its note, the `TRANSFER_ICON_SVG` glyph with its five-line note, the `transferEntry` builder with
+       its six-line note, and two array lines. THE FILE NOW STANDS 288 OVER the 250 aim -- named, not shaved; the
+       sibling pin of the 538 stands in `src/i18n/messages.test.ts` (the `grew` table) and was re-pointed in the
+       same act. */
+    expect(lines(markdownEditorSource)).toBe(538);
+    expect(lines(vditorConfigSource)).toBe(292);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(112);
   });

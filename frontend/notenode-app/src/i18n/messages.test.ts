@@ -370,7 +370,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        TagManageDialog.vue` honours it by naming a swatch with the pair's two stored spellings, which are data the backend
        wrote; and NO Close row, because the dialog asks `common.button.close.label`, the row six other dialogs of this app
        already ask. The dictionary file grew by 115 lines and the file-size row below carries that number from the run. */
-    expect(MESSAGE_KEYS.length).toBe(307);
+    /* RE-POINTED 2026-12-19 (the transfer toolbar-button act -- the owner ordered a small editor-toolbar button so
+       the editor -> assistant transfer can be checked visibly): 307 became 310, THREE new rows of
+       `./messages/editorWords.ts` -- `editor.toolbar.transfer.tip` (the button's hover word), `editor.transfer.sent.copy`
+       and `editor.transfer.empty.copy` (the two `Notify` answers `useMarkdownEditor.ts` fires on a click). 0 non-test
+       source FILE joined the tree at this stop, which is why the sweep count in the split test below stands at its
+       pinned 206 UNMOVED. Re-taken from the run. */
+    expect(MESSAGE_KEYS.length).toBe(310);
     /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags, docs/P8-PLAN.md section 63; the owner's words, verbatim:
        "1 Yes 2 one new word row 3 Restore yes, using the revision scheme too, uniform technique" -- "2 one new word row" IS
        this act's whole dictionary budget, and it was honoured exactly: ONE new key, `tags.manage.showDeleted.tip`, the hover
@@ -787,7 +793,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        "etiquette" in every one of them, plus a-with-grave in "a la note choisie", o-with-acute in "ou elle va", and
        e-with-acute twice in the refusal row. The 166 rows already counted did not move: a chip adds no dictionary ask to
        any row that was already here. Re-taken from the run. */
-    expect(accented.length).toBe(175);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 175 became 178 -- all THREE new French rows carry an
+    // accented letter (`sélection` / `envoyée` in two of them, `Aucune sélection` in the third). The 175 rows already
+    // here did not move. Re-taken from the run.
+    expect(accented.length).toBe(178);
     /* RE-POINTED 2026-11-10 (`P8` STAGE C): 174 -> 175, and the ONE new accented French value is the new row's own -
        `tags.manage.showDeleted.tip`, whose French is the French of this dictionary's own tag word (`etiquettes`) carrying an
        acute and a circumflex in the verb at the end of the sentence. THE RE-WORD MOVES NOTHING HERE and that is a measurement
@@ -893,7 +902,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 1): 113 -> 116. THREE of the five new
        `de` values carry an `a` with an umlaut; the other two are plain ASCII, which is the case this count has always
        separated from the non-ASCII counts below. The 113 rows already counted did not move. Re-taken from the run. */
-    expect(germanAccented.length).toBe(118);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 118 became 119, and it moves by ONE -- of the three new
+    // German values only `Nichts ausgewählt` sits outside plain ASCII (ä); `Auswahl an Assistent senden` and
+    // `Auswahl an Assistent gesendet: ` are plain ASCII, which is named because this count counts VALUES, not rows.
+    expect(germanAccented.length).toBe(119);
     /* RE-POINTED 2026-11-10 (`P8` STAGE C): 116 -> 118, and this is the ONE per-language count the RE-WORD moved, which is why
        it is named rather than folded into the new row's arithmetic. TWO moves, both German, both read off the run: (1) the mark
        control's value went from `Als inaktiv markieren` (plain ASCII) to the word the notes table and the tree already use, the
@@ -1010,7 +1022,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        `Sus etiquetas`, `Nuevo nombre`, `Renombrar`, `Color`, `Sin color`, `Marcar como inactiva`) are plain ASCII, the case
        this count has always separated -- and `Color` here and `Colour` in English differ by one letter, which is what keeps
        this row out of the "same as English" counts below. The 131 rows already counted did not move. */
-    expect(spanishAccented.length).toBe(133);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 133 became 135 -- TWO of the three new Spanish values
+    // carry `ó` (`selección` twice); `Nada seleccionado` is plain ASCII, counted where it lands.
+    expect(spanishAccented.length).toBe(135);
     /* RE-POINTED 2026-11-10 (`P8` STAGE C): 132 -> 133, and the ONE new accented Spanish value is the new row's -
        `tags.manage.showDeleted.tip` ('Mostrar las etiquetas que elimino', its final verb carrying an acute, spelled with its
        accent in the dictionary file). THE RE-WORD MOVES NOTHING HERE either, and it is worth saying because it is the case this file keeps meeting: `Marcar como inactiva` was
@@ -1030,7 +1044,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // 130 / 45 / 118 -- ONE new `.label` (`menu.view.langKorean.label`) and ONE new `.tip` (`menu.view.langKorean.tip`) and NO new
     // `.copy`, the same shape the Spanish, Portuguese, Chinese, Russian and Japanese acts had.
     expect(MESSAGE_KEYS.filter((key) => key.endsWith('.label')).length).toBe(130);
-    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.tip')).length).toBe(46);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 46 became 47 -- ONE new `.tip` row
+    // (`editor.toolbar.transfer.tip`); `.label` stands UNCHANGED at 130, the act wrote no heading and no button word.
+    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.tip')).length).toBe(47);
     /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags -- the FIRST of the TWO `.tip` counts this file holds, the
        second standing in the group C census below and moved beside it): 45 -> 46, by the ONE new row of this act
        (`tags.manage.showDeleted.tip`), which is `.tip` for the same reason the two hover words of the other two ticks are - it
@@ -1051,7 +1067,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        the one colour word this group does carry is `colourNone`, because "no colour" is a state a reader has to be told.
        Re-taken from the run, which answered 131. The row at the group C census below carried the same move and was
        re-pointed with this act; the difference is that this row was left standing, which is what a RED suite answers. */
-    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.copy')).length).toBe(131);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 131 became 133 -- TWO new `.copy` rows, the two `Notify`
+    // answers of the transfer button (`editor.transfer.sent.copy` / `editor.transfer.empty.copy`).
+    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.copy')).length).toBe(133);
   });
 
   it('THE PORTUGUESE SIDE of `R8.3` (2026-11-08, the owner\'s word "ok now let\'s do the Portuguese", on his ruling "yes, one at a time in the given order"): Portuguese pinned AS TEXT across the same surfaces the Spanish row above pins, its accented count pinned AS A NUMBER, and every value the earlier acts pinned standing exactly as it was committed', () => {
@@ -1138,7 +1156,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        values fall outside plain ASCII -- the a-with-tilde of "nao" in the no-options row and the a-with-grave of "a" in
        'Anexar uma etiqueta a nota escolhida'; the other three are plain ASCII. The 140 rows already counted did not move.
        Re-taken from the run. */
-    expect(portugueseAccented.length).toBe(143);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 143 became 145 -- TWO of the three new Portuguese
+    // values carry `ç` / `ã` (`seleção` twice); `Nada selecionado` is plain ASCII, counted where it lands. No
+    // Portuguese row already here moved.
+    expect(portugueseAccented.length).toBe(145);
     /* RE-POINTED 2026-11-10 (`P8` STAGE C): 142 -> 143, and the ONE new accented Portuguese value is the new row's -
        `tags.manage.showDeleted.tip` ('Mostrar as etiquetas que voce excluiu', its second person pronoun carrying a circumflex,
        spelled with it in the dictionary file). THE RE-WORD
@@ -1249,7 +1270,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED 2026-11-09 (`P8` TAGS, THE TAG MANAGER ACT): 293 -> 301, all EIGHT new `zh` values outside plain ASCII,
        and the FIVE plain-ASCII rows this count names are STILL the same five (`English`, `Deutsch`, 'URL = ', 'AI',
        'NoteNode'). The 293 rows already counted did not move. Re-taken from the run. */
-    expect(chineseNonAscii.length).toBe(302);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 302 became 305, THREE new `zh` values, all outside plain
+    // ASCII; THE FIVE PLAIN-ASCII ROWS this count names are STILL the same five (`English`, `Deutsch`, 'URL = ', 'AI',
+    // 'NoteNode'): 310 keys minus those five answers 305. Re-taken from the run.
+    expect(chineseNonAscii.length).toBe(305);
     /* RE-POINTED 2026-11-10 (`P8` STAGE C): 301 -> 302, and it is the clean case of the four: the ONE new row's `zh` value
        (显示你删除的标签) is outside plain ASCII, and the re-word of the mark control moved nothing because 标记为停用 and 删除 are BOTH
        outside plain ASCII - a row that was counted stays counted, whatever the characters are. THE FIVE PLAIN-ASCII ROWS this
@@ -1353,7 +1377,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        (Cyrillic throughout -- `Управление метками`, `Ваши метки`, `Меток пока нет`, `Новое имя`, `Переименовать`, `Цвет`,
        `Без цвета`, `Отметить как неактивную`). The 293 rows already counted did not move, and the four non-ASCII counts of
        the last four locales stay the SAME number. Re-taken from the run. */
-    expect(russianNonAscii.length).toBe(302);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 302 became 305, THREE new `ru` values, Cyrillic
+    // throughout -- the same arithmetic as the Chinese row above: 310 keys minus the SAME five plain-ASCII rows.
+    expect(russianNonAscii.length).toBe(305);
     /* RE-POINTED 2026-11-10 (`P8` STAGE C): 301 -> 302, same arithmetic and same reason as the Chinese row above - the new row's
        `ru` value (`Показать удалённые метки`) is Cyrillic and joins the count, and the re-word (`Отметить как неактивную` to
        `Удалить`) moved a row from counted to counted. THE FIVE PLAIN-ASCII ROWS are still the same five, so 307 - 5 = 302, and
@@ -1456,7 +1482,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED 2026-11-09 (`P8` TAGS, THE TAG MANAGER ACT): 293 -> 301, all EIGHT new `ja` values outside plain ASCII
        (the shortest of them two characters -- `色` and its `色なし` pair). The plain-ASCII rows named in the comment above
        are still the same rows. Re-taken from the run. */
-    expect(japaneseNonAscii.length).toBe(302);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 302 became 305, THREE new `ja` values outside plain
+    // ASCII -- the same arithmetic as the Chinese and Russian rows above.
+    expect(japaneseNonAscii.length).toBe(305);
     /* RE-POINTED 2026-11-10 (`P8` STAGE C): 301 -> 302 -- the new row's `ja` value (削除したタグを表示) joins the count and the
        re-word (無効にする to 削除) moved a row from counted to counted. The plain-ASCII rows named in the comment above are still
        the same rows. Re-taken from the run. */
@@ -1568,7 +1596,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED 2026-11-09 (`P8` TAGS, THE TAG MANAGER ACT): 293 -> 301, all EIGHT new `ko` values outside plain ASCII,
        and `menu.view.langEnglish.label` ('English') is still counted as ASCII here. The four non-ASCII counts of the last
        four locales are the SAME number, 301, as they have been at every act. */
-    expect(koreanNonAscii.length).toBe(302);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 302 became 305, THREE new `ko` values outside plain
+    // ASCII -- the same arithmetic as the three rows above, 310 - 5 named rows = 305.
+    expect(koreanNonAscii.length).toBe(305);
     /* RE-POINTED 2026-11-10 (`P8` STAGE C): 301 -> 302 -- the new row's `ko` value (삭제한 태그 표시) joins the count and the re-word
        (비활성으로 표시 to 삭제) moved a row from counted to counted. `menu.view.langEnglish.label` ('English') is still counted as
        ASCII here, and 307 - 5 named rows = 302, the same number all four of these counts answer. */
@@ -1931,7 +1961,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // 130 / 45 / 118 here, and the shape is the Spanish, Portuguese, Chinese, Russian and Japanese acts' shape exactly -- ONE new
     // `.label` (`menu.view.langKorean.label`) and ONE new `.tip` (`menu.view.langKorean.tip`), and NO new `.copy`.
     expect(suffix('.label')).toBe(130);
-    expect(suffix('.tip')).toBe(46);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act), the SECOND of the two `.tip` counts: 46 became 47, by the
+    // same ONE row the count above names.
+    expect(suffix('.tip')).toBe(47);
     /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags -- the SECOND of the two `.tip` counts this file holds, moved
        beside its twin under the suffix-group header above and by the same ONE row): 45 -> 46. `.label` stands at 130 unchanged;
        `.copy` stands at 131 unchanged below, which is the point of this act's dictionary budget in one sentence - it wrote a
@@ -1945,7 +1977,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        `.label` and `.tip` stand UNCHANGED at 130 and 45, which is the point of the suffix choice and the reason this act
        did not touch either count: a dialog title, an empty-list answer, a placeholder, a control word and a state word are
        neither a menu label nor a tooltip under `R2`'s mix. */
-    expect(suffix('.copy')).toBe(131);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act), the SECOND of the two `.copy` counts: 131 became 133,
+    // the same two `Notify` rows the count above names.
+    expect(suffix('.copy')).toBe(133);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');
     expect(fr('dialog.node.new.label')).toBe('Nouveau nœud');
@@ -2620,15 +2654,49 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     }
   });
 
+  it('THE TRANSFER BUTTON rows (2026-12-19, the toolbar-button act -- the owner ordered a small editor-toolbar button so the editor -> assistant transfer can be checked visibly): THREE rows land in `editorWords.ts`, pinned in BOTH languages, and the success row is a PREFIX row', () => {
+    /* WHY THREE AND WHY THIS SHAPE: the button carries a hover word (`editor.toolbar.transfer.tip`, a `.tip` row on the
+       same wall the `save` / `attachments` tips at the top of `editorWords.ts` carry -- Vditor fixes a `tip` when the
+       instance is BUILT) and the two words its `Notify` answers with in `useMarkdownEditor.ts`: the positive toast and
+       the warning toast. The success row ENDS in `: ` on purpose, the `browse.tree.notesLoadFailedPrefix.copy` prefix
+       idiom: the toast appends the character count AFTER the row, so the word stays in the dictionary and the number
+       stays a number. All nine locales carry the three rows -- `MessageRow` refuses one that forgets a language, the
+       `bothSides` loop above reads all nine, and the four non-ASCII counts carry the zh / ru / ja / ko side. */
+    const en = (key: Parameters<typeof msg>[0]) => inLocale('en', () => msg(key));
+    const fr = (key: Parameters<typeof msg>[0]) => inLocale('fr', () => msg(key));
+    const rows: [Parameters<typeof msg>[0], string, string][] = [
+      ['editor.toolbar.transfer.tip', 'Send selection to assistant', "Envoyer la sélection à l'assistant"],
+      ['editor.transfer.sent.copy', 'Selection sent to assistant: ', "Sélection envoyée à l'assistant : "],
+      ['editor.transfer.empty.copy', 'Nothing selected', 'Aucune sélection'],
+    ];
+    expect(rows.length, 'rows pinned in BOTH languages').toBe(3);
+    for (const [key, english, french] of rows) {
+      expect(en(key), key).toBe(english);
+      expect(fr(key), key).toBe(french);
+    }
+    // The prefix half of the claim, pinned as text: the toast in `useMarkdownEditor.ts` appends the count AFTER the row.
+    expect(
+      count(
+        markdownEditorMoveSource,
+        "msg('editor.transfer.sent.copy') + String(transferStore.pendingDraft?.length ?? 0),",
+      ),
+      'sent copy + count',
+    ).toBe(1);
+  });
+
   it('THE GROUP D MOVE itself, `R8.3` (2026-11-07): four files ASK the dictionary 16 times and hold NONE of the words they spelled', () => {
     // A count over source text (G48: `split`, never a constructed RegExp), the same proof the group C row, the dialog row
     // and the history row give. `msg('` is the ask; the needles of the second loop are the shapes the words used to have.
     const files: [string, string, number][] = [
       ['features/attachments/useAttachments.ts', attachmentsUseSource, 6],
-      ['features/editor/vditorConfig.ts', vditorConfigMoveSource, 4],
+      // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 4 became 5 -- the new button's `tip` asks
+      // `editor.toolbar.transfer.tip`; the four asks above it stand.
+      ['features/editor/vditorConfig.ts', vditorConfigMoveSource, 5],
       // RE-POINTED 2026-11-07 (`R8.3`, GROUP D's LEFTOVER SENTENCE): 4 became 6. The save's failure half asks the new
       // pair once; the four asks this file already carried are unchanged.
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 6],
+      // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 6 became 8 -- the transfer button's `Notify` wrapper
+      // asks the new pair (`editor.transfer.sent.copy` / `editor.transfer.empty.copy`); the six asks above it stand.
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 8],
       ['features/editor/noteReadOnly.ts', noteReadOnlyMoveSource, 2],
     ];
     for (const [name, source, asks] of files) {
@@ -2637,7 +2705,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // 16 asks in all, counted off the four files. `noteReadOnly.ts` asks TWICE for a measured reason: the two refusals it
     // used to EXPORT as const are functions now, and the file still owns the RULE -- the rule and the flag it reads are
     // unchanged, only the spelling left, which is what its own new comment paragraph says.
-    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(18);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 18 became 21, by the three asks named beside the two
+    // moved rows above; `attachmentsUseSource` (6) and `noteReadOnlyMoveSource` (2) did not move.
+    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(21);
     // The two new hover words, counted as asks and not as words; and the two REUSED rows, counted where they are asked.
     expect(count(vditorConfigMoveSource, "tip: msg('editor.toolbar.save.tip')")).toBe(1);
     expect(count(vditorConfigMoveSource, "tip: msg('editor.toolbar.attachments.tip')")).toBe(1);
@@ -3239,8 +3309,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        silently. THE SIBLING PIN OF THIS SAME NUMBER stands in `features/editor/useMarkdownEditor.test.ts` and was
        re-pointed in the same act to the same 485 -- the two pins of one file are re-pointed TOGETHER, the lesson
        section 57 wrote down. */
+    /* RE-POINTED 2026-12-19 (the transfer toolbar-button act): the FIRST row moved, 485 became 538 (the file stands 288
+       OVER the 250 aim -- named, not shaved; the sibling pin in `useMarkdownEditor.test.ts` was re-pointed to the same
+       number in the same act). 0 other row of this table moved. */
     const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 485, 235],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 538, 288],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260, 10],
@@ -3505,9 +3578,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // 3. AND THE OTHER DIRECTION: the modules hold no row the entry point does not answer, and no module invented one.
     const rowsOf = (path: string) => (moduleSources[path] ?? '').match(/^  '[A-Za-z0-9.\-]+': \{/gm)?.length ?? 0;
     const rowsTotal = modules.reduce((sum, path) => sum + rowsOf(path), 0);
-    expect(MESSAGE_KEYS.length, 'MESSAGE_KEYS is the dictionary').toBe(307);
-    expect(new Set(MESSAGE_KEYS).size, 'and it is 307 UNIQUE keys').toBe(307);
-    expect(rowsTotal, `the 27 modules hold ${modules.map((p) => rowsOf(p)).join(' + ')} rows`).toBe(307);
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 307 became 310, the three rows named in the FIRST re-point
+    // of this file (the `MESSAGE_KEYS.length` row above). These three counts and the one under the entry-point test move
+    // TOGETHER, and 0 module joined the board -- the three rows landed in `./messages/editorWords.ts`.
+    expect(MESSAGE_KEYS.length, 'MESSAGE_KEYS is the dictionary').toBe(310);
+    expect(new Set(MESSAGE_KEYS).size, 'and it is 310 UNIQUE keys').toBe(310);
+    expect(rowsTotal, `the 27 modules hold ${modules.map((p) => rowsOf(p)).join(' + ')} rows`).toBe(310);
 
     // 4. EVERY MODULE KEEPS THE REFUSAL: the nine-field shape is owned ONCE, and each module `satisfies` it.
     for (const path of modules) {
@@ -3527,7 +3603,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       expect(messagesFileSource.includes(line), `${line} still stands at src/i18n/messages.ts`).toBe(true);
     }
     const keys: Parameters<typeof msg>[0][] = MESSAGE_KEYS;
-    expect(keys.length, 'MessageKey still accepts every key of the dictionary').toBe(307);
+    expect(keys.length, 'MessageKey still accepts every key of the dictionary').toBe(310);
     expect(typeof msg('home.welcome.title.label')).toBe('string');
 
     // 6. NO CALLER MOVED: the entry file is the ONLY path in `src` that names a module under `./messages/`, and every

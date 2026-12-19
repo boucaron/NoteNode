@@ -68,6 +68,8 @@ const makeHandlers = () => {
   const handlers: VditorToolbarHandlers = {
     onSave: () => calls.push('save'),
     onShowAttachments: () => calls.push('attachments'),
+    // 2026-12-19 (the transfer toolbar-button act): the third handler the interface now carries.
+    onTransferToAssistant: () => calls.push('transfer'),
   };
 
   return { calls, handlers };
@@ -104,11 +106,12 @@ describe('the desktop toolbar (Browse.vue built it inside onMounted, P4.6 moved 
   const { handlers } = makeHandlers();
   const toolbar: unknown[] = desktopToolbar(handlers);
 
-  it('is the same list in the same order: three buttons, six separators, the inline groups, one `more`', () => {
+  it('is the same list in the same order: three buttons, six separators, the inline groups, one `more` (RE-POINTED 2026-12-19 BY THE TRANSFER TOOLBAR-BUTTON ACT: the `transfer-to-assistant` entry joined after `sponsor`, 33 items -> 34)', () => {
     expect(shape(toolbar)).toEqual([
       'save',
       'upload',
       'sponsor',
+      'transfer-to-assistant', // 2026-12-19: the third custom button, beside the two it shares `right` with
       '|',
       'emoji',
       'headings',
@@ -166,6 +169,35 @@ describe('the desktop toolbar (Browse.vue built it inside onMounted, P4.6 moved 
     expect(calls).toEqual(['save']);
   });
 
+  /* 2026-12-19 (the transfer toolbar-button act, the owner ordered a SMALL BUTTON IN THE EDITOR TOOLBAR so the
+     editor -> assistant transfer can be checked visibly): the THIRD custom entry, pinned as data on the same rung
+     this file pins `save` and `sponsor`. The NAME is the one Vditor hands to its `Custom` renderer (every name that
+     is not a vendor name goes to `Custom`, `ts/toolbar/index.ts:175-177`, which binds `click`); the CLICK goes to
+     `handlers.onTransferToAssistant`, and the transfer BODY behind it is one function in `./useMarkdownEditor.ts`
+     shared with the `Ctrl+Shift+K` chord -- pinned in `./useMarkdownEditor.test.ts`. */
+  it('the transfer entry is the third custom button: name, tip, `right`, plain-ASCII glyph, and a click that reaches the handler', () => {
+    const transfer = entryNamed(toolbar, 'transfer-to-assistant');
+
+    expect(transfer, 'exactly one transfer button on the desktop bar').toHaveLength(1);
+    expect(transfer[0]).toMatchObject({
+      hotkey: '',
+      name: 'transfer-to-assistant',
+      tipPosition: 's',
+      tip: 'Send selection to assistant',
+      className: 'right',
+    });
+    // the glyph: one small inline `AI` text glyph, not a Browse.vue SVG (its lengths belong to the four above)
+    expect(transfer[0]!.icon!.startsWith('<svg')).toBe(true);
+    expect(transfer[0]!.icon!.endsWith('</svg>')).toBe(true);
+    expect(transfer[0]!.icon!.includes('>AI</text>')).toBe(true);
+
+    const { calls, handlers: h } = makeHandlers();
+
+    entryNamed(desktopToolbar(h), 'transfer-to-assistant')[0]!.click!();
+
+    expect(calls).toEqual(['transfer']);
+  });
+
   it('the "List Attachments" click asks the view for the dialog (P4.7 owns that dialog, not this file)', () => {
     const { calls, handlers: h } = makeHandlers();
 
@@ -205,8 +237,9 @@ describe('the mobile toolbar (the second array, now built from the same two entr
   const { handlers } = makeHandlers();
   const toolbar: unknown[] = mobileToolbar(handlers);
 
-  it('starts with the same three buttons and carries NO `|` separator', () => {
+  it('starts with the same three buttons and carries NO `|` separator (RE-POINTED 2026-12-19: the transfer button joins as the FOURTH button, so the mobile bar reaches it too -- the first three are UNMOVED)', () => {
     expect(shape(toolbar).slice(0, 3)).toEqual(['save', 'upload', 'sponsor']);
+    expect(shape(toolbar)[3]).toBe('transfer-to-assistant');
     expect(separators(toolbar)).toEqual([]);
     expect(entryNamed(toolbar, 'save')[0]).toMatchObject({ tip: 'Save', className: 'right', hotkey: '' });
     expect(entryNamed(toolbar, 'sponsor')[0]).toMatchObject({ tip: 'List Attachments', className: 'right' });
@@ -296,11 +329,17 @@ describe('the inline SVG glyphs (§8.1: the two arrays each carried their own co
     expect(new Set(glyphs).size).toBe(4);
   });
 
-  it('each glyph is declared ONCE in the file that now owns them, and Browse.vue owns none', () => {
-    for (const name of ['SAVE_ICON_SVG', 'ATTACHMENTS_ICON_SVG', 'MOBILE_TEXT_ICON_SVG', 'MOBILE_BLOCK_ICON_SVG']) {
+  it('each glyph is declared ONCE in the file that now owns them, and Browse.vue owns none (RE-POINTED 2026-12-19 BY THE TRANSFER TOOLBAR-BUTTON ACT: `TRANSFER_ICON_SVG` joined the loop, and the `<svg>` count 4 -> 5)', () => {
+    for (const name of [
+      'SAVE_ICON_SVG',
+      'ATTACHMENTS_ICON_SVG',
+      'MOBILE_TEXT_ICON_SVG',
+      'MOBILE_BLOCK_ICON_SVG',
+      'TRANSFER_ICON_SVG',
+    ]) {
       expect(count(vditorConfigSource, `const ${name} =`), name).toBe(1);
     }
-    expect(count(vditorConfigSource, '<svg')).toBe(4);
+    expect(count(vditorConfigSource, '<svg')).toBe(5);
     expect(count(browseSource, '<svg')).toBe(0);
   });
 });

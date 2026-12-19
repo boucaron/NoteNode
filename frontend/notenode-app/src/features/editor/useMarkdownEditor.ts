@@ -119,6 +119,8 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   const toolbarHandlers: VditorToolbarHandlers = {
     onSave: () => handleSaveNote(),
     onShowAttachments: () => deps.showAttachments(),
+    // 2026-12-19 (the toolbar-button act): the third custom button, same thunk idiom as the two above.
+    onTransferToAssistant: () => handleTransferToAssistant(),
   };
   /** P5.2 pin 5 (2026-11-02): the two hooks below refused SILENTLY from 2026-10-27 until this pin - the row lost the
    *  text and said nothing. ONE refusal, called by BOTH hooks, so the hooks are not two accounts of one refusal. */
@@ -180,19 +182,22 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
      (`node_modules/vditor/dist/index.d.ts:30`) but answers `undefined` in preview mode (`src/index.ts:191-201`), so the
      `undefined` case is checked rather than cast away -- 0 `any`, which `eslint.config.mjs` makes an error. A read-only
      note is NOT a refusal here: this reads text out and writes nothing back, and `./noteReadOnly.ts` refuses writes. */
-  const sendSelectionToAssistant = (event: KeyboardEvent) => {
-    const isChordKey = event.key.toLowerCase() === 'k';
-    // The vendor's own reading: Cmd on macOS, Ctrl elsewhere, and never together with Alt (G37's AltGr compose key
-    // reports ctrlKey AND altKey).
-    const ctrlOrCmd = (event.ctrlKey || event.metaKey) && !event.altKey;
-    if (!isChordKey || !event.shiftKey || !ctrlOrCmd) return;
+  /* TRANSFER CORE (2026-12-19, the toolbar-button act -- the owner's ordered word: the chord "does not work at
+     all" in his live browser, so a SMALL BUTTON joins the editor toolbar and the transfer must run ONE body.
+     This function IS that body: the `Ctrl+Shift+K` handler below and the toolbar button's `Notify` wrapper below
+     both call it, 0 second copy of the read. THE GUARDS keep the old handler's order -- no live instance answers
+     false (the 2026-12-18 refusal STAYS FIRST); the instance read answering `undefined`/`''` falls to the PREVIEW-
+     HALF FALLBACK (2026-12-19 amendment), whose own dated comment moved VERBATIM with its code; still nothing
+     answers false; else the store write and true. `container !== null &&` joins the fallback's containment line
+     only because the core no longer sits behind the chord's own containment gate -- for the chord the container
+     is already proven non-null, for the button it is whichever live container the instance was built into. The
+     chord keeps its silence (0 `Notify` from the core -- the THREE SILENT REFUSALS above stand unchanged); the
+     button answers visibly, in `handleTransferToAssistant` beside the wrapper's own dated note. */
+  const transferSelectionToAssistant = (): boolean => {
+    const instance = vditorInstance.value;
+    if (instance === null) return false;
 
     const container = document.getElementById(editorContainerId(isMobileLayout.value));
-    const target = event.target;
-    if (container === null || !(target instanceof Node) || !container.contains(target)) return;
-
-    const instance = vditorInstance.value;
-    if (instance === null) return;
 
     /* PREVIEW-HALF FALLBACK (dated amendment 2026-12-19; the owner's ordered fix, his report on the chord VERBATIM
        "not working"). WHY IT WAS NEEDED: `getSelection()` routes to `getSelectText`
@@ -215,14 +220,62 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     if (selected === undefined || selected === '') {
       const sel = window.getSelection();
       const range = sel !== null && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
-      if (range !== null && container.contains(range.startContainer) && container.contains(range.endContainer)) {
+      if (
+        container !== null &&
+        range !== null &&
+        container.contains(range.startContainer) &&
+        container.contains(range.endContainer)
+      ) {
         selected = range.toString().trim();
       }
     }
-    if (selected === undefined || selected === '') return;
+    if (selected === undefined || selected === '') return false;
 
     transferStore.sendToAssistant(selected);
+    return true;
+  };
+
+  const sendSelectionToAssistant = (event: KeyboardEvent) => {
+    const isChordKey = event.key.toLowerCase() === 'k';
+    // The vendor's own reading: Cmd on macOS, Ctrl elsewhere, and never together with Alt (G37's AltGr compose key
+    // reports ctrlKey AND altKey).
+    const ctrlOrCmd = (event.ctrlKey || event.metaKey) && !event.altKey;
+    if (!isChordKey || !event.shiftKey || !ctrlOrCmd) return;
+
+    const container = document.getElementById(editorContainerId(isMobileLayout.value));
+    const target = event.target;
+    if (container === null || !(target instanceof Node) || !container.contains(target)) return;
+
+    // 2026-12-19 (the toolbar-button act): the READ and the store write moved into `transferSelectionToAssistant()`,
+    // shared with the toolbar button -- 0 second copy. THE REFUSAL ORDER OF THIS HANDLER IS UNMOVED: the chord keys,
+    // the containment gate above (still before any instance read), then the shared body, whose no-instance and
+    // nothing-selected refusals answer false; `preventDefault` still fires on the success path only.
+    if (!transferSelectionToAssistant()) return;
     event.preventDefault();
+  };
+
+  /* THE BUTTON'S ANSWER (2026-12-19, dated -- the owner's ask: the transfer must be CHECKABLE VISIBLY, so a
+     failure is tellable from a success). THE `Notify` fires HERE, in this composable, on the idiom its
+     insert-refusal and save-refusal toasts already stand on (every copy asked from the dictionary); the toolbar
+     entry in `./vditorConfig.ts` stays as thin as `saveEntry` -- its `click` only calls the handler it was handed.
+     THE TWO WORDS ARE DICTIONARY ROWS
+     (`editor.transfer.sent.copy` / `editor.transfer.empty.copy`, all nine locales): success -> a POSITIVE
+     toast ending in the character count, read back from the store slot the transfer just filled (`pendingDraft`
+     holds exactly the text `sendToAssistant` wrote; the composer consumes it later); nothing readable -> a
+     WARNING toast, the `tags.attach.noSelection.copy` warning idiom. THE ONE CASE THE TWO WORDS SHARE, named and
+     not smoothed: a press while 0 instance is live answers the same warning -- the button stands on the editor's
+     own toolbar, so that is the rebuild-window sliver between `destroy()` and the next build, and the chord's
+     silent no-instance refusal is untouched by this act. */
+  const handleTransferToAssistant = () => {
+    if (transferSelectionToAssistant()) {
+      Notify.create({
+        type: 'positive',
+        message: msg('editor.transfer.sent.copy') + String(transferStore.pendingDraft?.length ?? 0),
+        timeout: 5000,
+      });
+      return;
+    }
+    Notify.create({ type: 'warning', message: msg('editor.transfer.empty.copy'), timeout: 5000 });
   };
 
   // The one registration and the one removal, on the `useShortcuts.ts` idiom: the SAME function object both ways, so

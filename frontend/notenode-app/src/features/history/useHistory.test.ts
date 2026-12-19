@@ -928,8 +928,12 @@ describe('historyToolbar (the history preview’s bar, pinned as data)', () => {
     expect(historyPreviewSource).not.toContain('.enable();');
   });
 
-  it('it is NOT desktopToolbar() with its two custom buttons removed — the two bars are different shapes', () => {
-    const desktop = desktopToolbar({ onSave: vi.fn(), onShowAttachments: vi.fn() });
+  it('it is NOT desktopToolbar() with its two custom buttons removed — the two bars are different shapes (RE-POINTED 2026-12-19: THREE custom buttons now, the transfer button joined at `desktop[3]`)', () => {
+    const desktop = desktopToolbar({
+      onSave: vi.fn(),
+      onShowAttachments: vi.fn(),
+      onTransferToAssistant: vi.fn(), // 2026-12-19: the third handler the interface carries since the transfer act
+    });
 
     // The note editor's bar opens with the two custom buttons (inline SVG + click handlers bound to the note
     // editor's save and to `showAttachmentDialog()`) around a plain `upload`, and carries SIX separators; the
@@ -939,7 +943,11 @@ describe('historyToolbar (the history preview’s bar, pinned as data)', () => {
     expect((desktop[0] as { name: string }).name).toBe('save');
     expect(desktop[1]).toBe('upload');
     expect((desktop[2] as { name: string }).name).toBe('sponsor');
-    expect(desktop[3]).toBe('|');
+    // RE-POINTED 2026-12-19 (the transfer toolbar-button act): the bar now opens with THREE custom buttons --
+    // `transfer-to-assistant` sits at `desktop[3]` and the first separator moved to `desktop[4]`. The history bar's
+    // own shape below is UNMOVED.
+    expect((desktop[3] as { name: string }).name).toBe('transfer-to-assistant');
+    expect(desktop[4]).toBe('|');
     expect((desktop.filter((entry) => entry === '|') as string[]).length).toBe(6);
     expect(toolbar[0]).not.toBe(desktop[0]);
 

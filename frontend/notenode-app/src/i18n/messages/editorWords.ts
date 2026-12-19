@@ -125,4 +125,44 @@ export const editorWords = {
     ja: 'このノートは削除されています - 読み取り専用で開き、何も挿入できません。',
     ko: '이 노트는 삭제되었습니다 - 읽기 전용으로 열리며 아무것도 삽입할 수 없습니다.',
   },
+
+  // THE TRANSFER BUTTON (2026-12-19, the toolbar-button act -- the owner ordered a small editor-toolbar button for
+  // the editor -> assistant draft transfer, so it can be checked visibly). THREE rows: the Vditor hover word of the
+  // button (the same `.tip` wall the two rows at the top of this file carry -- fixed when the instance is built),
+  // and the two `Notify` answers `useMarkdownEditor.ts` fires. The success row is a PREFIX row -- the
+  // `browse.tree.notesLoadFailedPrefix.copy` idiom: the toast appends the character count after the colon, so the
+  // word stays in the dictionary and the number stays a number.
+  'editor.toolbar.transfer.tip': {
+    en: 'Send selection to assistant',
+    fr: "Envoyer la sélection à l'assistant",
+    de: 'Auswahl an Assistent senden',
+    es: 'Enviar la selección al asistente',
+    pt: 'Enviar a seleção ao assistente',
+    zh: '发送选区到助手',
+    ru: 'Отправить выделение ассистенту',
+    ja: '選択をアシスタントに送信',
+    ko: '선택을 어시스턴트에게 보내기',
+  },
+  'editor.transfer.sent.copy': {
+    en: 'Selection sent to assistant: ',
+    fr: "Sélection envoyée à l'assistant : ",
+    de: 'Auswahl an Assistent gesendet: ',
+    es: 'Selección enviada al asistente: ',
+    pt: 'Seleção enviada ao assistente: ',
+    zh: '选区已发送到助手: ',
+    ru: 'Выделение отправлено ассистенту: ',
+    ja: '選択をアシスタントに送信しました: ',
+    ko: '어시스턴트에게 선택을 보냈습니다: ',
+  },
+  'editor.transfer.empty.copy': {
+    en: 'Nothing selected',
+    fr: 'Aucune sélection',
+    de: 'Nichts ausgewählt',
+    es: 'Nada seleccionado',
+    pt: 'Nada selecionado',
+    zh: '未选择任何内容',
+    ru: 'Ничего не выделено',
+    ja: '選択されていません',
+    ko: '선택된 항목이 없습니다',
+  },
 } satisfies Record<string, MessageRow>;

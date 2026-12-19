@@ -161,7 +161,11 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
        edits, because the dated fallback must be able to fill `selected`. The refusal line below this one stands
        UNMOVED -- it is now the FINAL gate, asked after the fallback, and it pins the same text as before. */
     expect(markdownEditorSource).toContain('let selected = instance.getSelection() as string | undefined;');
-    expect(markdownEditorSource).toContain("if (selected === undefined || selected === '') return;");
+    /* RE-POINTED A THIRD TIME 2026-12-19 (the transfer toolbar-button act): the same refusal line now answers
+       `return false` -- the read moved into `transferSelectionToAssistant()`, ONE body shared by this chord and the
+       new toolbar button (pinned in `../features/editor/useMarkdownEditor.test.ts`); the gate itself, its text and
+       its ORDER are UNMOVED. */
+    expect(markdownEditorSource).toContain("if (selected === undefined || selected === '') return false;");
     expect(markdownEditorSource).toContain('transferStore.sendToAssistant(selected);');
     /* NEW PINS 2026-12-19 (preview-half fallback): three claims on the new source text -- the fallback reads the
        WINDOW selection when the instance read answers nothing; the range must be contained at BOTH of its ends in

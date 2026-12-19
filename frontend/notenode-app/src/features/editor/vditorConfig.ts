@@ -20,6 +20,10 @@ import { msg } from '../../i18n/messages';
 export interface VditorToolbarHandlers {
   onSave(): void;
   onShowAttachments(): void;
+  /** 2026-12-19 (the toolbar-button act): the third custom button -- it hands the editor's selection to the
+   *  assistant draft, the SAME body the `Ctrl+Shift+K` chord calls (`transferSelectionToAssistant`, which lives
+   *  in `./useMarkdownEditor.ts` -- the read, the preview-half fallback and the store write are NOT here). */
+  onTransferToAssistant(): void;
 }
 
 /** `DesktopLayout.vue` renders `<div id="vditor">`, `MobileLayout.vue` `<div id="vditorMobile">`. Both are always
@@ -48,6 +52,15 @@ const MOBILE_TEXT_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="32" height="32" fill="none"><circle cx="512" cy="512" r="430" fill="#FAFCFB" stroke="#141414" stroke-width="36"/><path d="M690 300 C640 240 560 220 480 220 C360 220 280 290 280 390 C280 470 340 520 450 545 L560 570 C640 588 680 620 680 685 C680 770 605 825 490 825 C390 825 310 790 250 730" stroke="#141414" stroke-width="72" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M610 360 C560 320 500 315 450 330" stroke="#EA64F9" stroke-width="36" stroke-linecap="round" opacity="0.9"/><circle cx="720" cy="270" r="36" fill="#EFAFF9"/></svg>';
 const MOBILE_BLOCK_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="32" height="32" fill="none"><rect x="170" y="120" width="684" height="784" rx="120" fill="#FAFCFB" stroke="#141414" stroke-width="36"/><path d="M360 260 H560 C640 260 690 310 690 390 C690 450 650 500 590 515 C670 530 720 590 720 660 C720 760 650 840 530 840 H360 Z" stroke="#141414" stroke-width="72" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M380 320 H560 C610 320 640 350 640 390 C640 440 600 470 540 470 H380 Z" fill="#EFAFF9"/><path d="M380 560 H580 C640 560 680 600 680 660 C680 720 630 770 540 770 H380 Z" fill="#EA64F9"/></svg>';
+
+/* 2026-12-19 (the toolbar-button act -- the owner ordered a SMALL BUTTON IN THE EDITOR TOOLBAR so the editor ->
+   assistant transfer can be checked visibly). THE GLYPH IS PLAIN TEXT, ASCII `AI`, not SVG art: Vditor renders a
+   custom entry's `icon` as `innerHTML` on a `button` (`node_modules/vditor/src/ts/toolbar/MenuItem.ts:31-36`) and
+   its `genItem` hands EVERY name that is not a vendor name to `Custom` (`ts/toolbar/index.ts:175-177`), which binds
+   `menuItem.click` -- the same path `save` travels. One `<text>` inside the same 24-box the save glyph uses keeps
+   the bar consistent; `AI` is the word this app already answers for the assistant (`layout.mode.assistant.label`). */
+const TRANSFER_ICON_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><text x="12" y="16" text-anchor="middle" font-size="11" font-family="Arial, Helvetica, sans-serif" fill="currentColor">AI</text></svg>';
 
 /* The two shared entries, built once (each toolbar used to carry its own copy). */
 /* P8 ROW `R8.3` GROUP D (2026-11-07): the two `tip` words below are rows of `src/i18n/messages.ts` now, asked when a
@@ -79,12 +92,30 @@ const attachmentsEntry = (handlers: VditorToolbarHandlers) => ({
   },
 });
 
+/* THE THIRD CUSTOM ENTRY (2026-12-19, dated), built on the `saveEntry` idiom verbatim: `hotkey: ''`, a name Vditor
+   does not own, `tipPosition: 's'`, an i18n `tip` (the same wall the two above carry -- a `tip` is fixed when the
+   instance is BUILT), `className: 'right'`, and a `click` that only calls the handler it was handed. The transfer
+   body -- instance guard, selection read, preview-half fallback, store write, and the `Notify` that makes the
+   result visible -- lives in `./useMarkdownEditor.ts`, shared with the `Ctrl+Shift+K` chord. */
+const transferEntry = (handlers: VditorToolbarHandlers) => ({
+  hotkey: '',
+  name: 'transfer-to-assistant',
+  tipPosition: 's',
+  tip: msg('editor.toolbar.transfer.tip'),
+  className: 'right',
+  icon: TRANSFER_ICON_SVG,
+  click() {
+    handlers.onTransferToAssistant();
+  },
+});
+
 /** The desktop toolbar: save, upload, attachments, then the full inline list, then one `more` group. */
 export function desktopToolbar(handlers: VditorToolbarHandlers) {
   return [
     saveEntry(handlers),
     'upload',
     attachmentsEntry(handlers),
+    transferEntry(handlers), // 2026-12-19: the transfer button, beside the two custom buttons it shares `right` with
     '|',
     'emoji',
     'headings',
@@ -134,6 +165,7 @@ export function mobileToolbar(handlers: VditorToolbarHandlers) {
     saveEntry(handlers),
     'upload',
     attachmentsEntry(handlers),
+    transferEntry(handlers), // 2026-12-19: reachable on the mobile bar too -- a fourth button, before the `more` groups
     {
       name: 'more',
       icon: MOBILE_TEXT_ICON_SVG,
