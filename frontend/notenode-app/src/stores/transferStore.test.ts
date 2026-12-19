@@ -144,7 +144,7 @@ describe('transferStore (the one-shot slot between the two panels)', () => {
 });
 
 describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () => {
-  it('the editor half: the chord handler exists, reads Vditor getSelection, and is scoped by containment', () => {
+  it('the editor half: the chord handler exists, asks the vendor for a copy, and is scoped by containment (RE-POINTED 2026-12-19 SECOND ACT: it reads 0 selection of its own -- the copy event answers)', () => {
     expect(markdownEditorSource).toContain("import { useTransferStore } from '../../stores/transferStore';");
     expect(markdownEditorSource).toContain('const sendSelectionToAssistant = (event: KeyboardEvent) => {');
     // the chord: Ctrl or Cmd, plus Shift, and never with Alt (G37's AltGr lesson)
@@ -173,14 +173,21 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
     /* RE-POINTED 2026-12-19 (preview-half fallback -- the owner's ordered fix, his report on the chord VERBATIM
        "not working"): `const` -> `let` on the read line. That is the ONE line of the 2026-12-18 handler the fix
        edits, because the dated fallback must be able to fill `selected`. The refusal line below this one stands
-       UNMOVED -- it is now the FINAL gate, asked after the fallback, and it pins the same text as before. */
-    expect(markdownEditorSource).toContain('let selected = instance.getSelection() as string | undefined;');
-    /* RE-POINTED A THIRD TIME 2026-12-19 (the transfer toolbar-button act): the same refusal line now answers
-       `return false` -- the read moved into `transferSelectionToAssistant()`, ONE body shared by this chord and the
-       new toolbar button (pinned in `../features/editor/useMarkdownEditor.test.ts`); the gate itself, its text and
-       its ORDER are UNMOVED. */
-    expect(markdownEditorSource).toContain("if (selected === undefined || selected === '') return false;");
-    expect(markdownEditorSource).toContain('transferStore.sendToAssistant(selected);');
+       UNMOVED -- it is now the FINAL gate, asked after the fallback, and it pins the same text as before.
+       RE-POINTED A FOURTH TIME 2026-12-19, same day (SECOND ACT, the copy trick -- the owner's word VERBATIM "the
+       trick is to ask veditor to do a copy of the selection, grab the clipboard data, and push it"): THE THREE ROWS
+       THIS NOTE RE-POINTED ARE GONE. The body reads 0 selection off the instance and 0 text off the range as
+       PAYLOAD; what it pushes is what the vendor wrote into the copy event. The refusal ORDER stands: no instance,
+       no contained range, no readable text, no clipboard data. */
+    expect(count(codeOnly(markdownEditorSource), 'let selected = instance.getSelection() as string | undefined;')).toBe(
+      0,
+    );
+    expect(count(codeOnly(markdownEditorSource), "if (selected === undefined || selected === '') return false;")).toBe(
+      0,
+    );
+    expect(markdownEditorSource).toContain('if (range === null) return false;');
+    expect(markdownEditorSource).toContain("if (range.toString().trim() === '') return false;");
+    expect(markdownEditorSource).toContain('transferStore.sendToAssistant(captured);');
     /* NEW PINS 2026-12-19 (preview-half fallback): three claims on the new source text -- the fallback reads the
        WINDOW selection when the instance read answers nothing; the range must be contained at BOTH of its ends in
        the same editor container (`container.contains` on `startContainer` and on `endContainer` -- the container is
@@ -192,7 +199,6 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
        the chord gate and the fallback now share. `getSelection()` is read ONCE per transfer, and the SAME range
        feeds the fallback text and the fence rebuild. */
     expect(count(codeOnly(markdownEditorSource), 'container.contains(range.')).toBe(2);
-    expect(markdownEditorSource).toContain('selected = range.toString().trim();');
     /* RE-POINTED A THIRD TIME 2026-12-19, same day (the owner's ordered SUPERSESSION of the fence act, his word
        VERBATIM "It does not make sense, you should get the data by retrieving it directly on the vditor
        instance!"): the rows above stand UNMOVED -- the chord, the gate on the RANGE, the fallback and its trimmed
@@ -200,15 +206,31 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
        line-scans the INSTANCE's own markdown and transfers the fence block VERBATIM. THE NEW SEAM PINS: the
        transfer asks `fenceBlockHolding(instance.getValue(), selected)` ONCE, and that `instance.getValue()` read
        answers 2 in the file (this transfer read + the save's `liveValue`); the full set of dead walker needles is
-       pinned, dated, in `../features/editor/useMarkdownEditor.test.ts`. */
-    expect(markdownEditorSource).toContain('const fenced = fenceBlockHolding(instance.getValue(), selected);');
-    expect(count(codeOnly(markdownEditorSource), 'instance.getValue()')).toBe(2);
-    // one Vditor selection read in the whole file (the comment above is stripped out of the count), and 0 selection
-    // write anywhere -- this hand reads the selection out, it never puts one back
+       pinned, dated, in `../features/editor/useMarkdownEditor.test.ts`.
+       RE-POINTED A FOURTH TIME 2026-12-19, same day (SECOND ACT, the copy trick): the fence read this note named is
+       GONE with its helper -- `fenceBlockHolding` answers 0 in the code and so does the trimmed-text payload line,
+       both pinned dated in `../features/editor/useMarkdownEditor.test.ts`. THE SEAM NOW IS THE COPY EVENT: the
+       transfer asks the vendor for a copy, binds a bubble listener on the container AND on the vendor's own
+       `.vditor-reset` copy nodes (the IR `pre`, `node_modules/vditor/dist/index.js:12170`, and the preview `div`,
+       :12475 -- `IR.prototype.copy` calls `stopPropagation()` at :12189, which is why the container ALONE is deaf
+       for an IR selection), reads `getData('text/plain')` off the event that same handler `setData`'d at :12196,
+       and pushes it. `instance.getValue()` drops back to its ONE older site (the save's `liveValue`), and
+       `getSelection()` to its ONE older site (the containment helper's own window read). */
+    expect(count(codeOnly(markdownEditorSource), 'fenceBlockHolding')).toBe(0);
+    expect(count(codeOnly(markdownEditorSource), "document.execCommand('copy')")).toBe(1);
+    expect(count(codeOnly(markdownEditorSource), "addEventListener('copy', grabCopy)")).toBe(1);
+    expect(count(codeOnly(markdownEditorSource), "getData('text/plain')")).toBe(1);
+    expect(count(codeOnly(markdownEditorSource), "querySelectorAll('.vditor-reset')")).toBe(1);
+    expect(count(codeOnly(markdownEditorSource), 'instance.getValue()')).toBe(1);
     /* RE-POINTED 2026-12-19 (preview-half fallback): 1 -> 2. The second `getSelection()` match is the fallback's
        own `window.getSelection()` read; the Vditor instance read is still exactly 1, and the `setSelection` pin
-       below is UNMOVED at 0. */
-    expect(count(codeOnly(markdownEditorSource), 'getSelection()')).toBe(2);
+       below is UNMOVED at 0. RE-POINTED AGAIN 2026-12-19 (SECOND ACT, the copy trick): 2 -> 1 -- the instance read
+       left the file, and what stands is the containment helper's own `window.getSelection()`.
+       RE-POINTED A SECOND TIME 2026-12-19 (the fence act): the count is UNMOVED at 2 and the reason moved -- the
+       both-ends pair left the fallback body and became the ONE implementation of `containedSelectionRange`, which
+       the chord gate and the fallback now share. `getSelection()` is read ONCE per transfer, and the SAME range
+       feeds the fallback text and the fence rebuild. */
+    expect(count(codeOnly(markdownEditorSource), 'getSelection()')).toBe(1);
     expect(count(codeOnly(markdownEditorSource), 'setSelection')).toBe(0);
     // the registration pair, on the useShortcuts.ts idiom: the same function object both ways
     expect(markdownEditorSource).toContain("window.addEventListener('keydown', sendSelectionToAssistant);");

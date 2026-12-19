@@ -130,45 +130,44 @@ export function isEditorDirty(baseline: string, liveValue: string | undefined): 
    `hasContentChanged` (:561) and the save's `liveValue` (:592) already stand on. The range keeps its one job: to
    know WHAT was selected -- the chord gate and the preview-half fallback stand unmoved. */
 
-/** THE LINE-SCAN: a fence OPENS on a line starting (up to 3 leading spaces) with ``` or ~~~ -- 3+ of either marker,
- *  an info string rides the opener line -- and CLOSES on the next line that is ONLY a fence of the same character,
- *  at least as long. An unclosed opener builds 0 block; a complete block's interior is 0 re-scanned. For each
- *  complete block: if its body, TRIMMED (trailing newline removed), CONTAINS the selected text, the WHOLE block --
- *  opener line with its info string, body, closer -- answers VERBATIM from the value, first hit wins. An empty body
- *  or an empty needle matches 0 -- 0 vacuous fence leaves this helper. A PART of a fence still matches, and the
- *  WHOLE fence transfers -- the superseded walker's own rule, kept. In IR mode a fence selection's DOM text IS this
- *  body text (the header block above measured it), which is what makes the containment match land. */
-const fenceBlockHolding = (value: string, selectedText: string): string | null => {
-  const lines = value.split('\n');
-  let open = 0;
-  while (open < lines.length) {
-    const openRun = /^ {0,3}(`{3,}|~{3,})/.exec(lines[open] ?? '')?.[1] ?? null;
-    if (openRun === null) {
-      open += 1;
-      continue;
-    }
-    let close = -1;
-    for (let next = open + 1; next < lines.length; next += 1) {
-      const line = lines[next] ?? '';
-      const run = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1] ?? null;
-      if (run !== null && run === line.trim() && run[0] === openRun[0] && run.length >= openRun.length) {
-        close = next;
-        break;
-      }
-    }
-    if (close === -1) {
-      open += 1; // an unclosed opener: 0 block built from it
-      continue;
-    }
-    const blockBody = lines.slice(open + 1, close).join('\n');
-    const body = blockBody.trim(); // trimmed for the match: the trailing newline is not part of it
-    if (selectedText !== '' && body !== '' && body.includes(selectedText)) {
-      return lines.slice(open, close + 1).join('\n'); // the WHOLE block, VERBATIM from the value
-    }
-    open = close + 1; // a matched block stands behind the scan now
-  }
-  return null;
-};
+/* SUPERSEDED 2026-12-19 (SECOND ACT -- the owner's ordered rebuild, his word VERBATIM: "The approach is dumb, the
+   trick is to ask veditor to do a copy of the selection, grab the clipboard data, and push it. Problem solved.").
+   THE BLOCK ABOVE STANDS AS COMMITTED. WHAT LEAVES THE FILE WITH THIS ACT, named rather than dropped: the fence
+   line-scan helper and its doc comment (39 lines), the selection read off the instance, the trimmed-range-text
+   PAYLOAD fallback it fell back to, the refusal built on that read, and the four dated in-body notes of `97a6273`,
+   `d251358` and `5c33e01` (PREVIEW-HALF FALLBACK, its CORRECTION, THE FENCE HALF OF THE READ, THE FENCE READ FROM
+   THE INSTANCE'S OWN VALUE) -- the prose of those acts stands in the commits that carry them. WHAT STANDS UNMOVED:
+   the containment idea and its helper `containedSelectionRange` below, the chord and its keys, the store, the
+   toolbar button and its two dictionary rows (`617f3de`, `fa1a010`).
+
+   WHY ASKING FOR A COPY IS ENOUGH, read off the pinned vendor (`node_modules/vditor/dist/index.js`, 4.0.1) and 0
+   of it re-implemented here: `copyEvent` binds the IR copy handler on the editor element (:9645-9647) and that
+   handler ENDS by writing the selection's own markdown into the event it was handed -- `IR.prototype.copy`
+   :12184-12197 ends with `setData("text/plain", ... VditorIRDOM2Md(tempElement.innerHTML).trim())` (:12196) and
+   `setData("text/html", "")` (:12197), the markdown coming from `lute`. Its element is `pre.vditor-reset`
+   (:12166-12171), hung under the container at :7102. The split view's preview half carries its own handler on
+   `div.vditor-reset` (created :12475, bound :12494-12502: `cloneContents()` into a temp `.vditor-reset`,
+   `copyToX`, `event.preventDefault()`), and `WYSIWYG.prototype.copy` (:15390-15407) writes the same pair for the
+   wysiwyg mode. Fences, info strings and the exact source: `lute` already did what the deleted line-scan was.
+
+   WHERE THE LISTENER GOES, because the event flow decides it and not the wish: `IR.prototype.copy` calls
+   `event.stopPropagation()` (:12189) and `event.preventDefault()` (:12190) BEFORE its `setData`. `stopPropagation`
+   cuts the trip to the ANCESTORS only -- the listeners bound on the SAME node still run, in registration order,
+   and only `stopImmediatePropagation` cuts those -- so a listener on the container ALONE never sees an IR copy.
+   THIS one binds on the container AND on the vendor's own copy nodes under it (`.vditor-reset` names both: the IR
+   `pre` at :12170 and the preview `div` at :12475), and since it binds at press time it registers AFTER `copyEvent`
+   bound the vendor's (at build, :12181): it runs after the `setData` and reads the markdown back off the same
+   `ClipboardEvent`. `preventDefault` suppresses the default clipboard write only -- it moves 0 byte of
+   `clipboardData`. 0 permission is asked: `navigator.clipboard` is read 0 time in this file, and
+   `document.execCommand('copy')` is the vendor's own call (`copyToX` :12741, the code-block copy button :3040),
+   deprecated-but-alive in Chromium.
+
+   WHAT THE READ CANNOT SEE, named not hidden: a selection dragged in the PREVIEW half hands this handler no
+   `text/plain` at all -- that handler `copyToX`s a clone (:12718-12744) instead of calling `setData` -- so such a
+   press lands on the nothing-selected refusal below. The rendered-text fallback `97a6273` built for that half dies
+   with the line-scan and 0 replacement is invented for it: the fence fix the owner reported lives in the IR half,
+   where the vendor's own conversion lands. THE ONE SIDE EFFECT, named too: the same `setData` fills the user's
+   system clipboard as well as this handler's read. */
 
 /** Range 0 of the WINDOW selection, and only when BOTH of its ends sit inside `container` -- the both-ends rule the
  *  PREVIEW-HALF FALLBACK below already insisted on, taken out of the fallback so the CHORD GATE can ask the same
@@ -284,74 +283,41 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
      is already proven non-null, for the button it is whichever live container the instance was built into. The
      chord keeps its silence (0 `Notify` from the core -- the THREE SILENT REFUSALS above stand unchanged); the
      button answers visibly, in `handleTransferToAssistant` beside the wrapper's own dated note. */
+  /* SUPERSEDED IN PART 2026-12-19 (second act, the copy trick): the PREVIEW-HALF FALLBACK this block names is GONE,
+     and so is the instance selection read it guarded. ONE body, two callers, the guard ORDER, the chord's silence
+     and the button's visible answer stand exactly as written above. */
   const transferSelectionToAssistant = (): boolean => {
     const instance = vditorInstance.value;
     if (instance === null) return false;
 
     const container = document.getElementById(editorContainerId(isMobileLayout.value));
 
-    /* PREVIEW-HALF FALLBACK (dated amendment 2026-12-19; the owner's ordered fix, his report on the chord VERBATIM
-       "not working"). WHY IT WAS NEEDED: `getSelection()` routes to `getSelectText`
-       (`node_modules/vditor/dist/index.js:15930-15940` -> `:9558-9562`), and `getSelectText` answers `""` unless
-       `selectIsEditor` (`:4915-4925`) finds the range's common ancestor inside the CURRENT-MODE EDITOR element --
-       so a selection dragged in the split view's PREVIEW half (`.vditor-preview`, still inside `#vditor`) answered
-       `""` and the chord no-oped silently. WHAT THIS ADDS: when the instance read answers `undefined` or `''`, the
-       handler reads `window.getSelection()`, takes range 0 only when `rangeCount > 0`, and insists on CONTAINMENT
-       AT BOTH ENDS -- `container.contains` on `range.startContainer` AND on `range.endContainer`, against the same
-       container resolved above, whose containment covers the preview half too -- then uses `range.toString().trim()`.
-       THE TEXT SO READ IS RENDERED TEXT, honestly named: the preview half holds the rendered HTML, not the markdown
-       source -- `## Head` arrives as `Head` and `**bold**` arrives as `bold`; this hand copies what the reader sees.
-       WHICH CASE SERVES WHAT: the no-instance refusal above STAYS FIRST and keeps its old meaning -- a chord typed
-       while 0 instance is live transfers nothing, even if a window selection happens to sit in the mounted-empty
-       container; the fallback needs only that container, not the instance, and it serves the other case: an instance
-       that is live while the selection sits in the preview half. A fallback that trims to `''` lands on the same
-       silent refusal as before. `let` replaces `const` on the read line below -- the one prior line this amendment
-       edits, and only because the fallback must be able to fill it. */
-    /* CORRECTION OF THE BLOCK ABOVE, same act 2026-12-19 (the fence act): the range read and the both-ends
-       containment it describes moved OUT of this body into `containedSelectionRange(container)` above, which the
-       CHORD now gates on too. THE CLAIMS STAND UNCHANGED -- range 0 only, both ends contained, the trimmed range
-       text handed on -- and the `container !== null && range !== null` pair below became `range !== null` because
-       that helper answers `null` for a 0 container. `window.getSelection()` is read ONCE per transfer now, and the
-       range is read ONCE so the fence rebuild and the fallback speak about the SAME range. */
+    /* THE COPY TRICK (2026-12-19, second act -- the vendor citations and the event flow stand in the dated block
+       above, beside the superseded acts). THREE GUARDS keep the old order: no live instance (above), no range
+       contained at BOTH ends, no readable text -- `range.toString()` is read for its EMPTINESS only and carries 0
+       payload anywhere in this body. Then: bind, ask for the copy, unbind, push what came back. THE LISTENERS ARE
+       UNBOUND BY HAND rather than with a once-flag for one measured reason: the preview half's own handler
+       dispatches a NESTED `execCommand('copy')` (:12741) whose event bubbles through the container too, and a
+       once-flag would be spent on that inner event instead of on the outer one. */
+    if (container === null) return false; // the helper answers `null` for a 0 container; this line is the type's
     const range = containedSelectionRange(container);
+    if (range === null) return false;
+    if (range.toString().trim() === '') return false;
 
-    let selected = instance.getSelection() as string | undefined; // `undefined` in preview mode, typed `string`
-    if (selected === undefined || selected === '') {
-      if (range !== null) {
-        selected = range.toString().trim();
-      }
-    }
-    if (selected === undefined || selected === '') return false;
+    let captured = '';
+    const grabCopy = (event: Event) => {
+      const data = (event as ClipboardEvent).clipboardData;
+      const text = data === null ? '' : data.getData('text/plain');
+      if (text !== '') captured = text;
+    };
+    const copyNodes = [container, ...Array.from(container.querySelectorAll('.vditor-reset'))];
+    copyNodes.forEach((node) => node.addEventListener('copy', grabCopy));
+    document.execCommand('copy');
+    copyNodes.forEach((node) => node.removeEventListener('copy', grabCopy));
 
-    /* THE FENCE HALF OF THE READ (dated amendment 2026-12-19, the owner's "the selection should be taken INSIDE the
-       vditor instance"): when both ends of the range resolve to ONE fence, the text that goes to the composer is
-       REBUILT from the fence's source element -- `'```' + lang + '\n' + text + '\n```'` -- so a ```md selection
-       arrives as a fence with its language instead of as loose prose. IT REPLACES the instance read above, because
-       that read is the same DOM text: `getSelectText` -> `getSelection().toString()` (cited in the header block)
-       knows nothing about fences. WHAT STAYS AS TODAY: 0 fence found, or ends in DIFFERENT fences -- a mixed
-       prose-plus-fence drag is transferred exactly as it was, junk and all, and the limitation is named instead of
-       hidden; an empty fence body answers no rebuild either. THE NAMED LIMITATIONS OF THIS MVP, all of them: a
-       selection of PART of a fence transfers the WHOLE fence (the rebuild reads the code element, not the selection);
-       a selection that starts or ends outside the fence keeps today's rendered text, doubled text included; a
-       fence inside a math/html/yaml block is 0 code fence and is 0 rebuild; and in SV mode the vendor reads a
-       `value.substring` of the source instead of a DOM range (`src/index.ts:194-198`), so this rebuild answers
-       `null` there and the source -- fences and all -- already came across correctly. */
-    /* THE FENCE READ, FROM THE INSTANCE'S OWN VALUE (dated supersession 2026-12-19, the owner's word VERBATIM "It
-       does not make sense, you should get the data by retrieving it directly on the vditor instance!"): the block
-       above stands as committed; its walker is GONE, named beside `fenceBlockHolding` -- its RULES stand. WHAT THIS
-       CALL DOES: line-scan `instance.getValue()` -- the instance's own raw markdown, cited there -- for fenced
-       blocks, and transfer the FIRST one whose trimmed body CONTAINS the text read above, VERBATIM: fences, info
-       string, exact source. A partial selection inside a fence still takes the WHOLE fence. WHAT STAYS AS TODAY:
-       0 hit -- a mixed drag, a non-fence selection, an SV read that already carries its fences -- `selected`
-       crosses unchanged, junk and all; the non-fence source-half text IS the instance's source text in IR mode
-       (measured in the header block), and the preview half keeps its named rendered-text behavior. THE ONE
-       LIMITATION NEW TO THIS PATH, named not hidden: the match is TEXTUAL -- a non-fence selection whose trimmed
-       text sits whole inside some other fence's body in the same note takes THAT fence, first hit wins, because
-       0 DOM fact is consulted any more; that is what "directly on the vditor instance" asks for. */
-    const fenced = fenceBlockHolding(instance.getValue(), selected);
-    if (fenced !== null) selected = fenced;
+    if (captured === '') return false;
 
-    transferStore.sendToAssistant(selected);
+    transferStore.sendToAssistant(captured);
     return true;
   };
 
