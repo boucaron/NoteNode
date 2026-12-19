@@ -464,8 +464,44 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
      scrollbar, which makes every max 10 px GENEROUS and lands the editor at 240 where 250 is the named floor. It is on
      the safe side of a wrap because innerWidth is the width INSIDE a scrollbar, never wider than the row it is meant to
      be. Where there is no window at all -- this node harness, an SSR pass -- it answers 0, every max below answers no
-     cap, and the behaviour is the one this file had before. */
-  const panelContainerWidth = () => (typeof window === 'undefined' ? 0 : window.innerWidth);
+     cap, and the behaviour is the one this file had before.
+
+     THE APPROXIMATION IS RETIRED -- DATED APPEND 2026-12-20 (the owner's ordered iPad clamp fix, option 3). THE BLOCK
+     ABOVE STANDS AS COMMITTED, including the 240 it already named: this act is the one that closes that number. WHAT
+     WAS RE-TAKEN HERE (`/c/msys64/Downloads/nn_ipadfix_20261220/` and `/c/msys64/Downloads/nn_vdresize_20261220/minwidth_*
+     .json`, live at :5173, stubbed `/api`, 0 login): the draggable row answers 1014 / 1170 / 1270 / 1526 at a window of
+     1024 / 1180 / 1280 / 1536 -- 10 px narrower at every one of them, and the same 10 px at 1536 where no scrollbar is
+     in the way (live at 1024: the document answers clientWidth == innerWidth == 1024 while the row answers 1014, so the
+     10 px is this chrome's own frame and not only a scrollbar). A forced over-drag on the sidebar handle -- steps past
+     what the clamp allows -- landed the EDITOR column at 240 px at all four widths, 10 px under the 250 this file names.
+     HOW THAT SITS BESIDE THE 248-vs-250 row this project already committed (`DesktopLayout.vue`, the four column tokens
+     act: "At 1280 the row answers 1014 + 8 + 248 and at 1024 it answers 758 + 8 + 248"): the same 1014 row, the same 250
+     floor, TWO readings of what a clamped drag leaves -- 248 there, 240 here, one 8 px handle charged or not. Both
+     readings sit under 250, and this act is what stops either of them: the max is now computed from the box the panels
+     actually live in, so a clamp that promises 250 gets 250.
+     WHY THE ROW AND NOT A NUMBER SUBTRACTED FROM THE WINDOW: the row IS the row -- `DesktopLayout.vue`'s root, the flex
+     line that wraps instead of overflowing (`quasar.css:9763-9765`, spelled at the top of this file) and the element
+     whose children are the sidebar, the editor, the assistant and the two handles every max below budgets. A scrollbar
+     allowance or a frame allowance is a guess about one page; the row's own `clientWidth` is the answer for whatever
+     page is on screen. THE HANDLES PICK WHICH ROW: on this tree TWO elements carry the `row` and `gt-sm` pair (the
+     chrome's own picker row answers 513 at 1024), so the row asked for is the one carrying a `.resize-handle` -- the row
+     these two widths are dragged in, and 0 class list of `DesktopLayout.vue` became a contract this file must keep. THE
+     FALLBACK CHAIN IS THE OLD BEHAVIOUR, KEPT: while that row answers 0 (this `node` harness, an SSR pass, or the mobile
+     half, where `quasar.css:12124-12127` hides the desktop row outright) the container is the window as it was, and
+     where there is no window either it answers 0 and every max answers no cap. */
+  const panelContainerWidth = () => {
+    /* 2026-12-20 (option 3, the clamp fix): the live width of the row that carries the handles first, the window only
+       as the fallback the comment above names. One read per call and 0 cached number: a drag step, a re-clamp and a
+       window resize all ask this question at the moment they need the answer. */
+    if (typeof document !== 'undefined') {
+      const rows = Array.from(document.querySelectorAll('.row.gt-sm'));
+      const row = rows.find((candidate) => candidate.querySelector('.resize-handle'));
+      const rowWidth = row === undefined ? 0 : row.clientWidth;
+      if (rowWidth > 0) return rowWidth;
+    }
+
+    return typeof window === 'undefined' ? 0 : window.innerWidth;
+  };
 
   const sidebarMaxWidth = () => {
     const container = panelContainerWidth();

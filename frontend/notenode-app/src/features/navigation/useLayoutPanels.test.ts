@@ -609,6 +609,52 @@ describe('THE MAX CLAMP (2026-12-18, Option A): the row caps what a drag may do'
     expect(maxAssistantWidth(1024, SIDEBAR_DEFAULT_WIDTH, true)).toBe(458);
     expect(maxSidebarWidth(1024, ASSISTANT_MIN_WIDTH, true) > SIDEBAR_MIN_WIDTH).toBe(true);
     expect(maxAssistantWidth(1024, SIDEBAR_DEFAULT_WIDTH, true) > ASSISTANT_MIN_WIDTH).toBe(true);
+    /* DATED NOTE 2026-12-20 (the owner's ordered iPad clamp fix, option 3): every number this row pins is the PURE
+     function's answer to a width handed to it as a number, and 0 of them moved -- a 1024 handed in is still a 1024. What
+     moved is WHERE the composable gets the width it hands in: the row, not `window.innerWidth`. That half is pinned by
+     the row below, which is the one that carries the 240 this act closes. */
+  });
+
+  /* THE 240 THAT THIS ACT CLOSES -- 2026-12-20 (option 3). MEASURED, live at :5173 with `/api` stubbed
+     (`/c/msys64/Downloads/nn_ipadfix_20261220/fix3_*.json` beside this commit, and the 20 Dec
+     `/c/msys64/Downloads/nn_vdresize_20261220/minwidth_*.json` that first read it): a forced over-drag on the sidebar
+     handle landed the editor column at 240 px at 1024, 1180, 1280 and 1536, because the max was computed from
+     `window.innerWidth` (1024, 1180, 1280, 1536) while the row those panels actually live in answers 1014, 1170, 1270,
+     1526. The clamp promised `MIN_EDITOR_WIDTH` and the row kept 10 px of it. What the live run answers NOW is spelled
+     in the JSON; what THIS `node` run can pin is the arithmetic that makes 240 unreachable. */
+  it('THE MAXES ARE COMPUTED FROM THE LIVE ROW, and a worst-case over-drag never lands under 250', () => {
+    // Source shape: one read of the row that carries the handles, one fallback to the window, and 0 second source.
+    const code = layoutPanelsSource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    expect(countWidths(code, "document.querySelectorAll('.row.gt-sm')"), 'the row read').toBe(1);
+    expect(countWidths(code, "querySelector('.resize-handle')"), 'the handle picks which row').toBe(1);
+    expect(countWidths(code, 'row.clientWidth'), 'the width taken from that row').toBe(1);
+    expect(countWidths(code, 'window.innerWidth'), 'the fallback, spelled ONCE').toBe(1);
+
+    // The measured row of each desktop width this project's proofs stand at: 10 px narrower than the window, always.
+    const rows = [1014, 1170, 1270, 1526];
+    for (const row of rows) {
+      // Sidebar dragged past everything it can take, assistant open at its default: the editor is what is left.
+      const sidebarMax = maxSidebarWidth(row, ASSISTANT_DEFAULT_WIDTH, true);
+      const sidebarLanded = clampSidebarWidth(SIDEBAR_DEFAULT_WIDTH, 4000, sidebarMax);
+      const editorLeft = row - sidebarLanded - ASSISTANT_DEFAULT_WIDTH - RESIZE_HANDLE_TOTAL;
+      expect(editorLeft, `editor left at a ${row} row after an over-drag`).toBe(MIN_EDITOR_WIDTH);
+
+      // The mirror: the assistant over-dragged, sidebar open at its default.
+      const assistantMax = maxAssistantWidth(row, SIDEBAR_DEFAULT_WIDTH, true);
+      const assistantLanded = clampAssistantWidth(ASSISTANT_DEFAULT_WIDTH, 4000, assistantMax);
+      const editorLeftMirror = row - assistantLanded - SIDEBAR_DEFAULT_WIDTH - RESIZE_HANDLE_TOTAL;
+      expect(editorLeftMirror, `editor left at a ${row} row, assistant side`).toBe(MIN_EDITOR_WIDTH);
+
+      // And a max still never undercuts a floor at that row, the ruling the row above already pins at 1024.
+      expect(sidebarMax > SIDEBAR_MIN_WIDTH, `sidebar max over its floor at ${row}`).toBe(true);
+      expect(assistantMax > ASSISTANT_MIN_WIDTH, `assistant max over its floor at ${row}`).toBe(true);
+    }
+
+    // The reading this act retires, pinned AS the number it measured so the gap it left stays readable: the same 1014
+    // row with the max taken from a 1024 window keeps 240, 10 px under the named floor.
+    expect(maxSidebarWidth(1024, ASSISTANT_DEFAULT_WIDTH, true)).toBe(338);
+    expect(1014 - 338 - ASSISTANT_DEFAULT_WIDTH - RESIZE_HANDLE_TOTAL).toBe(240);
+    expect(maxSidebarWidth(1014, ASSISTANT_DEFAULT_WIDTH, true)).toBe(328);
   });
 });
 
