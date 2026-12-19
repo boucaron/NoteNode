@@ -384,8 +384,15 @@ describe('what the composable now owns (the same lines, read where they live)', 
     // THREE build calls now: the mount (the multi-line one pinned above), the 768 px crossing, and this one. The
     // baseline is still written in `after()` ONLY, and only when `resetContentBaseline` says yes -- so step 12 (an
     // unsaved edit survives a rebuild) stands on both routes.
-    expect(count(markdownEditorSource, 'buildEditor({')).toBe(3);
-    expect(count(markdownEditorSource, 'resetContentBaseline: false')).toBe(2);
+    /* RE-POINTED 2026-12-20 (the owner's ordered iPad narrow-column toolbar, option 2): 3 became FOUR build calls -- the
+       fourth is `rebuildForToolbarWidth`, the one the `ResizeObserver` runs when the editor box crosses
+       `TOOLBAR_FULL_MIN_CONTAINER_WIDTH` in `./vditorConfig.ts`. THE CLAIM OF THIS ROW STANDS THROUGH THE EXTRA NUMBER:
+       the baseline is still written in `after()` only (`resetContentBaseline: true` still 1) and the new route carries the
+       live text over with `resetContentBaseline: false` like the two rebuild routes beside it. `getValue()` is counted by
+       its own row below (7 -> 8: the carry read of this fourth route); the two `destroy();` spellings below are UNMOVED
+       because the new body destroys through the local `instance` the guard above hands it. */
+    expect(count(markdownEditorSource, 'buildEditor({')).toBe(4);
+    expect(count(markdownEditorSource, 'resetContentBaseline: false')).toBe(3);
     expect(count(markdownEditorSource, 'resetContentBaseline: true')).toBe(1);
     expect(count(markdownEditorSource, 'contentBaseline.value =')).toBe(2);
     expect(count(markdownEditorSource, 'editorStore.setContentBaseline(')).toBe(2);
@@ -508,8 +515,12 @@ describe('what the composable now owns (the same lines, read where they live)', 
   });
 
   it('the toolbars and the upload hooks come from vditorConfig, and the insert keeps the render flag', () => {
+    // RE-POINTED 2026-12-20 (the owner's ordered iPad narrow-column toolbar, option 2): the desktop half of this binding
+    // hands the build a MEASURED width now -- `desktopToolbarForWidth` answers the full list or the narrow one (the rule
+    // and its threshold are pinned in `./vditorConfig.test.ts`). THE MOBILE HALF OF THE BINDING STANDS UNMOVED, which is
+    // the point this row still guards: both bars still come from `./vditorConfig.ts` and 0 list is spelled here.
     expect(markdownEditorSource).toContain(
-      'toolbar: isMobile ? mobileToolbar(toolbarHandlers) : desktopToolbar(toolbarHandlers)',
+      'toolbar: isMobile ? mobileToolbar(toolbarHandlers) : desktopToolbarForWidth(toolbarHandlers, editorBoxWidth),',
     );
     expect(markdownEditorSource).toContain('success: uploadSuccess(insertMarkdown)');
     expect(markdownEditorSource).toContain('error: uploadFailure');
@@ -692,9 +703,11 @@ describe('the transfer runs ONE body -- the chord and the toolbar button share i
     // composable side: the third thunk of `toolbarHandlers`, answering the entry
     expect(count(markdownEditorSource, 'onTransferToAssistant: () => handleTransferToAssistant(),')).toBe(1);
     // config side: the entry calls ONLY the handler it was handed, and joins BOTH bars
+    // RE-POINTED 2026-12-20 (option 2): 2 became 3 -- the narrow desktop bar is the third list this entry joins, and
+    // `handlers.onTransferToAssistant();` above still answers 1 for all three (the entry body is built once).
     expect(count(vditorConfigSource, "name: 'transfer-to-assistant',")).toBe(1);
     expect(count(vditorConfigSource, 'handlers.onTransferToAssistant();')).toBe(1);
-    expect(count(vditorConfigSource, 'transferEntry(handlers),')).toBe(2); // desktop AND mobile
+    expect(count(vditorConfigSource, 'transferEntry(handlers),')).toBe(3); // desktop, NARROW desktop, and mobile
     expect(count(vditorConfigSource, "tip: msg('editor.toolbar.transfer.tip')")).toBe(1);
   });
 
@@ -776,7 +789,10 @@ describe('the transfer asks the vendor for a copy and pushes the clipboard data 
     // the `getValue()` family shrinks back to the seven sites the transfer acts of 2026-12-18/19 never touched: the
     // `after()` baseline, the two re-init watches, `loadRowContent`, `writeContent`, `hasContentChanged`, the save's
     // `liveValue` -- 8 was the fence read this act removes, 7 is the file before it (comment cites stay stripped)
-    expect(count(codeOnly(markdownEditorSource), 'getValue()')).toBe(7);
+    // RE-POINTED 2026-12-20 (option 2, the width-crossing rebuild): 7 became 8 -- the fourth route reads the live text
+    // over exactly as the two rebuild watches do. 0 selection read joined the file: `instance.getSelection()` above
+    // still answers 0.
+    expect(count(codeOnly(markdownEditorSource), 'getValue()')).toBe(8);
   });
 
   it('the trick, pinned as the four lines it is: bind, ask for the copy, unbind, push what the vendor wrote', () => {
@@ -1067,8 +1083,14 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        printing; the censuses above (`watch(` 4, `msg('` 8, `Notify.create(` 7) were re-taken at this stop and
        STAND. THE SIBLING PIN stands in `src/i18n/messages.test.ts` (the `grew` table) and is re-pointed in the
        same act to the same 714; 721 stands in the block above as the measurement of the tree it was written on. */
-    expect(lines(markdownEditorSource)).toBe(714);
-    expect(lines(vditorConfigSource)).toBe(288);
+    // RE-POINTED 2026-12-20 (the owner's ordered iPad narrow-column toolbar, option 2): `useMarkdownEditor.ts` 714 -> 796
+    // (+82: one `ResizeObserver`, one rebuild route, one width read, and the dated comment that names the vendor facts
+    // they stand on -- the vendor citations themselves are spelled in `./vditorConfig.ts`), and `vditorConfig.ts` 288 ->
+    // 391 (+103: the narrow list, the threshold, and the measured fit facts). 0 dependency joined either file; the
+    // censuses this file guards (`watch(` 4, `msg('` 8, `Notify.create(` 7, `updateNote(` 1) were re-taken at this stop
+    // and STAND -- the live width decision is a `ResizeObserver`, deliberately not a fourth `watch(`.
+    expect(lines(markdownEditorSource)).toBe(796);
+    expect(lines(vditorConfigSource)).toBe(391);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(112);
   });

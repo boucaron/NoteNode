@@ -14,10 +14,11 @@ import { useTransferStore } from '../../stores/transferStore';
 import type { Note } from '../../models/Note';
 import type { NoteEditorPort } from '../note/noteEditorPort';
 import {
-  desktopToolbar,
+  desktopToolbarForWidth,
   editorContainerId,
   editorTheme,
   mobileToolbar,
+  toolbarIsWide,
   uploadFailure,
   uploadSuccess,
   UPLOAD_ACCEPT,
@@ -247,6 +248,32 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     vditorInstance.value?.setTheme(theme);
   };
 
+  /* THE BAR IS BUILT FOR THE BOX IT STANDS IN -- 2026-12-20 (the owner's ordered iPad fix, option 2). The rule, the
+     threshold and the measured 8-row case live in `./vditorConfig.ts` (the vendor facts are cited there: an item list is
+     a BUILD option, `IToolbarConfig` is only `{hide, pin}`, and a `.vditor-toolbar__item` floats, so a bar that runs out
+     of width drops to a new line instead of shrinking). WHAT THIS FILE ADDS is the two hands that make it live:
+     (1) the width the build is decided from -- the `clientWidth` of the element the instance is built into, read ONCE per
+     build (706 -> 688 -> 4 icon lines measured live at a 1024 window with the assistant closed; 278 -> 260 -> 4 icon
+     lines with it open, which is the shape this act replaces); and
+     (2) ONE `ResizeObserver` on the desktop container, which re-runs the build this file already runs twice -- at 768 px
+     and on a language press -- only when the box CROSSES `TOOLBAR_FULL_MIN_CONTAINER_WIDTH`. A drag or a window resize
+     that stays on one side of 460 rebuilds 0 time and costs 0 caret; the crossing pays the same price the 768 px crossing
+     already pays (the text is carried over, the baseline is NOT re-set, the caret / selection / Vditor's undo stack go).
+     THE OBSERVER IS NOT A THIRD VUE WATCHER: this file's watcher count is pinned by `./useMarkdownEditor.test.ts` and
+     stays where it was, and `ResizeObserver` is the browser's own size signal -- it answers the assistant toggle, a panel
+     drag and a window resize with one mechanism instead of three hooks into three state owners. THE MOBILE HALF IS LEFT
+     ALONE ON PURPOSE: `mobileToolbar` is a fixed three-group list that no width decides, so the observer 0 watches the
+     mobile container and 0 rebuild lands below 1024. Where the browser has no `ResizeObserver` at all -- this `node`
+     harness -- 0 observer is built and 0 call is made. */
+  const editorToolbarBoxWidth = (isMobile: boolean) => {
+    const box = document.getElementById(editorContainerId(isMobile));
+    return box === null ? 0 : box.clientWidth;
+  };
+
+  /** The shape the LIVE instance was built under: `null` while 0 instance stands, and for the mobile bar, whose list no
+   *  width decides. Only the crossing of this value is worth a rebuild; 0 change of it rebuilds nothing. */
+  let toolbarWasWide: boolean | null = null;
+
   /* EDITOR -> ASSISTANT DRAFT (2026-12-18, option A MVP -- cross-panel selection transfer, the owner's ordered word
      "Implement MVP of option A"). `Ctrl+Shift+K` hands the editor's OWN selection to `src/stores/transferStore.ts`;
      `../assistant/components/Composer.vue` reads that slot into its draft through the `appendDraft` rule it already
@@ -464,11 +491,17 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   onUnmounted(() => {
     window.removeEventListener('keydown', sendSelectionToAssistant);
     transferStore.withdrawEditorPanel(); // 2026-12-19 SECOND HALF: this composable's instance stops being usable with it
+    stopWatchingToolbarBoxWidth(); // 2026-12-20 (option 2): the observer goes with the instance it watched
   });
 
   /* D-3 fix (P4.fix-2), moved unchanged: a builder, so the watcher can re-run the identical setup for the
      other container — same options, same upload handler; only the container id and the toolbar array differ. */
   const buildEditor = ({ isMobile, initialValue, resetContentBaseline }: BuildEditorInit) => {
+    /* 2026-12-20 (option 2): the width this build is decided from -- the box the instance is about to be built into, read
+       ONCE -- and the shape that width decided. `null` for the mobile half: its bar is a fixed list no width decides. */
+    const editorBoxWidth = editorToolbarBoxWidth(isMobile);
+    toolbarWasWide = isMobile ? null : toolbarIsWide(editorBoxWidth);
+
     vditorInstance.value = new Vditor(editorContainerId(isMobile), {
       value: initialValue, // '# Loading' at mount, the live editor text on a re-init
       /* P7 row 1 (ASK 45 "(c)"): Vditor builds every runtime asset URL as `cdn + '/dist/...'`, and its own default
@@ -495,7 +528,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
          change is one line -- a ruling for a later act, and not this hand's to take. */
       theme: editorTheme(isDark.value), // always 'classic' at mount: isDark can only be true after a re-init
       toolbarConfig: { hide: false, pin: true },
-      toolbar: isMobile ? mobileToolbar(toolbarHandlers) : desktopToolbar(toolbarHandlers),
+      toolbar: isMobile ? mobileToolbar(toolbarHandlers) : desktopToolbarForWidth(toolbarHandlers, editorBoxWidth), // 2026-12-20 (option 2): full or narrow, by the box
       upload: {
         url: UPLOAD_URL,
         fieldName: UPLOAD_FIELD_NAME,
@@ -519,12 +552,61 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     });
   };
 
+  /* THE CROSSING, AND THE ONE REBUILD IT BUYS -- 2026-12-20 (the owner's ordered iPad fix, option 2). THE BODY BELOW IS
+     THE ONE THIS FILE ALREADY RUNS TWICE (the 768 px layout watcher below and the language watcher after it):
+     carry the text out of the instance, withdraw the panel the assistant is reading, destroy, build again, 0 re-baseline
+     (step 12's 'Unsaved Changes / Discard' guard stays alive exactly as it does on those two routes). It stands as its
+     own function rather than a third copy of those lines for one reason: the price of a rebuild (caret, selection,
+     Vditor's own undo stack) should be spelled ONCE in this file, next to the crossing that pays it.
+     WHY IT IS ONLY RUN ON A CROSSING: `toolbarWasWide` is the shape the live instance was built under, and the observer
+     below acts when -- and only when -- the measured box answers the OTHER side of `TOOLBAR_FULL_MIN_CONTAINER_WIDTH`. A
+     drag, a window resize or an assistant toggle that stays on one side of the line re-shapes 0 bar, moves 0 caret and
+     costs 0 rebuild; the build itself re-measures the same box, so a rebuild cannot wake the observer into a second one. */
+  let toolbarBoxObserver: ResizeObserver | null = null;
+
+  const rebuildForToolbarWidth = () => {
+    const instance = vditorInstance.value;
+    // 0 rebuild over 0 instance: the sliver between a `destroy()` and the next `after()` is not a rebuild window.
+    if (instance === null) return;
+
+    const carried = instance.getValue() ?? contentBaseline.value ?? '';
+    transferStore.withdrawEditorPanel(); // the same sliver the two rebuild watches name: 0 instance stands, 0 panel offered
+    instance.destroy();
+    vditorInstance.value = null;
+    buildEditor({ isMobile: isMobileLayout.value, initialValue: carried, resetContentBaseline: false });
+  };
+
+  const watchToolbarBoxWidth = () => {
+    // The browser's own size signal, asked once for the desktop container -- which is always mounted (only CSS hides one
+    // of the two editor containers, `./vditorConfig.ts`'s `EDITOR_CONTAINER_IDS` note). Where no `ResizeObserver` exists
+    // -- this `node` harness, an SSR pass -- 0 observer is built and 0 rebuild can ever be asked for.
+    if (typeof ResizeObserver === 'undefined') return;
+    const box = document.getElementById(editorContainerId(false));
+    if (box === null) return; // 0 container drawn: 0 box to watch
+
+    toolbarBoxObserver = new ResizeObserver(() => {
+      if (isMobileLayout.value) return; // the mobile bar is a fixed three-group list: 0 width decision, 0 rebuild below 1024
+      const wide = toolbarIsWide(editorToolbarBoxWidth(false));
+      if (wide === toolbarWasWide) return; // 0 rebuild while the bar keeps the shape it was built for
+      rebuildForToolbarWidth();
+    });
+
+    toolbarBoxObserver.observe(box);
+  };
+
+  const stopWatchingToolbarBoxWidth = () => {
+    if (toolbarBoxObserver === null) return;
+    toolbarBoxObserver.disconnect();
+    toolbarBoxObserver = null; // 0 observer outlives the instance whose box it watched
+  };
+
   onMounted(() => {
     buildEditor({
       isMobile: isMobileLayout.value,
       initialValue: msg('history.preview.loading.copy'),
       resetContentBaseline: true,
     });
+    watchToolbarBoxWidth(); // 2026-12-20 (option 2): the bar re-shapes when its box crosses the threshold
   });
 
   /* D-3 fix (P4.fix-2), moved verbatim — the `watch(isMobileLayout, …)` `useLayoutPanels.test.ts` pins. Both

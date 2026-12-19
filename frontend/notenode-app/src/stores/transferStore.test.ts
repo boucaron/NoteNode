@@ -254,7 +254,10 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
     expect(count(codeOnly(markdownEditorSource), "addEventListener('copy', grabCopy)")).toBe(1);
     expect(count(codeOnly(markdownEditorSource), "getData('text/plain')")).toBe(1);
     expect(count(codeOnly(markdownEditorSource), "querySelectorAll('.vditor-reset')")).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), 'instance.getValue()')).toBe(1);
+    // RE-POINTED 2026-12-20 (the owner's ordered iPad narrow-column toolbar, option 2): 1 -> 2. The second site is the
+    // carry read of the new width-crossing rebuild (`rebuildForToolbarWidth` reads the live text out before it destroys,
+    // exactly as the two rebuild watches do). 0 selection read joined that route: the two rows above it stand.
+    expect(count(codeOnly(markdownEditorSource), 'instance.getValue()')).toBe(2);
     /* RE-POINTED 2026-12-19 (preview-half fallback): 1 -> 2. The second `getSelection()` match is the fallback's
        own `window.getSelection()` read; the Vditor instance read is still exactly 1, and the `setSelection` pin
        below is UNMOVED at 0. RE-POINTED AGAIN 2026-12-19 (SECOND ACT, the copy trick): 2 -> 1 -- the instance read

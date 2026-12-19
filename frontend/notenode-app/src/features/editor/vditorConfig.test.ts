@@ -2,13 +2,17 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import {
   desktopToolbar,
+  desktopToolbarForWidth,
   EDITOR_CONTAINER_IDS,
   editorContainerId,
   editorTheme,
   isImageUpload,
   markdownLinkFor,
   mobileToolbar,
+  narrowDesktopToolbar,
   parseUploadResponse,
+  TOOLBAR_FULL_MIN_CONTAINER_WIDTH,
+  toolbarIsWide,
   uploadFailure,
   uploadSuccess,
   UPLOAD_ACCEPT,
@@ -288,6 +292,120 @@ describe('the mobile toolbar (the second array, now built from the same two entr
       'devtools',
       'help',
     ]);
+  });
+});
+
+describe('THE NARROW-COLUMN DESKTOP BAR (2026-12-20, the owner-ordered iPad fix, option 2)', () => {
+  const { handlers } = makeHandlers();
+  const narrow: unknown[] = narrowDesktopToolbar(handlers);
+  const full: unknown[] = desktopToolbar(handlers);
+
+  /* WHAT THIS BLOCK CAN PROVE IN A `node` RUN and what it cannot: the LISTS are data, so their shape, their order and
+     their coverage are pinned here; the ROWS they draw are pixels, and the pixels were read live
+     (`/c/msys64/Downloads/nn_ipadfix_20261220/`, beside this commit): a 25 px vendor icon and a 1 px separator under the
+     vendor's own float rule (`node_modules/vditor/dist/index.css:388-390`), 8 items per line in a 260 px box, 15 in a
+     416 px box, 16 in 456, 17 in 516 -- which is where the 460 below comes from. */
+  it('the threshold is one named number, and the decision is that number read once', () => {
+    expect(TOOLBAR_FULL_MIN_CONTAINER_WIDTH).toBe(460);
+    // 0 measured, a hidden container, a `node` run: the NARROW bar is the safe answer.
+    expect(toolbarIsWide(0)).toBe(false);
+    expect(toolbarIsWide(260)).toBe(false);
+    expect(toolbarIsWide(416)).toBe(false); // measured: the full bar needs 3 lines here
+    expect(toolbarIsWide(459)).toBe(false);
+    expect(toolbarIsWide(460)).toBe(true); // measured: 456 already lands the full bar on 2 lines
+    expect(toolbarIsWide(688)).toBe(true);
+  });
+
+  it('desktopToolbarForWidth hands the FULL list at the threshold and the NARROW one under it', () => {
+    expect(shape(desktopToolbarForWidth(handlers, 706))).toEqual(shape(full));
+    expect(shape(desktopToolbarForWidth(handlers, 460))).toEqual(shape(full));
+    expect(shape(desktopToolbarForWidth(handlers, 278))).toEqual(shape(narrow));
+    expect(shape(desktopToolbarForWidth(handlers, 0))).toEqual(shape(narrow));
+  });
+
+  it('the narrow bar is FOURTEEN items, in this order, and it carries NO `|` separator at all', () => {
+    // 14 items measure 2 lines in a 260 px box (8 per line) and ONE line from 376 px up: the 4-line bar the owner
+    // reported at 1024 with the assistant open is gone at that width.
+    expect(shape(narrow)).toEqual([
+      'save',
+      'upload',
+      'sponsor',
+      'transfer-to-assistant',
+      'bold',
+      'italic',
+      'link',
+      'list',
+      'code',
+      'table',
+      'undo',
+      'redo',
+      'more',
+      'more',
+    ]);
+    expect(narrow).toHaveLength(14);
+    expect(separators(narrow)).toEqual([]);
+    // The three custom buttons keep their wiring on the same entries the full bar uses.
+    expect(entryNamed(narrow, 'save')[0]).toMatchObject({ tip: 'Save', className: 'right', hotkey: '' });
+    expect(entryNamed(narrow, 'sponsor')[0]).toMatchObject({ tip: 'List Attachments', className: 'right' });
+    const clicks: string[] = [];
+    const h = {
+      ...makeHandlers().handlers,
+      onSave: () => clicks.push('save'),
+      onTransferToAssistant: () => clicks.push('transfer'),
+    };
+    const built = narrowDesktopToolbar(h);
+    entryNamed(built, 'save')[0]!.click!();
+    entryNamed(built, 'transfer-to-assistant')[0]!.click!();
+    expect(clicks).toEqual(['save', 'transfer']);
+  });
+
+  it('it folds the rest into TWO `more` groups, on the idiom the mobile bar already uses', () => {
+    const groups = entryNamed(narrow, 'more');
+    expect(groups).toHaveLength(2);
+    // 0 glyph of its own on either group: Vditor's default `more` icon stands, as it does on the desktop bar.
+    expect(groups[0]!.icon).toBeUndefined();
+    expect(groups[1]!.icon).toBeUndefined();
+    expect(groups[0]!.toolbar).toHaveLength(13); // the folded text and block items
+    expect(groups[1]!.toolbar).toHaveLength(10); // the folded view items + the eight the full bar already keeps here
+    expect(groups[1]!.toolbar).toEqual([
+      'fullscreen',
+      'edit-mode',
+      'both',
+      'code-theme',
+      'content-theme',
+      'export',
+      'outline',
+      'preview',
+      'devtools',
+      'help',
+    ]);
+    // The `info` refusal of ASK 56 (2026-11-05) carries over: 0 `info` entry in either group.
+    expect(groups.flatMap((g) => g.toolbar ?? []).filter((item) => item === 'info')).toEqual([]);
+  });
+
+  it("nothing is lost and nothing is invented: narrow inline + narrow folded is EXACTLY the full bar's item set", () => {
+    const itemSet = (toolbar: unknown[]) =>
+      new Set(
+        toolbar
+          .filter((item) => (typeof item === 'string' && item !== '|') || typeof item === 'object')
+          .flatMap((item) =>
+            typeof item === 'string'
+              ? [item]
+              : [(item as { name: string }).name, ...((item as { toolbar?: string[] }).toolbar ?? [])],
+          ),
+      );
+    const narrowNames = [...itemSet(narrow)];
+    const fullNames = [...itemSet(full)];
+    expect(narrowNames.sort()).toEqual(fullNames.sort());
+    // ...and the narrow bar holds 0 duplicate of its own: 34 names on the full bar (33 items + the eight folded under
+    // `more` are the same names), counted once each.
+    expect(narrowNames.length).toBe(new Set(narrowNames).size);
+  });
+
+  it('the mobile bar is UNMOVED by this act: 0 width question is asked below 1024', () => {
+    const mobile: unknown[] = mobileToolbar(handlers);
+    expect(shape(mobile)).toEqual(['save', 'upload', 'sponsor', 'transfer-to-assistant', 'more', 'more', 'more']);
+    expect(separators(mobile)).toEqual([]);
   });
 });
 

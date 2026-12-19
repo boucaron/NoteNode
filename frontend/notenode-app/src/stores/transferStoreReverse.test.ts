@@ -427,12 +427,19 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
     expect(markdownEditorSource).toContain('transferStore.publishEditorPanel(editorContainerId(isMobile));');
     expect(count(codeOnly(markdownEditorSource), 'publishEditorPanel(')).toBe(1);
     // THREE withdrawals: the layout rebuild, the language rebuild, the unmount
-    expect(count(codeOnly(markdownEditorSource), 'withdrawEditorPanel();')).toBe(3);
+    // RE-POINTED 2026-12-20 (the owner's ordered iPad narrow-column toolbar, option 2): 3 became FOUR -- the width-
+    // crossing rebuild withdraws the panel too, for the same reason the two rebuild routes do (0 instance stands between
+    // the destroy and the next `after()`). THE RULE THIS ROW GUARDS IS UNMOVED: every route that destroys the instance
+    // withdraws the panel first, and `publishEditorPanel(` above still answers 1 -- the new route re-publishes through
+    // the same `after()` hook, 0 second announcement.
+    expect(count(codeOnly(markdownEditorSource), 'withdrawEditorPanel();')).toBe(4);
 
     // WHAT THIS ACT ADDED TO THAT FILE AND NOTHING ELSE: 0 toast, 0 dictionary ask, 0 selection read
     expect(count(markdownEditorSource, 'Notify.create(')).toBe(7);
     expect(count(markdownEditorSource, "msg('")).toBe(8);
-    expect(count(codeOnly(markdownEditorSource), 'getValue()')).toBe(7);
+    // RE-POINTED 2026-12-20 (option 2, the width-crossing rebuild): 7 became 8 -- the new route's carry read of the live
+    // text. 0 toast and 0 dictionary ask joined it: `Notify.create(` and `msg('` above stand exactly where they were.
+    expect(count(codeOnly(markdownEditorSource), 'getValue()')).toBe(8);
     expect(count(codeOnly(markdownEditorSource), 'sendToAssistant(')).toBe(1);
 
     // and the property the bridge exists to keep, re-asked of the file as it stands today

@@ -3383,8 +3383,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        `useNoteConfirmHandlers.ts` 260 -> 254 (4 OVER), `useNoteRenameAndMoveDialogs.ts` 306 -> 291 (41 OVER).
        0 `msg('` count moved in any of them (re-taken at this stop). The numbers written above stand as the
        measurements of the trees they were written on. */
+    /* RE-POINTED 2026-12-20 (the owner's ordered iPad narrow-column toolbar, option 2): ONLY THIS TABLE'S FIRST ROW
+       MOVED AGAIN, and for 0 dictionary reason -- `useMarkdownEditor.ts` 714 became 796 (464 OVER the 250 aim became 546),
+       the one `ResizeObserver` route its own test re-points to the same number. 0 `msg('` count moved (re-taken: 8), 0 row
+       of this dictionary is keyed or re-asked by the act. */
     const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 714, 464],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 796, 546],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 307, 57],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 256, 6],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 254, 4],

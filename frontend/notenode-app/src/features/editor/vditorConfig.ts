@@ -157,6 +157,109 @@ export function desktopToolbar(handlers: VditorToolbarHandlers) {
   ];
 }
 
+/* THE BAR IS BUILT FOR THE BOX IT STANDS IN -- 2026-12-20 (the owner's ordered iPad fix, option 2: the narrow-column
+   toolbar). WHY THIS FILE HAS TO DECIDE IT AT ALL, read off the vendor and not assumed:
+    - THE ITEM LIST IS A BUILD-TIME OPTION. `toolbar?: Array<string | IMenuItem>` is a field of `IOptions`
+      (`node_modules/vditor/dist/types/index.d.ts:472`, mirrored on `IVditor` at `:723`) and the only public route to a
+      live bar is `updateToolbarConfig(options: IToolbarConfig)` (`dist/index.d.ts:14`, `dist/index.js:15859` ->
+      `toolbar.updateConfig`), whose `IToolbarConfig` is EXACTLY `{ hide?: boolean; pin?: boolean }`
+      (`dist/types/index.d.ts:651-656`). 0 item list can be handed to a live instance: what the instance was built with
+      is what it draws.
+    - THE BAR WRAPS, IT DOES NOT OVERFLOW OR SCROLL. `dist/index.css:388-390` spells `.vditor-toolbar__item { float:
+      left; position: relative }` -- floats, so a row that runs out of width drops the next item to a new line below.
+      MEASURED live at :5173 (`/c/msys64/Downloads/nn_ipadfix_20261220/`, iPad UA, `hasTouch: true`, `/api` stubbed): the
+      34-entry desktop bar above answers FOUR lines of icons at a 260 px toolbar box (the 1024-px window with the
+      assistant open -- the owner's report), three at 416 and two at 456 and wider. One vendor icon item measures 25 px
+      and a `|` separator 1 px; the box fits 8 such items per line at 260 px, 15 at 416, 16 at 456, 17 at 516.
+  WHAT CHOSE THE NUMBER BELOW: 460 is the measured width at which the FULL list stops needing a third line -- 416 is
+  measured over (3 lines), 456 is measured under it (2 lines), and the constant sits just above the crossing rather than
+  under it. In the layout's own terms that is an editor COLUMN of about 478 px: the box Vditor is built into answers 18 px
+  narrower than the column beside it at every width measured (706 -> 688, 434 -> 416, 278 -> 260), because the column's
+  `q-pa-sm` frame sits between them.
+  WHAT THE NARROW LIST DOES: it keeps this app's own four buttons and the eight highest-use vendor items inline, and
+  folds the rest into the `more` idiom the mobile bar already uses (a group is one 25 px item whose items live in a
+  dropdown). FOURTEEN items total, which measures 2 lines at 260 px and ONE line from 376 px up -- the 4-line bar the
+  owner reported is gone at the width he reported it at. The two groups hold 0 new item: every folded name is a name the
+  full bar above already lists, moved and not invented, and `pin: true` on `toolbarConfig` is untouched by this act.
+  THE LIMIT, named rather than left to be discovered: the bar's shape is decided when an instance is BUILT, and the only
+  in-app route to a different shape is the build itself. `./useMarkdownEditor.ts` re-builds the instance when the box
+  CROSSES this threshold (the same carry-the-text-over rebuild it already runs at 768 px and on a language press, with
+  the same price: the caret, the selection and Vditor's own undo stack go); a resize that stays on one side of 460 costs
+  nothing and moves 0 line. */
+
+/** The narrowest editor box (the element Vditor is built into, its own `clientWidth`) that earns the FULL bar.
+ *  Why 460 is written above; the mobile half never asks this question. */
+export const TOOLBAR_FULL_MIN_CONTAINER_WIDTH = 460;
+
+/** Which side of that width an editor box is on. `0` (a hidden container, a `node` run, an SSR pass) answers FALSE, so
+ *  the narrower bar is the safe answer for a width nothing has measured. */
+export function toolbarIsWide(editorContainerWidth: number): boolean {
+  return editorContainerWidth >= TOOLBAR_FULL_MIN_CONTAINER_WIDTH;
+}
+
+/** THE NARROW DESKTOP BAR: the four buttons this app owns, the eight inline vendor items that carry a note's everyday
+ *  editing (bold, italic, link, list, code, table, undo, redo), then two `more` groups holding everything else -- the
+ *  first the folded text and block items, the second the folded view and document items plus the eight the desktop bar
+ *  already keeps in its own `more`. Built on the same entries as `desktopToolbar`, 0 new item of its own. */
+export function narrowDesktopToolbar(handlers: VditorToolbarHandlers) {
+  return [
+    saveEntry(handlers),
+    'upload',
+    attachmentsEntry(handlers),
+    transferEntry(handlers),
+    'bold',
+    'italic',
+    'link',
+    'list',
+    'code',
+    'table',
+    'undo',
+    'redo',
+    {
+      name: 'more',
+      toolbar: [
+        'emoji',
+        'headings',
+        'strike',
+        'ordered-list',
+        'check',
+        'outdent',
+        'indent',
+        'quote',
+        'line',
+        'inline-code',
+        'insert-before',
+        'insert-after',
+        'record',
+      ],
+    },
+    {
+      name: 'more',
+      /* The `info` refusal of ASK 56 (2026-11-05, spelled on the desktop bar above) carries over here unchanged: the
+         vendored Info markup asks an `unpkg.com` image the `cdn` option cannot redirect, and 0 entry means 0 click path. */
+      toolbar: [
+        'fullscreen',
+        'edit-mode',
+        'both',
+        'code-theme',
+        'content-theme',
+        'export',
+        'outline',
+        'preview',
+        'devtools',
+        'help',
+      ],
+    },
+  ];
+}
+
+/** The desktop bar FOR ONE MEASURED WIDTH: the full list at or above `TOOLBAR_FULL_MIN_CONTAINER_WIDTH`, the narrow
+ *  list below it. The decision is one number read once per build -- see the block above for what a live instance can
+ *  and cannot be told after it is built. */
+export function desktopToolbarForWidth(handlers: VditorToolbarHandlers, editorContainerWidth: number) {
+  return toolbarIsWide(editorContainerWidth) ? desktopToolbar(handlers) : narrowDesktopToolbar(handlers);
+}
+
 /** The mobile toolbar: the same three buttons, then THREE `more` groups — two with their own glyphs, the last
  *  with Vditor's default glyph. The sub-toolbars are NOT the desktop list: the first two groups split it, the
  *  third repeats the desktop `more` items plus the two buttons desktop renders inline. Pinned as data. */
