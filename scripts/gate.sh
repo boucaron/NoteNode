@@ -73,6 +73,10 @@ run_backend() {   # $1 = label, $2 = mvnw arguments
 
 census() {
   hdr "CENSUS (read-only counts, nothing built)"
+  # NEW 2026-12-20 (ordered findings queue, item 4): the census now leaves its own record file in the gate log dir,
+  # the way every other run log lands there (`frontend-<run>.log`, `dist-list.txt`, `dist-check.log`). The file holds
+  # the same text stdout already carried, in the same order. 0 line of the counts below moved.
+  local log="$GATE_DIR/census.log"
   local all tests api sweep total sum
   ( cd "$FE_DIR" || return 1
     all=$(find src -name '*.ts' -o -name '*.vue' | sort | wc -l)
@@ -93,7 +97,9 @@ census() {
     say "   non-test files over 250 lines (the aim, not a limit):"
     find src \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' -exec wc -l {} + \
       | awk '$1 > 250 && $2 != "total" {print $1, $2}' | sort -rn | head -25
-  )
+  ) > "$log" 2>&1
+  cat "$log"
+  say "   census record: ${log#"$REPO_ROOT"/}"
 }
 
 dist_read() {
