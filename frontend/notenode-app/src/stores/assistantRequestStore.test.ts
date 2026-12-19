@@ -19,7 +19,9 @@ import { useAssistantRequestStore } from './assistantRequestStore';
  * `nextTick` that file uses, because the re-resolve is a `watch(models)` and a watch lands on the tick.
  */
 
-const MODEL_KEY = 'model';
+// 2026-12-19 (REMAINS row 3 item 2): the storage key this file seeds moved with the namespace unification --
+// it read the bare 'model' until that act; the store's reader is `notenode.model` now.
+const MODEL_KEY = 'notenode.model';
 const LAST_RESORT = 'Tiel-Coder-35B-A3B-UD-IQ3_XXS';
 
 interface StorageStub {

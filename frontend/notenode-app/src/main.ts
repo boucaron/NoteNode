@@ -23,6 +23,11 @@ import quasarIconSet from 'quasar/icon-set/material-icons';
 // makes, and it is made in `./i18n/locale.ts` rather than here. Absent the env key the answer is 'en', which is
 // what Quasar answered before this line existed, so nothing on screen moves until the owner sets the key.
 import { initAppLocale, quasarLangPack } from './i18n/locale';
+// REMAINS row 3 item 2 (2026-12-19, the owner's ordered FIX): the ONE-TIME storage migration runs here, BEFORE
+// `initAppLocale` below and before any store or component reads a key -- it copies the inventoried legacy rows
+// into the `notenode.*` namespace (copies, 0 delete; marker `notenode.migrated` makes a second boot a 0-change
+// boot). The inventory, the idempotence and the locale precedence stand in the file itself.
+import { migrateLegacyStorage } from './stores/legacyStorageMigration';
 import '@quasar/extras/material-icons/material-icons.css';
 import 'quasar/src/css/index.sass';
 
@@ -36,6 +41,7 @@ const app = createApp(App);
 // P8 row `R8.3` STAGE A (2026-11-07, `docs/P8-PLAN.md` section 20): this run's locale is DECIDED here, once, before
 // Quasar is installed -- a stored choice first, then the build-time key this file does not read, then the named
 // default. The decision and its order live in `./i18n/locale.ts`; the line below only says "decide at startup".
+migrateLegacyStorage();
 initAppLocale();
 
 app.use(router);

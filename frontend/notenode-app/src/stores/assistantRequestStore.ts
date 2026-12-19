@@ -28,9 +28,17 @@ import type { RequestExtra, ToolDef } from '../features/assistant/types';
  * aim (D20).
  */
 
-const ENDPOINT_KEY = 'fcp_endpoint';
+/* 2026-12-19 (REMAINS row 3 item 2, the owner's ordered FIX): every key this store reads and writes moved to the
+ * ONE `notenode.*` namespace. The legacy rows are copied once at boot by `./legacyStorageMigration.ts` -- that
+ * file's header carries the re-taken inventory, the copies-never-deletes rule and the marker idempotence -- and
+ * every reader below switched. The prose above that kept the `apiKey` / `model` spellings, and the
+ * `fcp_endpoint` write named at :82, stand as the record of the stops that wrote them; 0 legacy row is deleted
+ * here -- that removal is the owner's future act, named in the migration file. */
+const ENDPOINT_KEY = 'notenode.endpoint';
 const DEFAULT_ENDPOINT = 'http://localhost:8080/v1';
-const THINKING_STORAGE = 'fcp_thinking_level';
+const API_KEY_KEY = 'notenode.apiKey';
+const MODEL_KEY = 'notenode.model';
+const THINKING_STORAGE = 'notenode.thinkingLevel';
 const DEFAULT_THINKING: ThinkingLevel = 'medium';
 
 /* 2026-12-19 (REMAINS row 3 item 1, the owner's ordered FIX): the literal model name is no longer THE default -- it
@@ -89,18 +97,18 @@ export const useAssistantRequestStore = defineStore('assistantRequest', () => {
 
   // THE KEY / MODEL INPUTS -- moved 2026-12-19 out of `useStoredKeyModel.ts`: the two refs read off localStorage and
   // the five handlers that write and clear them. The keys keep their spellings (`apiKey`, `model`).
-  const keyInput = ref((localStorage.getItem('apiKey') || '').trim());
+  const keyInput = ref((localStorage.getItem(API_KEY_KEY) || '').trim());
   // THE MODEL, RESOLVED (REMAINS row 3 item 1, 2026-12-19): stored model first; at creation the list has not been
   // asked yet (`models` stands `[]` further down and the three fetch triggers all need a press or a flip), so an
   // unset model boots on the named last resort; the `watch(models)` in the /models section below re-resolves an
   // unset model to the list's first usable entry the moment any fetch lands. `setModel`/`clearModel` below keep
   // their storage semantics untouched: a stored value is exactly what wins over the list.
-  const modelInput = ref((localStorage.getItem('model') || '').trim() || LAST_RESORT_MODEL);
+  const modelInput = ref((localStorage.getItem(MODEL_KEY) || '').trim() || LAST_RESORT_MODEL);
 
   function setModel(v: string) {
     modelInput.value = v;
-    if (v) localStorage.setItem('model', v);
-    else localStorage.removeItem('model');
+    if (v) localStorage.setItem(MODEL_KEY, v);
+    else localStorage.removeItem(MODEL_KEY);
   }
   function onModelInput(e: Event) {
     setModel((e.target as HTMLInputElement).value);
@@ -108,33 +116,33 @@ export const useAssistantRequestStore = defineStore('assistantRequest', () => {
   function onKeyInput(e: Event) {
     const v = (e.target as HTMLInputElement).value;
     keyInput.value = v;
-    if (v) localStorage.setItem('apiKey', v);
-    else localStorage.removeItem('apiKey');
+    if (v) localStorage.setItem(API_KEY_KEY, v);
+    else localStorage.removeItem(API_KEY_KEY);
   }
   // Clear a stored value only if it's already filled in (guard against wiping the default).
   function clearKey() {
     if (keyInput.value && !window.confirm('Clear the stored API key?')) return;
     keyInput.value = '';
-    localStorage.removeItem('apiKey');
+    localStorage.removeItem(API_KEY_KEY);
   }
   function clearModel() {
     if (modelInput.value && !window.confirm('Clear the stored model?')) return;
     modelInput.value = '';
-    localStorage.removeItem('model');
+    localStorage.removeItem(MODEL_KEY);
   }
 
   // THE OPTIONAL REQUEST SETTINGS -- moved 2026-12-19 out of `useRequestSettings.ts`, reads and writes unchanged.
-  const rpProgress = ref(localStorage.getItem('fcp_return_progress') !== 'false');
+  const rpProgress = ref(localStorage.getItem('notenode.returnProgress') !== 'false');
   // '' means "use default (1)" for the interval input.
-  const pingInput = ref(localStorage.getItem('fcp_sse_ping_interval') || '1');
-  const useTools = ref(localStorage.getItem('fcp_use_tools') !== 'false');
-  const toolsTime = ref(localStorage.getItem('fcp_tool_time') !== 'false');
-  const toolsInfo = ref(localStorage.getItem('fcp_tool_info') !== 'false');
+  const pingInput = ref(localStorage.getItem('notenode.ssePingInterval') || '1');
+  const useTools = ref(localStorage.getItem('notenode.useTools') !== 'false');
+  const toolsTime = ref(localStorage.getItem('notenode.toolTime') !== 'false');
+  const toolsInfo = ref(localStorage.getItem('notenode.toolInfo') !== 'false');
   // OpenAI-compatible mode: when on, the request OMITS the llama.cpp custom fields (reasoning_format,
   // reasoning_control, backend_sampling, timings_per_token, return_progress, sse_ping_interval), which plain
   // OpenAI-compatible servers (llama.cpp OpenAI mode, vLLM, LM Studio, ...) ignore or reject. Default off => keep
   // the reference llama.cpp body.
-  const openaiMode = ref(localStorage.getItem('fcp_openai_mode') === 'true');
+  const openaiMode = ref(localStorage.getItem('notenode.openaiMode') === 'true');
 
   // Token budget per level for the llama.cpp body (`reasoning_effort` carries the level in an OpenAI-compatible
   // body; `off` sends neither).
@@ -159,12 +167,12 @@ export const useAssistantRequestStore = defineStore('assistantRequest', () => {
     pingInput.value = '1';
     thinkingLevel.value = DEFAULT_THINKING;
     for (const k of [
-      'fcp_return_progress',
-      'fcp_use_tools',
-      'fcp_tool_time',
-      'fcp_tool_info',
-      'fcp_sse_ping_interval',
-      'fcp_openai_mode',
+      'notenode.returnProgress',
+      'notenode.useTools',
+      'notenode.toolTime',
+      'notenode.toolInfo',
+      'notenode.ssePingInterval',
+      'notenode.openaiMode',
       THINKING_STORAGE,
     ]) {
       localStorage.removeItem(k);
@@ -254,7 +262,7 @@ export const useAssistantRequestStore = defineStore('assistantRequest', () => {
   // to `[]` in both cases) re-seeds nothing. A cleared model (`clearModel` below removes the stored row) is an
   // unset model again, so the next landed list seeds it too -- the same refill a fresh boot gets.
   watch(models, (list) => {
-    const stored = (localStorage.getItem('model') || '').trim();
+    const stored = (localStorage.getItem(MODEL_KEY) || '').trim();
     if (stored) return;
     const first = firstUsableModel(list);
     if (first) modelInput.value = first;

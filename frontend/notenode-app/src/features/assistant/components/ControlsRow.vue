@@ -80,43 +80,45 @@ function close() {
 function setRp(e: Event) {
   const checked = (e.target as HTMLInputElement).checked;
   emit('update:rpProgress', checked);
-  props.persistSetting('fcp_return_progress', checked);
+  // REMAINS row 3 item 2 (2026-12-19): the seven `persistSetting` keys below moved to the `notenode.*` namespace,
+  // matching `../../stores/assistantRequestStore.ts` -- new writes go under `notenode.*` only.
+  props.persistSetting('notenode.returnProgress', checked);
   close();
 }
 function setPing(e: Event) {
   const value = (e.target as HTMLInputElement).value;
   emit('update:pingInput', value);
-  props.persistSetting('fcp_sse_ping_interval', value);
+  props.persistSetting('notenode.ssePingInterval', value);
   close();
 }
 function setUseTools(e: Event) {
   const checked = (e.target as HTMLInputElement).checked;
   emit('update:useTools', checked);
-  props.persistSetting('fcp_use_tools', checked);
+  props.persistSetting('notenode.useTools', checked);
   close();
 }
 function setToolsTime(e: Event) {
   const checked = (e.target as HTMLInputElement).checked;
   emit('update:toolsTime', checked);
-  props.persistSetting('fcp_tool_time', checked);
+  props.persistSetting('notenode.toolTime', checked);
   close();
 }
 function setToolsInfo(e: Event) {
   const checked = (e.target as HTMLInputElement).checked;
   emit('update:toolsInfo', checked);
-  props.persistSetting('fcp_tool_info', checked);
+  props.persistSetting('notenode.toolInfo', checked);
   close();
 }
 function setOpenAI(e: Event) {
   const checked = (e.target as HTMLInputElement).checked;
   emit('update:openaiMode', checked);
-  props.persistSetting('fcp_openai_mode', checked);
+  props.persistSetting('notenode.openaiMode', checked);
   close();
 }
 function setThinking(e: Event) {
   const value = (e.target as HTMLSelectElement).value as ThinkingLevel;
   emit('update:thinkingLevel', value);
-  props.persistSetting('fcp_thinking_level', value);
+  props.persistSetting('notenode.thinkingLevel', value);
   close();
 }
 function doReset() {

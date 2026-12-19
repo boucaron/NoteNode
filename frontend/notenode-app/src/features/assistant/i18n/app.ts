@@ -11,10 +11,24 @@ import { ref } from 'vue';
 import type { Ref } from 'vue';
 import { resolveVitorLang } from './vditor';
 import type { VitorLangId } from './vditor';
+// REMAINS row 3 item 2 (2026-12-19): the ONE form-change map for the stored locale lives in the migration file;
+// this file writes the same form the migration copies in, so `notenode.locale` has one spelling from every writer.
+import { VITOR_TO_APP_LOCALE } from '../../../stores/legacyStorageMigration';
 
 export type AppLocale = VitorLangId;
 
-const STORAGE_KEY = 'scopechat_locale';
+// 2026-12-19 (REMAINS row 3 item 2, the owner's ordered FIX): ONE fact source for the stored locale --
+// `notenode.locale`, the key `src/i18n/locale.ts` already owns and the shell menu already writes. THE DOCUMENTED
+// PRECEDENCE, standing with the migration's header in `src/stores/legacyStorageMigration.ts`:
+//   1. `notenode.locale` -- short-tag form ('fr'), written by this file's `setLocale` and by `setAppLocale` alike;
+//   2. `scopechat_locale` -- the legacy full-tag form ('fr_FR'), read ONLY while the new key is ABSENT: the boot
+//      window where this module's seed runs at import time, before `main.ts` calls `migrateLegacyStorage()`;
+//      once the migration's copy lands, the new key exists and this row answers nothing any more;
+//   3. `navigator.language` -- unchanged when neither key holds anything.
+// `resolveVitorLang` answers both forms, so a short tag read here maps back to the Vditor id this file uses.
+// 0 legacy row is deleted by this act -- deleting it is the owner's future act, named in the migration file.
+const STORAGE_KEY = 'notenode.locale';
+const LEGACY_LOCALE_KEY = 'scopechat_locale';
 
 // UI message keys. Tokens that are technical identifiers (endpoints, code-mode
 // field names, the app brand) are intentionally kept identical in every locale.
@@ -879,7 +893,8 @@ export type Messages = typeof M.en_US;
 function seed(): AppLocale {
   const fromNav = resolveVitorLang(typeof navigator !== 'undefined' ? navigator.language : '');
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    // Precedence 1 then 2, per the block above; 0 value ever written here on a read.
+    const stored = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_LOCALE_KEY);
     if (stored) return resolveVitorLang(stored);
   } catch {}
   return fromNav;
@@ -895,7 +910,11 @@ export function useAppLocale(): {
   function setLocale(l: AppLocale) {
     appLocale.value = l;
     try {
-      localStorage.setItem(STORAGE_KEY, l);
+      // The new key holds the SHORT-TAG form (the form `src/i18n/locale.ts` writes and reads), not this file's
+      // internal Vditor id: ONE fact source means one form. `VITOR_TO_APP_LOCALE` is the migration file's map, so
+      // writer and copier cannot drift; `resolveVitorLang` maps the tag back to this file's form on the next seed.
+      // REMAINS row 3 item 2 -- this write used to land on `scopechat_locale` in Vditor form.
+      localStorage.setItem(STORAGE_KEY, VITOR_TO_APP_LOCALE[l] ?? l);
     } catch {}
   }
   function t(key: AppKey): string {

@@ -3,8 +3,14 @@ import type { Session } from './types';
 /** In-memory store: persisted sessions keyed by id. */
 type Store = Record<string, Session>;
 
-const RK = 'fcp_sessions';
-const AK = 'fcp_active';
+/* 2026-12-19 (REMAINS row 3 item 2, the owner's ordered FIX): the two session keys moved to the ONE `notenode.*`
+ * namespace -- `fcp_sessions` -> `notenode.sessions`, `fcp_active` -> `notenode.activeSession`, every reader and
+ * writer here switched. The legacy rows are copied once at boot by `../../stores/legacyStorageMigration.ts`
+ * (copies, never deletes; the delete is the owner's future act) and 0 value shape moved: the same JSON blob and
+ * the same id string, under new names. The old names stand in the committed prose of `../stores/
+ * assistantSessionStore.ts` as the record of the era that wrote them. */
+const RK = 'notenode.sessions';
+const AK = 'notenode.activeSession';
 
 function all(): Store {
   try {

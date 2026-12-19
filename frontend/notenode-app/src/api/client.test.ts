@@ -1123,7 +1123,15 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        components from its templates and `Notify` is the plugin `src/main.ts` registers. The file stands 72 lines --
        inside the 250 aim, so it joins no over-aim row. Re-taken out-of-band through the same two exclusions: `find src`
        for `.ts` and `.vue`, minus the `src/api/` folder, minus every test sibling, answers 198 on 2026-12-19. */
-    expect(paths).toHaveLength(198);
+    /* RE-POINTED 2026-12-19 (REMAINS row 3 item 2, the owner's ordered storage-namespace act): 198 -> 199, ONE file
+       -- `src/stores/legacyStorageMigration.ts`, the one-time boot copy (thirteen legacy -> new key rows, the
+       `notenode.migrated` marker, 0 deletes) called once from `src/main.ts`. WHAT DID NOT MOVE, named: the axios
+       gate below still answers the empty list (re-taken at this stop: `grep -c "from 'axios'"
+       src/stores/legacyStorageMigration.ts` answers 0), the shared-CLIENT gate is UNMOVED and the URL-literal gate
+       is UNMOVED at its 10 occurrences -- the new file spells 0 import beyond its own maps. Re-taken out-of-band
+       through the same two exclusions: `find src` for `.ts` and `.vue`, minus the `src/api/` folder, minus every
+       test sibling, answers 199 on 2026-12-19. */
+    expect(paths).toHaveLength(199);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

@@ -3723,7 +3723,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        import -- and `useMarkdownEditor.ts`, which this act grew by 46 lines, still asks it 8 times, UNMOVED (re-taken at
        this stop with `grep -o "msg('" | wc -l`). Re-taken out-of-band with the glob's own shape, run from `src/i18n`:
        `find .. -type f \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' | wc -l` answers 209 on 2026-12-19. */
-    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(209);
+    /* RE-POINTED 2026-12-19 (REMAINS row 3 item 2, the owner's ordered storage-namespace act): 209 -> 210, ONE file
+       -- `src/stores/legacyStorageMigration.ts`, the one-time boot copy of the inventoried localStorage rows. WHAT
+       DID NOT MOVE, named: 0 row of THIS dictionary joined and 0 word was added, so the `MESSAGE_KEYS` count this
+       row sits beside stands at its pinned 310, and the caller count below is UNMOVED -- the new file spells 0
+       import of this entry point. Re-taken out-of-band with the glob's own shape, run from `src/i18n`:
+       `find .. -type f \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' | wc -l` answers 210 on 2026-12-19. */
+    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(210);
     expect(sweepPaths.includes('./messages.ts'), 'the composer itself sits in the sweep, spelled `./messages.ts`').toBe(
       true,
     );

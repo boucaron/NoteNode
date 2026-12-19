@@ -42,8 +42,11 @@ import windowDropGuardSource from '../features/assistant/composables/useWindowDr
  * the export is pinned below.
  */
 
-const SESSIONS_KEY = 'fcp_sessions';
-const ENDPOINT_KEY = 'fcp_endpoint';
+// RE-POINTED 2026-12-19 (REMAINS row 3 item 2, the owner's ordered FIX): the two keys below moved with the
+// storage namespace -- the old truth stands as the record: they read 'fcp_sessions' / 'fcp_endpoint' from the
+// ROUTE A act until this one, and the prose above naming those keys in the past tense is that record, not a pin.
+const SESSIONS_KEY = 'notenode.sessions';
+const ENDPOINT_KEY = 'notenode.endpoint';
 
 /* The block-comment form and the line-comment form, each replaced by a space -- the comment-stripped idiom this tree
  * already pins with (`transferStore.test.ts`). It exists here because the headers of the files under test PROSE about
