@@ -141,13 +141,14 @@ export function isEditorDirty(baseline: string, liveValue: string | undefined): 
    toolbar button and its two dictionary rows (`617f3de`, `fa1a010`).
 
    WHY ASKING FOR A COPY IS ENOUGH, read off the pinned vendor (`node_modules/vditor/dist/index.js`, 4.0.1) and 0
-   of it re-implemented here: `copyEvent` binds the IR copy handler on the editor element (:9645-9647) and that
+   of it re-implemented here: `copyEvent` binds the IR copy handler on the editor element (:9645-9646) and that
    handler ENDS by writing the selection's own markdown into the event it was handed -- `IR.prototype.copy`
    :12184-12197 ends with `setData("text/plain", ... VditorIRDOM2Md(tempElement.innerHTML).trim())` (:12196) and
    `setData("text/html", "")` (:12197), the markdown coming from `lute`. Its element is `pre.vditor-reset`
-   (:12166-12171), hung under the container at :7102. The split view's preview half carries its own handler on
-   `div.vditor-reset` (created :12475, bound :12494-12502: `cloneContents()` into a temp `.vditor-reset`,
-   `copyToX`, `event.preventDefault()`), and `WYSIWYG.prototype.copy` (:15390-15407) writes the same pair for the
+   (:12172, `this.element` at :12173), hung under the container at :7102. The split view's preview half carries its
+   own handler on `div.vditor-reset` (created :12488-12489, handler bound :12494, `copyToX` at :12502,
+   `preventDefault` at :12503), and `WYSIWYG.prototype.copy` (:15390-15426, bound through the same `copyEvent` at
+   :15254) writes the same pair for the
    wysiwyg mode. Fences, info strings and the exact source: `lute` already did what the deleted line-scan was.
 
    WHERE THE LISTENER GOES, because the event flow decides it and not the wish: `IR.prototype.copy` calls
@@ -155,7 +156,7 @@ export function isEditorDirty(baseline: string, liveValue: string | undefined): 
    cuts the trip to the ANCESTORS only -- the listeners bound on the SAME node still run, in registration order,
    and only `stopImmediatePropagation` cuts those -- so a listener on the container ALONE never sees an IR copy.
    THIS one binds on the container AND on the vendor's own copy nodes under it (`.vditor-reset` names both: the IR
-   `pre` at :12170 and the preview `div` at :12475), and since it binds at press time it registers AFTER `copyEvent`
+   `pre` at :12172 and the preview `div` at :12489), and since it binds at press time it registers AFTER `copyEvent`
    bound the vendor's (at build, :12181): it runs after the `setData` and reads the markdown back off the same
    `ClipboardEvent`. `preventDefault` suppresses the default clipboard write only -- it moves 0 byte of
    `clipboardData`. 0 permission is asked: `navigator.clipboard` is read 0 time in this file, and
@@ -167,7 +168,13 @@ export function isEditorDirty(baseline: string, liveValue: string | undefined): 
    press lands on the nothing-selected refusal below. The rendered-text fallback `97a6273` built for that half dies
    with the line-scan and 0 replacement is invented for it: the fence fix the owner reported lives in the IR half,
    where the vendor's own conversion lands. THE ONE SIDE EFFECT, named too: the same `setData` fills the user's
-   system clipboard as well as this handler's read. */
+   system clipboard as well as this handler's read.
+
+   CITATION CORRECTION, same act (a pointer is a claim, so a wrong one is named and not quietly fixed): the first
+   draft of this block carried FOUR pointers the re-read at this stop refused -- :9645-9647, :12166-12171, :12475 and
+   :15390-15407. THE NUMBERS ABOVE ARE THE RE-TAKEN ONES: `copyEvent` :9645-9646, the IR `pre` :12172 with its
+   `this.element` :12173, the preview `div` :12488-12489 with its handler :12494-12503, `WYSIWYG.prototype.copy`
+   :15390-15426. */
 
 /** Range 0 of the WINDOW selection, and only when BOTH of its ends sit inside `container` -- the both-ends rule the
  *  PREVIEW-HALF FALLBACK below already insisted on, taken out of the fallback so the CHORD GATE can ask the same

@@ -718,10 +718,13 @@ describe('the transfer runs ONE body -- the chord and the toolbar button share i
    copy event. Source-text pins again (G48: counted with `split`, never with a constructed RegExp), because this
    harness mounts 0 DOM (0 jsdom -- `src/api/client.test.ts` names why). The vendored copy handlers behind the trick
    are cited in the dated block of `./useMarkdownEditor.ts` and were re-read at this stop against
-   `node_modules/vditor/dist/index.js` (4.0.1) at :9645-9647 (`copyEvent` binds on the editor element),
-   :12166-12171 + :7102 (`pre.vditor-reset`, under the container), :12184-12197 (`IR.prototype.copy`, ending in its
-   `setData` pair, with `stopPropagation` at :12189), :12475 + :12494-12502 (the preview half's own handler) and
-   :15390-15407 (`WYSIWYG.prototype.copy`). */
+   `node_modules/vditor/dist/index.js` (4.0.1) at :9645-9646 (`copyEvent` binds on the editor element),
+   :12172-12173 + :7102 (`pre.vditor-reset` and its `this.element`, under the container), :12184-12197
+   (`IR.prototype.copy`, ending in its `setData` pair, with `stopPropagation` at :12189), :12488-12489 + :12494-12503
+   (the preview half's own handler), :12718-12744 (`copyToX`, its own `execCommand` at :12741) and :15390-15426
+   (`WYSIWYG.prototype.copy`). CITATION CORRECTION, same act: the first draft of this note carried :9645-9647,
+   :12166-12171, :12475 and :15390-15407, and the re-read refused all four -- the numbers above are the re-taken
+   ones, named rather than quietly fixed. */
 describe('the transfer asks the vendor for a copy and pushes the clipboard data back (2026-12-19, second act)', () => {
   it('the walker AND the value line-scan are GONE by name -- every needle of both acts answers 0 in the code', () => {
     // the DOM walker's set, re-pointed from the block above (its own dated SUPERSEDED note NAMES these helpers, and
@@ -768,7 +771,7 @@ describe('the transfer asks the vendor for a copy and pushes the clipboard data 
     expect(count(codeOnly(markdownEditorSource), "document.execCommand('copy')")).toBe(1);
     expect(count(codeOnly(markdownEditorSource), 'navigator.clipboard')).toBe(0);
     // 2) THE LISTENERS: bubble phase, on the container AND on the vendor's own copy nodes under it (`.vditor-reset`
-    //    names the IR `pre` at :12170 and the preview `div` at :12475), bound at press time so they run AFTER the
+    //    names the IR `pre` at :12172 and the preview `div` at :12489), bound at press time so they run AFTER the
     //    vendor's handler wrote into the event, and unbound by hand -- the once-flag is 0 use here, because the
     //    preview half dispatches a NESTED copy event through the container and a once-flag would be spent on it
     expect(count(codeOnly(markdownEditorSource), "addEventListener('copy', grabCopy)")).toBe(1);
@@ -997,23 +1000,24 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        clipboard data, and push it. Problem solved. Delegate to a worker, revert the modifications made before and
        start on this sounder basis."). THE THREE BLOCKS ABOVE STAND AS COMMITTED and every number in them is the
        measurement of the tree it was written on. `git diff --numstat` at this stop reads 40 / 74 for
-       `useMarkdownEditor.ts` -- 665 became 631, -34 net, so the file stands 381 OVER the 250 aim and 131 short of
-       the 500 redesign line: it shrank, and it is STILL 381 lines of shrink away from the aim, named and not
+       `useMarkdownEditor.ts` -- 665 became 638, -27 net, so the file stands 388 OVER the 250 aim and 138 short of
+       the 500 redesign line: it shrank, and it is STILL 388 lines of shrink away from the aim, named and not
        shaved. THE 100 REMOVED LINES, counted off that diff: 39 of the line-scan helper `fenceBlockHolding` with its
        doc comment, 48 of the four dated in-body notes of `97a6273` / `d251358` / `5c33e01` (PREVIEW-HALF FALLBACK
        17, its CORRECTION 6, THE FENCE HALF 13, THE FENCE READ FROM THE VALUE 12) whose code those acts had already
        removed around it, 7 of the instance selection read plus its trimmed-range-text fallback, 2 of the fence call,
-       1 of the old store write and 3 blanks. THE 66 ADDED LINES, counted the same way: a 38-line dated
-       supersession block carrying the vendor citations and the event flow, a 3-line SUPERSEDED-IN-PART note beside
-       the transfer core, a 7-line in-body note, and the 18 code lines of the trick (three guards, the listener, the
-       ask, the unbind, the refusal, the write).
+       1 of the old store write and 3 blanks. THE 73 ADDED LINES, counted the same way: a 45-line dated supersession
+       block carrying the vendor citations, the event flow and its own 6-line CITATION CORRECTION, a 3-line
+       SUPERSEDED-IN-PART note beside the transfer core, a 7-line in-body note, and the 18 code lines of the trick
+       (three guards, the listener, the ask, the unbind, the refusal, the write).
        WHAT THIS ACT DID NOT TOUCH, counted rather than promised: `Notify.create(` still 7, `msg('` still 8, 0
        dictionary row keyed, 0 locale added, `containedSelectionRange` def+calls still 3, the both-ends pair still
        2, `window.getSelection()` still 1, `event.preventDefault();` still 1, `buildEditor({` still 3,
        `readOnlyNote.` still 4, `watch(` still 3, and `getValue()` in the CODE goes 8 -> 7 with the fence read gone.
        THE SIBLING PIN OF THIS SAME NUMBER stands in `src/i18n/messages.test.ts` (the `grew` table) and is
-       re-pointed in the same act to the same 631 -- the two pins of one file are re-pointed TOGETHER. */
-    expect(lines(markdownEditorSource)).toBe(631);
+       re-pointed in the same act to the same 631, and to the same 638 after the 7-line CITATION CORRECTION this act
+       added to that file's dated block. */
+    expect(lines(markdownEditorSource)).toBe(638);
     expect(lines(vditorConfigSource)).toBe(292);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(112);

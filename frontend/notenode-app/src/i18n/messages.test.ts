@@ -3339,16 +3339,18 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED A FOURTH TIME 2026-12-19, same day (SECOND ACT -- the copy trick, the owner's ordered rebuild, his
         word VERBATIM "The approach is dumb, the trick is to ask veditor to do a copy of the selection, grab the
         clipboard data, and push it. Problem solved."): ONLY THIS TABLE'S FIRST ROW MOVED AGAIN. `useMarkdownEditor.ts`
-        665 became 631 (381 OVER the 250 aim, 131 short of the 500 redesign line) -- `git diff --numstat` at this stop
-        reads 66 / 100 for that path: the value line-scan (`fenceBlockHolding`, 39 lines with its doc comment) and the
+        665 became 638 (388 OVER the 250 aim, 138 short of the 500 redesign line) -- `git diff --numstat` at this stop
+        reads 73 / 100 for that path: the value line-scan (`fenceBlockHolding`, 39 lines with its doc comment) and the
         selection-payload path of `97a6273` (7 lines) are DELETED, the four dated in-body notes of `97a6273` /
-        `d251358` / `5c33e01` that narrated them (48 lines) go with their code, and 18 lines of the copy trick plus 48
-        lines of dated supersession comment stand in their place. THE ACT KEYS NO DICTIONARY ROW and adds no locale:
+        `d251358` / `5c33e01` that narrated them (48 lines) go with their code, and 18 lines of the copy trick plus 55
+        lines of dated comment (the 45-line supersession block, its own 6-line CITATION CORRECTION inside it included,
+        the 3-line SUPERSEDED-IN-PART note and the 7-line in-body note) stand in their place. THE ACT KEYS NO
+        DICTIONARY ROW and adds no locale:
         the `msg('` count of that file is re-taken at this stop and answers 8, UNMOVED, and `Notify.create(` answers
         7, UNMOVED. THE SIBLING PIN OF THIS SAME NUMBER stands in `features/editor/useMarkdownEditor.test.ts` and is
-        re-pointed in the same act to the same 631. */
+        re-pointed in the same act to the same 638. */
     const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 631, 381],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 638, 388],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260, 10],

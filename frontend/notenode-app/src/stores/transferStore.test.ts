@@ -211,8 +211,8 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
        GONE with its helper -- `fenceBlockHolding` answers 0 in the code and so does the trimmed-text payload line,
        both pinned dated in `../features/editor/useMarkdownEditor.test.ts`. THE SEAM NOW IS THE COPY EVENT: the
        transfer asks the vendor for a copy, binds a bubble listener on the container AND on the vendor's own
-       `.vditor-reset` copy nodes (the IR `pre`, `node_modules/vditor/dist/index.js:12170`, and the preview `div`,
-       :12475 -- `IR.prototype.copy` calls `stopPropagation()` at :12189, which is why the container ALONE is deaf
+       `.vditor-reset` copy nodes (the IR `pre`, `node_modules/vditor/dist/index.js:12172`, and the preview `div`,
+       :12489 -- `IR.prototype.copy` calls `stopPropagation()` at :12189, which is why the container ALONE is deaf
        for an IR selection), reads `getData('text/plain')` off the event that same handler `setData`'d at :12196,
        and pushes it. `instance.getValue()` drops back to its ONE older site (the save's `liveValue`), and
        `getSelection()` to its ONE older site (the containment helper's own window read). */
