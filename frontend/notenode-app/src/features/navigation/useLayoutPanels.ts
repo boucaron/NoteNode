@@ -3,6 +3,9 @@ import { Dark, useQuasar } from 'quasar';
 
 import { msg } from '../../i18n/messages';
 import { useUiStore } from '../../stores/uiStore';
+// 2026-12-19 (the mobile wake, see the dated note at the mode switch below): this file is the one layout that
+// knows when the mobile assistant panel becomes visible, so it is the one layout that wakes the transfer store.
+import { useTransferStore } from '../../stores/transferStore';
 
 /**
  * P4.2 (docs/P4-PLAN.md §E Stage 5, row P4.2): the layout chrome of `/browse` moved out of
@@ -378,6 +381,24 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
 
     // MOBILE MODE SWITCH
     mobileMode.value = nextMobileMode(mobileMode.value);
+
+    /* THE TRANSFER WAKE (2026-12-19, the owner's ordered fix, his report VERBATIM "in mobile mode it does not
+       work"). THE BREAK, read out of this tree: the assistant panel below 1024 px lives inside the `v-show`
+       wrapper at `MobileLayout.vue:133`, so the Composer inside it is mounted from page load and answers 0 client
+       rects whenever the chip reads tree or editor. A transfer pressed there is DECLINED by that footer's own
+       visibility gate (`components/Composer.vue`, dated 2026-12-19) and waits in the slot -- but a watcher of the
+       slot alone wakes only on a SLOT change, and flipping this chip changes 0 value in the slot, so the
+       now-visible footer never re-reads it. THE FIX, three lines: landing on assistant bumps the store's wake
+       tick, and the Composer's watcher (slot, tick) re-runs its decline-or-consume -- with 0 knowledge of the
+       mode, the wrapper or this file on the composer side. WHY IT LANDS VISIBLE: Vue runs a component watcher job
+       ordered by that component's uid (see the runtime-core citation in `Composer.vue`), a parent's render carries
+       a LOWER uid than a child's watcher, and this chip write is what queues the layout render that lifts the
+       `display: none` -- so the visibility patch runs before the wake job asks for client rects. 0 timer, 0
+       polling, 0 observer: the desktop branch returned above and stays write-free -- a visible desktop footer
+       still consumes on the write itself. */
+    if (mobileMode.value === 'assistant') {
+      useTransferStore().wake();
+    }
   };
 
   /* THE CONTAINER, AND WHY IT IS THE WINDOW. The row these widths are handed to is the desktop layout's own root and

@@ -26,11 +26,20 @@ export interface TransferState {
   /** The selection waiting for the assistant draft -- `null` when nothing is waiting. Initialised to `null`,
    *  which is what a page that has never seen the chord is. */
   pendingDraft: string | null;
+
+  /** THE WAKE TICK (2026-12-19, the owner's ordered fix, his report VERBATIM "in mobile mode it does not work").
+   *  A counter and nothing else: 0 payload, 0 meaning beyond "watchers of the slot, look again". A layout bumps
+   *  it the moment a hidden assistant footer becomes visible -- on the mobile half that is the mode chip landing
+   *  on assistant, `../features/navigation/useLayoutPanels.ts`, the only call site. The composer's watcher wakes
+   *  on the pair (this tick, the slot above) and re-runs its own decline-or-consume; the one-shot rule below
+   *  means a wake over an already-taken slot reads `null` and lands nothing. */
+  wakeTick: number;
 }
 
 export const useTransferStore = defineStore('transfer', {
   state: (): TransferState => ({
     pendingDraft: null,
+    wakeTick: 0,
   }),
 
   actions: {
@@ -47,6 +56,13 @@ export const useTransferStore = defineStore('transfer', {
       const pending = this.pendingDraft;
       this.pendingDraft = null;
       return pending;
+    },
+
+    /** THE WAKE (2026-12-19): bumps the tick and writes 0 slot -- a waiting transfer stands untouched through a
+     *  wake, and a taken slot stays taken. It is the layout's half of the bridge: the composer stays blind to
+     *  layout internals and only ever watches (slot, tick). */
+    wake() {
+      this.wakeTick += 1;
     },
   },
 });

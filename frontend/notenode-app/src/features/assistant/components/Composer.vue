@@ -124,6 +124,23 @@ function isInternalDrag(e: DragEvent): boolean {
    :119). NAMED, NOT QUIETLY FIXED, per the house rule that committed text is never rewritten. 0 CLAIM of that block
    moved: both halves mount, the mobile half's Composer is mounted whatever the mode chip answers, and the hidden half
    used to take the one-shot slot first. */
+/* THE WAKE PAIR (2026-12-19, same ordered act, the owner's report VERBATIM -- "in mobile mode it does not work").
+   THE MOBILE HALF OF THE BREAK, read out of this tree: this footer sits inside the assistant wrapper that
+   `MobileLayout.vue:133` gates with `v-show="mobileMode === 'assistant'"`, so on a phone-width window it is MOUNTED
+   FROM PAGE LOAD and answers 0 client rects whenever the mode chip reads tree or editor. A transfer pressed there
+   wakes the watcher below, the visibility gate above DECLINES it (correct -- that is the rule the block above adds),
+   and the slot stands waiting. What was missing: a watcher of the slot alone wakes only when the SLOT VALUE changes,
+   and flipping the chip to assistant changes 0 value in the slot -- the now-visible footer never re-read it. THE FIX,
+   one source pair: the watcher below now wakes on the slot AND on `transferStore`'s `wakeTick`, a counter the store
+   bumps through its `wake()` action; the one call site is the mobile branch of `toggleSidebar` in
+   `../features/navigation/useLayoutPanels.ts` (the chip's handler), at the point the mode becomes assistant. THE
+   FOOTER STAYS BLIND: it reads 0 mode, 0 wrapper, 0 other component -- (slot, tick) is the whole seam. WHY ONE
+   PRESS STILL LANDS ONCE: a wake over an already-taken slot reads null below and appends nothing, and the two
+   footers that watch the tick are never both visible -- the gate leaves the hidden one 0 take. THE DESKTOP HALF IS
+   UNMOVED: `wake()` rides only the mobile branch, so a visible desktop footer still consumes on the write itself.
+   WHY 0 TIMER / 0 POLL / 0 OBSERVER IS ENOUGH: the scheduler fact cited above orders this component's watcher job
+   AFTER the layout render that lifts the `display: none` (lower uid runs first), so the wake job reads client
+   rects that already answer for the fresh visibility. */
 const composerEl = ref<HTMLElement | null>(null);
 
 /** False only when this footer sits under a `display:none` ancestor -- the BrowseView half the owner is not on. */
@@ -133,8 +150,10 @@ function isComposerVisible(): boolean {
 }
 
 const transferStore = useTransferStore();
+// 2026-12-19: the pair (slot, tick) -- a slot write wakes this, and so does a layout wake over a waiting slot
+// (the block above names the mobile case).
 watch(
-  () => transferStore.pendingDraft,
+  [() => transferStore.pendingDraft, () => transferStore.wakeTick],
   () => {
     // 2026-12-19: the half that is not on screen declines here, BEFORE the consume, so the slot survives for the half
     // that is -- the block above names why the hidden half used to win it.

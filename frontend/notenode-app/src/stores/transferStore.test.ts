@@ -15,6 +15,8 @@ import composerSource from '../features/assistant/components/Composer.vue?raw';
 import browseViewSource from '../views/BrowseView.vue?raw';
 import mobileLayoutSource from '../components/MobileLayout.vue?raw';
 import transferStoreSource from './transferStore?raw';
+// NEW 2026-12-19 (the mobile wake): the file that owns `mobileMode` is the ONE call site of the store's wake
+import layoutPanelsSource from '../features/navigation/useLayoutPanels?raw';
 
 /*
  * 2026-12-18 -- the transfer store (option A MVP: cross-panel selection transfer, editor -> assistant draft, the
@@ -98,6 +100,37 @@ describe('transferStore (the one-shot slot between the two panels)', () => {
 
     expect(store.consumePendingDraft()).toBeNull();
     expect(store.pendingDraft).toBeNull();
+  });
+
+  it('wake bumps the tick, writes 0 slot, and a watcher of the pair re-runs on the tick alone (2026-12-19)', () => {
+    /* THE WAKE, the owner's ordered fix on his report VERBATIM "in mobile mode it does not work": the mobile
+       Composer declines a transfer while its panel is `v-show`-hidden, and the chip flip that makes it visible
+       changes 0 value in the slot -- so a tick the layout bumps is what re-runs the decline-or-consume. */
+    const store = useTransferStore();
+
+    expect(store.wakeTick).toBe(0);
+    store.wake();
+    store.wake();
+    expect(store.wakeTick).toBe(2);
+    expect(store.pendingDraft).toBeNull();
+
+    // a wake over a waiting slot leaves the transfer standing for the next read
+    store.sendToAssistant('# waiting');
+    store.wake();
+    expect(store.pendingDraft).toBe('# waiting');
+
+    // the pair the Composer watches (its own visibility gate aside): the tick ALONE wakes it, and lands nothing
+    const wakes: number[] = [];
+    watch([() => store.pendingDraft, () => store.wakeTick], () => {
+      wakes.push(1);
+    });
+
+    store.wake();
+
+    return nextTick().then(() => {
+      expect(wakes.length).toBe(1);
+      expect(store.pendingDraft).toBe('# waiting');
+    });
   });
 
   it('a watcher of the slot fires for the write and appends nothing for the consume (the composer path)', () => {
@@ -286,6 +319,41 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
     expect(count(composerSource, 'const pending = transferStore.consumePendingDraft();')).toBe(1);
     expect(count(composerSource, "emit('update:msgInput',")).toBe(2);
     expect(composerSource).toContain('{ immediate: true },');
+  });
+
+  it('the wake pair as source text: watch source [slot, tick], decline-before-consume UNMOVED, wake at the mobile assistant switch (2026-12-19)', () => {
+    // THE COMPOSER HALF: the watch source is the pair, spelled ONCE each; the old single-slot source line is gone.
+    expect(composerSource).toContain('[() => transferStore.pendingDraft, () => transferStore.wakeTick],');
+    expect(count(composerSource, '() => transferStore.pendingDraft,')).toBe(1);
+    expect(count(composerSource, '() => transferStore.wakeTick')).toBe(1);
+    // THE GATE ACT OF THE SAME DAY STANDS UNMOVED beside the pair: the decline still lands BEFORE the consume,
+    // and the consume is still the only way the slot empties (one call, one immediate wake).
+    expect(composerSource).toContain('if (!isComposerVisible()) return;');
+    expect(
+      composerSource.indexOf('if (!isComposerVisible()) return;') <
+        composerSource.indexOf('const pending = transferStore.consumePendingDraft();'),
+      'the decline lands before the consume, not after it',
+    ).toBe(true);
+    expect(count(composerSource, 'const pending = transferStore.consumePendingDraft();')).toBe(1);
+    expect(composerSource).toContain('{ immediate: true },');
+
+    // THE STORE HALF: the tick is state, initialised at 0, bumped by ONE action line that writes 0 slot.
+    expect(transferStoreSource).toContain('wakeTick: number;');
+    expect(transferStoreSource).toContain('wakeTick: 0,');
+    expect(count(codeOnly(transferStoreSource), 'this.wakeTick += 1;')).toBe(1);
+    expect(count(codeOnly(transferStoreSource), 'this.pendingDraft = null;')).toBe(1); // consume-only, unmoved
+
+    // THE WAKE POINT: the mobile branch of the mode-chip handler in its owner file -- after the desktop branch
+    // returns (desktop stays wake-free) and after the chip's mode lands. The ONE wake call of the whole owner.
+    expect(layoutPanelsSource).toContain("import { useTransferStore } from '../../stores/transferStore';");
+    expect(layoutPanelsSource).toContain("if (mobileMode.value === 'assistant') {");
+    expect(count(codeOnly(layoutPanelsSource), 'useTransferStore().wake();')).toBe(1);
+    expect(layoutPanelsSource.indexOf('if (!isMobile) {')).toBeLessThan(
+      layoutPanelsSource.indexOf('useTransferStore().wake();'),
+    );
+    expect(layoutPanelsSource.indexOf('mobileMode.value = nextMobileMode(mobileMode.value);')).toBeLessThan(
+      layoutPanelsSource.indexOf('useTransferStore().wake();'),
+    );
   });
 
   it('the bridge keeps its property: neither feature imports the other (0 site, both ways)', () => {
