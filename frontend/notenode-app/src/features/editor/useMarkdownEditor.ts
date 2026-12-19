@@ -194,7 +194,31 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     const instance = vditorInstance.value;
     if (instance === null) return;
 
-    const selected = instance.getSelection() as string | undefined; // `undefined` in preview mode, typed `string`
+    /* PREVIEW-HALF FALLBACK (dated amendment 2026-12-19; the owner's ordered fix, his report on the chord VERBATIM
+       "not working"). WHY IT WAS NEEDED: `getSelection()` routes to `getSelectText`
+       (`node_modules/vditor/dist/index.js:15930-15940` -> `:9558-9562`), and `getSelectText` answers `""` unless
+       `selectIsEditor` (`:4915-4925`) finds the range's common ancestor inside the CURRENT-MODE EDITOR element --
+       so a selection dragged in the split view's PREVIEW half (`.vditor-preview`, still inside `#vditor`) answered
+       `""` and the chord no-oped silently. WHAT THIS ADDS: when the instance read answers `undefined` or `''`, the
+       handler reads `window.getSelection()`, takes range 0 only when `rangeCount > 0`, and insists on CONTAINMENT
+       AT BOTH ENDS -- `container.contains` on `range.startContainer` AND on `range.endContainer`, against the same
+       container resolved above, whose containment covers the preview half too -- then uses `range.toString().trim()`.
+       THE TEXT SO READ IS RENDERED TEXT, honestly named: the preview half holds the rendered HTML, not the markdown
+       source -- `## Head` arrives as `Head` and `**bold**` arrives as `bold`; this hand copies what the reader sees.
+       WHICH CASE SERVES WHAT: the no-instance refusal above STAYS FIRST and keeps its old meaning -- a chord typed
+       while 0 instance is live transfers nothing, even if a window selection happens to sit in the mounted-empty
+       container; the fallback needs only that container, not the instance, and it serves the other case: an instance
+       that is live while the selection sits in the preview half. A fallback that trims to `''` lands on the same
+       silent refusal as before. `let` replaces `const` on the read line below -- the one prior line this amendment
+       edits, and only because the fallback must be able to fill it. */
+    let selected = instance.getSelection() as string | undefined; // `undefined` in preview mode, typed `string`
+    if (selected === undefined || selected === '') {
+      const sel = window.getSelection();
+      const range = sel !== null && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+      if (range !== null && container.contains(range.startContainer) && container.contains(range.endContainer)) {
+        selected = range.toString().trim();
+      }
+    }
     if (selected === undefined || selected === '') return;
 
     transferStore.sendToAssistant(selected);

@@ -3230,8 +3230,17 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        stop: `grep -o -F "msg('" src/features/editor/useMarkdownEditor.ts | wc -l` answers 6). THE
        SIBLING PIN OF THIS SAME NUMBER stands in `features/editor/useMarkdownEditor.test.ts` and was re-pointed in the
        same act to the same 461 -- the two pins of one file are re-pointed TOGETHER, the lesson section 57 wrote down. */
+    /* RE-POINTED 2026-12-19 (preview-half fallback of the `Ctrl+Shift+K` chord -- the owner's ordered fix, his report
+       VERBATIM "not working"): ONLY THIS TABLE'S FIRST ROW MOVED. `useMarkdownEditor.ts` 461 became 485 (235 OVER the
+       250 aim, 15 short of the 500 redesign line) because the chord's selection read gained a fallback for selections
+       made in the split view's PREVIEW half -- `git diff --numstat` at this stop reads 25 / 1 for that path: seventeen
+       lines of dated comment inside the handler plus eight lines of code (the `let` read line re-spelled from `const`
+       and seven lines of fallback), while the old refusal line stands UNMOVED VERBATIM in the diff as the final gate. THE ACT KEYS NO DICTIONARY ROW and adds no locale: the fallback still refuses
+       silently. THE SIBLING PIN OF THIS SAME NUMBER stands in `features/editor/useMarkdownEditor.test.ts` and was
+       re-pointed in the same act to the same 485 -- the two pins of one file are re-pointed TOGETHER, the lesson
+       section 57 wrote down. */
     const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 461, 211],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 485, 235],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260, 10],

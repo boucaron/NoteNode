@@ -776,7 +776,17 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        stands in `src/i18n/messages.test.ts` (the `grew` table) and was re-pointed in the same act to the same 461.
        `vditorConfig.ts` (260), `editorStore.ts` (53) and `noteReadOnly.ts` (112) carry no diff line at this stop and no
        number moved; the new `src/stores/transferStore.ts` stands 52 lines, inside the aim, and joins no over-aim row. */
-    expect(lines(markdownEditorSource)).toBe(461);
+    /* RE-POINTED 2026-12-19 (preview-half fallback of the `Ctrl+Shift+K` chord -- the owner's ordered fix, his report
+       VERBATIM "not working"). 461 -> 485 (`git diff --numstat` at this stop reads 25 / 1 for that path): ONE dated
+       comment block of SEVENTEEN lines inside the handler, the `let` read line re-spelled (`const` -> `let`, its old
+       trailing comment unchanged) and SEVEN lines of fallback code (the gate, `window.getSelection()`, the range read
+       with its `rangeCount` guard, the both-ends containment `if`, the trimmed write, the two closing braces), while
+       the 2026-12-18 refusal line stands UNMOVED VERBATIM in the diff -- now the FINAL gate, 0 blank line added. THE SIBLING PIN OF THIS SAME NUMBER stands in `src/i18n/messages.test.ts`
+       (the `grew` table) and was re-pointed in the same act to the same 485 -- the two pins of one file are re-pointed
+       TOGETHER, the lesson section 57 wrote down. THE FILE NOW STANDS 235 OVER the 250 aim and 15 short of the 500
+       redesign line -- named, not shaved; it was already 211 over before this hand put a pen near it, already on
+       `scripts/gate.sh`'s over-aim list, and 0 NEW file joined that list at this stop. */
+    expect(lines(markdownEditorSource)).toBe(485);
     expect(lines(vditorConfigSource)).toBe(260);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(112);

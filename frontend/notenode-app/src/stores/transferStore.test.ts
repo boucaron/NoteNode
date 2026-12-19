@@ -156,12 +156,27 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
       'if (container === null || !(target instanceof Node) || !container.contains(target)) return;',
     );
     // the read, and both silent refusals it answers
-    expect(markdownEditorSource).toContain('const selected = instance.getSelection() as string | undefined;');
+    /* RE-POINTED 2026-12-19 (preview-half fallback -- the owner's ordered fix, his report on the chord VERBATIM
+       "not working"): `const` -> `let` on the read line. That is the ONE line of the 2026-12-18 handler the fix
+       edits, because the dated fallback must be able to fill `selected`. The refusal line below this one stands
+       UNMOVED -- it is now the FINAL gate, asked after the fallback, and it pins the same text as before. */
+    expect(markdownEditorSource).toContain('let selected = instance.getSelection() as string | undefined;');
     expect(markdownEditorSource).toContain("if (selected === undefined || selected === '') return;");
     expect(markdownEditorSource).toContain('transferStore.sendToAssistant(selected);');
+    /* NEW PINS 2026-12-19 (preview-half fallback): three claims on the new source text -- the fallback reads the
+       WINDOW selection when the instance read answers nothing; the range must be contained at BOTH of its ends in
+       the same editor container (`container.contains` on `startContainer` and on `endContainer` -- the container is
+       `#vditor`, so this covers the preview half); and what the fallback hands on is the TRIMMED range text, a trim
+       to `''` landing on the refusal pinned above. */
+    expect(markdownEditorSource).toContain('const sel = window.getSelection();');
+    expect(count(codeOnly(markdownEditorSource), 'container.contains(range.')).toBe(2);
+    expect(markdownEditorSource).toContain('selected = range.toString().trim();');
     // one Vditor selection read in the whole file (the comment above is stripped out of the count), and 0 selection
     // write anywhere -- this hand reads the selection out, it never puts one back
-    expect(count(codeOnly(markdownEditorSource), 'getSelection()')).toBe(1);
+    /* RE-POINTED 2026-12-19 (preview-half fallback): 1 -> 2. The second `getSelection()` match is the fallback's
+       own `window.getSelection()` read; the Vditor instance read is still exactly 1, and the `setSelection` pin
+       below is UNMOVED at 0. */
+    expect(count(codeOnly(markdownEditorSource), 'getSelection()')).toBe(2);
     expect(count(codeOnly(markdownEditorSource), 'setSelection')).toBe(0);
     // the registration pair, on the useShortcuts.ts idiom: the same function object both ways
     expect(markdownEditorSource).toContain("window.addEventListener('keydown', sendSelectionToAssistant);");
