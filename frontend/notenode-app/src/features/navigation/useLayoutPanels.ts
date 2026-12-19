@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { Dark, useQuasar } from 'quasar';
 
 import { msg } from '../../i18n/messages';
@@ -396,8 +396,31 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
        `display: none` -- so the visibility patch runs before the wake job asks for client rects. 0 timer, 0
        polling, 0 observer: the desktop branch returned above and stays write-free -- a visible desktop footer
        still consumes on the write itself. */
+    /* THE WAKE IS DEFERRED ONE RENDER -- 2026-12-19 (second act of the same row, at the owner's ordered word "not
+       working IN MOBILE MODE"), because the scheduling sentence above is FALSE as measured. THE READING (live app,
+       chromium 160 Pixel 7 emulation 412 x 839, 0 login: every `/api/**` answered by the scratch stub; scratch
+       `~/Downloads/nn_mobile_repro_20261219/live4.mjs` wraps the store's own actions in the running page):
+       the transfer press writes the slot -- `sendToAssistant` 102 chars, toast "Selection sent to assistant: 102";
+       the chip press calls `wake` with the composer footer answering 0 client rects (`{"call":"wake",
+       "footerRectsNow":0,"slotBefore":102}`), the footer's own visibility read 2 ms later still answers 0, and
+       `consumePendingDraft` is asked 0 time -- the slot stands at 102 chars and the composer stays empty.
+       THE TIMELINE (`live8.mjs`, MutationObserver on the footer's ancestor chain + one reading per animation
+       frame): chip press at dt 2 ms, the `v-show` wrapper `div.col-12` flips `display: none` -> `block` at dt 5 ms,
+       the first frame that measures the footer says `h 95, rects 1` at dt 22 ms. So the write of this handler
+       reaches the composer BEFORE the render it queues has lifted the wrapper: the synchronous wake is spent on a
+       footer that is still collapsed, and 0 later wake ever comes. THE FIX, one line of shape: the wake runs in a
+       `nextTick` callback, i.e. after the render flush this very handler queued. PROVEN IN THE APP'S OWN CODE,
+       0 file of the composer touched (`live9.mjs`, same live page, the store's `wake` wrapped so the app's call is
+       re-run at four deferral levels): the synchronous call sees `rects 0` and 0 consume; a wake re-run at the
+       microtask 9 ms later sees `rects 1, h 95` and the app's own composer CONSUMES -- slot `null`, footer 143 px,
+       the Send guard answers enabled. `nextTick` is that microtask, Vue's own (`vue`'s `nextTick` resolves when
+       `flushJobs` ends, and the wrapper flip above happens inside that flush). STILL 0 timer, 0 polling, 0
+       observer, 0 watcher added to this file, and the desktop branch above still returns before any of it. */
     if (mobileMode.value === 'assistant') {
-      useTransferStore().wake();
+      const wakeTheTransfer = () => {
+        useTransferStore().wake();
+      };
+      nextTick(wakeTheTransfer);
     }
   };
 

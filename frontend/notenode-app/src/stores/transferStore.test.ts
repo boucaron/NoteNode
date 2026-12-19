@@ -356,6 +356,34 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
     );
   });
 
+  /* THE DEFERRAL, 2026-12-19 (second act of the same mobile wake row, at the owner's ordered word "not working IN
+     MOBILE MODE"). MEASURED LIVE (chromium Pixel 7 emulation 412 x 839, 0 login: every `/api/**` answered by a
+     scratch stub; scratch runners under `~/Downloads/nn_mobile_repro_20261219/`): the chip press called the wake
+     while the mobile assistant wrapper still answered `display: none` -- the composer footer answered 0 client
+     rects, `consumePendingDraft` was asked 0 time and the slot stayed filled at 102 chars; the SAME wake re-run
+     one render later (9 ms later, footer 95 px tall) made the app's own composer consume it, with 0 line of
+     `Composer.vue` touched. So the claim this row pins is not only WHERE the wake is called but WHEN: after the
+     render the mode write queues. */
+  it('the wake runs AFTER the render the mode write queues -- 0 synchronous wake (2026-12-19)', () => {
+    // the one wake call of the whole owner is still ONE, and it now sits inside a named callback
+    expect(count(codeOnly(layoutPanelsSource), 'useTransferStore().wake();')).toBe(1);
+    expect(count(codeOnly(layoutPanelsSource), 'const wakeTheTransfer = () => {')).toBe(1);
+    // that callback is handed to Vue's own render queue: ONE `nextTick` call in the file, and it carries the name
+    expect(count(codeOnly(layoutPanelsSource), 'nextTick(')).toBe(1);
+    expect(codeOnly(layoutPanelsSource)).toContain('nextTick(wakeTheTransfer);');
+    // the order the older row pinned stands UNMOVED, now measured against the callback rather than the call
+    expect(layoutPanelsSource.indexOf('if (!isMobile) {')).toBeLessThan(
+      layoutPanelsSource.indexOf('const wakeTheTransfer = () => {'),
+    );
+    expect(layoutPanelsSource.indexOf('mobileMode.value = nextMobileMode(mobileMode.value);')).toBeLessThan(
+      layoutPanelsSource.indexOf('const wakeTheTransfer = () => {'),
+    );
+    // and the deferral was bought with 0 timer, 0 poll, 0 observer and 0 watcher added to that file
+    expect(count(codeOnly(layoutPanelsSource), 'setTimeout(')).toBe(0);
+    expect(count(codeOnly(layoutPanelsSource), 'setInterval(')).toBe(0);
+    expect(count(codeOnly(layoutPanelsSource), 'watch(')).toBe(0);
+  });
+
   it('the bridge keeps its property: neither feature imports the other (0 site, both ways)', () => {
     expect(codeOnly(markdownEditorSource)).not.toContain('/assistant/');
     expect(codeOnly(composerSource)).not.toContain('/editor/');

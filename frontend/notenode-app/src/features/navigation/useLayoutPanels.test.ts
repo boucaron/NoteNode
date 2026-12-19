@@ -455,7 +455,10 @@ describe('NIGHT AT BOOT: the wiring in useLayoutPanels, pinned as source shape',
      dark-reporting machine. THE FIX IS A MOUNTED HOOK, and these rows are the negative and the ORDER that keep a
      later hand from moving the call back inline and re-opening the same trap. */
   it('the boot act is DEFERRED to one mounted hook, and the hook stands before it in the source', () => {
-    expect(layoutPanelsSource).toContain("import { computed, onMounted, onUnmounted, ref } from 'vue';");
+    // RE-POINTED 2026-12-19 (the deferred transfer wake, `toggleSidebar`): the Vue import line this needle quotes
+    // grew by ONE name, `nextTick`, which that act needs. 0 claim of THIS row moved: the mounted hook is still
+    // the only one and it still stands before the boot act in the source.
+    expect(layoutPanelsSource).toContain("import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';");
     expect(count(layoutPanelsSource, 'onMounted(')).toBe(1); // the hook itself; comments never spell it
     const hookAt = layoutPanelsSource.indexOf('onMounted(() => {');
     const bootAt = layoutPanelsSource.indexOf('bootColourSchemeTaken = true;');
@@ -713,7 +716,10 @@ describe('THE ASSISTANT TRIO AND THE WINDOW WATCHER, pinned as source shape (202
   });
 
   it('the Vue import line this file is quoted by stands EXACTLY as it was -- no watcher was added to get this', () => {
-    expect(layoutPanelsSource).toContain("import { computed, onMounted, onUnmounted, ref } from 'vue';");
+    // RE-POINTED 2026-12-19 (the deferred transfer wake): the line grew by ONE name, `nextTick`, and ONLY for that.
+    // THE TWO CLAIMS THIS ROW GUARDS ARE UNMOVED and still asked below: 0 `watch(` in the file, and the ONE
+    // `matchMedia(` that the boot colour query owns.
+    expect(layoutPanelsSource).toContain("import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';");
     expect(countWidths(layoutPanelsSource, 'watch(')).toBe(0);
     expect(countWidths(layoutPanelsSource, 'matchMedia(')).toBe(1); // the boot colour query only -- the resize half is a listener
   });

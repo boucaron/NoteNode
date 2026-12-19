@@ -141,6 +141,19 @@ function isInternalDrag(e: DragEvent): boolean {
    WHY 0 TIMER / 0 POLL / 0 OBSERVER IS ENOUGH: the scheduler fact cited above orders this component's watcher job
    AFTER the layout render that lifts the `display: none` (lower uid runs first), so the wake job reads client
    rects that already answer for the fresh visibility. */
+/* SECOND CORRECTION OF THE SAME ROW, 2026-12-19 (at the owner's ordered word "not working IN MOBILE MODE"); rule 9,
+   a pointer is read before it is quoted, and the sentence above about ordering is quoted rather than quietly moved.
+   IT IS FALSE AS MEASURED, and 0 line of this footer moved to answer it -- the fix is one deferred call in
+   `../navigation/useLayoutPanels.ts`, dated in that file. THE READING (live app, chromium Pixel 7 emulation 412 x
+   839, 0 login, every `/api/**` answered by a scratch stub; scratch `~/Downloads/nn_mobile_repro_20261219/`):
+   the editor's transfer press fills the slot on the mobile half and this footer declines it with 0 client rects --
+   correct, that is the gate. The chip press then bumps `wakeTick` while the assistant wrapper is STILL `display:
+   none` (the wrapper flips 3 ms later and this footer first measures a box 17 ms after the press), this footer's
+   own visibility gate above asks once, answers false, and `consumePendingDraft` is never asked: the slot stands
+   and the composer stays empty. Re-running the SAME wake one render later makes this footer take the slot with
+   0 change here (its gate, its one consume and its `immediate: true` all stand). WHAT THIS FILE KEEPS: the
+   (slot, tick) pair, the decline-before-consume order and the blind footer -- it still reads 0 mode, 0 wrapper,
+   0 other component. */
 const composerEl = ref<HTMLElement | null>(null);
 
 /** False only when this footer sits under a `display:none` ancestor -- the BrowseView half the owner is not on. */
