@@ -149,6 +149,10 @@ body.body--dark .assistant-panel {
    `q-tree__node q-tree__node--parent|child`. `q-tree__node--selected` occurs ONCE in the whole of `QTree.js`. The label
    div is a CHILD of that header (`QTree.js:1343-1347`), and a parent's children are NOT inside its header at all - they
    hang in `.q-tree__node-collapsible > .q-tree__children` (`QTree.js:1413-1432`), siblings of it.
+   (Re-taken 19 Dec 2026, 0 word above rewritten: the installed Quasar is 2.36.0 -- package.json:25 -- and in
+   its QTree.js the same class list answers :1256-1259, the parent/child wrapper :1424-1426, the label div
+   :1373 and the collapsible/children pair :1437 / :1446; `q-tree__node--selected` still occurs ONCE in the
+   whole file. The numbers above stand as the readings of the installed 2.35.1 of the day.)
 
    THE ERROR THIS ASK FOUND IN THIS APP'S OWN CSS, NAMED IN FULL: the wash was written
    `.q-tree__node--selected > .q-tree__node-header` - a HEADER INSIDE a selected element - and the selected element IS

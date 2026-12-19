@@ -67,7 +67,10 @@ import { defineComponent, PropType, nextTick, ref } from 'vue';
    keeps exactly the same five search bindings and the collapse arithmetic (D25 / D26) is untouched.
 
    All the Quasar line numbers below were re-measured on the installed version (quasar 2.35.1,
-   node_modules/quasar/src/components/select/QSelect.js), the habit P4.5's row records.
+   node_modules/quasar/src/components/select/QSelect.js), the habit P4.5's row records. The installed
+   version today is 2.36.0 (`frontend/notenode-app/package.json:25`, corrected 19 Dec 2026): a stop-wide
+   re-read then answered every cited range below unchanged except the emit('filter') call and its done
+   callback, corrected in place beside the rows that name them.
 
    WHAT QUASAR OWNS NOW
    - ArrowDown / ArrowUp move the highlight (:851-859 opens the popup when it is closed, :911-913 moves it)
@@ -92,9 +95,10 @@ import { defineComponent, PropType, nextTick, ref } from 'vue';
    - THE FILTER HANDLER IS ATTACHED AS AN EVENT, NOT AS A KEBAB PROP — a measured reason, not taste. Vue's
      `emit()` looks a handler up in the RAW vnode props (`@vue/runtime-core` :4570-4572), and the prop form of
      this binding compiles to the kebab key, so QSelect's own `emit('filter', value, done, abort)`
-     (`QSelect.js:1295-1343`) finds nothing: `filter()` still starts (QSelect declares the camelCase prop, so
-     its `props.onFilter === void 0` guard at :1277 passes), the loading indicator is set at :1283-1288 and is
-     never cleared, and `menu.value = true` — which lives INSIDE the done callback at :1326-1335 — is never
+     (`QSelect.js:1307-1361` -- corrected 19 Dec 2026 against the installed quasar 2.36.0, package.json:25;
+     1295-1343 was the range of the installed 2.35.1 of the day) finds nothing: `filter()` still starts (QSelect declares the camelCase prop, so
+     its `props.onFilter === void 0` guard at :1277 passes -- re-read unchanged on 2.36.0), the loading indicator is set at :1283-1288 -- re-read unchanged -- and is
+     never cleared, and `menu.value = true` — which lives INSIDE the done callback at :1325-1334 — is never
      reached. Measured in the browser on 2026-10-20 with the prop form: the served module carried the kebab
      key, no search request was issued, no popup ever entered the DOM, and this file's handler was never
      called once.

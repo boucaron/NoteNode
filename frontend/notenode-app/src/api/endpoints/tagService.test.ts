@@ -241,7 +241,11 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
      one bracketed parameter per entry (`notes%5B%5D=`), which is PHP's spelling rather than the plain repeated
      `notes=ID&notes=ID` the backend's own javadoc spells. Whether the shipped resolver reads the bracketed form is answered
      from the jar this build resolves, in the next row - not from a memory of what Spring usually does. The measurement is
-     taken with axios's OWN `getUri`, which runs the default parameter serializer without sending anything. */
+     taken with axios's OWN `getUri`, which runs the default parameter serializer without sending anything.
+     Corrected 19 Dec 2026: the axios this project installs today is 1.22.0 -- frontend/notenode-app/package.json:23;
+     1.21.0 was the pin of the day this test was written. The test-name token "(axios 1.21.0, no request sent)"
+     below is left whole as its name, and so is the "(1.21.0)" in this file's header bullet; the same test re-ran
+     green against 1.22.0 at the 19 Dec 2026 gate run. */
   it('what axios makes of the `notes` array is measured, not assumed (axios 1.21.0, no request sent)', () => {
     const url = axios.getUri({ url: '/tags/ofNotes', params: { notes: ['note-1', 'note-2'] } });
 

@@ -88,6 +88,10 @@ public class NoteAttachmentController {
      * checkMultipart at bytecode offset 22 and getHandler at offset 40, so a container-side size refusal happens
      * BEFORE any handler exists, and nothing in this stack maps MaxUploadSizeExceededException to 413 (zero
      * references in DefaultHandlerExceptionResolver 7.0.9 and in spring-boot / autoconfigure / webmvc 4.1.1).
+     * Re-read 19 Dec 2026 at this stop, 0 word above rewritten: javap -p over DefaultHandlerExceptionResolver in
+     * spring-webmvc-7.1.0.jar -- the spring-framework 7.1.0 that Boot 4.2.0 resolves
+     * (spring-boot-dependencies-4.2.0.pom:196 names it) -- answers 0 MaxUploadSize references, and the same read
+     * over spring-webmvc-7.0.10.jar answers 0 too. The 7.0.9 / 4.1.1 names above are the jars of the P5.12 day.
      * If Boot's cap EQUALLED this one, Boot would refuse first, this check would be unreachable dead code, and
      * the client would get an unmapped error instead of the 413 this rung is for.
      *

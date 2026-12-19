@@ -36,6 +36,11 @@ public class WebConfig implements WebMvcConfigurer {
      * assumed: "just use the Boot property" has no door here - grep over META-INF/spring-configuration-metadata.json
      * inside spring-boot-webmvc-4.1.1.jar, spring-boot-webmvc-4.1.2.jar, spring-boot-servlet-4.1.1.jar and
      * spring-boot-servlet-4.1.2.jar answers 0 hits for spring.mvc.cors, and 0 Cors-named classes in those two jars.
+     * Re-read 19 Dec 2026 at this stop, 0 word above rewritten: the same grep over
+     * META-INF/spring-configuration-metadata.json inside spring-boot-webmvc-4.2.0.jar and
+     * spring-boot-servlet-4.2.0.jar answers 0 hits for spring.mvc.cors, and a jar-listing grep of those two jars
+     * answers 0 Cors-named entries too; Boot 4.2.0 stands at backend/pom.xml:32. The 4.1.1 / 4.1.2 jars named
+     * above are the jars of 2026-11-03.
      *
      * RATE LIMITING IS RULED NOT NEEDED IN THE SAME RULING, and it is written here because this is the file a reader
      * looking for a limit would open. 0 lines of it exist anywhere in backend/src or frontend/notenode-app/src, and no

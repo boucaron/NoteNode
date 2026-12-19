@@ -1,6 +1,6 @@
 # NoteNode backend
 
-Spring Boot 4.1.2 / Java 17 REST API (PostgreSQL + Silo object store + Keycloak).
+Spring Boot 4.2.0 / Java 21 REST API (PostgreSQL + Silo object store + Keycloak). (labels corrected 19 Dec 2026 -- `backend/pom.xml:32` reads 4.2.0, `:43` reads 21)
 
 ## One-time setup
 

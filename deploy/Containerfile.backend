@@ -23,11 +23,16 @@
 # THE BASE IMAGE, READ FROM A BUILD ARG AND NOT BAKED AS A CLAIM. `eclipse-temurin:17` is the default and it
 # is UNVERIFIED: 0 registry read and 0 fetch has been made from this repository, and the only image on this
 # machine is `docker.io/library/postgres:16` (459 MB, image id ba07bdb15f0f). The measured Java facts on this
-# box are `backend/pom.xml:19` parent `<version>4.1.2</version>`, `backend/pom.xml:30` `<java.version>17</java.version>`,
-# and the JDK this stack compiles with: Eclipse Adoptium `jdk-17.0.14.7-hotspot`, answering
-# `openjdk version "17.0.14" 2025-01-21` / `Temurin-17.0.14+7`. Point this arg at whatever base you actually
+# box are `backend/pom.xml:32` parent `<version>4.2.0</version>`, `backend/pom.xml:43` `<java.version>21</java.version>`,
+# and the JDK this stack compiles with: Eclipse Adoptium `jdk-21.0.13.10002-hotspot`, answering
+# `openjdk version "21.0.13.1" 2026-11-17 LTS` / `Temurin-21.0.13.1+2` (facts corrected 19 Dec 2026 -- the
+# :19/:30 pair and the 4.1.2 / 17 / jdk-17.0.14.7 readings were those of the 25 Nov tree; `scripts/gate.sh:39`
+# defaults `JDK_GLOB` to `jdk-21*` and both Temurin folders stand on this box). Point this arg at whatever base you actually
 # pulled (`--build-arg BACKEND_RUNTIME_IMAGE=...`) -- the same escape-hatch shape `deploy/compose.yaml` uses for
 # the silo tag.
+# Re-taken 19 Dec 2026, 0 word above rewritten: the default this file carries TODAY is
+# `docker.io/library/eclipse-temurin:21` (`:44`, moved 26 Nov 2026 at the owner's word); `eclipse-temurin:17`
+# named above is the default of the day this line was written.
 # A MEASURED CORRECTION, MADE 2026-11-12 AT THE FIRST BUILD EVER RUN ON THIS MACHINE, STATED AS A
 # CORRECTION AND NOT SMOOTHED OVER: the default this file shipped with was `eclipse-temurin:17`, and that
 # value FAILED here for a reason no comment predicted. podman refuses an unqualified short name:

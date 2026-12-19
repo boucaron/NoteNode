@@ -173,6 +173,10 @@ logging:
   # org/springframework/boot/logging/logback/defaults.xml puts ${LOG_LEVEL_PATTERN:-%5p} into BOTH CONSOLE_LOG_PATTERN
   # and FILE_LOG_PATTERN. application-dev.yaml sets no pattern key, so the dev profile inherits this one. Lines that
   # belong to no request (startup, a scheduled run) answer an empty bracket.
+  # Re-taken 19 Dec 2026, 0 line above rewritten: the same reads over spring-boot-4.2.0.jar answer unchanged --
+  # strings over the LoggingSystemProperty class name logging.pattern.level -> LOG_LEVEL_PATTERN (2 hits) and
+  # defaults.xml carries ${LOG_LEVEL_PATTERN:-%5p} in BOTH patterns (2 hits). Boot 4.2.0 at backend/pom.xml:32;
+  # the spring-boot-4.1.1.jar named above is the jar of 2026-11-03.
   pattern:
     level: "%5p [correlationId=%X{correlationId}]"
   level:

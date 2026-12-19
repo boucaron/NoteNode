@@ -134,12 +134,12 @@ The version numbers below are the values the deciding file carries. If your read
 
 ## Backend -- `backend/pom.xml`
 
-- **Spring Boot 4.2.0** (label corrected 19 Dec 2026 -- `backend/pom.xml:32` reads `<version>4.2.0</version>`; the 18 Dec block "Pin correction, 18 Dec 2026" below corrected `java.version` on this line and left this one), `java.version` **17**. Starters: webmvc (`spring-boot-starter-web` is deprecated in Boot 4), data-jpa, validation, security, oauth2-client, oauth2-resource-server. **0 actuator** in the build and 0 in the shipped jar.
+- **Spring Boot 4.2.0** (label corrected 19 Dec 2026 -- `backend/pom.xml:32` reads `<version>4.2.0</version>`; the 18 Dec block "Pin correction, 18 Dec 2026" below corrected `java.version` on this line and left this one), `java.version` **21** (corrected 19 Dec 2026 -- `backend/pom.xml:43` reads `<java.version>21</java.version>`; the 18 Dec block item 2 named this move). Starters: webmvc (`spring-boot-starter-web` is deprecated in Boot 4), data-jpa, validation, security, oauth2-client, oauth2-resource-server. **0 actuator** in the build and 0 in the shipped jar.
 - **PostgreSQL** driver (version Boot-managed).
-- Object store: **`io.minio:minio` 9.0.4** -- that is the Java CLIENT this build compiles, and the code keeps its `Minio*` names. The SERVER this project runs is **pgsty/silo**, a MinIO fork that preserves the S3 API, the `MINIO_*` variables, the `/minio/*` routes and the `.minio.sys` storage format. `okhttp 4.12.0` and `okio 3.9.0` are hand-pinned because Boot 4.1.2 does not manage them.
-- `bcprov-jdk18on 1.86` (declared because Boot does not manage it), `springdoc-openapi-starter-webmvc-ui 3.2.0` (`/v3/api-docs` and `/swagger-ui/**`, both behind this app's own security rule).
+- Object store: **`io.minio:minio` 9.0.4** -- that is the Java CLIENT this build compiles, and the code keeps its `Minio*` names. The SERVER this project runs is **pgsty/silo**, a MinIO fork that preserves the S3 API, the `MINIO_*` variables, the `/minio/*` routes and the `.minio.sys` storage format. `okhttp 4.12.1` and `okio 3.9.0` are hand-pinned because Boot does not manage them (okhttp value corrected 19 Dec 2026 -- `backend/pom.xml:184` reads 4.12.1, okio stands at `:190`; `4.1.2` named here was the Boot of the day, Boot is 4.2.0 at `backend/pom.xml:32`, and the `spring-boot-dependencies-4.2.0.pom` BOM answers 0 okhttp / okio entries too -- re-checked 19 Dec 2026).
+- `bcprov-jdk18on 1.87` (value corrected 19 Dec 2026 -- `backend/pom.xml:76`; declared because Boot does not manage it), `springdoc-openapi-starter-webmvc-ui 3.3.0` (value corrected 19 Dec 2026 -- `backend/pom.xml:283`; `/v3/api-docs` and `/swagger-ui/**`, both behind this app's own security rule).
 - Test-scope: `spring-boot-starter-test`, `spring-security-test`, Testcontainers (`testcontainers`, `testcontainers-junit-jupiter`, `testcontainers-postgresql` -- all Testcontainers 2.x names, versions Boot-managed), `spring-boot-data-jpa-test`. Container-backed tests are excluded by default and run under `-Pcontainer-tests`.
-- Plugins: `spring-boot-maven-plugin`, `jacoco-maven-plugin 0.8.12` (measures coverage, carries no threshold), maven-surefire (holds the container-test exclusion), `dependency-check-maven 13.0.0` **parked** at `phase none` -- put the phase back to `verify` and the scan runs again.
+- Plugins: `spring-boot-maven-plugin`, `jacoco-maven-plugin 0.8.16` (value corrected 19 Dec 2026 -- `backend/pom.xml:388`; measures coverage, carries no threshold), maven-surefire (holds the container-test exclusion), `dependency-check-maven 13.1.0` (value corrected 19 Dec 2026 -- `backend/pom.xml:432`) **parked** at `phase none` -- put the phase back to `verify` and the scan runs again.
 
 ## Services this application talks to
 
@@ -159,20 +159,24 @@ The rest of this line was re-taken as exact at this stop, 19 Dec 2026: `node -v`
 
 **RE-TAKEN 26 Nov 2026 AT THE OWNER'S WORD** ("Ok do the recommended version" -- variant E of the documentation audit recorded in `docs/STATE.md` sections 45 and 46). Everything above this line stands word for word as committed; 0 line above was edited. This block says what the deciding files answer at this stop.
 
+(Forward note added 19 Dec 2026, 0 word of the sentence above rewritten: it was true at its own commit, and two later commits edited lines above it -- `437d9b2` (19 Dec 2026) corrected the Backend `Spring Boot 4.1.2` label in place with its dated bracket beside it, and `1a426b8` (19 Dec 2026) corrected the four Frontend rows, the Toolchain `JDK Temurin 17` label and the `Still exact` row in place, each with dated text beside it, and appended its own re-take blocks.)
+
 | Name | The value today | Where it is written |
 |---|---|---|
 | Spring Boot parent | **4.2.0** | `backend/pom.xml:32` |
-| `tomcat.version` | **11.0.29** -- a hand-pin **above** Boot now (Boot 4.2.0's own BOM names 11.0.27), so a later Boot patch will 0 carry it | `backend/pom.xml:50` |
-| okhttp | **4.12.1** -- still the 4.x line; the 5.5.1 line stands unruled by his word | `backend/pom.xml:177` |
-| okio | **3.9.0** -- Central latest is 3.18.2; ruled "no change", because okio follows okhttp | `backend/pom.xml:183` |
-| bcprov-jdk18on | **1.87** | `backend/pom.xml:69` |
-| springdoc-openapi-starter-webmvc-ui | **3.2.1** | `backend/pom.xml:276` |
-| jacoco-maven-plugin | **0.8.16** | `backend/pom.xml:374` |
+| `tomcat.version` | **11.0.30** (value corrected 19 Dec 2026 -- the 18 Dec block item 1 named the 11.0.29 -> 11.0.30 move) -- a hand-pin **above** Boot now (Boot 4.2.0's own BOM names 11.0.27, `spring-boot-dependencies-4.2.0.pom:215`), so a later Boot patch will 0 carry it | `backend/pom.xml:50` |
+| okhttp | **4.12.1** -- still the 4.x line; the 5.5.1 line stands unruled by his word | `backend/pom.xml:184` (pointer corrected 19 Dec 2026) |
+| okio | **3.9.0** -- Central latest is 3.18.2; ruled "no change", because okio follows okhttp | `backend/pom.xml:190` (pointer corrected 19 Dec 2026) |
+| bcprov-jdk18on | **1.87** | `backend/pom.xml:76` (pointer corrected 19 Dec 2026) |
+| springdoc-openapi-starter-webmvc-ui | **3.3.0** (value corrected 19 Dec 2026 -- 3.2.1 was this row's value at 26 Nov; `backend/pom.xml:286` names the 3.2.1 -> 3.3.0 move) | `backend/pom.xml:283` (pointer corrected 19 Dec 2026) |
+| jacoco-maven-plugin | **0.8.16** | `backend/pom.xml:388` (pointer corrected 19 Dec 2026) |
 | vitest | **5.1.2** | `frontend/notenode-app/package.json:43` |
 
-Still exact as written above: vue 3.5.47, quasar 2.36.0, axios 1.22.0, pinia 4.1.0, vue-router 5.7.1, vditor 4.0.1, vite 8.4.4, vue-tsc 3.4.2, `@playwright/test` 1.66.0, `io.minio:minio` 9.0.4, `java.version` 21, PostgreSQL 16, the Keycloak image 26.8.2, **0** actuator, and `dependency-check-maven` parked at `phase none` (`backend/pom.xml:429`). Read a number off the file that owns it, never off a doc (gotcha G40).
+Still exact as written above: vue 3.5.47, quasar 2.36.0, axios 1.22.0, pinia 4.1.0, vue-router 5.7.1, vditor 4.0.1, vite 8.4.4, vue-tsc 3.4.2, `@playwright/test` 1.66.0, `io.minio:minio` 9.0.4, `java.version` 21, PostgreSQL 16, the Keycloak image 26.8.2, **0** actuator, and `dependency-check-maven` parked at `phase none` (`backend/pom.xml:450` -- pointer corrected 19 Dec 2026; `:429` was the line of the 26 Nov tree). Read a number off the file that owns it, never off a doc (gotcha G40).
 
 (Seven frontend numbers and `java.version` corrected in place on 19 Dec 2026, re-taken from `frontend/notenode-app/package.json:23,25,27,28,31,42,44` and from `backend/pom.xml:43`, which has read `<java.version>21</java.version>` since 26 Nov 2026 -- the Backend Spring Boot row above keeps its committed **17** as written and its correction stands forward in the 18 Dec block ("Pin correction, 18 Dec 2026", item 2). Re-taken as still exact at this stop: `io.minio:minio` **9.0.4** (`backend/pom.xml:164`), PostgreSQL **16** (`deploy/compose.yaml:146`), the Keycloak image **26.8.2** (`deploy/compose.yaml:256`), **0** actuator (`grep -c spring-boot-starter-actuator backend/pom.xml` answers **0**), and the `phase none` park -- the pointer above stands as committed and answers `backend/pom.xml:450` today.)
+
+(Backend rows and the 26 Nov table re-taken 19 Dec 2026 at this stop, every number read off `backend/pom.xml` again: okhttp 4.12.0 -> 4.12.1 (`:184`), the "Boot 4.1.2 does not manage them" claim re-checked on the 4.2.0 BOM (0 okhttp / 0 okio entries), bcprov 1.86 -> 1.87 (`:76`), springdoc 3.2.0 -> 3.3.0 (`:283`), jacoco 0.8.12 -> 0.8.16 (`:388`), dependency-check 13.0.0 -> 13.1.0 (`:432`), `java.version` 17 -> 21 (`:43`), the table `tomcat.version` 11.0.29 -> 11.0.30 (`:50`), the springdoc table row 3.2.1 -> 3.3.0, the table pointers `:177 -> :184`, `:183 -> :190`, `:69 -> :76`, `:276 -> :283`, `:374 -> :388`, and the `phase none` pointer `:429 -> :450`. Re-taken as still exact: Boot 4.2.0 (`:32`), okio 3.9.0 (`:190`), `io.minio:minio` 9.0.4 (`:164`), the vitest 5.1.2 row (`frontend/notenode-app/package.json:43`), and 0 actuator (`grep -c spring-boot-starter-actuator backend/pom.xml` answers 0).)
 
 # Editor Extras
 

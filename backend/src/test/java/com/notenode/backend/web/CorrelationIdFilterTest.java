@@ -45,8 +45,10 @@ import jakarta.servlet.ServletResponse;
  *
  * WHY SecurityFilterProperties APPEARS HERE AND NOT IN THE PRODUCTION FILE. The production file writes -200 and says
  * why; this file is where "below Boot's own security chain" becomes a pinned comparison against the shipped constant
- * instead of a number quoted from a document. spring-boot-security 4.1.1 is a compile-scope dependency of
- * spring-boot-starter-security (read off spring-boot-starter-security-4.1.1.pom), so the constant is on this classpath
+ * instead of a number quoted from a document. spring-boot-security 4.2.0 is a compile-scope dependency of
+ * spring-boot-starter-security (corrected 19 Dec 2026 -- Boot 4.2.0 at backend/pom.xml:32; 4.1.1 was the pin of
+ * the day, read off spring-boot-starter-security-4.1.1.pom, and javap over spring-boot-security-4.2.0.jar answers
+ * the same -100, recorded in CorrelationIdFilterConfig.java:22-23), so the constant is on this classpath
  * without adding anything.
  */
 class CorrelationIdFilterTest {

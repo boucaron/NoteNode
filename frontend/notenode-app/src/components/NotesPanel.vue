@@ -105,12 +105,16 @@
             <!-- WHICH CONTROL THIS CHIP ACTUALLY HAS, MEASURED AND NOT ASSUMED (2026-11-10, `P8` STAGE F, the owner's
                  word, verbatim: "2. ok do it"; docs/P8-PLAN.md section 73). The paragraph above it stands as committed and
                  it is wrong on one point, so the correction is this paragraph and not an edit of that one: the control it
-                 calls "the little x" WAS NEVER DRAWN. The Quasar this application pins (`package.json:22` = 2.35.2)
+                 calls "the little x" WAS NEVER DRAWN. The Quasar this application pins (`package.json:25` = 2.36.0 --
+                 pointer and pin corrected 19 Dec 2026; 2.35.2 at `:22` was the pin of this block's day)
                  declares NO `closable` prop and NO `hide` event on its chip -- `node_modules/quasar/src/components/chip/
                  QChip.js:37-85` lists `removable`, `iconRemove` and `removeAriaLabel` and spells its emits as
                  `update:modelValue` / `update:selected` / `remove` -- and the class every earlier live needle of this phase
                  looked for (`q-chip__close`) occurs ZERO times anywhere in the installed package. No press could ever have
-                 reached the panel's detach, and docs/P8-PLAN.md section 67's `closableIcon:false` answer was a TRUE answer
+                 reached the panel's detach (re-read 19 Dec 2026 on the installed 2.36.0, 0 word above rewritten:
+                 `QChip.js` props open at :37 and emits at :85 spelling `update:modelValue` / `update:selected` /
+                 `remove`, `closable` and `hide` answer 0 and `q-chip__close` answers 0 files -- the readings above
+                 stand unchanged on today's package), and docs/P8-PLAN.md section 67's `closableIcon:false` answer was a TRUE answer
                  about a missing control and not a reader's fault. WHAT LANDS HERE: `closable` -> `removable`, and the
                  binding below moves to the chip's own `@remove` -- the control this framework really draws is
                  `QChip.js:222-232`, a glyph of class `q-chip__icon q-chip__icon--remove cursor-pointer`, named `cancel` by

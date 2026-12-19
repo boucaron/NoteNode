@@ -64,6 +64,10 @@ import com.notenode.backend.web.NotAuthorizedAccessDeniedHandler;
  *    class on disk sits in the 3.1.4 and 3.5.16 jars, and Boot 4 moved the annotation elsewhere - the string
  *    org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest appears on this machine only inside another
  *    jar's META-INF/spring/...imports file. Asking for it would need a SECOND fetch, which is its own ask.
+ *    Re-read 19 Dec 2026 at this stop, 0 word above rewritten: spring-boot-test-autoconfigure-4.2.0.jar answers
+ *    the same -- a jar-listing grep answers 0 autoconfigure/web entries and 0 MockMvc -- and the local repository
+ *    holds 0 spring-boot-webmvc-test / spring-boot-starter-webmvc-test jar at 4.2.0 (only a 4.1.3 folder each),
+ *    so the second-fetch ruling stands on today's 4.2.0 tree (backend/pom.xml:32) too.
  *  - What needs no fetch is already here. SecurityConfig is a plain @Configuration whose bean method takes an
  *    HttpSecurity and a ClientRegistrationRepository, so this file starts a small AnnotationConfigApplicationContext
  *    over SecurityConfig itself, lets the shipped framework build the chain the shipped framework builds, and takes

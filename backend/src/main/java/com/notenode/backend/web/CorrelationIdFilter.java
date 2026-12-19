@@ -36,7 +36,10 @@ import jakarta.servlet.http.HttpServletResponse;
  * chain could not add the header to a refused request. The chain is registered as a servlet-container filter named
  * "springSecurityFilterChain" with the order read from Boot's own properties class: javap -constants over
  * spring-boot-security-4.1.1.jar answers {@code SecurityFilterProperties.DEFAULT_FILTER_ORDER = -100} (and
- * SecurityFilterAutoConfiguration.securityFilterChainRegistration reads getOrder() from it). The registration in
+ * SecurityFilterAutoConfiguration.securityFilterChainRegistration reads getOrder() from it). Re-read 19 Dec 2026
+ * at this stop, 0 word above rewritten: javap over spring-boot-security-4.2.0.jar answers the same -100 unchanged
+ * -- recorded in CorrelationIdFilterConfig.java:22-23 -- and Boot 4.2.0 stands at backend/pom.xml:32; the 4.1.1 jar
+ * named above is the jar of 2026-11-03. The registration in
  * CorrelationIdFilterConfig therefore sits BELOW -100, at -200, and CorrelationIdFilterTest pins that gap against the
  * shipped constant rather than against a number copied from a document. What is NOT claimed here: a live reading of the
  * order on the running stack. backend 2724 serves the classes it loaded at 2026-11-03 20:41:25, so it does NOT carry
