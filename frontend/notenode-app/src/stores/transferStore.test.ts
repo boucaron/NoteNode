@@ -11,6 +11,9 @@ import { useTransferStore } from './transferStore';
 import markdownEditorSource from '../features/editor/useMarkdownEditor?raw';
 // the `.vue` suffix is load-bearing on a `?raw` import -- `BrowseView.vue?raw` in `editorStore.test.ts` spells it so
 import composerSource from '../features/assistant/components/Composer.vue?raw';
+// NEW 2026-12-19 (the visible-half gate): the two files that mount the two footers the one slot has to choose between
+import browseViewSource from '../views/BrowseView.vue?raw';
+import mobileLayoutSource from '../components/MobileLayout.vue?raw';
 import transferStoreSource from './transferStore?raw';
 
 /*
@@ -200,6 +203,41 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
     expect(count(composerSource, 'const pending = transferStore.consumePendingDraft();')).toBe(1);
     // ... and nothing here sends: the Send guard stands as the drop act left it
     expect(composerSource).toContain('if (props.busy || !props.msgInput.trim()) return;');
+    expect(composerSource).toContain('{ immediate: true },');
+  });
+
+  /* NEW PINS 2026-12-19 (THE VISIBLE-HALF GATE -- the owner's ordered fix on the editor toolbar AI button, his report
+     VERBATIM "the success toast fires ... but the text NEVER appears in the visible Message composer"). THE BREAK, as
+     source text: `BrowseView.vue` mounts BOTH layout halves, so TWO composer footers watch the one slot, and the half
+     mounted FIRST -- the mobile one, mounted from page load behind `v-show` and hidden from 1024 px up by the `lt-md`
+     root class -- took it with its own consume and filled a draft behind a `display:none` ancestor. THE FIX, as source
+     text: a footer whose own element answers 0 client rects declines BEFORE the consume and writes nothing, so the slot
+     stands for the half the owner is looking at. 0 store line moved: the one-shot rule this file owns is UNMOVED. */
+  it('the visible-half gate: a footer under the hidden layout half declines the slot (2026-12-19)', () => {
+    // THE PREMISE, pinned on the files that mount it: one view, two halves, and the mobile assistant panel mounted
+    // (`v-show` at `MobileLayout.vue:119`, never `v-if`) whatever the mode chip answers.
+    expect(browseViewSource).toContain('<DesktopLayout');
+    expect(browseViewSource).toContain('<MobileLayout');
+    expect(count(browseViewSource, ':show-assistant="showAssistant"')).toBe(2);
+    expect(count(mobileLayoutSource, '<AssistantChat />')).toBe(1);
+    expect(mobileLayoutSource).toContain('v-show="mobileMode');
+    expect(mobileLayoutSource).toContain('class="row q-pa-none q-ma-none lt-md"');
+    // THE GATE: its own element read, asked ONCE, and asked BEFORE the consume -- a declining half writes nothing.
+    expect(composerSource).toContain('const composerEl = ref<HTMLElement | null>(null);');
+    expect(composerSource).toContain('function isComposerVisible(): boolean {');
+    expect(composerSource).toContain('return el === null || el.getClientRects().length > 0;');
+    expect(composerSource).toContain('if (!isComposerVisible()) return;');
+    expect(count(composerSource, 'isComposerVisible()')).toBe(2); // the declaration + the one ask
+    expect(
+      composerSource.indexOf('if (!isComposerVisible()) return;') <
+        composerSource.indexOf('const pending = transferStore.consumePendingDraft();'),
+      'the decline lands before the consume, not after it',
+    ).toBe(true);
+    // the ref sits on the footer this footer owns: ONE attribute added, 0 element added, 0 element moved
+    expect(count(composerSource, 'ref="composerEl"')).toBe(1);
+    // and the three rules this act must not have touched still stand: one consume, one newline-join, one immediate wake
+    expect(count(composerSource, 'const pending = transferStore.consumePendingDraft();')).toBe(1);
+    expect(count(composerSource, "emit('update:msgInput',")).toBe(2);
     expect(composerSource).toContain('{ immediate: true },');
   });
 

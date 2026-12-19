@@ -96,10 +96,42 @@ function isInternalDrag(e: DragEvent): boolean {
    consume's own null write wakes it a second time and it appends nothing. `immediate: true` catches a transfer written
    while this footer did not exist yet -- `showAssistant` is a `v-if` in `DesktopLayout.vue` / `MobileLayout.vue`, so a
    hidden panel means no composer to append to, and the text waits for the panel to open. */
+/* THE VISIBLE HALF TAKES THE SLOT (2026-12-19, the owner's ordered fix; his report VERBATIM -- the toolbar AI button
+   "works and the success toast fires ... but the text NEVER appears in the visible Message composer"). WHY THE TEXT
+   VANISHED, read out of this tree and not guessed: `src/views/BrowseView.vue` mounts BOTH layout halves --
+   `<DesktopLayout>` at :19 (root class `gt-sm`, `DesktopLayout.vue:43`) and `<MobileLayout>` at :49 (root class
+   `lt-md`, `MobileLayout.vue:2`, which `node_modules/quasar/dist/quasar.css:12129-12133` switches to
+   `display: none !important` from 1024 px up). Both halves are in the DOM and only one is on screen -- the same double
+   mount `../components/BrowseOtherDialogs.vue:34` names for the tree and the notes table. `showAssistant` is
+   `ref(false)` at `../features/navigation/useLayoutPanels.ts:360` and its only writer is the desktop `lightbulb`, so on
+   a wide screen the MOBILE half's `<AssistantChat />` is mounted from page load (its assistant wrapper is `v-show` at
+   `MobileLayout.vue:119` -- shown, never unmounted), while THIS footer exists only once the panel is opened. Vue runs a
+   component `watch` as a pre-flush job carrying that component's uid (`job.id = instance.uid` at
+   `node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js:6581`, the queue ordered by `findInsertionIndex` at
+   :293, uids handed out in creation order at :8437), so the hidden mobile footer -- mounted earlier, lower uid -- woke
+   FIRST and its own consume took the one-shot slot: the text landed in a draft behind a `display:none` ancestor, and
+   this footer's wake read `null` and appended nothing. THE RULE THIS ACT ADDS, one line: a footer whose own element
+   answers 0 client rects declines the slot and writes NOTHING, so the slot stands for the half the owner is looking
+   at. WHAT STANDS UNMOVED: the one-shot consume, `immediate: true`, the newline rule, the Send guard and 0 element
+   order. `el === null` is NOT a refusal -- a `watch` with `immediate: true` runs inside setup, before any template ref
+   exists, which is exactly the "transfer written while this footer did not exist yet" case the block above owns. This
+   harness mounts 0 component (0 jsdom, `src/api/client.test.ts` names why), so the claim is pinned as source text in
+   `src/stores/transferStore.test.ts`. */
+const composerEl = ref<HTMLElement | null>(null);
+
+/** False only when this footer sits under a `display:none` ancestor -- the BrowseView half the owner is not on. */
+function isComposerVisible(): boolean {
+  const el = composerEl.value;
+  return el === null || el.getClientRects().length > 0;
+}
+
 const transferStore = useTransferStore();
 watch(
   () => transferStore.pendingDraft,
   () => {
+    // 2026-12-19: the half that is not on screen declines here, BEFORE the consume, so the slot survives for the half
+    // that is -- the block above names why the hidden half used to win it.
+    if (!isComposerVisible()) return;
     const pending = transferStore.consumePendingDraft();
     if (pending === null) return;
     appendDraft(pending);
@@ -146,6 +178,7 @@ function onPaste(e: ClipboardEvent): void {
 
 <template>
   <footer
+    ref="composerEl"
     class="q-footer native-composer"
     @dragover.capture="onDragOver"
     @drop.capture="onDrop"
