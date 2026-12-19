@@ -94,7 +94,13 @@ export type AppKey =
   | 'thinkingLow'
   | 'thinkingMedium'
   | 'thinkingHigh'
-  | 'language';
+  | 'language'
+  // COPY TO EDITOR (2026-12-19 SECOND HALF, the assistant -> editor transfer): the button label, the prefix row of the
+  // success toast (the character count is APPENDED to it, the `editor.transfer.sent.copy` idiom), and the refusal the
+  // press answers when the editor panel is not on screen. Three rows, nine locales, the module's OWN dictionary.
+  | 'copyToEditor'
+  | 'copyToEditorSent'
+  | 'copyToEditorRefused';
 
 // Display names shown in the switcher, in each language's own script.
 export const LOCALE_NAMES: Record<AppLocale, string> = {
@@ -190,6 +196,9 @@ const M = {
     thinkingMedium: 'Medium',
     thinkingHigh: 'High',
     language: 'Language',
+    copyToEditor: 'Copy to Editor',
+    copyToEditorSent: 'Text sent to the editor: ',
+    copyToEditorRefused: 'The editor is not on screen - open it first',
   },
   de_DE: {
     brand: 'ScopedChat2',
@@ -269,6 +278,9 @@ const M = {
     thinkingMedium: 'Mittel',
     thinkingHigh: 'Hoch',
     language: 'Sprache',
+    copyToEditor: 'In Editor kopieren',
+    copyToEditorSent: 'Text an Editor gesendet: ',
+    copyToEditorRefused: 'Der Editor ist nicht sichtbar - zuerst öffnen',
   },
   es_ES: {
     brand: 'ScopedChat2',
@@ -348,6 +360,9 @@ const M = {
     thinkingMedium: 'Medio',
     thinkingHigh: 'Alto',
     language: 'Idioma',
+    copyToEditor: 'Copiar al editor',
+    copyToEditorSent: 'Texto enviado al editor: ',
+    copyToEditorRefused: 'El editor no está visible - ábrelo primero',
   },
   fr_FR: {
     brand: 'ScopedChat2',
@@ -428,6 +443,9 @@ const M = {
     thinkingMedium: 'Moyen',
     thinkingHigh: 'Élevé',
     language: 'Langue',
+    copyToEditor: "Copier dans l'éditeur",
+    copyToEditorSent: "Texte envoyé à l'éditeur : ",
+    copyToEditorRefused: "L'éditeur n'est pas visible - ouvrez-le d'abord",
   },
   ja_JP: {
     brand: 'ScopedChat2',
@@ -507,6 +525,9 @@ const M = {
     thinkingMedium: '中',
     thinkingHigh: '高',
     language: '言語',
+    copyToEditor: 'エディターにコピー',
+    copyToEditorSent: 'テキストをエディターに送信しました: ',
+    copyToEditorRefused: 'エディターが表示されていません - まず開いてください',
   },
   ko_KR: {
     brand: 'ScopedChat2',
@@ -586,6 +607,9 @@ const M = {
     thinkingMedium: '중간',
     thinkingHigh: '높음',
     language: '언어',
+    copyToEditor: '편집기에 복사',
+    copyToEditorSent: '텍스트를 편집기에 보냈습니다: ',
+    copyToEditorRefused: '편집기가 화면에 없습니다 - 먼저 여세요',
   },
   pt_BR: {
     brand: 'ScopedChat2',
@@ -665,6 +689,9 @@ const M = {
     thinkingMedium: 'Médio',
     thinkingHigh: 'Alto',
     language: 'Idioma',
+    copyToEditor: 'Copiar para o editor',
+    copyToEditorSent: 'Texto enviado ao editor: ',
+    copyToEditorRefused: 'O editor não está na tela - abra-o primeiro',
   },
   ru_RU: {
     brand: 'ScopedChat2',
@@ -744,6 +771,9 @@ const M = {
     thinkingMedium: 'Средний',
     thinkingHigh: 'Высокий',
     language: 'Язык',
+    copyToEditor: 'Скопировать в редактор',
+    copyToEditorSent: 'Текст отправлен в редактор: ',
+    copyToEditorRefused: 'Редактор не на экране - сначала откройте его',
   },
   zh_CN: {
     brand: 'ScopedChat2',
@@ -823,6 +853,9 @@ const M = {
     thinkingMedium: '中',
     thinkingHigh: '高',
     language: '语言',
+    copyToEditor: '复制到编辑器',
+    copyToEditorSent: '文本已发送到编辑器: ',
+    copyToEditorRefused: '编辑器不在屏幕上 - 请先打开它',
   },
 } as const;
 

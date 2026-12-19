@@ -390,7 +390,14 @@ describe('what the composable now owns (the same lines, read where they live)', 
     // this one cannot need it, because the guard above already returned without an instance.
     expect(count(markdownEditorSource, 'vditorInstance.value?.destroy();')).toBe(1);
     expect(count(markdownEditorSource, 'vditorInstance.value.destroy();')).toBe(1);
-    expect(count(markdownEditorSource, 'watch(')).toBe(3); // 2 rebuild routes + the D-3 comment that names one of them
+    /* RE-POINTED 2026-12-19 SECOND HALF (assistant -> editor, the owner's ordered reverse of the same day's transfer):
+       3 became 4. THE NEW `watch(` IS ONE REAL WATCHER added to the composable -- the consume half of the reverse slot
+       (`() => transferStore.pendingEditorText`), which hands what it takes to the existing `insertValue` hook. The two
+       rebuild routes and the D-3 comment that names one of them stand UNMOVED, and so does every needle the row below
+       this one counts: `vditorInstance.value?.destroy();` 1, `vditorInstance.value.destroy();` 1, `buildEditor({` 3,
+       `contentBaseline.value =` 2, `editorStore.setContentBaseline(` 2. THE ACT ADDS 0 `Notify`, 0 `msg('`, 0 dictionary
+       row and 0 `getValue()` read -- the insert reuses the hook the upload and the attachment dialog already call. */
+    expect(count(markdownEditorSource, 'watch(')).toBe(4); // 2 rebuild routes + the D-3 comment + 2026-12-19 SECOND HALF's consume watcher
     // The 768 px route is UNTOUCHED by this act, needle for needle.
     expect(markdownEditorSource).toContain('watch(isMobileLayout,');
     expect(markdownEditorSource).toContain('console.log(\n      `layout crossed 768px:');
@@ -1017,7 +1024,17 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        THE SIBLING PIN OF THIS SAME NUMBER stands in `src/i18n/messages.test.ts` (the `grew` table) and is
        re-pointed in the same act to the same 631, and to the same 638 after the 7-line CITATION CORRECTION this act
        added to that file's dated block. */
-    expect(lines(markdownEditorSource)).toBe(638);
+    /* RE-POINTED 2026-12-19 SECOND HALF (assistant -> editor -- the owner's ordered "Copy to Editor" act, the REVERSE
+       of the transfer this file's own rows pin): 638 became 684, 46 lines, `git diff --numstat` at this stop reading
+       46 / 0 for that path -- a 26-line dated block comment (the ASSISTANT -> EDITOR note, its caret paragraph
+       included), 16 lines of code and 4 blank lines. THE 16 CODE LINES, counted off the file: the five lines of the
+       decline-and-consume body with its closing brace, the six lines of its watcher, the `after()` announcement, and the
+       three withdrawals (two rebuild destroys, one `onUnmounted`). THE ACT ADDS NOTHING the rows above count: `Notify.create(`
+       still 7, `msg('` still 8, `readOnlyNote.` still 4, `refuseInsert` still 3, `getValue()` in the CODE still 7,
+       `buildEditor({` still 3, `sendToAssistant(captured);` still 1, `event.preventDefault();` still 1. THE SIBLING PIN
+       OF THIS SAME NUMBER stands in `src/i18n/messages.test.ts` (the `grew` table) and is re-pointed in the same act to
+       the same 684, the lesson section 57 wrote down. */
+    expect(lines(markdownEditorSource)).toBe(684);
     expect(lines(vditorConfigSource)).toBe(292);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(112);

@@ -1108,7 +1108,22 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        here, the second exclusion dropping every `.test.ts`. Re-taken out-of-band through the same two exclusions:
        `find src` for `.ts` and `.vue`, minus the `src/api/` folder, minus every test sibling, answers 197 on
        2026-12-19. */
-    expect(paths).toHaveLength(197);
+    /* RE-POINTED 2026-12-19 SECOND HALF (assistant -> editor, the owner's ordered "Copy to Editor" act -- the REVERSE
+       of the transfer of the first half of the same day): 197 -> 198, ONE file -- `src/features/assistant/composables/
+       useSendToEditor.ts`, the press half of the bridge (its gate on the editor panel, its one store write, its two
+       `Notify` answers) called by `ChatList.vue` and `Composer.vue`. It joins the assistant folder, so that folder
+       answers 48 where the paragraph above counted 46 and its `composables/` 15 where they counted 14; 0 file left the
+       folder and 0 file was deleted. WHAT MOVES AND WHAT DOES NOT, named rather than left to be discovered: the axios
+       gate below still answers the empty list (re-taken at this stop: `grep -c "from 'axios'"
+       src/features/assistant/composables/useSendToEditor.ts` answers 0); the shared-CLIENT gate still answers the ONE
+       file `../router/index.ts` (`grep -c "api/client"` on that file answers 0); the URL-literal gate below is UNMOVED at
+       its 10 occurrences (`grep -c "const url = "` answers 0) and that file spells 0 `fetch(` (`grep -c "fetch("` answers
+       0) -- its only imports are `quasar`'s `Notify`, `src/stores/transferStore.ts` and the assistant module's own
+       `../i18n/app`. Its ONE new `quasar` import is 0 request: `src/features/assistant/` has always drawn Quasar
+       components from its templates and `Notify` is the plugin `src/main.ts` registers. The file stands 72 lines --
+       inside the 250 aim, so it joins no over-aim row. Re-taken out-of-band through the same two exclusions: `find src`
+       for `.ts` and `.vue`, minus the `src/api/` folder, minus every test sibling, answers 198 on 2026-12-19. */
+    expect(paths).toHaveLength(198);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

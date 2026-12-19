@@ -1633,3 +1633,17 @@ body.body--dark .assistant-chat .menu-panel {
   max-height: calc(50vh - 12px);
   overflow-y: auto;
 }
+
+/* COPY TO EDITOR (2026-12-19 SECOND HALF, the assistant -> editor act): the ONE skin this act needs.
+   The four new buttons draw themselves: the shared `button` rule at :135 skins every native button of this module, the
+   one in the message action row re-wears `.copy-btn` at :296 beside the Copy it stands next to, and 0 colour, 0 font
+   and 0 border is written for any of them. The other three ride rules that already fit: the inline-edit box button
+   wears 0 class exactly like the Save / Cancel beside it, the second reasoning button re-wears `reasoning-copy` at
+   :393, and the composer footer's button sits in the flex row the 18 Dec FOOTER SCROLLER block already lets wrap. WHAT DOES NOT WRAP TODAY is the message action row: the row this act grew from two buttons to
+   three (Copy, Copy to Editor, and -- on a user message -- Modify), spelled `display: flex` at :305 with 0 wrap, so on
+   a narrow panel the third button is pushed past the item's own edge. One declaration, appended rather than edited
+   into the committed rule: the row now wraps onto its own second line, and the `min-height: 32px` it already carries
+   keeps the row's height honest when it holds one line or two. 0 selector of this sheet moved and 0 element moved. */
+.assistant-chat .native-list .msg-actions {
+  flex-wrap: wrap;
+}

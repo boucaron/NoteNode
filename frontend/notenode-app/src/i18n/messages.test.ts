@@ -3349,8 +3349,17 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
         the `msg('` count of that file is re-taken at this stop and answers 8, UNMOVED, and `Notify.create(` answers
         7, UNMOVED. THE SIBLING PIN OF THIS SAME NUMBER stands in `features/editor/useMarkdownEditor.test.ts` and is
         re-pointed in the same act to the same 638. */
+    /* RE-POINTED 2026-12-19 SECOND HALF (assistant -> editor -- the owner's ordered "Copy to Editor" act): ONLY THIS
+       TABLE'S FIRST ROW MOVED. `useMarkdownEditor.ts` 638 became 684 (434 OVER the 250 aim, 66 short of the 500 redesign
+       line) -- `git diff --numstat` at this stop reads 46 / 0 for that path: 16 code lines of the consume half of the
+       reverse transfer (the decline-and-consume body, its watcher, the `after()` announcement, three withdrawals), a
+       26-line dated block comment and 4 blank lines. THE ACT KEYS NO ROW OF THIS DICTIONARY and adds no locale: the three new sentences it
+       speaks are the assistant module's own (`features/assistant/i18n/app.ts`, nine locales), `msg('` in that file is
+       re-taken at this stop and answers 8, UNMOVED, and `Notify.create(` answers 7, UNMOVED. THE SIBLING PIN OF THIS
+       SAME NUMBER stands in `features/editor/useMarkdownEditor.test.ts` and is re-pointed in the same act to the same
+       684 -- the two pins of one file are re-pointed TOGETHER, the lesson section 57 wrote down. */
     const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 638, 388],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 684, 434],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260, 10],
@@ -3685,7 +3694,19 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        this stop), and the four assistant composables this act thinned to accessors asked it 0 times before and ask it
        0 times now. Re-taken out-of-band with the glob's own shape, run from `src/i18n`:
        `find .. -type f \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' | wc -l` answers 208 on 2026-12-19. */
-    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(208);
+    /* RE-POINTED 2026-12-19 SECOND HALF (assistant -> editor, the owner's ordered "Copy to Editor" act): 208 -> 209,
+       ONE file -- `src/features/assistant/composables/useSendToEditor.ts`, the press half of the reverse transfer (its
+       gate, its store write and its two `Notify` answers), which `ChatList.vue` and `Composer.vue` call. It joins the
+       assistant folder's `composables/`, so that folder answers 48 where the paragraph above counted 46 and its
+       `composables/` 15 where they counted 14. WHAT DID NOT MOVE, named: 0 row of THIS dictionary joined and 0 word was
+       added here -- the three rows this act keys are `features/assistant/i18n/app.ts`'s own, so the `MESSAGE_KEYS` count
+       this row sits beside stands at its pinned 310 -- and the caller count below is UNMOVED and NOT re-pointed: the new
+       composable spells 0 import of this entry point -- the very regex the assertion below runs (`from '(\.\.\/)+
+       i18n\/messages'`) answers 0 on it, and what the file's own header carries is a PROSE name of the path, not an
+       import -- and `useMarkdownEditor.ts`, which this act grew by 46 lines, still asks it 8 times, UNMOVED (re-taken at
+       this stop with `grep -o "msg('" | wc -l`). Re-taken out-of-band with the glob's own shape, run from `src/i18n`:
+       `find .. -type f \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' | wc -l` answers 209 on 2026-12-19. */
+    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(209);
     expect(sweepPaths.includes('./messages.ts'), 'the composer itself sits in the sweep, spelled `./messages.ts`').toBe(
       true,
     );

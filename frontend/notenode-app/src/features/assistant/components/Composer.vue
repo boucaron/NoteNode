@@ -6,6 +6,12 @@ import { useAppLocale } from '../i18n/app';
 // half writes a selection into this store; this footer reads it out. `src/stores/` is the only seam --
 // `features/assistant/**` still imports 0 from `features/editor/**` and the reverse stands.
 import { useTransferStore } from '../../../stores/transferStore';
+// COPY TO EDITOR (2026-12-19 SECOND HALF, the owner's ordered REVERSE of this footer's own transfer): the DRAFT half of
+// the assistant -> editor bridge. The press body -- gate, store write, the two toasts -- stands in
+// `../composables/useSendToEditor.ts`; this footer hands it its own `msgInput` and nothing else. 0 rule of the forward
+// direction moves: the `appendDraft` reader below, its (slot, tick) pair, its visible-half decline and its Send guard
+// all stand exactly as committed, and 0 line of this footer's editor import changes.
+import { useSendToEditor } from '../composables/useSendToEditor';
 
 // The footer composer: a Vditor message editor bound to msgInput and the Send
 // button. Pure presentational — forwards to App.vue's composable refs (msgInput,
@@ -163,6 +169,9 @@ function isComposerVisible(): boolean {
 }
 
 const transferStore = useTransferStore();
+// 2026-12-19 SECOND HALF: the press side of the reverse transfer, called by the footer's own new button below. Its gate
+// asks the editor panel at press time, so 0 state and 0 ref join this component.
+const { sendToEditor } = useSendToEditor();
 // 2026-12-19: the pair (slot, tick) -- a slot write wakes this, and so does a layout wake over a waiting slot
 // (the block above names the mobile case).
 watch(
@@ -229,6 +238,19 @@ function onPaste(e: ClipboardEvent): void {
       {{ t('dropImageRejected') }}
     </p>
     <VEditor :value="msgInput" :busy="busy" @update:value="emit('update:msgInput', $event)" />
+    <!-- THE DRAFT-TO-EDITOR BUTTON (2026-12-19 SECOND HALF), the reverse of the editor toolbar's `AI` button: it hands
+         the WHOLE draft to the editor instead of taking text out of it. Its guard is the empty half of the Send
+         guard only -- 0 send, so a request in flight is untouched by this button -- and it stands AFTER the editor
+         mount and BEFORE the Send button, so the footer's element order stands (`composerScroller.test.ts` pins Send
+         after the mount). -->
+    <button
+      :disabled="!msgInput.trim()"
+      :aria-label="t('copyToEditor')"
+      class="copy-editor-btn"
+      @click="sendToEditor(msgInput)"
+    >
+      <q-icon name="edit_note" class="q-mr-xs" /><span>{{ t('copyToEditor') }}</span>
+    </button>
     <button :disabled="busy || !msgInput.trim()" :aria-label="t('send')" class="q-btn send-btn" @click="send">
       <q-icon name="send" class="q-mr-xs" /><span>{{ busy ? t('thinking') : t('send') }}</span>
     </button>

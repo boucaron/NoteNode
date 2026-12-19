@@ -7,6 +7,12 @@ import type { Session, SessionItem } from '../types';
 import { useCheckRange } from '../composables/useCheckRange';
 import { useChatClipboard } from '../composables/useChatClipboard';
 import { useReasoningPanel } from '../composables/useReasoningPanel';
+// COPY TO EDITOR (2026-12-19 SECOND HALF, the owner's ordered REVERSE of the same day's editor -> assistant transfer):
+// the press group of the assistant ->
+// editor bridge. Its gate, its one store write and its two toasts stand in `../composables/useSendToEditor.ts`, the
+// same sibling-under-`composables/` shape the three imports above carry -- so the three buttons this file gains call
+// ONE body, and this component stays blind to the editor: 0 editor import, the seam is `src/stores/transferStore.ts`.
+import { useSendToEditor } from '../composables/useSendToEditor';
 // SPLIT 2026-12-18 (review row 8, the 250-line aim): three groups left this file for siblings under
 // `../composables/` -- the shift+click range selection (`useCheckRange.ts`), the clipboard copies and
 // their transient 'Copied' refs (`useChatClipboard.ts`), and the reasoning-panel collapse state
@@ -118,6 +124,11 @@ const { reasonExpanded, toggleReasoning, reasoningTokenCount } = useReasoningPan
 // The refs come back as refs, so the template bindings `copiedSeq === it.seq` and
 // `copiedReasoningSeq === it.seq` unwrap exactly as they did when the refs were declared here.
 const { copiedSeq, copiedReasoningSeq, copyThinking, copyContent } = useChatClipboard();
+
+// The reverse transfer's press (`../composables/useSendToEditor.ts`): asked by this file's three text surfaces -- the
+// reasoning body, the inline-edit draft and every message's action row. 0 state is added here: the group's own gate
+// reads the editor panel at press time and refuses there, so 0 new ref joins this component.
+const { sendToEditor } = useSendToEditor();
 </script>
 
 <template>
@@ -135,6 +146,9 @@ const { copiedSeq, copiedReasoningSeq, copyThinking, copyContent } = useChatClip
         <div class="q-toolbar msg-actions">
           <button @click="copyContent(editDraft, it.seq)">
             <q-icon name="content_copy" class="q-mr-xs" /><span>{{ t('copy') }}</span>
+          </button>
+          <button type="button" @click="sendToEditor(editDraft)">
+            <q-icon name="edit_note" class="q-mr-xs" /><span>{{ t('copyToEditor') }}</span>
           </button>
           <button @click="saveEdit(it)">
             <q-icon name="save" class="q-mr-xs" /><span>{{ t('save') }}</span>
@@ -173,6 +187,12 @@ const { copiedSeq, copiedReasoningSeq, copyThinking, copyContent } = useChatClip
                   copiedReasoningSeq === it.seq ? t('copied') : t('copyThinking')
                 }}</span>
               </button>
+              <!-- 2026-12-19 SECOND HALF: the reasoning text takes the same two doors the reply text takes -- clipboard here, the
+                   editor there. The `?? ''` is 0 new rule: this branch only renders when reasoning exists, and it is
+                   the type that has to be told so (`SessionItem['reasoning']` is `string | undefined`). -->
+              <button type="button" class="reasoning-copy" @click.stop="sendToEditor(it.reasoning ?? '')">
+                <q-icon name="edit_note" class="q-mr-xs" /><span>{{ t('copyToEditor') }}</span>
+              </button>
             </template>
           </div>
         </div>
@@ -181,6 +201,13 @@ const { copiedSeq, copiedReasoningSeq, copyThinking, copyContent } = useChatClip
             <q-icon name="content_copy" class="q-mr-xs" /><span>{{
               copiedSeq === it.seq ? t('copied') : t('copy')
             }}</span>
+          </button>
+          <!-- THE MESSAGE-TO-EDITOR BUTTON (2026-12-19 SECOND HALF): the reverse of the editor toolbar's
+               `AI` button, drawn on the same row the `Copy` button already stands on and carrying the same `copy-btn`
+               skin -- 0 new selector, 0 new colour. Role-blind like the Copy beside it: the row is the action row of
+               EVERY message, and the text worth a note is often the one the owner typed. -->
+          <button type="button" class="copy-btn" @click="sendToEditor(it.content)">
+            <q-icon name="edit_note" class="q-mr-xs" /><span>{{ t('copyToEditor') }}</span>
           </button>
           <button v-if="it.role === 'user'" class="modify-btn" @click="modify(it.seq)">
             <q-icon name="edit" class="q-mr-xs" /><span>{{ t('modify') }}</span>

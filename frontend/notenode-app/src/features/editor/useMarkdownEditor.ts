@@ -378,6 +378,46 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     Notify.create({ type: 'warning', message: msg('editor.transfer.empty.copy'), timeout: 5000 });
   };
 
+  /* ASSISTANT -> EDITOR (2026-12-19 SECOND HALF, the owner's ordered REVERSE of the same day's editor -> assistant
+     transfer -- a "Copy to Editor" button in
+     every assistant surface that shows or composes text). WHAT LANDS HERE is the CONSUME half of the same one-shot
+     bridge, in the one file that owns the live instance: `../assistant/composables/useSendToEditor.ts` writes the slot
+     and this composable takes it out once and hands it to Vditor. THE INSERT IS THE ONE THIS APP ALREADY HAS: the
+     `insertValue` hook above, the same hook the upload `success` path and the attachment dialog's Insert button call
+     -- 0 second insert path, 0 new write rule, and its read-only refusal hook (the negative toast) answers
+     a marked note VISIBLY with the copy `./noteReadOnly.ts` already carries, so this act keys 0 dictionary row of
+     `src/i18n/messages.ts` and adds 0 `Notify` of its own. `render` is passed `true` explicitly: this is markdown
+     arriving, not a raw DOM string.
+
+     DECLINE BEFORE CONSUME, the 19 Dec visible-half lesson spelled for this side: with 0 live instance this handler
+     reads NOTHING and writes NOTHING, so the slot stands exactly as the press left it -- a rebuild that destroys the
+     instance mid-flight cannot swallow a transfer, and the press side has already answered that press visibly (the
+     refusal toast is `useSendToEditor.ts`'s, asked against `editorReady` and the panel's own client rects BEFORE the
+     write). WHY 0 WAKE IS ENOUGH HERE, unlike the composer: the composer sits behind a `v-show` its own feature cannot
+     see, so it needs the layout's tick; this watcher is woken by the only write the slot ever gets, and the press is
+     refused unless an instance was live and on screen at the press. A slot left standing is replaced by the next press,
+     the same way a draft-side slot left standing is.
+
+     WHAT THE INSERT DOES TO THE CARET, named not hidden: Vditor's `insertValue` inserts AT THE EDITOR'S RANGE
+     (`node_modules/vditor/dist/index.js:16024-16053`, and `getEditorRange` :4833-4854 -- the window selection when it
+     lies inside the editor, else the mode's saved range, else a collapsed range at the top of the element after a
+     focus). So the text lands where the caret is, exactly as an attachment insert lands there today. 0 baseline moves:
+     this writes the editor and NOT `contentBaseline`, so the 'Unsaved Changes / Discard' guard (step 12) sees the insert
+     as the dirty edit it is and the save path stays the only writer of the note. */
+  const takeTextFromAssistant = () => {
+    if (vditorInstance.value === null) return; // THE DECLINE, before any read of the slot
+    const pending = transferStore.consumePendingEditorText();
+    if (pending === null) return;
+    insertValue(pending, true);
+  };
+
+  watch(
+    () => transferStore.pendingEditorText,
+    () => {
+      takeTextFromAssistant();
+    },
+  );
+
   // The one registration and the one removal, on the `useShortcuts.ts` idiom: the SAME function object both ways, so
   // an unmount really does detach this composable's listener.
   onMounted(() => {
@@ -386,6 +426,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
 
   onUnmounted(() => {
     window.removeEventListener('keydown', sendSelectionToAssistant);
+    transferStore.withdrawEditorPanel(); // 2026-12-19 SECOND HALF: this composable's instance stops being usable with it
   });
 
   /* D-3 fix (P4.fix-2), moved unchanged: a builder, so the watcher can re-run the identical setup for the
@@ -434,6 +475,9 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
           contentBaseline.value = vditorInstance.value?.getValue() ?? '';
         }
         readOnlyNote.rebuilt(currentNote.value); // every build is an EDITABLE instance: re-apply the mode (D-3)
+        // 2026-12-19 SECOND HALF: the instance announces itself USABLE here, in the vendor's own ready hook,
+        // with the container it was built into -- the assistant's press asks this name, not an id it does not own.
+        transferStore.publishEditorPanel(editorContainerId(isMobile));
       },
     });
   };
@@ -456,6 +500,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
 
     const carried = vditorInstance.value?.getValue() ?? contentBaseline.value ?? '';
 
+    transferStore.withdrawEditorPanel(); // 2026-12-19 SECOND HALF: 0 instance stands between the destroy and the next `after()`
     vditorInstance.value?.destroy();
     vditorInstance.value = null;
 
@@ -484,6 +529,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
 
       const carried = vditorInstance.value.getValue() ?? contentBaseline.value ?? '';
 
+      transferStore.withdrawEditorPanel(); // 2026-12-19 SECOND HALF: the same sliver, on the language route
       vditorInstance.value.destroy();
       vditorInstance.value = null;
 

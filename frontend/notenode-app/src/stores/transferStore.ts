@@ -34,12 +34,39 @@ export interface TransferState {
    *  on the pair (this tick, the slot above) and re-runs its own decline-or-consume; the one-shot rule below
    *  means a wake over an already-taken slot reads `null` and lands nothing. */
   wakeTick: number;
+
+  /* THE REVERSE SLOT (2026-12-19 SECOND HALF, the owner's ordered act: a "Copy to Editor" affordance in the assistant, the
+   *  REVERSE of the 19 Dec editor -> assistant transfer). Same shape, other direction: the assistant writes text it
+   *  shows or composes (an assistant reply, its reasoning, a draft) and the editor takes it out ONCE and inserts it
+   *  into the live Vditor. ONE-SHOT by the same rule as `pendingDraft`: the read takes the text and empties the slot
+   *  in the same act, so one press lands once whatever re-renders follow it. Initialised to `null`: a page that has
+   *  never seen the button has nothing waiting. */
+  pendingEditorText: string | null;
+
+  /** WHICH EDITOR PANEL THE LIVE INSTANCE STANDS IN (2026-12-19 SECOND HALF): `''` until the editor publishes one, then the id of
+   *  the container the instance was built into (`vditor` / `vditorMobile`). THE REASON IT TRAVELS AS A STRING AND NOT
+   *  AS AN ELEMENT: `uiStore.ts`'s rule, which `useMarkdownEditor.ts` quotes for the instance itself -- a store holding
+   *  an element would hold the editor. So the seam hands over a NAME and the asker does its own `getElementById` read,
+   *  the way `Composer.vue` does its own `getClientRects()` read. Without the name the assistant would have to spell an
+   *  id it does not own -- `EDITOR_CONTAINER_IDS` lives in `../features/editor/vditorConfig.ts`, and the two features
+   *  still import 0 from each other. */
+  editorPanelId: string;
+
+  /** Whether an editor instance is LIVE RIGHT NOW (2026-12-19 SECOND HALF): true between the instance's own `after()` and its
+   *  `destroy()`, false before the first build and through a rebuild. State only -- the editor writes it at its four
+   *  build/destroy sites and nothing reads it but the assistant's press-side refusal. */
+  editorReady: boolean;
 }
 
 export const useTransferStore = defineStore('transfer', {
   state: (): TransferState => ({
     pendingDraft: null,
     wakeTick: 0,
+    // 2026-12-19 SECOND HALF (assistant -> editor, the owner's ordered "Copy to Editor" act): the reverse slot and the
+    // two facts the editor publishes about its own panel. In-page state like the two lines above it, 0 storage.
+    pendingEditorText: null,
+    editorPanelId: '',
+    editorReady: false,
   }),
 
   actions: {
@@ -63,6 +90,37 @@ export const useTransferStore = defineStore('transfer', {
      *  layout internals and only ever watches (slot, tick). */
     wake() {
       this.wakeTick += 1;
+    },
+
+    /** THE REVERSE WRITE (2026-12-19 SECOND HALF): the assistant's half of the reverse bridge, mirroring `sendToAssistant` line for
+     *  line -- an empty string stores nothing, so a press over an empty draft is a silent no-op on this side too and
+     *  0 dictionary row is keyed for it. A later press REPLACES what is waiting, as the forward slot does. */
+    sendToEditor(text: string) {
+      if (!text) return;
+      this.pendingEditorText = text;
+    },
+
+    /** THE REVERSE READ, and the one-shot half: it reads the slot and clears it, so the value it returns is returned
+     *  to one caller only. `null` means nothing is waiting -- which is what a second wake over a taken slot answers. */
+    consumePendingEditorText(): string | null {
+      const pending = this.pendingEditorText;
+      this.pendingEditorText = null;
+      return pending;
+    },
+
+    /** THE EDITOR'S ANNOUNCEMENT (2026-12-19 SECOND HALF): written in `useMarkdownEditor.ts`'s `after()` -- the vendor's own "the
+     *  instance is ready" hook -- with the container id that instance was built into. It names both halves of "usable":
+     *  an instance is live and here is the panel it lives in. */
+    publishEditorPanel(containerId: string) {
+      this.editorPanelId = containerId;
+      this.editorReady = true;
+    },
+
+    /** THE EDITOR'S WITHDRAWAL (2026-12-19 SECOND HALF): written at its `destroy()` sites and its unmount. It flips the flag and
+     *  writes 0 slot -- a transfer that is already waiting is not this act's to throw away, and the container id stays
+     *  as the name of the panel the next build will take. */
+    withdrawEditorPanel() {
+      this.editorReady = false;
     },
   },
 });
