@@ -98,3 +98,85 @@ REMAINS, in order:
    pre-fix counterfactual run.
 5. Scratch lives in /c/msys64/Downloads/ (nn_*, untracked, 0 ledger per rule 8). 0 tag, 0 branch, 0 merge, 0 push
    taken anywhere in this session.
+
+## CLOSING ADDENDUM 2026-12-19 16:55 (session end, at the owner's word verbatim: "you are out of context, write
+what is done, what remains in the appropriate file. don't do anything else, no babble, no side job... don't commit
+the handoff file about the progress")
+
+State at the closing, re-taken: branch master, HEAD 6d1fe2e (the HANDOFF commit itself); working tree clean save
+THIS appended section -- left UNCOMMITTED per the word above, the only uncommitted path in this repo. Full 7-run
+gate behind the handoff commit: logs/gate/20261219-165437 (backend 2 runs 0, frontend 5 runs 0, dist 540 files
+sha256 OK; newest prior frontend-only green logs/gate/20261219-134855, 69 files / 1,360 tests / 0). Servers live
+unchanged since the 18 Dec restart: vite 27100, model 2948, backend 28684, Keycloak 23120, silo 15964, postgres
+7124. Everything in DONE A-E above stands committed (15 commits d36dfed..82a833d plus 6d1fe2e = 16, 0 push).
+
+REMAINS unchanged, verbatim force: row 1 (fresh login capture + owner's-eye reading, real PHONE transfer check
+after a hard reload, real Send on /v1, the 18 Dec panel list) and every decision row 2(a)-(r), 3, 4. Next hand:
+start at REMAINS row 1, re-take all numbers, 0 inherit, one-line commits, JAVA_HOME inline at every gate call,
+0 push, 0 commit of THIS file's appended sections without the owner's word.
+
+## CLOSING ADDENDUM 2 2026-12-20 (appended at the owner's ordered word "Delegate a worker for 1, 2 and 3", 2 being
+## the HANDOFF record; the 18 Dec "don't commit the handoff file" and the 19 Dec "0 commit of THIS file's appended
+## sections without the owner's word" both stand until this word, which now covers committing the addenda)
+
+STATE re-taken at the writing: branch master, HEAD 7360e5c; 22 commits since the 19 Dec close 6d1fe2e (all one-line,
+staged by path, 0 -A, 0 push -- this repo has 0 remote); working tree clean save THIS file (the 16-line 19 Dec
+addendum above joins the history with THIS commit). Gates: newest frontend-only green logs/gate/20261220-182415
+(5 runs 0; vitest 78 files / 1475 tests); newest FULL 7-run green stands at 20261219-165437 (0 backend file moved
+since). Servers re-taken: backend RESTARTED this day -- pid 8556 on 8085 (profile dev, Started CoreApplication in
+5.646 s, /api/notes 401 without token) started by hand, NOT by stack.sh: the bare start still dies on the dead
+issuer in the git-ignored application-dev.yaml (row 2(a) OPEN), so the process carries SPRING_APPLICATION_JSON with
+the db identity (user notenode_app, 20 chars, 0 value printed) AND the issuer override on BOTH keys to
+http://localhost:8082/realms/notenode -- the exact string proven from the live Keycloak discovery document
+(.well-known/openid-configuration "issuer"), 0 inherited. vite dev pid 29216 on 5173; model 2948 (:8080), Keycloak
+23120 (127.0.0.1:8082), silo 15964 (:9000), postgres 7124 (:5432) unchanged.
+
+DONE this day, past the 19 Dec close (22 commits; one-line messages per the 18 Dec rule):
+- 20 commits 6d1fe2e..f1a5f0a: copy-to-editor buttons + reverse transfer slot (dc4be48); docs re-takes incl.
+  docs/P8-PLAN.md restored byte-exact (437d9b2, b2d233b, 2ae7770, 1a426b8); stale pin/pom/quasar citations
+  re-pointed (763e2c0); queue copy + mobile editor wake (8081cdd); honest toasts + wrap css pin (926b1a4); night
+  abc-notation paper (1c89644); gate census writes census.log (8a4cae4); model default resolves from the fetched
+  list (2adadf6); ONE storage namespace with one-time legacy copy, 0 deletes (1fa273c); 99 debug logs out + 4
+  re-classified (7b985ac); scaffold dead css out (85e0e75); pointer-event swap (e956198); layout clamp ceiling +
+  reclamp + drag guard + open/mode flags (afb9140, fbe5f2e rows 1-4); narrow-column toolbar 460 threshold
+  (b3c4642); row 7 comment sweep (f1a5f0a).
+- 5f11c04 THE STOP ACT (the owner's ordered "Stop button for chat", closing the row 11 finding -- the exact words
+  stand in assistantSessionStore.ts: "beginReply aborts only the PREVIOUS stream fetch; there is no user-facing
+  Stop"): footer Send slot swaps to a Stop button while busy (v-if/v-else, idle markup byte-unchanged); store
+  stopReply()/wasStopped() + stoppedControllers WeakSet + liveControllers ref-count (busy clears only at 0 live);
+  the stopped slot KEEPS its partial content + reasoning, marked 'stopped', persisted with saveSession(target);
+  error precedence (an error on the slot stands, 0 positive toast); llm.ts final-decode flush (every COMPLETE SSE
+  line up to the cut kept; only an unclosed data: fragment dropped -- the "0 byte silently thrown away" overclaim
+  re-pointed); .stop-btn mirrors all five .send-btn heads; 3 dictionary rows x 9 locales; 12 paths, +1018/-35,
+  77 files / 1466 tests behind it at the time; a delegated review caught the empty-slot + busy-race +
+  error-clobber + overclaim items and they are IN this commit.
+- 7360e5c BUILT-IN TOOLS DEFAULT OFF (the owner's "I see the thinking tokens, but I don't have the answer",
+  first proven on ScopedChat2, ported here): re-measured live on :8080 at this stop -- body WITH tools: 16
+  reasoning deltas, 3 tool_calls deltas, finish_reason "tool_calls", 0 content delta; the same body without
+  tools: 34 content deltas, finish "stop". This client runs 0 tool loop, so the ON default answered empty.
+  notenode.useTools now reads ON only from a stored 'true' (matches what persistSetting stores); reset writes
+  false + removes the row. 4 body pins + realCapturedStreamShape.test.ts (5 pins over the byte-exact captured
+  stream class: keep-alive comment lines, empty role chunk, reasoning+content order, [DONE], the tool_calls turn
+  answers 0 content 0 crash). Gate 20261220-182415 green.
+- LIVE RE-PROOF 6/6 PASS on 5173 with the fixes in (scratch ~/Downloads/nn_stop_reproof_20261220/, 18 shots):
+  idle 1 send/0 stop; mid-stream stop keeps 70 DOM/71 stored chars + badge stopped + localStorage state 'stopped'
+  + toast "Reply stopped, kept: 71"; reload byte-identical; supersede orphan 0 kept 0 in storage, second stop
+  kept 55/56; real-shape un-stopped stream completes (278 chars, reasoning panel 475 chars); live body carries
+  0 tools by default, the settings box restores both tool names when ticked, 0 console errors, 0 login, 0 real
+  8080/8085 request.
+- CROSS-REPO: this act traveled to ScopedChat2 -- f0346bc (port), 19eb3de (same tools fault, same fix), 7500e83
+  (its handoff); its main stands 3 ahead of origin/main awaiting the owner's manual push (this shell cannot
+  answer the credential dialog).
+
+FINDINGS named, 0 action: a stopped partial re-enters the NEXT request as a finished assistant turn (memory.ts
+state-blind to 'stopped') -- design consequence 0 one has ruled; the kept-count toast reads content chars only
+(stop mid-reasoning says "kept: 0" while reasoning bytes stay kept); the tools box, when ticked, still produces
+the no-answer turn (0 tool loop by design); notenode.toolTime/toolInfo keep ON defaults but ride 0 body until the
+master toggle turns on; two stale committed pointer eras in assistant.css comments (":137"-era, ":111/:113"-era
+readings drifted) named not rewritten.
+
+REMAINS unchanged in force: row 1 (fresh login capture + the owner's-eye list -- now also the Stop button day/night
+faces + glyph on 5173) and every decision row 2(a)-(r) -- 2(a) the permanent issuer pointer, 2(o) session.ts:88
+:8081 pin (3 of 6 noLogin specs), 2(m) testcontainers, 2(p) editor split, 2(q) useModelList dead deps included --
+plus the new named rows above each wait their own place. Next hand: re-take everything here before acting, 0
+inherit, one-line commits, JAVA_HOME inline at every gate call, 0 push.
