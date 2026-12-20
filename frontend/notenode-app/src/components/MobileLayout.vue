@@ -10,8 +10,18 @@
          already carry, it stands 2 / 2 in this file, and "larger" is taken here as the WIDTH his sentence was about -- if
          he meant TALLER, that number is his to rule and it is named in section 54, not changed by this hand. -->
     <div v-show="mobileMode === 'tree'" class="col-12">
-      <!-- Sidebar -->
-      <div v-show="showSidebar" class="q-pa-sm scroll" style="height: calc(-128px + 100vh); overflow-y: auto">
+      <!-- Sidebar. THE DESKTOP FLAG GATES 0 DRAWER ON THIS HALF -- 2026-12-20 (review row 2, DESKTOP FLAG LEAKING TO THE
+           PHONE, the owner's ordered fix; the ruling is dated at `showSidebar` in `../features/navigation/useLayoutPanels.ts`).
+           WHY THE GATE COMES OFF: this half's tree is one of the three halves the mode chip cycles, so `mobileMode` above
+           already decides whether it is on screen, and `showSidebar` -- written only by the DESKTOP toggle branch -- can
+           only contradict it. Measured before this line was written (`nn_review_layout_20261220/probe_review2.mjs` H5a /
+           H5b): seeded `notenode.sidebarOpen='false'`, a 412 boot drew chip `Tree` with the tree inner 0 px tall, and no
+           press below 1024 could bring it back (recovery needed the desktop-width press H5d). THE SHAPE TAKEN: 0 new state
+           and 0 new binding -- the drawer is gated by the chip and by nothing else, the way this half already reads 0
+           `showAssistant` (pinned in `./MobileLayout.test.ts`). The prop stays declared and bound so the view's binding
+           census stands; on this half it is read by nothing, and the DESKTOP half is unchanged: `DesktopLayout.vue` still
+           gates its sidebar and its handle on the flag. -->
+      <div class="q-pa-sm scroll" style="height: calc(-128px + 100vh); overflow-y: auto">
         <!-- THE TREE PANEL (`TreePanel.vue`, 2026-10-26): the same one `DesktopLayout.vue` renders. This surface's own
              decision is the class - the mobile panel does not scroll the way the desktop one does - and the handlers
              below are still this layout's, because a tree selection here emits TWO events onward. -->

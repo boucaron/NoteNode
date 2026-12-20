@@ -141,12 +141,21 @@ export const ASSISTANT_OPEN_STORAGE_KEY = 'notenode.assistantOpen';
 /** Which half the mobile layout shows, as the last chip press left it. */
 export const MOBILE_MODE_STORAGE_KEY = 'notenode.mobileMode';
 
-/** How far above its own floor a dragged width may sit and still be read as "parked at the floor by the clamp" rather
- *  than as a choice (option 2c). 24 is a pick bounded by two measurements, not a round number: the drag that destroyed
- *  a stored 500 moved 1 px (150 -> 151, RESULTS 4 J5), and the smallest INTENTIONAL drag this project has measured
- *  moved 38 px (the pointer-swap note above cites 38 / 180 / 180). 24 stands between them -- above both handles (16)
- *  and above the 10 px frame gap this file names, well under the narrowest drag a user means. */
-export const CLAMP_FLOOR_TOLERANCE = 24;
+/* How little a drag may MOVE, while a shelter stands, and still be read as a scratch and not as a choice.
+ *
+ *  RENAMED AND RE-SEMANTICISED 2026-12-20 by review row 3 (the owner's ordered REFINEMENT, `nn_review_layout_20261220`).
+ *  It was `CLAMP_FLOOR_TOLERANCE = 24`: a band measured UP FROM each panel's own floor, which decided shelter by WHERE a
+ *  drag sat. It is now a movement tolerance asked of the drag itself, because what measured was that the band refused
+ *  choices a user meant -- see THE RULE AS REFINED, 2026-12-20 (review row 3) in the block below `shelteredWidth`.
+ *
+ *  THE SAME FOUR MEASUREMENTS BOUND THE NEW NUMBER, re-taken off the two scratch folders and not inherited: the scratch
+ *  that destroyed a stored 500 moved 1 px (150 -> 151, RESULTS 4 J5, re-taken live as `probe_review3` K0 and as this
+ *  act's live proof 3); the smallest DELIBERATE drag this project has measured moved 10 px (the +10 px assistant drag of
+ *  `probe_review2` C9c, 220 -> 230); the smallest one measured before it moved 38 px (the pointer-swap note above cites
+ *  38 / 180 / 180); and the near-floor choice the band used to refuse moved 20 px (150 -> 170, `probe_review3` K1). 4
+ *  stands above the 1 px scratch and under all three real drags -- the widest scratch this layout can be seen to make
+ *  is one or two px of pointer jitter, and the narrowest drag a user means is wider than that. */
+export const DRAG_SCRATCH_TOLERANCE = 4;
 
 /** `fontSize`'s baseline, in rem ("1rem baseline"). */
 export const FONT_DEFAULT_SIZE = 1;
@@ -215,14 +224,29 @@ export function clampAssistantWidth(startWidth: number, delta: number, maxWidth?
 /** One dragged panel width, floored and capped. THE ORDER OF THE TWO CLAMPS IS THE RULING: the floor is applied first
  *  and the cap second, EXCEPT where the cap sits under the floor -- there the floor wins, because a panel narrower
  *  than its own floor is useless to read while a row that over-subscribes by a few px is what wraps the layout.
- *  Measured above, that case cannot be reached in the band this row is drawn in. */
+ *  Measured above, that case cannot be reached in the band this row is drawn in.
+ *
+ *  DATED APPEND 2026-12-20 (review row 1, the ULTRA-WIDE CEILING CONTRADICTION, the owner's ordered fix): the row's own
+ *  max is now met by `PANEL_WIDTH_CEILING` before it is applied, so a drag cannot land on, write, or display a width the
+ *  reader will refuse. THE MEASURED CASE (`/c/msys64/Downloads/nn_review_layout_20261220/probe_review4.mjs`, leg W):
+ *  a 4600 px window carries a 4590 px row, and the sidebar max answers 4590 - 250 - 16 = **4324**; the over-drag landed
+ *  4324, WROTE 4324, and the next boot refused its own number (read ceiling 4000) and came back at the 300 default -- a
+ *  choice the write side made and the read side erased. The same probe at 3200 landed 2924 and restored 2924, which is
+ *  what names the broken band: `PANEL_WIDTH_CEILING < row max`, reachable from about a 4,280 px window up. THE SHAPE OF
+ *  THE FIX: the ceiling joins THIS shared clamp instead of becoming a second guard at a write site, so the DISPLAYED
+ *  width, the width written at the drag end and the width the reader trusts are the same number -- a wider window caps
+ *  at 4000, persists 4000 and restores 4000 (live proof 1). 0 new constant: it is the ceiling the read side already
+ *  names, now asked on the write side too. 0 rule above moved: the floor-vs-cap ruling, the row as the max, and the
+ *  no-window fallback all stand, capped by the same 4000. */
 export function clampDraggedWidth(startWidth: number, delta: number, minWidth: number, maxWidth?: number): number {
   const floored = Math.max(minWidth, startWidth + delta);
   if (maxWidth === undefined) {
-    return floored;
+    return Math.min(floored, PANEL_WIDTH_CEILING);
   }
 
-  return Math.min(floored, Math.max(minWidth, maxWidth));
+  /* The narrower of the two caps wins, and the floor still outranks both -- a row that promises less than a panel's
+     floor gets the floor, ceiling asked or not. */
+  return Math.min(floored, Math.max(minWidth, Math.min(maxWidth, PANEL_WIDTH_CEILING)));
 }
 
 /** The widest the SIDEBAR may be: the row, minus what the editor must keep, minus both handles, minus the width the
@@ -387,24 +411,36 @@ export function readStoredMobileMode(storage: PanelFlagStorage, key: string, fal
  *  WHY BOTH ENDS AND NOT ONE: a desktop user parked at 500 who drags down to 160 starts outside the band, so his choice
  *  lands; a phone detour starts at the floor because the clamp put it there, so its scratch does not. THE HONEST COST:
  *  a real drag that starts at a clamp-parked floor AND lands within 24 px of it is read as a scratch and 0 write -- the
- *  narrow band where a hand cannot tell a scratch from a choice, paid to keep a desktop width alive. */
+ *  narrow band where a hand cannot tell a scratch from a choice, paid to keep a desktop width alive.
+ *
+ *  THE RULE AS REFINED, 2026-12-20 (review row 3, the owner's ordered fix; 0 line above is rewritten -- the cost the
+ *  paragraph just named is the one that turned out to be paid by a real choice, and the review measured him paying it):
+ *  half 1 stands untouched -- a re-clamp that lowers a width shelters it, in memory, 0 write. Half 2 changed: the
+ *  shelter now blocks a drag END only when that drag barely MOVED, `|dragged - startWidth| <= DRAG_SCRATCH_TOLERANCE`
+ *  (4 px). WHAT MEASURED THE CHANGE, re-taken (`probe_review2.mjs` C9c / C9d / C9e and `probe_review3.mjs` K0-K4): a
+ *  deliberate +10 px assistant drag off a clamp-parked 220 was REFUSED and a reload still answered 420 (C9c), a 20 px
+ *  150 -> 170 was REFUSED (K1), and only a third drag that left the band wrote (K2 -> K3 -> K4: 230, then 170, then a
+ *  reload at 170). A user meant one number and had to make two drags to keep it. WHAT THE REFINEMENT PRESERVES, each
+ *  half re-taken live (proof 3): the phone-boot 1 px scratch still writes 0 and the stored 500 survives; 0 shelter means
+ *  0 protection, so a fresh-context near-floor drag writes what it landed on; and a real drag out of the near-floor
+ *  zone saves on the FIRST drag and clears the shelter it stood on. WHAT THE POSITION NO LONGER DECIDES: a 20 px choice
+ *  made standing on the floor is a choice, and it writes 20 px. */
 export function shelteredWidth(beforeClamp: number, afterClamp: number, current: number | null): number | null {
   if (afterClamp < beforeClamp) return beforeClamp;
   return current;
 }
 
 /** May this drag END write its width? See the block above. `sheltered` is the width an earlier re-clamp took away, or
- *  null when nothing was ever taken from this run. */
-export function shouldStoreDraggedWidth(
-  dragged: number,
-  startWidth: number,
-  sheltered: number | null,
-  minWidth: number,
-): boolean {
+ *  null when nothing was ever taken from this run.
+ *
+ *  DATED APPEND 2026-12-20 (review row 3): this function's FOURTH argument, the panel's own floor, left with the band it
+ *  defined -- the test is the drag's movement now, and a movement asks nothing of where the drag sits. Both drag ends
+ *  still hand their floor to the CLAMP above (`SIDEBAR_MIN_WIDTH` / `ASSISTANT_MIN_WIDTH`) and pass 0 floor here. */
+export function shouldStoreDraggedWidth(dragged: number, startWidth: number, sheltered: number | null): boolean {
   if (sheltered === null) return true;
 
-  const pinnedAtFloor = startWidth <= minWidth + CLAMP_FLOOR_TOLERANCE && dragged <= minWidth + CLAMP_FLOOR_TOLERANCE;
-  return !pinnedAtFloor;
+  const scratched = Math.abs(dragged - startWidth) <= DRAG_SCRATCH_TOLERANCE;
+  return !scratched;
 }
 
 /** `handleFontIncrease`: one step up, rounded the way the original rounded (`toFixed(2)` + unary `+`). */
@@ -523,6 +559,17 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
   const mobileMode = ref<MobileMode>(readStoredMobileMode(browserPanelFlagStorage, MOBILE_MODE_STORAGE_KEY, 'tree'));
 
   /** BEGIN SIDE BAR STUFF */
+  /* `showSidebar` IS THE DESKTOP HALF'S FLAG -- 2026-12-20 (review row 2, DESKTOP FLAG LEAKING TO THE PHONE, the owner's
+     ordered fix). WHY THE FLAG IS DESKTOP-ONLY, in the two lines the ruling asked for: (1) the phone half has no sidebar
+     to hide -- its tree is one of the three halves the mode chip cycles, so `mobileMode` already decides whether the
+     tree is on screen and the flag can only contradict it; (2) the flag has no phone writer -- `toggleSidebar`'s mobile
+     branch changes `mobileMode` and touches 0 flag, so a `false` stored on a desktop made the phone tree unreachable
+     with 0 phone control that could bring it back (measured: seeded `sidebarOpen='false'`, a 412 boot answers tree
+     drawer hidden, `probe_review2.mjs` H5a / H5b, and recovery needed a press at >= 1024, H5d). THE ACTUAL GATE now
+     lives in the layout markup -- `MobileLayout.vue` gates its tree drawer on the chip and reads 0 flag, the way that
+     file already reads 0 `showAssistant`. THIS ref, its read, its one writer and its one storage key all stand
+     unmoved, and the desktop toggle behavior is unchanged (`DesktopLayout.vue` still gates its sidebar and handle on
+     it, pinned at `DesktopLayout.test.ts:204`). */
   const showSidebar = ref(readStoredFlag(browserPanelFlagStorage, SIDEBAR_OPEN_STORAGE_KEY, true));
   const showAssistant = ref(readStoredFlag(browserPanelFlagStorage, ASSISTANT_OPEN_STORAGE_KEY, false));
 
@@ -567,7 +614,13 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
        tree -> editor -> AI and a reload at 412 came back on tree. One write per press. THE WRITE THE CYCLE DOES NOT
        GAIN, named: the reverse-wake watcher below also lands a mode (`'editor'`, on a phone "Copy to Editor" press),
        and it writes 0 -- a half a TRANSFER moved is not a half the user chose with the chip, which is the same ruling
-       the re-clamp carries for a width the row took away. */
+       the re-clamp carries for a width the row took away.
+       DATED APPEND 2026-12-20 (review row 4, the owner's ordered ruling on a STORED HALF VS A VISIBLE HALF): the
+       sentence naming 0 write in that watcher is the ruling of this act, and review row 4 reversed it. A reverse
+       "Copy to Editor" press LANDS the phone on the editor half -- measured at 412 (`probe_review5.mjs` P6: the halves
+       moved to `[false,true,false]`, the chip read `Editor`) while `notenode.mobileMode` still read `assistant`, so a
+       reload put the phone back on the AI half the user had left. A landing the user can SEE is a state change, and the
+       watcher now writes the half it lands (two writes of this key in this file: this cycle and that landing). */
     browserPanelFlagStorage.write(MOBILE_MODE_STORAGE_KEY, mobileMode.value);
 
     /* THE TRANSFER WAKE (2026-12-19, the owner's ordered fix, his report VERBATIM "in mobile mode it does not
@@ -629,13 +682,27 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
      queued press and a landing, not a cycle. WHY THE DESKTOP BRANCH STAYS WRITE-FREE, like the forward wake above:
      `lt.md` returns first, and a desktop editor answers client rects at the press, so the desktop press never asks
      and never needs an answer. 0 timer, 0 polling, 0 observer, 0 new store field of its own, and the forward wake of
-     `toggleSidebar` above stands UNMOVED at its one call site. */
+     `toggleSidebar` above stands UNMOVED at its one call site.
+
+     DATED APPEND 2026-12-20 (review row 4, STORED HALF VS VISIBLE HALF AFTER A TRANSFER, the owner's ordered ruling):
+     this watcher now WRITES the half it lands. WHY, measured (`/c/msys64/Downloads/nn_review_layout_20261220/probe_review5.mjs`,
+     leg P6 at 412): the press moved the phone to the editor half -- halves `[false,true,false]`, chip `Editor`, the
+     draft landed in the editor -- and wrote 0 flag, so `notenode.mobileMode` stayed `assistant` and the next reload put
+     the phone back on the AI half. The visible half and the stored half disagreed until the user pressed the chip. THE
+     RULING: a landing IS a state change, so it writes the same key the cycle writes, in the same act, 0 extra render
+     and 0 extra wake. WHAT STANDS UNMOVED, each half pinned in `./useLayoutPanels.test.ts`: the RESTORE path still
+     writes 0 and wakes 0 -- the mode ref is a storage read at its own initialiser and reaches neither this watcher nor
+     `wake` / `wakeEditor` (the afb9140 pin); the FORWARD direction (chip lands on `assistant`, the draft wakes there)
+     is untouched; and the desktop branch still returns before any of it. */
   watch(
     () => useTransferStore().editorWakeTick,
     () => {
       if (!$q.screen.lt.md) return; // 0 desktop write: the mode chip is the mobile drawer's business, as above
       if (mobileMode.value === 'editor') return; // the echo of this handler's own deferred bump lands here
       mobileMode.value = 'editor';
+      /* THE LANDING WRITES ITS OWN HALF (2026-12-20, review row 4, dated above): one write per landing, the same key and
+         the same value spelling the chip cycle uses -- so a reload comes back on the half this press left the phone on. */
+      browserPanelFlagStorage.write(MOBILE_MODE_STORAGE_KEY, mobileMode.value);
       const wakeTheEditorHalf = () => {
         useTransferStore().wakeEditor();
       };
@@ -757,10 +824,10 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
     removeDragListeners();
     // Stored at the END of a drag and not per mousemove: one drag is one choice, and a write per mousemove is a write
     // per pixel the pointer travels.
-    /* THE CLAMPED-FLOOR GUARD (2026-12-20, option 2c): a scratch off a panel the clamp parked at its floor writes 0,
-       so a phone detour cannot overwrite the width this run remembers. A drag that leaves the floor's neighbourhood
-       writes, and drops the shelter it was standing on. */
-    if (shouldStoreDraggedWidth(sidebarWidth.value, startWidth, sidebarShelter.value, SIDEBAR_MIN_WIDTH)) {
+    /* THE CLAMPED-FLOOR GUARD (2026-12-20, option 2c), REFINED THE SAME DAY by review row 3 (dated at `shouldStoreDraggedWidth`):
+       a drag that barely moved while a shelter stood writes 0, so a phone detour cannot overwrite the width this run
+       remembers. A drag that moved writes, and drops the shelter it was standing on -- on the FIRST drag, at 4 px. */
+    if (shouldStoreDraggedWidth(sidebarWidth.value, startWidth, sidebarShelter.value)) {
       browserPanelWidthStorage.write(SIDEBAR_STORAGE_KEY, sidebarWidth.value);
       sidebarShelter.value = null;
     }
@@ -785,8 +852,9 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
 
   const stopResizeAssistant = () => {
     removeDragListeners();
-    // THE SAME GUARD on the mirror side, at that panel's own floor (2026-12-20, option 2c).
-    if (shouldStoreDraggedWidth(assistantWidth.value, startWidth, assistantShelter.value, ASSISTANT_MIN_WIDTH)) {
+    // THE SAME GUARD on the mirror side (2026-12-20, option 2c; refined by review row 3, dated above). The floor this
+    // panel owns is still asked by the CLAMP on the line above and 0 more.
+    if (shouldStoreDraggedWidth(assistantWidth.value, startWidth, assistantShelter.value)) {
       browserPanelWidthStorage.write(ASSISTANT_STORAGE_KEY, assistantWidth.value);
       assistantShelter.value = null;
     }
@@ -898,6 +966,14 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
      as they move for a press. THE CONSEQUENCE OF REUSING IT, said rather than hidden: `nightMode`'s own
      `console.log('nightMode')` (`:308`) now answers once at boot for a dark-OS visitor, beside the
      log a press gives -- a committed line of a committed handler, left as it is.
+
+     RE-TAKEN 2026-12-20 (review row 7, the stale-prose sweep -- comments only, 0 behaviour touched): the three lines
+     above name a printed line this file no longer has. `7b985ac` ("console strip: 99 debug logs out, 4 refusals
+     re-classified to warn", 2026-12-19) took `nightMode`'s and `dayMode`'s debug lines out; the strip's own dated note
+     stands above `dayMode`, a few lines below this block. So a dark-OS boot now moves the store, Quasar's `Dark`, the
+     document class and the editor theme and prints nothing at all. THE CONSEQUENCE THIS SENTENCE MEANT TO NAME is
+     unchanged in kind and truer than it was: reusing the handler means a boot runs exactly what a press runs -- which
+     today is 0 log and the same four side effects.
 
      WHY IT IS DEFERRED TO `onMounted` AND NOT RUN INLINE -- A FAULT THIS HAND PUT IN AND THE OWNER CAUGHT AT
      THE SCREEN, HIS WORDS VERBATIM: "Uncaught (in promise) ReferenceError: can't access lexical declaration

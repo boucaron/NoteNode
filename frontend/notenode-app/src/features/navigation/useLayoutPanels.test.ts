@@ -11,7 +11,7 @@ import {
   SIDEBAR_STORAGE_KEY,
   ASSISTANT_STORAGE_KEY,
   PANEL_WIDTH_CEILING,
-  CLAMP_FLOOR_TOLERANCE,
+  DRAG_SCRATCH_TOLERANCE,
   SIDEBAR_OPEN_STORAGE_KEY,
   ASSISTANT_OPEN_STORAGE_KEY,
   MOBILE_MODE_STORAGE_KEY,
@@ -72,6 +72,15 @@ import chromeSource from '../../components/BrowseChrome.vue?raw';
 // Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1, decision D-17): `isDark`'s template binding left
 // BrowseView.vue for the History dialog's renderer, which is fed ONE prop, so the spelling became `model.isDark`.
 import otherDialogsSource from '../../components/BrowseOtherDialogs.vue?raw';
+/* ADDED 2026-12-20 (review row 2, THE DESKTOP FLAG LEAKING TO THE PHONE): the flag's other half -- the mobile layout --
+   is read here because that is where the leak was, and a markup claim about which gate the tree drawer rides is a
+   SOURCE-SHAPE claim (G50), the same shape `MobileLayout.test.ts` and `DesktopLayout.test.ts` make about this file. */
+import mobileLayoutSource from '../../components/MobileLayout.vue?raw';
+/* ADDED with the row above (review row 2): the DESKTOP half is read too, because the ruling of that row is a pair --
+   the phone drawer stops reading the flag, and the desktop sidebar keeps reading it. `DesktopLayout.test.ts:204` counts
+   the same pair from that file; the count below is the same measurement from this one, so a later hand cannot move the
+   leak to the half that has no sidebar to hide. */
+import desktopLayoutSource from '../../components/DesktopLayout.vue?raw';
 
 /*
  * P4.2 - why this test exists.
@@ -927,7 +936,9 @@ describe('THE SYNTHETIC RESIZE DISPATCHED AT EVERY DRAG STEP (2026-12-18, row 4 
 describe('THE READ-TIME CEILING (2026-12-20, option 2a): an absurd stored width never reaches the row', () => {
   it('the ceiling is named, and it is named against the two measurements that bound it', () => {
     expect(PANEL_WIDTH_CEILING).toBe(4000);
-    // RESULTS 1 (probe 1 + probe 9): 1e9 shipped a 33,554,162 px row -- 8x the ceiling, and chromium's own element
+    // RESULTS 1 (probe 1 + probe 9): 1e9 shipped a 33,554,162 px row -- 8388x the ceiling ("8x" was the wording,
+    // corrected in place 2026-12-20 by review row 7f: 33,554,162 / 4000 = 8388.54, and the stored 1e9 itself is 250000x
+    // it, pinned on the row below), and chromium's own element
     // cap 2^25 = 33,554,432 is what stopped it, not this file.
     expect(1000000000).toBeGreaterThan(PANEL_WIDTH_CEILING);
     expect(1000000000 / PANEL_WIDTH_CEILING).toBe(250000);
@@ -936,6 +947,10 @@ describe('THE READ-TIME CEILING (2026-12-20, option 2a): an absurd stored width 
     const widestMeasuredMax = maxSidebarWidth(1910, ASSISTANT_DEFAULT_WIDTH, true);
     expect(widestMeasuredMax).toBe(1224);
     expect(widestMeasuredMax < PANEL_WIDTH_CEILING).toBe(true);
+    /* RE-TAKEN 2026-12-20 (review row 7f, the stale-prose sweep: a wording fix above and two pins here). What measures:
+       the row Chromium actually drew -- 33,554,162 px -- is 8388x the ceiling, and the stored 1e9 itself is 250000x it. */
+    expect(33554162 / PANEL_WIDTH_CEILING).toBe(8388.5405);
+    expect(Math.floor(33554162 / PANEL_WIDTH_CEILING)).toBe(8388);
     // ...and the ceiling leaves every floor and default reachable: it undercuts nothing this layout can ask for.
     expect(PANEL_WIDTH_CEILING > SIDEBAR_MIN_WIDTH).toBe(true);
     expect(PANEL_WIDTH_CEILING > ASSISTANT_MIN_WIDTH).toBe(true);
@@ -979,6 +994,55 @@ describe('THE READ-TIME CEILING (2026-12-20, option 2a): an absurd stored width 
     expect(writes.length).toBe(0);
     // The one door to a width this file owns is still a drag END: two write sites, both of them drag ends.
     expect(countWidths(layoutPanelsSource, 'browserPanelWidthStorage.write(')).toBe(2);
+  });
+
+  it('THE WRITE SIDE MEETS THE READ SIDE (2026-12-20 review row 1): the 4600 px window caps its drag AT the ceiling, and the capped width survives the reload it used to fail', () => {
+    /* THE MEASURED CONTRADICTION, as arithmetic (`/c/msys64/Downloads/nn_review_layout_20261220/probe_review4.mjs`, leg
+       W): a 4600 px window carries a 4590 px row, the sidebar max answers 4590 - 250 - 16 = 4324, the drag landed 4324,
+       WROTE 4324, and the next boot refused its own stored number and drew 300. The read side and the write side were
+       guarding different numbers. */
+    const row = 4590;
+    const dragMax = maxSidebarWidth(row, 0, false);
+    expect(dragMax).toBe(4324);
+    expect(dragMax > PANEL_WIDTH_CEILING).toBe(true);
+
+    // The over-drag that used to land on the row's own max now lands ON the ceiling, displayed and written as one number.
+    const landed = clampDraggedWidth(500, 4000, SIDEBAR_MIN_WIDTH, dragMax);
+    expect(landed).toBe(PANEL_WIDTH_CEILING);
+    expect(landed).toBeLessThanOrEqual(PANEL_WIDTH_CEILING);
+
+    // WHY THAT IS THE FIX: 4324 is a width this file's own reader refuses; 4000 is one it trusts and restores.
+    const refuse = (raw: string): number =>
+      readStoredPanelWidth({ read: () => raw, write: () => undefined }, SIDEBAR_STORAGE_KEY, SIDEBAR_DEFAULT_WIDTH);
+    expect(parseStoredPanelWidth(4324)).toBe(null);
+    expect(refuse('4324')).toBe(300);
+    expect(parseStoredPanelWidth(landed)).toBe(PANEL_WIDTH_CEILING);
+    expect(refuse(String(landed))).toBe(PANEL_WIDTH_CEILING);
+
+    // BELOW the ceiling 0 behaviour moved: the same probe's 3200 window landed 2924 and restored 2924 before this act,
+    // and it still lands 2924 now -- the cap only ever bites where the row promises more than 4000.
+    const narrower = maxSidebarWidth(3190, 0, false);
+    expect(narrower).toBe(2924);
+    expect(clampDraggedWidth(500, 3000, SIDEBAR_MIN_WIDTH, narrower)).toBe(2924);
+    expect(parseStoredPanelWidth(2924)).toBe(2924);
+
+    // 0 window, 0 row (this `node` harness, an SSR pass): the uncapped branch is capped by the SAME number -- the write
+    // side has no branch that can produce a width the read side will refuse.
+    expect(clampDraggedWidth(500, 5000, SIDEBAR_MIN_WIDTH)).toBe(PANEL_WIDTH_CEILING);
+    expect(clampDraggedWidth(500, 3000, SIDEBAR_MIN_WIDTH)).toBe(3500);
+
+    // THE FLOOR-VS-CAP RULING STANDS, ceiling asked or not: a row that promises less than a panel's floor gets the floor.
+    expect(clampDraggedWidth(300, 0, SIDEBAR_MIN_WIDTH, 40)).toBe(150);
+    expect(clampDraggedWidth(420, 0, ASSISTANT_MIN_WIDTH, 60)).toBe(220);
+
+    // And the ceiling is asked INSIDE the shared clamp, not bolted onto a write site -- pinned from the source text.
+    const clampAt = layoutPanelsSource.indexOf('export function clampDraggedWidth(');
+    const clampBody = layoutPanelsSource.slice(
+      clampAt,
+      layoutPanelsSource.indexOf('/** The widest the SIDEBAR', clampAt),
+    );
+    expect(clampBody).toContain('Math.min(maxWidth, PANEL_WIDTH_CEILING)');
+    expect(clampBody).toContain('Math.min(floored, PANEL_WIDTH_CEILING)');
   });
 });
 
@@ -1053,8 +1117,9 @@ describe('THE CLAMPED-FLOOR DRAG RULE (2026-12-20, option 2c): a phone detour ca
     expect(shelteredWidth(phoneLanded, widened, shelter)).toBe(500);
 
     // 3. ONE 1 px drag -- the act that wrote 151 and lost the 500. It starts at the clamp-parked floor and lands inside
-    //    the band, so it writes 0 and the remembered 500 stays.
-    expect(shouldStoreDraggedWidth(151, 150, shelter, SIDEBAR_MIN_WIDTH)).toBe(false);
+    //    the band, so it writes 0 and the remembered 500 stays. RE-POINTED 2026-12-20 (review row 3): the reason it
+    //    writes 0 is no longer WHERE it sits but how far it MOVED -- 1 px, under `DRAG_SCRATCH_TOLERANCE`.
+    expect(shouldStoreDraggedWidth(151, 150, shelter)).toBe(false);
 
     // 4. A reload at 1280 reads what storage still holds.
     const fake: PanelWidthStorage = { read: () => '500', write: () => undefined };
@@ -1062,20 +1127,51 @@ describe('THE CLAMPED-FLOOR DRAG RULE (2026-12-20, option 2c): a phone detour ca
     expect(clampDraggedWidth(500, 0, SIDEBAR_MIN_WIDTH, maxSidebarWidth(1270, 420, false))).toBe(500);
   });
 
-  it('a REAL drag still persists: a drag that leaves the floor neighbourhood writes, on both panels', () => {
-    expect(CLAMP_FLOOR_TOLERANCE).toBe(24);
-    // Sidebar: from the clamp-parked 150, a drag that travels out of the band is a choice and writes.
-    expect(shouldStoreDraggedWidth(350, 150, 500, SIDEBAR_MIN_WIDTH)).toBe(true);
-    expect(shouldStoreDraggedWidth(175, 150, 500, SIDEBAR_MIN_WIDTH)).toBe(true); // just past 150 + 24
-    expect(shouldStoreDraggedWidth(174, 150, 500, SIDEBAR_MIN_WIDTH)).toBe(false); // just inside it
-    // A desktop choice made FROM a desktop width writes even when it lands near the floor -- the start is outside.
-    expect(shouldStoreDraggedWidth(160, 500, 500, SIDEBAR_MIN_WIDTH)).toBe(true);
-    // The assistant mirror, at its own floor 220: 244 is inside the band, 245 is a drag.
-    expect(shouldStoreDraggedWidth(244, 220, 500, ASSISTANT_MIN_WIDTH)).toBe(false);
-    expect(shouldStoreDraggedWidth(245, 220, 500, ASSISTANT_MIN_WIDTH)).toBe(true);
-    // 0 shelter means 0 protection and 0 surprise: a fresh run writes whatever its drag landed on.
-    expect(shouldStoreDraggedWidth(151, 150, null, SIDEBAR_MIN_WIDTH)).toBe(true);
-    expect(shouldStoreDraggedWidth(420, 420, null, ASSISTANT_MIN_WIDTH)).toBe(true);
+  it('RE-POINTED 2026-12-20 (review row 3): THE REFINED GUARD BLOCKS A SCRATCH AND NOTHING ELSE -- 4 px, and a real near-floor choice costs ONE drag', () => {
+    expect(DRAG_SCRATCH_TOLERANCE).toBe(4);
+
+    // WHAT IS STILL BLOCKED, the half the refinement keeps: a drag that barely moved while a shelter stood. The 1 px
+    // scratch of RESULTS 4 J5 (re-taken live as proof 3, storage kept 500), the same scratch the other way, and a drag
+    // that lands exactly where it started.
+    expect(shouldStoreDraggedWidth(151, 150, 500)).toBe(false);
+    expect(shouldStoreDraggedWidth(149, 150, 500)).toBe(false);
+    expect(shouldStoreDraggedWidth(150, 150, 500)).toBe(false);
+    expect(shouldStoreDraggedWidth(220, 220, 420)).toBe(false);
+
+    // WHAT THE BAND USED TO REFUSE AND NO LONGER REFUSES -- the measured two-pull cost, pinned as the choice it is.
+    // `probe_review3.mjs` K1 (150 -> 170, 20 px, storage stayed 500) and `probe_review2.mjs` C9c (assistant 220 -> 230,
+    // 10 px, storage stayed 420): both write now, on the drag that makes them.
+    expect(shouldStoreDraggedWidth(170, 150, 500)).toBe(true);
+    expect(shouldStoreDraggedWidth(230, 220, 420)).toBe(true);
+    expect(shouldStoreDraggedWidth(155, 150, 500)).toBe(true); // the 5 px just past the line
+
+    // A real drag writes from any start, near a floor or far from one (K2 170 -> 230, K3 230 -> 170).
+    expect(shouldStoreDraggedWidth(350, 150, 500)).toBe(true);
+    expect(shouldStoreDraggedWidth(230, 170, 500)).toBe(true);
+    expect(shouldStoreDraggedWidth(170, 230, 500)).toBe(true);
+    expect(shouldStoreDraggedWidth(160, 500, 500)).toBe(true);
+
+    // OLD TRUTH KEPT, 0 row below pins it: this act replaced `CLAMP_FLOOR_TOLERANCE = 24`, a band measured from each
+    // panel's own FLOOR. That rule answered `false` for 174 from 150 and for 244 from 220 and `true` for 175 and 245 --
+    // a 1 px scratch and a 20 px choice, and every near-floor choice between them, were the SAME answer.
+
+    // 0 shelter, 0 protection, UNMOVED: a fresh-context near-floor drag writes what it landed on.
+    expect(shouldStoreDraggedWidth(151, 150, null)).toBe(true);
+    expect(shouldStoreDraggedWidth(170, 150, null)).toBe(true);
+    expect(shouldStoreDraggedWidth(420, 420, null)).toBe(true);
+
+    // THE FLOOR LEFT THE SIGNATURE (the fourth argument is gone, and with it the band): both drag ends still hand their
+    // floor to the clamp and pass 0 floor here.
+    const guardCode = layoutPanelsSource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    expect(countWidths(guardCode, 'shouldStoreDraggedWidth(')).toBe(3); // the export + the two drag ends
+    expect(
+      countWidths(guardCode, 'shouldStoreDraggedWidth(sidebarWidth.value, startWidth, sidebarShelter.value)'),
+    ).toBe(1);
+    expect(
+      countWidths(guardCode, 'shouldStoreDraggedWidth(assistantWidth.value, startWidth, assistantShelter.value)'),
+    ).toBe(1);
+    expect(countWidths(guardCode, 'CLAMP_FLOOR_TOLERANCE')).toBe(0);
+    expect(guardCode).not.toContain('pinnedAtFloor');
   });
 
   it('both drag ENDS ride the guard, and a write clears the shelter it was standing on', () => {
@@ -1189,20 +1285,96 @@ describe('THE THREE LAYOUT FLAGS, STORED (2026-12-20, option 3): open, open, whi
     expect(typeof globalThis.localStorage).toBe('undefined');
   });
 
-  it('ONE write per toggle / per cycle, and 0 write anywhere else -- pinned from the source text', () => {
-    expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(')).toBe(3);
+  it('ONE write per toggle / per cycle / per reverse landing -- pinned from the source text (RE-POINTED 2026-12-20, review row 4)', () => {
+    expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(')).toBe(4);
     expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(SIDEBAR_OPEN_STORAGE_KEY,')).toBe(1);
     expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(ASSISTANT_OPEN_STORAGE_KEY,')).toBe(1);
-    expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(MOBILE_MODE_STORAGE_KEY,')).toBe(1);
+    /* RE-POINTED 1 -> 2 (review row 4, the owner's ruling on a STORED HALF VS A VISIBLE HALF): the chip cycle and the
+       reverse-transfer landing now BOTH write this key -- 2026-12-20's own pin of 1 is the record of the act that
+       wrote 0 there, and `probe_review5.mjs` P6 is the measurement that reversed it. */
+    expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(MOBILE_MODE_STORAGE_KEY,')).toBe(2);
     // The three reads ride the ref initialisers, one per key per page load -- not a watcher, not a render.
     expect(countWidths(layoutPanelsSource, 'readStoredFlag(')).toBe(3); // the export + the two flag refs
     expect(countWidths(layoutPanelsSource, 'readStoredMobileMode(')).toBe(2); // the export + the mode ref
-    expect(countWidths(layoutPanelsSource, 'watch(')).toBe(1); // still the ONE reverse wake, and it writes 0 flag
+    expect(countWidths(layoutPanelsSource, 'watch(')).toBe(1); // still the ONE reverse wake -- and it now writes the half it lands
     const wakeWatcherAt = layoutPanelsSource.indexOf('() => useTransferStore().editorWakeTick,');
     const watcherBody = layoutPanelsSource.slice(wakeWatcherAt, layoutPanelsSource.indexOf('nextTick(', wakeWatcherAt));
-    expect(watcherBody, 'the reverse wake lands a mode and writes 0 flag of it').not.toContain(
-      'browserPanelFlagStorage.write(',
+
+    // OLD TRUTH KEPT: this row used to pin `not.toContain('browserPanelFlagStorage.write(')` -- 0 flag write in the
+    // watcher. The ruling reversed it; what the row still guards is the ORDER, and it guards it harder.
+    const desktopGuardAt = watcherBody.indexOf('if (!$q.screen.lt.md) return;');
+    const echoGuardAt = watcherBody.indexOf("if (mobileMode.value === 'editor') return;");
+    const landingAt = watcherBody.indexOf("mobileMode.value = 'editor';");
+    const writeAt = watcherBody.indexOf('browserPanelFlagStorage.write(MOBILE_MODE_STORAGE_KEY, mobileMode.value);');
+    const wakeDefAt = watcherBody.indexOf('const wakeTheEditorHalf = () => {');
+    for (const at of [desktopGuardAt, echoGuardAt, landingAt, writeAt, wakeDefAt])
+      expect(at, 'present in the watcher').toBeGreaterThan(-1);
+    // 0 desktop write: the mobile guard still stands FIRST, ahead of the landing and of the write.
+    expect(desktopGuardAt).toBeLessThan(landingAt);
+    expect(echoGuardAt).toBeLessThan(writeAt);
+    expect(landingAt).toBeLessThan(writeAt);
+    // The wake is still deferred and 0 wake fires inline: the write sits BEFORE the wake's own definition, and the
+    // definition sits before the `nextTick(` this slice ends at.
+    expect(writeAt).toBeLessThan(wakeDefAt);
+    expect(watcherBody).toContain('useTransferStore().wakeEditor();');
+    expect(layoutPanelsSource.slice(wakeWatcherAt, wakeWatcherAt + watcherBody.length + 30)).toContain(
+      'nextTick(wakeTheEditorHalf);',
     );
+    // 0 desktop flag write anywhere in the file: the sidebar write stands in the desktop toggle branch alone.
+    expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(SIDEBAR_OPEN_STORAGE_KEY, String(')).toBe(1);
+  });
+});
+
+describe('THE DESKTOP FLAG GOVERNS THE DESKTOP HALF ONLY (2026-12-20, review row 2): the phone drawer inherits 0 flag', () => {
+  /* WHAT THIS ROW CAN PROVE, said the way `MobileLayout.test.ts` says it: no mount, no pixels -- a `node` harness reads
+     MARKUP. The pixels are the live re-take in the scratch proof beside this commit (seed `notenode.sidebarOpen='false'`,
+     boot 412: the tree drawer VISIBLE, the chip cycle normal, a reload stays fine; then boot 1280: the sidebar honors
+     `false` exactly as it did). The measurement that opened the row is `nn_review_layout_20261220/probe_review2.mjs`
+     H5a / H5b / H5d -- a seeded `false` drew a 0 px tree at 412 and 0 press below 1024 could bring it back. */
+  const templateOf = (source: string): string =>
+    source.slice(source.indexOf('<template>'), source.indexOf('</template>'));
+  const markupOf = (source: string): string => templateOf(source).replace(/<!--[\s\S]*?-->/g, '');
+  const mobileMarkup = markupOf(mobileLayoutSource);
+  const desktopMarkup = markupOf(desktopLayoutSource);
+
+  it('THE MOBILE TREE DRAWER RIDES THE MODE CHIP AND 0 FLAG: the gate that leaked is gone from what the file renders', () => {
+    const treeWrapperAt = mobileMarkup.indexOf('<div v-show="mobileMode === \'tree\'" class="col-12">');
+    expect(treeWrapperAt, 'the chip still gates the tree half').toBeGreaterThan(-1);
+    // THE GATE THAT WAS THERE, gone from the RENDERED markup (it survives in the component's own dated comment, which
+    // is why these counts run on comment-stripped markup -- the `MobileLayout.test.ts` lesson, G50).
+    expect(countWidths(mobileMarkup, 'v-show="showSidebar"')).toBe(0);
+    expect(countWidths(mobileMarkup, 'showSidebar'), 'this half reads the desktop flag NOWHERE').toBe(0);
+    // The drawer is still there, ungated, inside the wrapper the chip gates -- one drawer, one gate.
+    expect(countWidths(mobileMarkup, 'class="q-pa-sm scroll"'), 'the drawer itself is rendered, not gated').toBe(1);
+    expect(mobileMarkup.slice(treeWrapperAt, treeWrapperAt + 120)).toContain('<div class="q-pa-sm scroll"');
+    // The other two halves stand as they were: the editor and the assistant wrappers, and 0 `showAssistant` either.
+    expect(countWidths(mobileMarkup, 'v-show="mobileMode')).toBe(3);
+    expect(countWidths(mobileMarkup, 'showAssistant')).toBe(0);
+  });
+
+  it('THE FLAG ITSELF IS UNMOVED, AND THE DESKTOP HALF STILL GATES ITS SIDEBAR AND ITS HANDLE ON IT', () => {
+    expect(countWidths(layoutPanelsSource, 'const showSidebar = ref(')).toBe(1);
+    expect(countWidths(layoutPanelsSource, 'readStoredFlag(browserPanelFlagStorage, SIDEBAR_OPEN_STORAGE_KEY')).toBe(1);
+    expect(countWidths(layoutPanelsSource, 'showSidebar.value = !showSidebar.value;')).toBe(1);
+    expect(countWidths(desktopMarkup, 'v-show="showSidebar"'), 'the sidebar div and its handle, unchanged').toBe(2);
+    // 0 new storage key and 0 renamed one: the flag this act narrowed is still the same `notenode.sidebarOpen`.
+    expect(countWidths(layoutPanelsSource, "'notenode.sidebarOpen'")).toBe(1);
+  });
+
+  it('THE TOGGLE BEHAVIOR THAT STANDS: desktop writes the flag, mobile cycles the chip and touches 0 flag', () => {
+    const sidebarToggleAt = layoutPanelsSource.indexOf('const toggleSidebar = () => {');
+    const mobileCycleAt = layoutPanelsSource.indexOf('mobileMode.value = nextMobileMode(mobileMode.value);');
+    const desktopBranch = layoutPanelsSource.slice(sidebarToggleAt, mobileCycleAt);
+    expect(countWidths(desktopBranch, 'showSidebar.value = !showSidebar.value;')).toBe(1);
+    expect(countWidths(desktopBranch, 'browserPanelFlagStorage.write(SIDEBAR_OPEN_STORAGE_KEY,')).toBe(1);
+    expect(countWidths(desktopBranch, 'reclampPanelWidths();')).toBe(1);
+    // The mobile branch of the SAME handler -- a chip write and the mode flag write, and 0 touch of the open flag.
+    const mobileBranch = layoutPanelsSource.slice(
+      mobileCycleAt,
+      layoutPanelsSource.indexOf('/* THE TRANSFER WAKE', mobileCycleAt),
+    );
+    expect(countWidths(mobileBranch, 'showSidebar')).toBe(0);
+    expect(countWidths(mobileBranch, 'browserPanelFlagStorage.write(MOBILE_MODE_STORAGE_KEY,')).toBe(1);
   });
 });
 
@@ -1266,13 +1438,17 @@ describe('RESTORE, THEN CLAMP -- and 0 WAKE ON A RESTORE (2026-12-20, option 3 w
   });
 
   it('A RESTORED MODE FIRES 0 WAKE: the wake lives in the chip cycle, and a restore never walks that path', () => {
-    // The mode ref is a storage read and nothing else -- 0 wake, 0 nextTick, 0 handler reached.
+    // The mode ref is a storage read and nothing else -- 0 wake, 0 nextTick, 0 handler reached, 0 flag write of its own.
     const modeRefAt = layoutPanelsSource.indexOf('const mobileMode = ref<MobileMode>(');
     const modeRefLine = layoutPanelsSource.slice(modeRefAt, layoutPanelsSource.indexOf('\n', modeRefAt));
     expect(modeRefLine).toContain('readStoredMobileMode(');
     expect(modeRefLine).not.toContain('wake');
     expect(modeRefLine).not.toContain('nextTick');
     expect(modeRefLine).not.toContain('toggleSidebar');
+    expect(
+      modeRefLine,
+      'a restore READS the key and writes 0 -- the handle appears as the reader and nowhere else',
+    ).not.toContain('.write(');
 
     // THE WAKE STANDS UNMOVED and is reached only from the cycle: one forward wake, one reverse wake, both deferred,
     // and the forward one sits AFTER the cycle write it follows.
