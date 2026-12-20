@@ -135,7 +135,25 @@ export const useAssistantRequestStore = defineStore('assistantRequest', () => {
   const rpProgress = ref(localStorage.getItem('notenode.returnProgress') !== 'false');
   // '' means "use default (1)" for the interval input.
   const pingInput = ref(localStorage.getItem('notenode.ssePingInterval') || '1');
-  const useTools = ref(localStorage.getItem('notenode.useTools') !== 'false');
+  /* BUILT-IN TOOLS DEFAULT OFF (2026-12-20, the "thinking streams, no answer" debug -- the ScopedChat2 fix
+   * `19eb3de` ported, and RE-TAKEN here at this stop on the live server 127.0.0.1:8080 with
+   * qwen3.8-flash-next-iq3_xxs and the body `requestExtra()` below builds, `curl -sN`, 0 paraphrase).
+   * WHAT WAS BROKEN: with the two built-in tools SENT BY DEFAULT, the tool-leaning prompt "What is the current date
+   * and time?" answered as a TOOL_CALLS turn -- 48 stream lines / 22 `data:` lines: 2 bare `: keep-alive` comments,
+   * the role-first chunk whose content is `""`, 16 `reasoning_content` deltas, 3 `delta.tool_calls` deltas, one
+   * `finish_reason: "tool_calls"` chunk, `data: [DONE]`, and 0 content delta. `../features/assistant/llm.ts`
+   * `handleLine` reads content and reasoning only (by design) and this client EXECUTES NO tool call (0 tool loop, 0
+   * result ever fed back), so `live.content` stayed empty and `../features/assistant/composables/useSend.ts:93`
+   * settled the reply '(empty response)': the thinking streamed, the answer never appeared. Same prompt, same body
+   * WITHOUT `tools`: 480 lines / 238 `data:` lines, `finish_reason: "stop"`, 201 reasoning deltas and 34 content
+   * deltas -- a full streamed answer. The stream itself is 0 part of the fault; `../features/assistant/llm.ts`
+   * carries both shapes whole, pinned in `../features/assistant/realCapturedStreamShape.test.ts`.
+   * THE FIX, one default: `notenode.useTools` now OFFS unless persisted 'true'. The header toggles stay for a user
+   * who means it, and a persisted 'true' (its own press, or a `fcp_use_tools` row copied by
+   * `./legacyStorageMigration.ts`) still restores both tools. 0 name moved, 0 other default moved, 0 tool definition
+   * removed -- and the read now matches what `persistSetting` actually stores: it WRITES 'true' and REMOVES the key
+   * when off, so the old `!== 'false'` test could never see an unchecked box across a reload. */
+  const useTools = ref(localStorage.getItem('notenode.useTools') === 'true');
   const toolsTime = ref(localStorage.getItem('notenode.toolTime') !== 'false');
   const toolsInfo = ref(localStorage.getItem('notenode.toolInfo') !== 'false');
   // OpenAI-compatible mode: when on, the request OMITS the llama.cpp custom fields (reasoning_format,
@@ -160,7 +178,7 @@ export const useAssistantRequestStore = defineStore('assistantRequest', () => {
   // Restore the optional request settings to the documented default.
   function resetRequestSettings() {
     rpProgress.value = true;
-    useTools.value = true;
+    useTools.value = false; // the 2026-12-20 default: built-in tools OFF (see the ref block above)
     toolsTime.value = true;
     toolsInfo.value = true;
     openaiMode.value = false;

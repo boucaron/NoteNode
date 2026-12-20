@@ -147,3 +147,67 @@ describe('assistantRequestStore model default (REMAINS row 3 item 1)', () => {
     expect(urls[0]).toContain('/models');
   });
 });
+
+/*
+ * 2026-12-20 (the "thinking streams, no answer" debug -- the ScopedChat2 fix `19eb3de` ported): the pins of the
+ * BUILT-IN-TOOLS DEFAULT.
+ *
+ * THE CLAIM PINNED: the request body this store builds carries 0 `tools` key on a fresh profile, and a persisted
+ * 'true' restores both tools. THE FAULT BEHIND IT, re-taken at this stop on 127.0.0.1:8080 with
+ * qwen3.8-flash-next-iq3_xxs and this body (the capture lines themselves stand in
+ * `../features/assistant/realCapturedStreamShape.test.ts`): with the tools offered by default the same prompt
+ * answered as a `finish_reason: "tool_calls"` turn carrying 0 content delta -- 0 tool loop in this client, so
+ * `useSend.ts` settled '(empty response)'; the same body with 0 `tools` answered `finish_reason: "stop"` and 34
+ * content deltas.
+ *
+ * WHY 0 PIN HERE MOVED: `grep -rn "useTools|tools" src --include=*.test.ts` answered 0 pin of the tools-in-body
+ * behavior on this tree before this block (the only row mentioning the key was `./legacyStorageMigration.test.ts`'
+ * legacy-key map, untouched) -- every row below is an ADDITION, standing beside the model-default block above
+ * rather than rewriting it.
+ */
+describe('assistantRequestStore built-in tools default OFF (2026-12-20)', () => {
+  it('a fresh profile: the toggle reads OFF and the request body carries 0 `tools` key', () => {
+    const store = useAssistantRequestStore();
+    expect(store.useTools).toBe(false);
+    const extra = store.requestExtra();
+    expect(extra.tools, '0 `tools` key in the body at all -- not an empty array').toBeUndefined();
+    expect('tools' in extra).toBe(false);
+    // 0 other default moved: the two tool toggles and the llama.cpp fields stand as they were.
+    expect(store.toolsTime).toBe(true);
+    expect(store.toolsInfo).toBe(true);
+    expect(extra.reasoning_format).toBe('auto');
+  });
+
+  it('a persisted true restores both built-in tools -- a fresh press or a `fcp_use_tools` row copied by the migration, the same key read', () => {
+    storage.set('notenode.useTools', 'true');
+    const store = useAssistantRequestStore();
+    expect(store.useTools).toBe(true);
+    const tools = store.requestExtra().tools!;
+    expect(tools.map((t) => t.function.name).sort()).toEqual(['get_datetime', 'get_info']);
+  });
+
+  it('a persisted true still honors a single tool toggle: one tool off answers one tool in the body', () => {
+    storage.set('notenode.useTools', 'true');
+    storage.set('notenode.toolTime', 'false');
+    const store = useAssistantRequestStore();
+    const tools = store.requestExtra().tools!;
+    expect(tools.map((t) => t.function.name)).toEqual(['get_info']);
+  });
+
+  it('a persisted false answers 0 tool too, and `resetRequestSettings` restores the OFF default and clears the key', () => {
+    storage.set('notenode.useTools', 'false');
+    const store = useAssistantRequestStore();
+    expect(store.useTools).toBe(false);
+    expect(store.requestExtra().tools).toBeUndefined();
+
+    storage.set('notenode.useTools', 'true');
+    store.useTools = true;
+    store.resetRequestSettings();
+    expect(store.useTools, 'the reset lands on the 2026-12-20 default').toBe(false);
+    expect(store.requestExtra().tools).toBeUndefined();
+    expect(
+      storage.get('notenode.useTools'),
+      'the reset removes the row, so the OFF default survives a reload',
+    ).toBeNull();
+  });
+});
