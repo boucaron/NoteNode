@@ -6,6 +6,10 @@ import { useAppLocale } from '../i18n/app';
 // half writes a selection into this store; this footer reads it out. `src/stores/` is the only seam --
 // `features/assistant/**` still imports 0 from `features/editor/**` and the reverse stands.
 import { useTransferStore } from '../../../stores/transferStore';
+// THE STOP BUTTON'S HAND (2026-12-20, the owner's ordered Stop act, the row 11 finding): the press body is the
+// session store's own `stopReply()` -- the ONE shared body the 19 Dec ROUTE A act made the reply state (the same
+// store `useSend.ts` presses through), so both footer halves press the same singleton and 0 second abort exists.
+import { useAssistantSessionStore } from '../../../stores/assistantSessionStore';
 // COPY TO EDITOR (2026-12-19 SECOND HALF, the owner's ordered REVERSE of this footer's own transfer): the DRAFT half of
 // the assistant -> editor bridge. The press body -- gate, store write, the two toasts -- stands in
 // `../composables/useSendToEditor.ts`; this footer hands it its own `msgInput` and nothing else. 0 rule of the forward
@@ -20,6 +24,16 @@ import { useSendToEditor } from '../composables/useSendToEditor';
 // suites type into and the footer's last-in-document-order <textarea> position;
 // the browser build renders the full Vditor editor instead. The Send button
 // label is localized; en_US keeps the default test locale's label as "Send".
+/* CORRECTION OF THE HEADER LINES ABOVE, 2026-12-20 (fix 6 of the owner's ordered 1-6 Stop list; rule 9, a line is
+   read before it is quoted). WHAT IS STALE AS MEASURED: the header's "Pure presentational" and the same line's
+   pointer to App.vue's composable refs and send handler. (a) THE WIRING: this footer's refs come from `AssistantChat.vue`
+   (`useSession()` at :36, the `<Composer>` binding at :224), and since the 19 Dec ROUTE A act those refs are the
+   shared store's -- `src/stores/assistantSessionStore.ts` -- not `src/App.vue`'s. (b) "Pure presentational" no
+   longer holds of the reply machinery: the Stop press of this act presses the shared store DIRECTLY --
+   `brain.stopReply()` in the template, `useAssistantSessionStore()` above -- so this footer carries ONE reference
+   to the reply state, not 0. WHAT STANDS UNMOVED, re-taken at this stop: the Send press still rides the `send`
+   prop, the draft still rides `msgInput` + `update:msgInput`, `busy` still drives the Send/Stop swap, and the
+   header above is left exactly as committed -- this block is the correction, 0 rule of it moved. */
 const { t } = useAppLocale();
 
 const props = defineProps<{
@@ -169,6 +183,9 @@ function isComposerVisible(): boolean {
 }
 
 const transferStore = useTransferStore();
+// 2026-12-20: the reply machinery, read off the shared store -- the footer forwards the Stop press to it (the
+// Send press still rides the `send` prop, exactly as before).
+const brain = useAssistantSessionStore();
 // 2026-12-19 SECOND HALF: the press side of the reverse transfer, called by the footer's own new button below. Its gate
 // asks the editor panel at press time, so 0 state and 0 ref join this component.
 const { sendToEditor } = useSendToEditor();
@@ -252,7 +269,16 @@ function onPaste(e: ClipboardEvent): void {
     >
       <q-icon name="edit_note" class="q-mr-xs" /><span>{{ t('copyToEditor') }}</span>
     </button>
-    <button :disabled="busy || !msgInput.trim()" :aria-label="t('send')" class="q-btn send-btn" @click="send">
+    <!-- THE STOP BUTTON (2026-12-20, the owner's ordered Stop act): while a reply streams, the footer's Send slot
+         answers a STOP button in its place -- same flex row, same slot, a `v-if`/`v-else` pair, so the IDLE footer
+         is byte-for-byte today's footer: the Send button, its guard and its label expression stand untouched, and
+         0 rule of the copy-to-editor button beside them moved. The press calls the shared store body (one abort
+         per app, 0-op when idle); the partial reply stays in the session marked 'stopped' -- `useSend.ts` and
+         `assistantSessionStore.ts` carry the rule. -->
+    <button v-if="busy" :aria-label="t('stop')" class="q-btn stop-btn" @click="brain.stopReply()">
+      <q-icon name="stop" class="q-mr-xs" /><span>{{ t('stop') }}</span>
+    </button>
+    <button v-else :disabled="busy || !msgInput.trim()" :aria-label="t('send')" class="q-btn send-btn" @click="send">
       <q-icon name="send" class="q-mr-xs" /><span>{{ busy ? t('thinking') : t('send') }}</span>
     </button>
   </footer>

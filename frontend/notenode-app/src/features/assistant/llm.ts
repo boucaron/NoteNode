@@ -140,33 +140,74 @@ export async function streamChat(
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   let buf = '';
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buf += dec.decode(value, { stream: true });
+  /* ONE LINE HANDLER, TWO PASSES (2026-12-20, bug 4 of the owner's ordered 1-4 Stop fixes). WHAT WAS BROKEN: the
+   * loop this shape replaces split `buf` on a newline only, so a `data: ` line that had no newline yet was never
+   * fed, and `dec.decode(value, { stream: true })` holds back the tail of a multi-byte sequence it has not
+   * completed -- both were simply thrown away when the loop ENDED (a stream that closed on its own) or THREW (an
+   * abort, a hung-up connection), which is the moment a Stop press exists for.
+   * WHAT THIS SHAPE KEEPS, named exactly: every line the loop drains (as before); the bytes the decoder was
+   * holding back, handed back by the final `dec.decode()` call that carries 0 `stream: true`; and any `data: `
+   * line left in `buf` at the cut whose payload PARSES -- a complete payload whose terminating newline never
+   * arrived, content delta and reasoning delta riding the same handler the loop used. WHAT IT DROPS: the
+   * incomplete line -- a `data: ` fragment whose JSON never closed answers a throw from `JSON.parse` and is
+   * swallowed exactly as this loop already swallowed a malformed line; and a multi-byte character the server never
+   * finished, which the flush decodes to nothing more. 0 line is fed twice: `buf` advances past a line the moment
+   * it is handled, and `[DONE]` still ends the stream -- the `sawDone` guard feeds 0 byte after the marker. */
+  /** Feed ONE already-split line through the delta handlers; answers true for the stream's `[DONE]` marker. */
+  const handleLine = (line: string): boolean => {
+    if (!line.startsWith('data:')) return false;
+    const payload = line.slice(5).trim();
+    if (payload === '[DONE]') return true;
+    // A streaming chunk: `JSON.parse` yields `any`; narrow it to the shape we read.
+    try {
+      const chunk = JSON.parse(payload) as {
+        choices?: Array<{ delta?: { content?: string; reasoning?: string; reasoning_content?: string } }>;
+      };
+      const delta = chunk.choices?.[0]?.delta;
+      const d = delta?.content;
+      if (d) onDelta(d);
+      // Reasoning/thinking tokens. llama.cpp emits them under
+      // `delta.reasoning`; other OpenAI-compatible servers (DeepSeek, vLLM,
+      // LM Studio, ...) use `delta.reasoning_content` — accept both.
+      // Surface them separately so the UI can show the thinking phase; the
+      // final answer still comes via onDelta.
+      const r = delta?.reasoning ?? delta?.reasoning_content;
+      if (r && onReasoning) onReasoning(r);
+    } catch {}
+    return false;
+  };
+  /** Drain every newline-terminated line `buf` holds through the handler above; answers true on `[DONE]`. */
+  const drain = (): boolean => {
     let i;
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim();
       buf = buf.slice(i + 1);
-      if (!line.startsWith('data:')) continue;
-      const payload = line.slice(5).trim();
-      if (payload === '[DONE]') return;
-      // A streaming chunk: `JSON.parse` yields `any`; narrow it to the shape we read.
-      try {
-        const chunk = JSON.parse(payload) as {
-          choices?: Array<{ delta?: { content?: string; reasoning?: string; reasoning_content?: string } }>;
-        };
-        const delta = chunk.choices?.[0]?.delta;
-        const d = delta?.content;
-        if (d) onDelta(d);
-        // Reasoning/thinking tokens. llama.cpp emits them under
-        // `delta.reasoning`; other OpenAI-compatible servers (DeepSeek, vLLM,
-        // LM Studio, ...) use `delta.reasoning_content` — accept both.
-        // Surface them separately so the UI can show the thinking phase; the
-        // final answer still comes via onDelta.
-        const r = delta?.reasoning ?? delta?.reasoning_content;
-        if (r && onReasoning) onReasoning(r);
-      } catch {}
+      if (handleLine(line)) return true;
+    }
+    return false;
+  };
+  let sawDone = false;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      if (drain()) {
+        sawDone = true;
+        break;
+      }
+    }
+  } finally {
+    /* THE FLUSH AT THE CUT (2026-12-20, bug 4, the block above): it runs whether the loop ENDED or THREW. 0 write
+     * here may throw -- `drain` and `handleLine` swallow 0 more than the malformed line they already swallowed --
+     * so the reader's own error still reaches the caller, and `useSend.ts` classifies it. */
+    buf += dec.decode(); // 0 `stream: true`: this ENDS the decoder and hands back what it was holding
+    if (!sawDone) {
+      if (!drain()) {
+        // `buf` now carries 0 newline: at most the ONE line the cut interrupted.
+        const tail = buf.trim();
+        if (tail) handleLine(tail);
+      }
     }
   }
 }

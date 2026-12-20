@@ -1,9 +1,11 @@
 import type { ComputedRef, Ref } from 'vue';
+import { Notify } from 'quasar';
 import type { Session, SessionItem, RequestExtra } from '../types';
 import type { Msg } from '../memory';
 import { appendItem, nextSeq } from '../session';
 import { streamChat } from '../llm';
 import { saveSession } from '../store';
+import { useAppLocale } from '../i18n/app';
 import { useAssistantSessionStore } from '../../../stores/assistantSessionStore';
 
 /** The request body slice `useSend` reads from `useRequestSettings`. */
@@ -30,6 +32,9 @@ export function useSend(deps: UseSendDeps) {
   // both could mint `rid1`, and the superseded-orphan drop below filters the session by `__rid`. Same rule, one
   // owner now. The deps, the two exported functions and the stream handling stand unchanged.
   const brain = useAssistantSessionStore();
+  // 2026-12-20 (the Stop act): the toast that answers a Stop press speaks this module's own dictionary, the way
+  // `useSendToEditor.ts` does.
+  const { t } = useAppLocale();
 
   async function send() {
     const text = msgInput.value.trim();
@@ -67,6 +72,9 @@ export function useSend(deps: UseSendDeps) {
     // nothing.
     const live = target.items[target.items.length - 1]!;
     let superseded = false;
+    // Stopped by the user (the 2026-12-20 Stop act): the press lands on the store's `stopReply`, and `wasStopped`
+    // tells a USER halt from the superseded orphan drop below -- a kept-partial slot instead of a dropped one.
+    let stopped = false;
     try {
       live.state = 'receiving';
       await streamChat(
@@ -85,19 +93,55 @@ export function useSend(deps: UseSendDeps) {
       if (!live.content) live.content = '(empty response)';
     } catch (e) {
       // Superseded by a newer reply -> drop our orphan slot (no error shown).
+      // Stopped by the user -> the stopped branch of the `finally` keeps the slot (2026-12-20 Stop act).
       const msg: string = e instanceof Error ? e.message : String(e);
-      if (controller.signal.aborted) superseded = true;
-      else {
+      if (controller.signal.aborted) {
+        if (brain.wasStopped(controller)) stopped = true;
+        else superseded = true;
+      } else {
         live.content = 'error: ' + msg;
         live.state = 'error';
       }
     } finally {
-      busy.value = false;
+      /* BUSY IS THE STORE'S REFCOUNT NOW (2026-12-20, bug 2 of the owner's ordered 1-4 Stop fixes): the
+       * `busy.value = false` that stood on the next line is REMOVED, and it is removed HERE because this is where
+       * it did the damage. An OLDER reply -- superseded, aborted, its reader rejection still on the way -- lands
+       * this `finally` AFTER a newer send has begun, and the write cleared the busy flag of the reply that was
+       * actually streaming: the footer swapped back to Send mid-stream and a Stop press then found 0 target. What
+       * stands: `busy.value = true` at the top of this function, and the store's `endReply` below, which releases
+       * only the controller it is handed and drops busy when 0 controller is left
+       * (`src/stores/assistantSessionStore.ts`, BUSY REFCOUNT). */
       // Only clear the pointer if it's still ours; a newer reply owns it.
       brain.endReply(controller);
       // Set the settled state — but keep an 'error' the catch just set, so the
       // failure is surfaced instead of being clobbered by 'complete'.
-      if (!superseded && live.state !== 'error') live.state = 'complete';
+      if (!superseded && !stopped && live.state !== 'error') live.state = 'complete';
+      if (stopped && live.state !== 'error') {
+        /* THE STOP ACT (2026-12-20, the owner's ordered Stop, the row 11 finding): the partial answer STAYS in the
+         * session -- content and reasoning keep the text that arrived, the way the hidden tail `useEditing.ts`
+         * keeps the turns a Modify folded out of context. The slot wears the visible 'stopped' mark (a settled
+         * state, not a spinner: `ChatList.vue` brackets it, the house state-word idiom), its text joins the next
+         * request as any completed answer does, and the slot is saved under its OWN session id even when the owner
+         * has clicked to another tab meanwhile -- the same write the superseded branch beside it makes. RE-POINTED
+         * 2026-12-20 (bug 4 of the owner's ordered 1-4 list): this block used to claim 0 byte is silently thrown
+         * away. WHAT IS KEPT AND WHAT IS NOT, as `llm.ts` now spells it: every COMPLETE SSE line up to the cut is
+         * kept -- the lines the read loop drained, plus the decoder's flushed tail and any complete `data: ` line
+         * left in the buffer when the abort lands; what is DROPPED is 0 more than the incomplete line -- a
+         * `data: ` fragment whose JSON never closed, which carries no readable text. Reasoning deltas ride the
+         * same rule. */
+        /* ERROR PRECEDENCE (2026-12-20, bug 3 of the owner's ordered 1-4 list): the `live.state !== 'error'` half
+         * of the guard above is this branch's order rule. An error the catch just set, or one that landed on this
+         * slot while the halt was arriving, STANDS: the slot keeps its error text and its error mark, and 0
+         * 'positive' toast answers a halt that actually failed -- a stop press must not report a failure as a
+         * kept partial. */
+        live.state = 'stopped';
+        // 2026-12-20 (bug 1 of the owner's ordered 1-4 list): a session switch mid-stream moves the store's deep
+        // save-watch to the NEW tab, so the kept partial of the switched-away session reaches disk only through
+        // this write -- the guard and the call the superseded branch beside it already makes.
+        if (target !== session.value) saveSession(target);
+        // The prefix row + the character count kept, the `copyToEditorSent` idiom (all nine locales).
+        Notify.create({ type: 'positive', message: t('stopReplySent') + String(live.content.length), timeout: 5000 });
+      }
       if (superseded) {
         target.items = target.items.filter((x) => x.__rid !== slot.__rid);
         if (target !== session.value) saveSession(target);

@@ -167,6 +167,20 @@ export const useAssistantSessionStore = defineStore('assistantSession', () => {
   // slots of the SAME shared session, and `useSend.ts` drops a superseded orphan by `__rid`.
   let activeController: AbortController | null = null;
   let ridN = 0;
+  /* BUSY REFCOUNT (2026-12-20, bug 2 of the owner's ordered 1-4 Stop fixes). WHAT WAS BROKEN: `busy` was written
+   * `false` by the end-of-reply `finally` of WHATEVER reply landed last, and by the Stop press too. An OLDER reply
+   * that was superseded is aborted but its reader rejection is still on the way -- so its `finally` could arrive
+   * AFTER a newer send had begun, and it cleared the busy flag of the reply that was actually streaming: the footer
+   * swapped back to Send mid-stream, and a Stop press then found 0 target. THE FIX, one Set beside the pointer: it
+   * holds every controller handed out and not yet released. `beginReply` adds its own and raises busy; `endReply`
+   * releases only the controller it is handed -- the identity rule of the pointer stands byte-unchanged -- and drops
+   * busy ONLY when 0 controller is left; `stopReply` releases only ITS controller, so a stop of an older reply
+   * cannot clear the busy of a newer in-flight send. A superseded controller stays in the set until its own
+   * `endReply` arrives, which is what keeps busy honest while its rejection is still in flight. DOUBLE RELEASE IS
+   * SAFE: `Set.delete` on an absent controller is a no-op, so a controller released twice answers 0 second
+   * decrement and 0 second busy write. 0 exported name moved: `beginReply`, `endReply`, `nextRid`, `busy` -- and
+   * `busy` stays the writable ref every reader has always read. */
+  const liveControllers = new Set<AbortController>();
 
   /** Abandon any in-flight reply (the abort the old closure did inline) and hand out the controller of the new one:
    *  ONE reply in flight per app, whichever half pressed. */
@@ -174,14 +188,43 @@ export const useAssistantSessionStore = defineStore('assistantSession', () => {
     if (activeController) activeController.abort();
     const controller = new AbortController();
     activeController = controller;
+    liveControllers.add(controller);
+    busy.value = true;
     return controller;
   }
   /** Clear the pointer only if it is still ours; a newer reply owns it. */
   function endReply(controller: AbortController): void {
     if (activeController === controller) activeController = null;
+    liveControllers.delete(controller); // idempotent: the double-release guard
+    if (liveControllers.size === 0) busy.value = false; // busy stands while ANY reply is still live
   }
   function nextRid(): string {
     return 'rid' + ++ridN;
+  }
+
+  /* STOP THE CURRENT REPLY (2026-12-20, the owner's ordered Stop act, closing the row 11 finding "beginReply
+   * aborts only the PREVIOUS stream fetch; there is no user-facing Stop"). The user-facing abort of the LIVE
+   * reply: same controller, same pointer discipline as `endReply`. The abort closes the fetch -- for a streaming
+   * OpenAI-compatible endpoint the closed connection IS the server-side stop (measured live 2026-12-20: the
+   * generation stops when the client hangs up). `stoppedControllers` records WHICH controller the user stopped so
+   * `useSend.ts` keeps that slot's partial text; a controller abandoned by a newer reply stands absent from the
+   * set and its orphan drops exactly as before. `busy` clears with the same semantics the end-of-reply `finally`
+   * carries, and the pointer releases under the `endReply` identity rule -- so 0 newer reply is aborted by a stop
+   * that raced past it, and a press over an idle app is a 0-op. */
+  /* 2026-12-20, bug 2 of the owner's ordered 1-4 Stop fixes: the `busy.value = false` line this body used to write
+   * is GONE -- the press now releases only ITS controller through `endReply`, and the refcount block above drops
+   * busy when 0 controller is left. Same press, same abort, 0 newer busy write. */
+  const stoppedControllers = new WeakSet<AbortController>();
+  function stopReply(): boolean {
+    if (!activeController) return false; // 0 reply in flight -- 0 abort, 0 write, 0 toast word spent
+    const controller = activeController;
+    stoppedControllers.add(controller);
+    controller.abort();
+    endReply(controller);
+    return true;
+  }
+  function wasStopped(controller: AbortController): boolean {
+    return stoppedControllers.has(controller);
   }
 
   // THE BOOT ACT, once per Pinia: `useSession()` reached `ensure()` from an `onMounted` hook -- once per mount, so
@@ -208,5 +251,7 @@ export const useAssistantSessionStore = defineStore('assistantSession', () => {
     beginReply,
     endReply,
     nextRid,
+    stopReply,
+    wasStopped,
   };
 });

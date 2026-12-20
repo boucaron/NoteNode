@@ -118,7 +118,14 @@ export type AppKey =
   | 'copyToEditor'
   | 'copyToEditorSent'
   | 'copyToEditorRefused'
-  | 'copyToEditorQueued';
+  | 'copyToEditorQueued'
+  // THE STOP ROWS (2026-12-20, the owner's ordered Stop act, the row 11 finding): the button word the footer's
+  // Send slot swaps to while a reply streams, the bracketed state word a user-halted reply wears (the
+  // `stateSending` idiom), and the toast prefix row the Stop press answers -- the `copyToEditorSent` idiom kept,
+  // the kept-character count appended to it by `useSend.ts`. Three rows, nine locales.
+  | 'stop'
+  | 'stateStopped'
+  | 'stopReplySent';
 
 // Display names shown in the switcher, in each language's own script.
 export const LOCALE_NAMES: Record<AppLocale, string> = {
@@ -218,6 +225,9 @@ const M = {
     copyToEditorSent: 'Text sent to the editor: ',
     copyToEditorRefused: 'The editor is not on screen - open it first',
     copyToEditorQueued: 'Text queued for the editor: ',
+    stop: 'Stop',
+    stateStopped: 'stopped',
+    stopReplySent: 'Reply stopped, kept: ',
   },
   de_DE: {
     brand: 'ScopedChat2',
@@ -301,6 +311,9 @@ const M = {
     copyToEditorSent: 'Text an Editor gesendet: ',
     copyToEditorRefused: 'Der Editor ist nicht sichtbar - zuerst öffnen',
     copyToEditorQueued: 'Text für den Editor vorgemerkt: ',
+    stop: 'Stopp',
+    stateStopped: 'gestoppt',
+    stopReplySent: 'Antwort gestoppt, behalten: ',
   },
   es_ES: {
     brand: 'ScopedChat2',
@@ -384,6 +397,9 @@ const M = {
     copyToEditorSent: 'Texto enviado al editor: ',
     copyToEditorRefused: 'El editor no está visible - ábrelo primero',
     copyToEditorQueued: 'Texto en cola para el editor: ',
+    stop: 'Parar',
+    stateStopped: 'detenida',
+    stopReplySent: 'Respuesta detenida, texto conservado: ',
   },
   fr_FR: {
     brand: 'ScopedChat2',
@@ -468,6 +484,9 @@ const M = {
     copyToEditorSent: "Texte envoyé à l'éditeur : ",
     copyToEditorRefused: "L'éditeur n'est pas visible - ouvrez-le d'abord",
     copyToEditorQueued: "Texte mis en attente pour l'éditeur: ",
+    stop: 'Arrêter',
+    stateStopped: 'arrêtée',
+    stopReplySent: 'Réponse arrêtée, texte conservé : ',
   },
   ja_JP: {
     brand: 'ScopedChat2',
@@ -551,6 +570,9 @@ const M = {
     copyToEditorSent: 'テキストをエディターに送信しました: ',
     copyToEditorRefused: 'エディターが表示されていません - まず開いてください',
     copyToEditorQueued: 'テキストをエディター用に待機させました: ',
+    stop: '停止',
+    stateStopped: '停止',
+    stopReplySent: '応答を停止しました。保持: ',
   },
   ko_KR: {
     brand: 'ScopedChat2',
@@ -634,6 +656,9 @@ const M = {
     copyToEditorSent: '텍스트를 편집기에 보냈습니다: ',
     copyToEditorRefused: '편집기가 화면에 없습니다 - 먼저 여세요',
     copyToEditorQueued: '텍스트를 편집기에 대기시켰습니다: ',
+    stop: '중지',
+    stateStopped: '중지',
+    stopReplySent: '응답을 중지했습니다. 유지: ',
   },
   pt_BR: {
     brand: 'ScopedChat2',
@@ -717,6 +742,9 @@ const M = {
     copyToEditorSent: 'Texto enviado ao editor: ',
     copyToEditorRefused: 'O editor não está na tela - abra-o primeiro',
     copyToEditorQueued: 'Texto na fila para o editor: ',
+    stop: 'Parar',
+    stateStopped: 'parada',
+    stopReplySent: 'Resposta parada, texto mantido: ',
   },
   ru_RU: {
     brand: 'ScopedChat2',
@@ -800,6 +828,9 @@ const M = {
     copyToEditorSent: 'Текст отправлен в редактор: ',
     copyToEditorRefused: 'Редактор не на экране - сначала откройте его',
     copyToEditorQueued: 'Текст поставлен в очередь для редактора: ',
+    stop: 'Стоп',
+    stateStopped: 'остановлен',
+    stopReplySent: 'Ответ остановлен, сохранено: ',
   },
   zh_CN: {
     brand: 'ScopedChat2',
@@ -883,6 +914,9 @@ const M = {
     copyToEditorSent: '文本已发送到编辑器: ',
     copyToEditorRefused: '编辑器不在屏幕上 - 请先打开它',
     copyToEditorQueued: '文本已排入编辑器队列: ',
+    stop: '停止',
+    stateStopped: '已停止',
+    stopReplySent: '回复已停止，保留: ',
   },
 } as const;
 

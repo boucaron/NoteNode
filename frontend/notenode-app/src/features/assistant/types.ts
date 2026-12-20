@@ -7,9 +7,11 @@ export type MsgRole = 'system' | 'user' | 'assistant';
 
 /**
  * Reply lifecycle state for an assistant item in flight. Absent means a settled
- * (non-streaming) item.
+ * (non-streaming) item. 'stopped' (2026-12-20, the Stop act) marks a reply the user
+ * halted mid-stream: its partial content and reasoning stay in the session as the
+ * settled text, visibly marked.
  */
-export type ReplyState = 'sending' | 'receiving' | 'complete' | 'error';
+export type ReplyState = 'sending' | 'receiving' | 'stopped' | 'complete' | 'error';
 
 /** A single chat item within a session. */
 export interface SessionItem {

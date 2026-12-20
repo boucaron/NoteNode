@@ -70,6 +70,8 @@ function roleLabel(role: string): string {
 function stateLabel(state: string): string {
   if (state === 'sending') return t('stateSending');
   if (state === 'receiving') return t('stateReceiving');
+  // THE STOP ACT (2026-12-20): the bracketed word a user-halted reply wears -- same idiom, 9 locales.
+  if (state === 'stopped') return t('stateStopped');
   if (state === 'error') return t('stateError');
   return state;
 }

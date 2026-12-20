@@ -1650,3 +1650,38 @@ body.body--dark .assistant-chat .menu-panel {
 .assistant-chat .native-list .msg-actions {
   flex-wrap: wrap;
 }
+
+/* STOP BUTTON SKIN (2026-12-20, the owner's ordered Stop act): the footer's Send slot swaps to a STOP button while
+   a reply streams (`Composer.vue`, the `v-if`/`v-else` pair), and a slot that swaps in must wear the SAME skin the
+   slot always had -- 0 new colour, 0 new measurement, 0 new token. WHAT IS MIRRORED, one for one, the five heads
+   `.send-btn` wears in this sheet: the accent face (the day rule of :158, which the cross-fade comment at :78 names
+   as the paint the shared `button` rule of :135 re-wears), the night ink the owner's ASK 8 put on the loud blue
+   (measured white on --sc-accent at 2.58:1, dark ink at 7.03:1 -- the measurement rides the value, not the word, so
+   it stands for this button too), the hover pair of the owner's ASK 9-fix / 9-fix-b (day DARKENS at 0.95, 5.94:1;
+   night brightens at 1.08, 7.10:1; and the hover head outranks the bare `button:hover` wash the same way it does
+   for Send), and the `align-self: stretch` of the composer row at :745. WHY THE SAME SPECIFICITY: every head below
+   keeps its head UNPREFIXED-but-for-`body.body--dark` exactly as the send pair spells it, so the hover heads carry
+   the (0,2,0) the ASK 9-fix comment records at :179 and outrank the bare `button:hover` wash of :146 -- a stop
+   button that lost its accent under hover would be the very defect ASK 9 was raised to close. 0 committed selector
+   touched (append-only, the house way); 0 rule of the send half moved; the shared `button` family at :135 skins this
+   button too, and the transition host list at :92-93 covers it through `.assistant-chat button`. The census -- the
+   SAME head count and the SAME body per face on both classes -- lives in
+   `src/features/assistant/components/stopComposer.test.ts`. */
+.assistant-chat .stop-btn {
+  background: var(--sc-accent);
+  color: #fff;
+  border-color: var(--sc-accent);
+}
+body.body--dark .assistant-chat .stop-btn {
+  color: #10161f;
+}
+.assistant-chat .stop-btn:hover {
+  background: var(--sc-accent);
+  filter: brightness(0.95);
+}
+body.body--dark .assistant-chat .stop-btn:hover {
+  filter: brightness(1.08);
+}
+.assistant-chat .stop-btn {
+  align-self: stretch;
+}
