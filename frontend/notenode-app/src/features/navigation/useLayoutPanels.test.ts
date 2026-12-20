@@ -10,6 +10,11 @@ import {
   RESIZE_HANDLE_TOTAL,
   SIDEBAR_STORAGE_KEY,
   ASSISTANT_STORAGE_KEY,
+  PANEL_WIDTH_CEILING,
+  CLAMP_FLOOR_TOLERANCE,
+  SIDEBAR_OPEN_STORAGE_KEY,
+  ASSISTANT_OPEN_STORAGE_KEY,
+  MOBILE_MODE_STORAGE_KEY,
   FONT_DEFAULT_SIZE,
   FONT_MIN_SIZE,
   FONT_STEP,
@@ -23,6 +28,13 @@ import {
   parseStoredPanelWidth,
   readStoredPanelWidth,
   browserPanelWidthStorage,
+  browserPanelFlagStorage,
+  parseStoredFlag,
+  parseStoredMobileMode,
+  readStoredFlag,
+  readStoredMobileMode,
+  shelteredWidth,
+  shouldStoreDraggedWidth,
   increaseFontSize,
   decreaseFontSize,
   PREFERS_DARK_QUERY,
@@ -30,6 +42,7 @@ import {
   dispatchPanelResize,
   type MobileMode,
   type PanelWidthStorage,
+  type PanelFlagStorage,
   type PreferredDarkReader,
 } from './useLayoutPanels';
 // Vite `?raw` imports (same pattern src/api/client.test.ts established in P4.0e): the source text of
@@ -753,7 +766,12 @@ describe('THE ASSISTANT TRIO AND THE WINDOW WATCHER, pinned as source shape (202
   it('the window re-clamp is ATTACHED once and REMOVED once, and the removal rides the unmount that already exists', () => {
     expect(countWidths(layoutPanelsSource, "window.addEventListener('resize', reclampPanelWidths)")).toBe(1);
     expect(countWidths(layoutPanelsSource, "window.removeEventListener('resize', reclampPanelWidths)")).toBe(1);
-    expect(countWidths(layoutPanelsSource, 'reclampPanelWidths();')).toBe(1); // the boot re-clamp, run once
+    // RE-POINTED 2026-12-20 (the LAYOUT STORAGE act, option 2b): this count was 1 -- the boot re-clamp alone -- and
+    // that was the measured gap RESULTS 6 P paid for (a stored 1004 sidebar + an assistant opened with 0 drags = a
+    // 30 px editor, sane again only after a window resize tick). The re-clamp now rides THREE paths: the boot, the
+    // sidebar toggle, the assistant toggle. 0 claim of this row moved: still attached once, removed once, on the
+    // unmount that already exists.
+    expect(countWidths(layoutPanelsSource, 'reclampPanelWidths();')).toBe(3); // boot + the two toggle paths
     expect(layoutPanelsSource).toContain('onUnmounted(removeResizeListeners)');
     // The drag listeners of BOTH panels leave through one function, and that function is the unmount's argument.
     expect(countWidths(layoutPanelsSource, 'const removeDragListeners = () => {')).toBe(1);
@@ -886,5 +904,393 @@ describe('THE SYNTHETIC RESIZE DISPATCHED AT EVERY DRAG STEP (2026-12-18, row 4 
       layoutPanelsSource.lastIndexOf('dispatchPanelResize();'),
       'the assistant dispatch rides after its clamp',
     ).toBeGreaterThan(layoutPanelsSource.indexOf(assistantStep));
+  });
+});
+
+/* ===================================================================================== *
+ * THE LAYOUT STORAGE ACT -- 2026-12-20, the owner's ordered options 2 + 3 of the analysis stored at
+ * `/c/msys64/Downloads/nn_layoutstore_20261220/` (README.md + RESULTS.md, nine probes, live at :5173 at HEAD b3c4642,
+ * every `/api` answered by a stub, 0 login, 0 backend write). THE THREE CLAMP HOLES and the STATE a reload forgets.
+ *
+ * WHAT THESE ROWS CAN PROVE and what they cannot, said rather than left for a browser -- the same ruling the resize act
+ * above states: this harness is `environment: 'node'` (`vitest.config.ts:13`), with no mount and no `window`. So what is
+ * pinned here is (a) the numbers and the read-time doors, (b) the clamp/shelter arithmetic run on the measured numbers
+ * of RESULTS 4 J5 and RESULTS 6 P as DATA, (c) the shape of the wiring, read from the file, and (d) the ordering of the
+ * restore and the clamp in the source text. The pixels -- a 33.5M px row, a 30 px editor, a 151 that eats a 500, an
+ * assistant that comes back open -- are the live re-take in the scratch proof beside this commit
+ * (`/c/msys64/Downloads/nn_layoutfix_20261220/`), following the probe shapes of the analysis above.
+ * A NOTE THIS ACT MADE THE HARD WAY, named: a folder glob ending in a slash INSIDE a block comment is the end of
+ * that comment mid-line -- the glob `nn_layoutfix_` followed by a slash and a star closes the block early, so the
+ * remainder of the sentence is CODE. This row's spelling keeps the star off the slash.
+ * ===================================================================================== */
+
+describe('THE READ-TIME CEILING (2026-12-20, option 2a): an absurd stored width never reaches the row', () => {
+  it('the ceiling is named, and it is named against the two measurements that bound it', () => {
+    expect(PANEL_WIDTH_CEILING).toBe(4000);
+    // RESULTS 1 (probe 1 + probe 9): 1e9 shipped a 33,554,162 px row -- 8x the ceiling, and chromium's own element
+    // cap 2^25 = 33,554,432 is what stopped it, not this file.
+    expect(1000000000).toBeGreaterThan(PANEL_WIDTH_CEILING);
+    expect(1000000000 / PANEL_WIDTH_CEILING).toBe(250000);
+    // RESULTS 3 (probe 9): the widest sidebar the clamp has ever been MEASURED to allow is 1224 px, at a 1920 px row
+    // with the assistant open at its default -- re-taken here off the pure max this file exports, and it fits.
+    const widestMeasuredMax = maxSidebarWidth(1910, ASSISTANT_DEFAULT_WIDTH, true);
+    expect(widestMeasuredMax).toBe(1224);
+    expect(widestMeasuredMax < PANEL_WIDTH_CEILING).toBe(true);
+    // ...and the ceiling leaves every floor and default reachable: it undercuts nothing this layout can ask for.
+    expect(PANEL_WIDTH_CEILING > SIDEBAR_MIN_WIDTH).toBe(true);
+    expect(PANEL_WIDTH_CEILING > ASSISTANT_MIN_WIDTH).toBe(true);
+    expect(PANEL_WIDTH_CEILING > SIDEBAR_DEFAULT_WIDTH).toBe(true);
+    expect(PANEL_WIDTH_CEILING > ASSISTANT_DEFAULT_WIDTH).toBe(true);
+  });
+
+  it('the absurd value answers null, and null answers the shipped default -- the same door the garbage already uses', () => {
+    expect(parseStoredPanelWidth('1000000000')).toBe(null);
+    expect(parseStoredPanelWidth(1000000000)).toBe(null);
+    expect(parseStoredPanelWidth('1e9')).toBe(null); // `Number('1e9')` IS 1e9, so the door is the ceiling and not a typo
+    const fake: PanelWidthStorage = { read: () => '1000000000', write: () => undefined };
+    expect(readStoredPanelWidth(fake, SIDEBAR_STORAGE_KEY, SIDEBAR_DEFAULT_WIDTH)).toBe(300);
+    expect(readStoredPanelWidth(fake, ASSISTANT_STORAGE_KEY, ASSISTANT_DEFAULT_WIDTH)).toBe(420);
+  });
+
+  it('the boundary: 4000 is a width, 4001 is not, and the rounding is asked BEFORE the ceiling', () => {
+    expect(parseStoredPanelWidth('4000')).toBe(4000);
+    expect(parseStoredPanelWidth(4000)).toBe(4000);
+    expect(parseStoredPanelWidth('4001')).toBe(null);
+    // The order this function now runs in: round, then ask the ceiling. `4000.6` rounds to 4001 and is refused.
+    expect(parseStoredPanelWidth('4000.4')).toBe(4000);
+    expect(parseStoredPanelWidth('4000.6')).toBe(null);
+    // The lower door is UNMOVED: a 0, a negative, a word, an empty and a non-finite number still answer null.
+    expect(parseStoredPanelWidth('0')).toBe(null);
+    expect(parseStoredPanelWidth('-250')).toBe(null);
+    expect(parseStoredPanelWidth('Infinity')).toBe(null);
+    expect(parseStoredPanelWidth('wide')).toBe(null);
+  });
+
+  it('a refused value is REFUSED AND NOT REPAIRED: a read writes 0, the house precedent RESULTS 1 names', () => {
+    const writes: [string, number][] = [];
+    const fake: PanelWidthStorage = {
+      read: () => '1000000000',
+      write: (key, value) => {
+        writes.push([key, value]);
+      },
+    };
+    expect(readStoredPanelWidth(fake, SIDEBAR_STORAGE_KEY, SIDEBAR_DEFAULT_WIDTH)).toBe(300);
+    expect(readStoredPanelWidth(fake, ASSISTANT_STORAGE_KEY, ASSISTANT_DEFAULT_WIDTH)).toBe(420);
+    expect(writes.length).toBe(0);
+    // The one door to a width this file owns is still a drag END: two write sites, both of them drag ends.
+    expect(countWidths(layoutPanelsSource, 'browserPanelWidthStorage.write(')).toBe(2);
+  });
+});
+
+describe('THE TOGGLE RE-CLAMP (2026-12-20, option 2b): opening a panel re-asks the row', () => {
+  it('THE 30 PX EDITOR OF RESULTS 6 P, pinned as arithmetic -- the bug, and the same numbers after the toggle clamp', () => {
+    const row = 1270; // the row measured at a 1280 window (README: the row is 10 px under innerWidth at every width)
+    const stored = 1004; // probe 6 P seeded exactly this: the max the clamp allows at 1280 with the assistant CLOSED
+    expect(maxSidebarWidth(row, ASSISTANT_DEFAULT_WIDTH, false)).toBe(1004);
+
+    // WHAT MEASURED: sidebar 1004 + assistant 220 (its floor) + 16 of handles over a 1270 px row answers 30 -- the row
+    // over-subscribes, the 250 editor floor is broken, and 0 re-clamp had run because 0 toggle ran.
+    const editorWithoutToggleClamp = row - stored - ASSISTANT_MIN_WIDTH - RESIZE_HANDLE_TOTAL;
+    expect(editorWithoutToggleClamp).toBe(30);
+    expect(editorWithoutToggleClamp < MIN_EDITOR_WIDTH).toBe(true);
+
+    // WHAT THE TOGGLE CLAMP NOW COMPUTES, the same call `toggleAssistant` makes: the assistant's width is charged, the
+    // sidebar lands on the max, and the editor keeps its floor. Probe 6 P read 785 / 250 after a resize TICK; the same
+    // arithmetic asked at the toggle instead of after it answers 784 / 250 on the named row.
+    const landed = clampDraggedWidth(stored, 0, SIDEBAR_MIN_WIDTH, maxSidebarWidth(row, ASSISTANT_MIN_WIDTH, true));
+    expect(landed).toBe(784);
+    const editorAfterToggleClamp = row - landed - ASSISTANT_MIN_WIDTH - RESIZE_HANDLE_TOTAL;
+    expect(editorAfterToggleClamp).toBe(MIN_EDITOR_WIDTH);
+    expect(editorAfterToggleClamp >= MIN_EDITOR_WIDTH).toBe(true);
+  });
+
+  it('the re-clamp is CALLED from both toggle paths, pinned from the source text', () => {
+    expect(countWidths(layoutPanelsSource, 'const toggleSidebar = () => {')).toBe(1);
+    expect(countWidths(layoutPanelsSource, 'const toggleAssistant = () => {')).toBe(1);
+
+    const sidebarToggleAt = layoutPanelsSource.indexOf('const toggleSidebar = () => {');
+    const mobileCycleAt = layoutPanelsSource.indexOf('mobileMode.value = nextMobileMode(mobileMode.value);');
+    const sidebarToggleDesktopBranch = layoutPanelsSource.slice(sidebarToggleAt, mobileCycleAt);
+    expect(sidebarToggleDesktopBranch, 'the desktop branch of the sidebar toggle re-clamps').toContain(
+      'reclampPanelWidths();',
+    );
+
+    const assistantToggleAt = layoutPanelsSource.indexOf('const toggleAssistant = () => {');
+    const assistantToggleBody = layoutPanelsSource.slice(
+      assistantToggleAt,
+      layoutPanelsSource.indexOf('};', assistantToggleAt),
+    );
+    expect(assistantToggleBody, 'the assistant toggle re-clamps').toContain('reclampPanelWidths();');
+
+    // Three call sites and 0 more: the boot, the sidebar toggle, the assistant toggle. The resize listener and the two
+    // drag steps still run the SAME function, attached once and removed once (the row above this act re-points it).
+    expect(countWidths(layoutPanelsSource, 'reclampPanelWidths();')).toBe(3);
+  });
+
+  it("the re-clamp still writes 0 storage -- a width the row took away is not the user's choice", () => {
+    const reclampAt = layoutPanelsSource.indexOf('const reclampPanelWidths = () => {');
+    const reclampBody = layoutPanelsSource.slice(reclampAt, layoutPanelsSource.indexOf('};', reclampAt));
+    expect(reclampBody).not.toContain('.write(');
+    expect(reclampBody).not.toContain('localStorage');
+  });
+});
+
+describe('THE CLAMPED-FLOOR DRAG RULE (2026-12-20, option 2c): a phone detour cannot erase a desktop choice', () => {
+  it('THE J5 SEQUENCE OF RESULTS 4, run as data on the exported clamps: 500 -> clamp -> scratch -> still 500', () => {
+    const stored = 500;
+    // 1. A boot at a 412 window: the desktop row answers 0, so the clamp runs on `window.innerWidth` (412 - 266 = 146),
+    //    which sits UNDER the 150 floor -- the panel lands at the floor, storage untouched. This is what C5 measured.
+    const phoneMax = maxSidebarWidth(412, ASSISTANT_DEFAULT_WIDTH, false);
+    expect(phoneMax).toBe(146);
+    const phoneLanded = clampDraggedWidth(stored, 0, SIDEBAR_MIN_WIDTH, phoneMax);
+    expect(phoneLanded).toBe(SIDEBAR_MIN_WIDTH);
+    const shelter = shelteredWidth(stored, phoneLanded, null);
+    expect(shelter).toBe(500);
+
+    // 2. The same tab widened to 1280: the ref does NOT grow back (B5 measured it), so the shelter simply stands.
+    const widened = clampDraggedWidth(phoneLanded, 0, SIDEBAR_MIN_WIDTH, maxSidebarWidth(1270, 420, false));
+    expect(widened).toBe(150);
+    expect(shelteredWidth(phoneLanded, widened, shelter)).toBe(500);
+
+    // 3. ONE 1 px drag -- the act that wrote 151 and lost the 500. It starts at the clamp-parked floor and lands inside
+    //    the band, so it writes 0 and the remembered 500 stays.
+    expect(shouldStoreDraggedWidth(151, 150, shelter, SIDEBAR_MIN_WIDTH)).toBe(false);
+
+    // 4. A reload at 1280 reads what storage still holds.
+    const fake: PanelWidthStorage = { read: () => '500', write: () => undefined };
+    expect(readStoredPanelWidth(fake, SIDEBAR_STORAGE_KEY, SIDEBAR_DEFAULT_WIDTH)).toBe(500);
+    expect(clampDraggedWidth(500, 0, SIDEBAR_MIN_WIDTH, maxSidebarWidth(1270, 420, false))).toBe(500);
+  });
+
+  it('a REAL drag still persists: a drag that leaves the floor neighbourhood writes, on both panels', () => {
+    expect(CLAMP_FLOOR_TOLERANCE).toBe(24);
+    // Sidebar: from the clamp-parked 150, a drag that travels out of the band is a choice and writes.
+    expect(shouldStoreDraggedWidth(350, 150, 500, SIDEBAR_MIN_WIDTH)).toBe(true);
+    expect(shouldStoreDraggedWidth(175, 150, 500, SIDEBAR_MIN_WIDTH)).toBe(true); // just past 150 + 24
+    expect(shouldStoreDraggedWidth(174, 150, 500, SIDEBAR_MIN_WIDTH)).toBe(false); // just inside it
+    // A desktop choice made FROM a desktop width writes even when it lands near the floor -- the start is outside.
+    expect(shouldStoreDraggedWidth(160, 500, 500, SIDEBAR_MIN_WIDTH)).toBe(true);
+    // The assistant mirror, at its own floor 220: 244 is inside the band, 245 is a drag.
+    expect(shouldStoreDraggedWidth(244, 220, 500, ASSISTANT_MIN_WIDTH)).toBe(false);
+    expect(shouldStoreDraggedWidth(245, 220, 500, ASSISTANT_MIN_WIDTH)).toBe(true);
+    // 0 shelter means 0 protection and 0 surprise: a fresh run writes whatever its drag landed on.
+    expect(shouldStoreDraggedWidth(151, 150, null, SIDEBAR_MIN_WIDTH)).toBe(true);
+    expect(shouldStoreDraggedWidth(420, 420, null, ASSISTANT_MIN_WIDTH)).toBe(true);
+  });
+
+  it('both drag ENDS ride the guard, and a write clears the shelter it was standing on', () => {
+    expect(countWidths(layoutPanelsSource, 'shouldStoreDraggedWidth(')).toBe(3); // the export + the two drag ends
+    expect(countWidths(layoutPanelsSource, 'sidebarShelter.value = null;')).toBe(1);
+    expect(countWidths(layoutPanelsSource, 'assistantShelter.value = null;')).toBe(1);
+    // The shelter is fed by the re-clamp and by nothing else -- 0 storage key of its own, 0 write.
+    expect(countWidths(layoutPanelsSource, 'shelteredWidth(')).toBe(3); // the export + the two re-clamp sites
+    expect(countWidths(layoutPanelsSource, 'sidebarShelter = ref<number | null>(null)')).toBe(1);
+    expect(countWidths(layoutPanelsSource, 'assistantShelter = ref<number | null>(null)')).toBe(1);
+    const shelterKeyAt = layoutPanelsSource.indexOf('sidebarShelter');
+    expect(layoutPanelsSource.slice(0, shelterKeyAt)).not.toContain('notenode.shelter');
+  });
+});
+
+describe('THE THREE LAYOUT FLAGS, STORED (2026-12-20, option 3): open, open, which half', () => {
+  it('the three keys are named, spelled once each, and carry this app prefix', () => {
+    expect(SIDEBAR_OPEN_STORAGE_KEY).toBe('notenode.sidebarOpen');
+    expect(ASSISTANT_OPEN_STORAGE_KEY).toBe('notenode.assistantOpen');
+    expect(MOBILE_MODE_STORAGE_KEY).toBe('notenode.mobileMode');
+    for (const key of [SIDEBAR_OPEN_STORAGE_KEY, ASSISTANT_OPEN_STORAGE_KEY, MOBILE_MODE_STORAGE_KEY]) {
+      expect(key.split('.')[0]).toBe('notenode');
+      expect(countWidths(layoutPanelsSource, `'${key}'`), key).toBe(1);
+    }
+    // 0 `notenode.layoutVersion` key was added: this act has 0 reader for one (the reason is spelled in the file).
+    // The word survives in the file ONLY as the dated sentence that records the drop, so the count runs on
+    // comment-stripped code -- the same `codeOnly` shape the pointer-swap row above this act uses.
+    const flagCode = layoutPanelsSource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    expect(countWidths(layoutPanelsSource, 'layoutVersion'), 'the prose naming the drop').toBe(1);
+    expect(countWidths(flagCode, 'layoutVersion'), '0 code site of it').toBe(0);
+    expect(countWidths(flagCode, 'MIGRATION_MARKER_KEY'), 'this act reaches no migration key').toBe(0);
+  });
+
+  it('a flag is the two strings this file writes, and NOTHING else: garbage answers the shipped default', () => {
+    expect(parseStoredFlag('true', false)).toBe(true);
+    expect(parseStoredFlag('false', true)).toBe(false);
+    // The shapes the live probe wrote into these keys (RESULTS 5's namespace is new, so 0 legacy spelling exists).
+    expect(parseStoredFlag('yes', false)).toBe(false);
+    expect(parseStoredFlag('1', true)).toBe(true);
+    expect(parseStoredFlag('0', false)).toBe(false);
+    expect(parseStoredFlag('', true)).toBe(true);
+    expect(parseStoredFlag(null, true)).toBe(true);
+    expect(parseStoredFlag('TRUE', false)).toBe(false);
+    expect(parseStoredFlag('on', true)).toBe(true);
+    expect(parseStoredFlag(undefined, false)).toBe(false);
+    expect(parseStoredFlag(1, false)).toBe(false); // a NUMBER is garbage too: the door is the string, not the coercion
+  });
+
+  it('a mode is one of the three this layout renders, and 0 other word survives the read', () => {
+    expect(parseStoredMobileMode('tree')).toBe('tree');
+    expect(parseStoredMobileMode('editor')).toBe('editor');
+    expect(parseStoredMobileMode('assistant')).toBe('assistant');
+    for (const garbage of ['yes', '1', '', null, undefined, 'TREE', 'Assistant', 'tree ', 'ai', 'AI', 'half']) {
+      expect(parseStoredMobileMode(garbage), String(garbage)).toBe(null);
+    }
+    // ...and the default the garbage answers is the half this app has always booted on.
+    const fake: PanelFlagStorage = { read: () => 'nonsense', write: () => undefined };
+    expect(readStoredMobileMode(fake, MOBILE_MODE_STORAGE_KEY, 'tree')).toBe('tree');
+    const assistant: PanelFlagStorage = { read: () => 'assistant', write: () => undefined };
+    expect(readStoredMobileMode(assistant, MOBILE_MODE_STORAGE_KEY, 'tree')).toBe('assistant');
+  });
+
+  it('a `node` run has no storage object, and the flag half answers it without crashing (same shape as the widths)', () => {
+    expect(typeof globalThis.localStorage).toBe('undefined');
+    expect(browserPanelFlagStorage.read(SIDEBAR_OPEN_STORAGE_KEY)).toBe(null);
+    expect(() => browserPanelFlagStorage.write(ASSISTANT_OPEN_STORAGE_KEY, 'true')).not.toThrow();
+    expect(readStoredFlag(browserPanelFlagStorage, SIDEBAR_OPEN_STORAGE_KEY, true)).toBe(true);
+    expect(readStoredFlag(browserPanelFlagStorage, ASSISTANT_OPEN_STORAGE_KEY, false)).toBe(false);
+    expect(readStoredMobileMode(browserPanelFlagStorage, MOBILE_MODE_STORAGE_KEY, 'tree')).toBe('tree');
+  });
+
+  it('a browser that REFUSES storage is answered the same way, and a browser that grants it round-trips the exact form', () => {
+    const refusing = {
+      getItem() {
+        throw new Error('storage refused');
+      },
+      setItem() {
+        throw new Error('storage refused');
+      },
+    };
+    Object.defineProperty(globalThis, 'localStorage', { value: refusing, configurable: true, writable: true });
+    try {
+      expect(browserPanelFlagStorage.read(SIDEBAR_OPEN_STORAGE_KEY)).toBe(null);
+      expect(() => browserPanelFlagStorage.write(SIDEBAR_OPEN_STORAGE_KEY, 'false')).not.toThrow();
+      expect(readStoredFlag(browserPanelFlagStorage, SIDEBAR_OPEN_STORAGE_KEY, true)).toBe(true);
+    } finally {
+      delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
+
+    // The writer's form and the reader's door are the SAME two strings: a write read back is the flag, not a guess.
+    const rows = new Map<string, string>();
+    const granting = {
+      getItem: (key: string) => (rows.has(key) ? rows.get(key)! : null),
+      setItem: (key: string, value: string) => {
+        rows.set(key, value);
+      },
+    };
+    Object.defineProperty(globalThis, 'localStorage', { value: granting, configurable: true, writable: true });
+    try {
+      browserPanelFlagStorage.write(SIDEBAR_OPEN_STORAGE_KEY, String(false));
+      browserPanelFlagStorage.write(ASSISTANT_OPEN_STORAGE_KEY, String(true));
+      browserPanelFlagStorage.write(MOBILE_MODE_STORAGE_KEY, 'assistant');
+      expect(rows.get('notenode.sidebarOpen')).toBe('false');
+      expect(rows.get('notenode.assistantOpen')).toBe('true');
+      expect(readStoredFlag(browserPanelFlagStorage, SIDEBAR_OPEN_STORAGE_KEY, true)).toBe(false);
+      expect(readStoredFlag(browserPanelFlagStorage, ASSISTANT_OPEN_STORAGE_KEY, false)).toBe(true);
+      expect(readStoredMobileMode(browserPanelFlagStorage, MOBILE_MODE_STORAGE_KEY, 'tree')).toBe('assistant');
+    } finally {
+      delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
+    expect(typeof globalThis.localStorage).toBe('undefined');
+  });
+
+  it('ONE write per toggle / per cycle, and 0 write anywhere else -- pinned from the source text', () => {
+    expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(')).toBe(3);
+    expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(SIDEBAR_OPEN_STORAGE_KEY,')).toBe(1);
+    expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(ASSISTANT_OPEN_STORAGE_KEY,')).toBe(1);
+    expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(MOBILE_MODE_STORAGE_KEY,')).toBe(1);
+    // The three reads ride the ref initialisers, one per key per page load -- not a watcher, not a render.
+    expect(countWidths(layoutPanelsSource, 'readStoredFlag(')).toBe(3); // the export + the two flag refs
+    expect(countWidths(layoutPanelsSource, 'readStoredMobileMode(')).toBe(2); // the export + the mode ref
+    expect(countWidths(layoutPanelsSource, 'watch(')).toBe(1); // still the ONE reverse wake, and it writes 0 flag
+    const wakeWatcherAt = layoutPanelsSource.indexOf('() => useTransferStore().editorWakeTick,');
+    const watcherBody = layoutPanelsSource.slice(wakeWatcherAt, layoutPanelsSource.indexOf('nextTick(', wakeWatcherAt));
+    expect(watcherBody, 'the reverse wake lands a mode and writes 0 flag of it').not.toContain(
+      'browserPanelFlagStorage.write(',
+    );
+  });
+});
+
+describe('RESTORE, THEN CLAMP -- and 0 WAKE ON A RESTORE (2026-12-20, option 3 with option 2b)', () => {
+  it('THE FLAGS LAND BEFORE THE WIDTHS AND BEFORE THE CLAMP, pinned as source order', () => {
+    const sidebarFlagAt = layoutPanelsSource.indexOf(
+      'readStoredFlag(browserPanelFlagStorage, SIDEBAR_OPEN_STORAGE_KEY',
+    );
+    const assistantFlagAt = layoutPanelsSource.indexOf(
+      'readStoredFlag(browserPanelFlagStorage, ASSISTANT_OPEN_STORAGE_KEY',
+    );
+    const modeAt = layoutPanelsSource.indexOf('readStoredMobileMode(browserPanelFlagStorage, MOBILE_MODE_STORAGE_KEY');
+    const sidebarWidthAt = layoutPanelsSource.indexOf(
+      'readStoredPanelWidth(browserPanelWidthStorage, SIDEBAR_STORAGE_KEY',
+    );
+    const assistantWidthAt = layoutPanelsSource.indexOf(
+      'readStoredPanelWidth(browserPanelWidthStorage, ASSISTANT_STORAGE_KEY',
+    );
+    const bootClampAt = layoutPanelsSource.indexOf('reclampPanelWidths();');
+
+    for (const at of [sidebarFlagAt, assistantFlagAt, modeAt]) expect(at, 'read at setup').toBeGreaterThan(-1);
+    for (const at of [sidebarFlagAt, assistantFlagAt, modeAt]) {
+      expect(at, 'before both width reads').toBeLessThan(sidebarWidthAt);
+      expect(at, 'before the boot re-clamp').toBeLessThan(bootClampAt);
+    }
+    expect(sidebarWidthAt).toBeLessThan(assistantWidthAt);
+    expect(assistantWidthAt).toBeLessThan(bootClampAt);
+  });
+
+  it('THE RESTORED ARRANGEMENT IS CLAMPED, not trusted: stored max sidebar + assistantOpen true lands sane at 1024', () => {
+    // RESULTS 6 P's seed, and the window RESULTS 1 reads it at: a 1024 window carries a 1014 px row.
+    const row = 1014;
+    const storedSidebar = 1004; // what the clamp allowed at 1280 while the assistant was closed
+    const storedAssistant = ASSISTANT_DEFAULT_WIDTH;
+    const assistantOpen = true; // the flag option 3 stores, read at setup and therefore ALREADY true at this clamp
+
+    const sidebarLanded = clampDraggedWidth(
+      storedSidebar,
+      0,
+      SIDEBAR_MIN_WIDTH,
+      maxSidebarWidth(row, storedAssistant, assistantOpen),
+    );
+    const assistantLanded = clampDraggedWidth(
+      storedAssistant,
+      0,
+      ASSISTANT_MIN_WIDTH,
+      maxAssistantWidth(row, sidebarLanded, true),
+    );
+    // The two clamps in the order `reclampPanelWidths` runs them: sidebar first, then the assistant charging the
+    // sidebar it just landed on.
+    expect(sidebarLanded).toBe(328);
+    expect(assistantLanded).toBe(420);
+    const editor = row - sidebarLanded - assistantLanded - RESIZE_HANDLE_TOTAL;
+    expect(editor).toBe(MIN_EDITOR_WIDTH);
+    expect(editor >= MIN_EDITOR_WIDTH).toBe(true);
+    // The boot clamp needs 0 new rule for a restored arrangement -- it refuses the over-subscription it already
+    // refuses on a resize. Left UNCLAMPED on this 1014 row, a stored 1004 + a 420 assistant over-subscribes it by 426 px;
+    // the same seed on the 1270 row of RESULTS 6 P (probe 6, a 1280 window) is the measured 30 px editor.
+    expect(row - storedSidebar - storedAssistant - RESIZE_HANDLE_TOTAL).toBe(-426);
+    expect(1270 - storedSidebar - ASSISTANT_MIN_WIDTH - RESIZE_HANDLE_TOTAL).toBe(30);
+  });
+
+  it('A RESTORED MODE FIRES 0 WAKE: the wake lives in the chip cycle, and a restore never walks that path', () => {
+    // The mode ref is a storage read and nothing else -- 0 wake, 0 nextTick, 0 handler reached.
+    const modeRefAt = layoutPanelsSource.indexOf('const mobileMode = ref<MobileMode>(');
+    const modeRefLine = layoutPanelsSource.slice(modeRefAt, layoutPanelsSource.indexOf('\n', modeRefAt));
+    expect(modeRefLine).toContain('readStoredMobileMode(');
+    expect(modeRefLine).not.toContain('wake');
+    expect(modeRefLine).not.toContain('nextTick');
+    expect(modeRefLine).not.toContain('toggleSidebar');
+
+    // THE WAKE STANDS UNMOVED and is reached only from the cycle: one forward wake, one reverse wake, both deferred,
+    // and the forward one sits AFTER the cycle write it follows.
+    expect(countWidths(layoutPanelsSource, 'useTransferStore().wake();')).toBe(1);
+    expect(countWidths(layoutPanelsSource, 'useTransferStore().wakeEditor();')).toBe(1);
+    expect(countWidths(layoutPanelsSource, 'nextTick(')).toBe(2);
+    const cycleAt = layoutPanelsSource.indexOf('mobileMode.value = nextMobileMode(mobileMode.value);');
+    const wakeGateAt = layoutPanelsSource.indexOf("if (mobileMode.value === 'assistant')");
+    expect(cycleAt).toBeGreaterThan(-1);
+    expect(wakeGateAt).toBeGreaterThan(cycleAt);
+    // The flag write added to that cycle sits between the cycle and the wake gate -- one press, one write, one wake.
+    const modeWriteAt = layoutPanelsSource.indexOf(
+      'browserPanelFlagStorage.write(MOBILE_MODE_STORAGE_KEY, mobileMode.value);',
+    );
+    expect(modeWriteAt).toBeGreaterThan(cycleAt);
+    expect(modeWriteAt).toBeLessThan(wakeGateAt);
+    // 0 timer, 0 poll, 0 observer still answers 0 in this file (the row that pinned it stands unmoved).
+    expect(countWidths(layoutPanelsSource, 'setTimeout(')).toBe(0);
+    expect(countWidths(layoutPanelsSource, 'setInterval(')).toBe(0);
   });
 });

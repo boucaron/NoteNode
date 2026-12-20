@@ -97,6 +97,57 @@ export const RESIZE_HANDLE_TOTAL = 2 * RESIZE_HANDLE_WIDTH;
 export const SIDEBAR_STORAGE_KEY = 'notenode.sidebarWidth';
 export const ASSISTANT_STORAGE_KEY = 'notenode.assistantWidth';
 
+/* ------------------------------------------------------------------ *
+ * THE READ-TIME CEILING AND THE THREE LAYOUT FLAGS -- 2026-12-20 (the owner's ordered LAYOUT STORAGE act,
+ * options 2 + 3). THE APPROVED SPEC is the scratch analysis `/c/msys64/Downloads/nn_layoutstore_20261220/`
+ * (README.md + RESULTS.md: nine probes, live at :5173 at HEAD b3c4642, every `/api` answered by a stub, 0 login,
+ * 0 backend write). Its findings are the measurements quoted below; this act changes 0 width rule beyond them.
+ *
+ * WHY A CEILING (option 2a). `parseStoredPanelWidth` accepted `1e9`, and RESULTS 1 (probe 1 + probe 9) measured what
+ * that shipped: a boot carrying it rendered a **33,554,164 px sidebar on a 33,554,162 px row** at both 1024 and 1280,
+ * in 2 wrapped lines. Chromium caps one element at 2^25 = 33,554,432, and the clamp could not refuse it because the
+ * max is computed FROM the row (`panelContainerWidth`, below) and that row had ALREADY grown to its own cap -- a max
+ * big enough to pass anything. The widest sidebar the clamp has ever been MEASURED to allow is **1224 px**, at a
+ * 1920 px window (RESULTS 3, probe 9). `4000` is stated as a pick: over three times the widest width a real row of
+ * this app can host, and far under an absurd one -- so a stored value above it is a damaged byte and not a choice,
+ * and it falls back exactly the way today's garbage already falls back.
+ *
+ * WHY THE STORED ABSURD VALUE IS NOT REPAIRED. RESULTS 1 spells the house precedent for every untrustworthy row --
+ * `0`, `-200`, `'abc'`, `''`, `'NaN'` and `1000000000` alike -- as "kept, never repaired". This act FOLLOWS that
+ * precedent rather than breaking it: the reader answers the default and writes 0, and the stale row leaves storage
+ * only when the user drags a width he actually chose. THE COST, said: until such a drag the bad byte sits there,
+ * unread, doing nothing -- and this file gains 0 write path it did not have.
+ *
+ * THE THREE FLAGS (option 3). RESULTS 5 (probe 2 D + probe 7 M) measured what a reload forgets today, and none of it
+ * is a width: an assistant opened at 1280 comes back CLOSED, a sidebar toggled off comes back OPEN, a phone chip
+ * cycled to `AI` comes back on `tree`. Three keys in the same `notenode.*` namespace -- the namespace
+ * `../stores/legacyStorageMigration.ts` rules for every new write -- carry that state, read at setup through the same
+ * validated-read discipline `parseStoredPanelWidth` carries for the widths: a boolean is `'true'` or `'false'` and
+ * nothing else, a mode is one of the three `MobileMode` words and nothing else, and anything else answers the default
+ * this file has always shipped with.
+ *
+ * THE `notenode.layoutVersion` MARKER WAS CONSIDERED AND DROPPED, one line: 0 reader would consult it today -- these
+ * three keys are new, self-describing, and every garbage shape already answers a safe default. A version byte written
+ * by nobody and read by nobody is a byte, not a plan; the act that ever changes a layout key's FORM writes it then.
+ * ------------------------------------------------------------------ */
+
+/** The widest a stored panel width may be and still be trusted at read time. Why 4000 is written above. */
+export const PANEL_WIDTH_CEILING = 4000;
+
+/** Whether the sidebar drawer is open, as the last toggle left it. */
+export const SIDEBAR_OPEN_STORAGE_KEY = 'notenode.sidebarOpen';
+/** Whether the assistant panel is open, as the last toggle left it. */
+export const ASSISTANT_OPEN_STORAGE_KEY = 'notenode.assistantOpen';
+/** Which half the mobile layout shows, as the last chip press left it. */
+export const MOBILE_MODE_STORAGE_KEY = 'notenode.mobileMode';
+
+/** How far above its own floor a dragged width may sit and still be read as "parked at the floor by the clamp" rather
+ *  than as a choice (option 2c). 24 is a pick bounded by two measurements, not a round number: the drag that destroyed
+ *  a stored 500 moved 1 px (150 -> 151, RESULTS 4 J5), and the smallest INTENTIONAL drag this project has measured
+ *  moved 38 px (the pointer-swap note above cites 38 / 180 / 180). 24 stands between them -- above both handles (16)
+ *  and above the 10 px frame gap this file names, well under the narrowest drag a user means. */
+export const CLAMP_FLOOR_TOLERANCE = 24;
+
 /** `fontSize`'s baseline, in rem ("1rem baseline"). */
 export const FONT_DEFAULT_SIZE = 1;
 /** The step one Font Increase / Font Decrease click moves by. */
@@ -234,14 +285,24 @@ export const browserPanelWidthStorage: PanelWidthStorage = {
 /** A stored width, or null for anything this cannot trust: nothing at all, an empty string, a word, a number that is
  *  not finite, a 0 or a negative. `Number('')` is 0 and `Number(null)` is 0, which is why the empties are answered
  *  BEFORE the coercion and not by it. A width is rounded -- a stored `420.5` is a browser that has been divided by a
- *  zoom, and half a px is not a state worth keeping. */
+ *  zoom, and half a px is not a state worth keeping.
+ *
+ *  DATED APPEND 2026-12-20 (option 2a, the LAYOUT STORAGE act): a number over `PANEL_WIDTH_CEILING` answers null too,
+ *  and therefore the same default every other untrustworthy value gets. Nothing above this line moved -- the floor of
+ *  the range (a 0 or a negative) and the rounding stand as written, and the ceiling is the third door, asked last.
+ *  Measured reason for the door: `1e9` shipped a 33.5M px row, while the widest max the clamp itself ever allows
+ *  measures 1224 px. THE RULING BESIDE IT: the stored value is refused, never repaired -- see the block at the keys.
+ *  Out of `[1 .. PANEL_WIDTH_CEILING]` answers the default exactly as `'abc'` and `''` do today. */
 export function parseStoredPanelWidth(raw: unknown): number | null {
   if (raw === null || raw === '') return null;
 
   const value = Number(raw);
   if (!Number.isFinite(value) || value <= 0) return null;
 
-  return Math.round(value);
+  const rounded = Math.round(value);
+  if (rounded > PANEL_WIDTH_CEILING) return null;
+
+  return rounded;
 }
 
 /** The width this run starts from: a stored width when there is one to trust, the named default otherwise. No clamp
@@ -250,6 +311,100 @@ export function parseStoredPanelWidth(raw: unknown): number | null {
 export function readStoredPanelWidth(storage: PanelWidthStorage, key: string, fallback: number): number {
   const stored = parseStoredPanelWidth(storage.read(key));
   return stored ?? fallback;
+}
+
+/* THE THREE FLAGS, STORED -- 2026-12-20 (option 3). A SEPARATE handle from `browserPanelWidthStorage`, deliberately:
+ * that one's `write` promises a NUMBER, and a flag is a string, and this project keeps a promise rather than widening
+ * one. The two `try` halves are the same two guards the width handle carries (no storage object at all; a browser that
+ * owns one and still refuses it), because losing a remembered toggle must not break a run that is already open. */
+export type PanelFlagStorage = {
+  read(key: string): string | null;
+  write(key: string, value: string): void;
+};
+
+export const browserPanelFlagStorage: PanelFlagStorage = {
+  read(key) {
+    if (typeof localStorage === 'undefined') return null;
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  write(key, value) {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Nothing to do: the toggle is not remembered, and this run keeps the state it was given.
+    }
+  },
+};
+
+/** A stored open/closed flag. THE ONLY TWO YES-SHAPES AND NO-SHAPES THIS TAKES are the two strings this file's own
+ *  writer produces -- `String(true)` / `String(false)`. Everything else answers the fallback: `'1'` is answered as
+ *  garbage on purpose (measured live: a flag key is a new namespace, so 0 legacy spelling of it exists to honour, and
+ *  a reader that guesses at `'1'` / `'yes'` / `'on'` is a reader that later guesses at whatever a third party writes).
+ *  `''`, `null`, `'yes'`, `'0'`, `'TRUE'` and a number all answer the shipped default -- the default this app has
+ *  booted with on every page until today. */
+export function parseStoredFlag(raw: unknown, fallback: boolean): boolean {
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  return fallback;
+}
+
+/** A stored mobile half, or null for anything that is not one of the three modes this layout can render. The mode set
+ *  is the one `nextMobileMode` cycles over and the one `MobileLayout.vue`'s three `v-show` wrappers draw, so a value
+ *  outside it is answered the default `tree` and never rendered. */
+export function parseStoredMobileMode(raw: unknown): MobileMode | null {
+  if (raw === 'tree' || raw === 'editor' || raw === 'assistant') return raw;
+  return null;
+}
+
+/** A stored flag, or the shipped default for anything untrustworthy. */
+export function readStoredFlag(storage: PanelFlagStorage, key: string, fallback: boolean): boolean {
+  return parseStoredFlag(storage.read(key), fallback);
+}
+
+/** A stored mobile half, or the shipped default for anything untrustworthy. */
+export function readStoredMobileMode(storage: PanelFlagStorage, key: string, fallback: MobileMode): MobileMode {
+  return parseStoredMobileMode(storage.read(key)) ?? fallback;
+}
+
+/* THE WIDTH THE ROW TOOK AWAY, KEPT IN MEMORY -- 2026-12-20 (option 2c). THE BREAK, measured in RESULTS 4 J5 (probe
+ * 5, the guarded seed): a boot at 412 px parks a stored 500 at the 150 floor -- the phone clamp, because below 1024 the
+ *  desktop row answers 0 and the max falls back to `window.innerWidth`, where 412 - 266 = 146 sits UNDER the floor --
+ *  then the same tab is widened to 1280, where the ref still answers 150 (a clamped width never grows back), and ONE
+ *  1 px drag writes 151 to storage. The user's 500 is gone: a phone detour erased a desktop choice, through a drag of
+ *  one pixel. C5 proves the same boot with 0 drag keeps 500, so the destruction belongs to the drag and to nothing else.
+ *
+ *  THE RULE THIS ACT WRITES, in two halves:
+ *  1. A re-clamp that LOWERS a width remembers, in memory only, the width it lowered (0 storage write -- the same
+ *     ruling the re-clamp already carries: a width the row took away is not the user's choice).
+ *  2. At a drag END, a width that both STARTED and LANDED inside `CLAMP_FLOOR_TOLERANCE` of its own floor, while such a
+ *     shelter stands, writes 0 -- it is a scratch off a clamp-parked panel, not a choice, and the remembered width stays
+ *     his. A drag that leaves the neighbourhood writes, and clears the shelter: real drags still persist (live proof 4).
+ *  WHY BOTH ENDS AND NOT ONE: a desktop user parked at 500 who drags down to 160 starts outside the band, so his choice
+ *  lands; a phone detour starts at the floor because the clamp put it there, so its scratch does not. THE HONEST COST:
+ *  a real drag that starts at a clamp-parked floor AND lands within 24 px of it is read as a scratch and 0 write -- the
+ *  narrow band where a hand cannot tell a scratch from a choice, paid to keep a desktop width alive. */
+export function shelteredWidth(beforeClamp: number, afterClamp: number, current: number | null): number | null {
+  if (afterClamp < beforeClamp) return beforeClamp;
+  return current;
+}
+
+/** May this drag END write its width? See the block above. `sheltered` is the width an earlier re-clamp took away, or
+ *  null when nothing was ever taken from this run. */
+export function shouldStoreDraggedWidth(
+  dragged: number,
+  startWidth: number,
+  sheltered: number | null,
+  minWidth: number,
+): boolean {
+  if (sheltered === null) return true;
+
+  const pinnedAtFloor = startWidth <= minWidth + CLAMP_FLOOR_TOLERANCE && dragged <= minWidth + CLAMP_FLOOR_TOLERANCE;
+  return !pinnedAtFloor;
 }
 
 /** `handleFontIncrease`: one step up, rounded the way the original rounded (`toFixed(2)` + unary `+`). */
@@ -356,11 +511,20 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
   const ui = useUiStore();
 
   const mobileMenuOpen = ref(false);
-  const mobileMode = ref<MobileMode>('tree');
+
+  /* THE THREE FLAGS, READ AT SETUP (2026-12-20, option 3). They land HERE, at the ref initialisers, and therefore
+     BEFORE `readStoredPanelWidth` below reads the two widths and long before the boot re-clamp in `onMounted` runs:
+     a clamp computed against an OPEN panel is a different max than the same clamp computed against a closed one, and
+     the measured bug this ordering closes is RESULTS 6 P -- storage sidebar 1004 (the widest the clamp allows at 1280
+     while the assistant is closed) + an assistant that opens: the row answers a 30 px editor, because the flags a
+     reload is supposed to remember were never stored and the boot clamp ran against a CLOSED panel. Reading the flags
+     first is what makes the boot clamp see the arrangement the user left. 0 render-loop read here: one read per key
+     per page load, at the same moment the two widths are read. */
+  const mobileMode = ref<MobileMode>(readStoredMobileMode(browserPanelFlagStorage, MOBILE_MODE_STORAGE_KEY, 'tree'));
 
   /** BEGIN SIDE BAR STUFF */
-  const showSidebar = ref(true);
-  const showAssistant = ref(false);
+  const showSidebar = ref(readStoredFlag(browserPanelFlagStorage, SIDEBAR_OPEN_STORAGE_KEY, true));
+  const showAssistant = ref(readStoredFlag(browserPanelFlagStorage, ASSISTANT_OPEN_STORAGE_KEY, false));
 
   /* THE TWO WIDTHS, AS STATE -- 2026-12-18 (Option A: user-resizable desktop panels), the owner's ordered word
      VERBATIM: 'Go for recommendation delegate the work, delegate after the review/tests'. `sidebarWidth` stood in this
@@ -372,15 +536,39 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
     readStoredPanelWidth(browserPanelWidthStorage, ASSISTANT_STORAGE_KEY, ASSISTANT_DEFAULT_WIDTH),
   );
 
+  /* WHAT THE ROW HAS TAKEN AWAY FROM THIS RUN (2026-12-20, option 2c): the width each panel was holding before a
+     re-clamp lowered it. IN MEMORY ONLY -- 0 storage key of their own, 0 write, and 0 of them survives a reload, which
+     is the point: the value they protect is already IN storage, and they exist only to stop a one-pixel scratch off a
+     clamp-parked panel from overwriting it. See THE WIDTH THE ROW TOOK AWAY above and `shelteredWidth`. */
+  const sidebarShelter = ref<number | null>(null);
+  const assistantShelter = ref<number | null>(null);
+
   const toggleSidebar = () => {
     const isMobile = $q.screen.lt.md;
     if (!isMobile) {
       showSidebar.value = !showSidebar.value;
+      /* THE FLAG, WRITTEN ONCE PER TOGGLE (2026-12-20, option 3): one write per press and 0 write per render -- the
+         same discipline the drag write carries (one write per drag END, not one per pointermove). */
+      browserPanelFlagStorage.write(SIDEBAR_OPEN_STORAGE_KEY, String(showSidebar.value));
+      /* THE TOGGLE RE-CLAMP (2026-12-20, option 2b). THE GAP, measured in RESULTS 6 P (probe 3b G + probe 6 P): the
+         re-clamp ran at boot, on a window resize and at every drag step, but NOT on either toggle path -- so a stored
+         1004 sidebar plus an assistant opened with 0 drags left the row at sidebar 1004 + assistant 220 + 16 of handles
+         over a 1270 px row: a **30 px editor**, under the 250 this file names, and only a later window resize tick put
+         it right (785 / 250). Opening or closing a panel is exactly the act that changes what the row can promise the
+         OTHER panel, so it is exactly the act that owes a re-clamp. 0 storage write in this call: the re-clamp is the
+         one that never writes. */
+      reclampPanelWidths();
       return;
     }
 
     // MOBILE MODE SWITCH
     mobileMode.value = nextMobileMode(mobileMode.value);
+    /* THE HALF THE PHONE SHOWS, WRITTEN ONCE PER CYCLE (2026-12-20, option 3): RESULTS 5 measured that a chip cycled
+       tree -> editor -> AI and a reload at 412 came back on tree. One write per press. THE WRITE THE CYCLE DOES NOT
+       GAIN, named: the reverse-wake watcher below also lands a mode (`'editor'`, on a phone "Copy to Editor" press),
+       and it writes 0 -- a half a TRANSFER moved is not a half the user chose with the chip, which is the same ruling
+       the re-clamp carries for a width the row took away. */
+    browserPanelFlagStorage.write(MOBILE_MODE_STORAGE_KEY, mobileMode.value);
 
     /* THE TRANSFER WAKE (2026-12-19, the owner's ordered fix, his report VERBATIM "in mobile mode it does not
        work"). THE BREAK, read out of this tree: the assistant panel below 1024 px lives inside the `v-show`
@@ -519,8 +707,16 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
      writes nothing to storage. A width the row took away for the sake of a small window is not the user's choice, so
      widening the window and reloading returns the width he dragged to. */
   const reclampPanelWidths = () => {
-    sidebarWidth.value = clampDraggedWidth(sidebarWidth.value, 0, SIDEBAR_MIN_WIDTH, sidebarMaxWidth());
-    assistantWidth.value = clampDraggedWidth(assistantWidth.value, 0, ASSISTANT_MIN_WIDTH, assistantMaxWidth());
+    /* DATED APPEND 2026-12-20 (option 2c): the two clamps now keep their lowered value in `sidebarShelter` /
+       `assistantShelter`, in memory and 0 write -- see THE WIDTH THE ROW TOOK AWAY above. The two widths are still set
+       through `clampDraggedWidth` and nothing else, and this call still writes 0 to storage. */
+    const sidebarClamped = clampDraggedWidth(sidebarWidth.value, 0, SIDEBAR_MIN_WIDTH, sidebarMaxWidth());
+    sidebarShelter.value = shelteredWidth(sidebarWidth.value, sidebarClamped, sidebarShelter.value);
+    sidebarWidth.value = sidebarClamped;
+
+    const assistantClamped = clampDraggedWidth(assistantWidth.value, 0, ASSISTANT_MIN_WIDTH, assistantMaxWidth());
+    assistantShelter.value = shelteredWidth(assistantWidth.value, assistantClamped, assistantShelter.value);
+    assistantWidth.value = assistantClamped;
   };
 
   // Resizing logic
@@ -561,7 +757,13 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
     removeDragListeners();
     // Stored at the END of a drag and not per mousemove: one drag is one choice, and a write per mousemove is a write
     // per pixel the pointer travels.
-    browserPanelWidthStorage.write(SIDEBAR_STORAGE_KEY, sidebarWidth.value);
+    /* THE CLAMPED-FLOOR GUARD (2026-12-20, option 2c): a scratch off a panel the clamp parked at its floor writes 0,
+       so a phone detour cannot overwrite the width this run remembers. A drag that leaves the floor's neighbourhood
+       writes, and drops the shelter it was standing on. */
+    if (shouldStoreDraggedWidth(sidebarWidth.value, startWidth, sidebarShelter.value, SIDEBAR_MIN_WIDTH)) {
+      browserPanelWidthStorage.write(SIDEBAR_STORAGE_KEY, sidebarWidth.value);
+      sidebarShelter.value = null;
+    }
   };
 
   /* THE ASSISTANT MIRROR -- 2026-12-18 (Option A). THE ONE THAT RUNS THE OTHER WAY, and that is geometry and not
@@ -583,7 +785,11 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
 
   const stopResizeAssistant = () => {
     removeDragListeners();
-    browserPanelWidthStorage.write(ASSISTANT_STORAGE_KEY, assistantWidth.value);
+    // THE SAME GUARD on the mirror side, at that panel's own floor (2026-12-20, option 2c).
+    if (shouldStoreDraggedWidth(assistantWidth.value, startWidth, assistantShelter.value, ASSISTANT_MIN_WIDTH)) {
+      browserPanelWidthStorage.write(ASSISTANT_STORAGE_KEY, assistantWidth.value);
+      assistantShelter.value = null;
+    }
   };
 
   const removeDragListeners = () => {
@@ -607,6 +813,13 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
 
   const toggleAssistant = () => {
     showAssistant.value = !showAssistant.value;
+    /* THE FLAG, ONE WRITE PER TOGGLE, AND THE TOGGLE RE-CLAMP -- 2026-12-20 (options 3 and 2b). THE FLAG closes
+       RESULTS 5's first row: an assistant opened at 1280 came back CLOSED after a reload. THE RE-CLAMP closes the 30 px
+       editor of RESULTS 6 P at this toggle path specifically -- this is the toggle the scratch probe pressed with a
+       stored 1004 sidebar and 0 drags, and `sidebarMaxWidth` charges the assistant's width the moment this flag flips,
+       so the row re-arranges in the same act that opened the panel. 0 storage write in the re-clamp itself. */
+    browserPanelFlagStorage.write(ASSISTANT_OPEN_STORAGE_KEY, String(showAssistant.value));
+    reclampPanelWidths();
   };
   /** END SIDE BAR STUFF */
 
@@ -718,6 +931,12 @@ export function useLayoutPanels(options: LayoutPanelsOptions = {}) {
        be seen at a stale width, and the listener is what keeps a shrunk window from ever wrapping the row. */
     reclampPanelWidths();
     window.addEventListener('resize', reclampPanelWidths);
+    /* DATED APPEND 2026-12-20 (option 3, the RESTORE ORDER): the three flags are already in the refs by the time this
+       hook runs -- they are read at their own ref initialisers, above both width reads -- so this clamp sees the
+       arrangement the user LEFT (an open assistant charges its width against the sidebar's max), which is what makes a
+       stored max sidebar land sane instead of at the 30 px editor of RESULTS 6 P. THE CONSEQUENCE, said rather than
+       hidden: a restored flag is CLAMPED, not trusted -- 0 new width rule is needed for a restored arrangement, the row
+       is asked the same question it is asked on a resize. */
 
     if (!bootColourSchemeTaken) {
       bootColourSchemeTaken = true;
