@@ -78,6 +78,20 @@ const SET_LOCALE = { content: 'window.localStorage.setItem("notenode.locale", "e
  * harness launches. It follows `SET_LOCALE`'s own shape and its own precedent -- a plain content string, so 0 DOM reference is written in
  * TypeScript here (see this file's header for why a typed reference would be a type error), and localStorage is reached the same unguarded
  * way `SET_LOCALE` already reaches it in every frame these specs run in.
+ *
+ * RE-TAKEN 2026-12-20 (review row 7, the stale-prose sweep -- comments only; 0 needle of the clearing line below moved,
+ * 0 spec touched). The TWO-calls-in-one-file count two paragraphs above is the reading of the day it was written and is
+ * no longer the reading of this tree. A re-take of `src` (`.ts` / `.vue`, test files excluded, `getItem` / `setItem` /
+ * `removeItem` / `clear` counted one by one) answers 42 call sites in 6 files: `src/i18n/locale.ts` 2 (`notenode.locale`),
+ * `src/features/assistant/i18n/app.ts` 3 (`notenode.locale` plus its `scopechat_locale` read), `src/features/assistant/store.ts`
+ * 4 (`notenode.sessions`, `notenode.activeSession`), `src/features/navigation/useLayoutPanels.ts` 4 (the two width keys and
+ * the three layout-flag keys of the 2026-12-20 storage act), `src/stores/assistantRequestStore.ts` 21 (`notenode.endpoint`,
+ * `notenode.apiKey`, `notenode.model` and the `notenode.*` request settings its reset clears) and
+ * `src/stores/legacyStorageMigration.ts` 8 (the one-time `fcp_*` / `scopechat_locale` copy). WHAT THE SENTENCE ABOVE WAS
+ * PROTECTING is what the re-take confirms rather than contradicts: every key this application reads or writes is
+ * `notenode.*`, `fcp_*` or `scopechat_*`, and 0 storage key spelled `vditor*` exists in `src` -- the only `vditor`
+ * spellings there are DOM ids, editor mount classes and the package import. So the prefix line below still clears
+ * Vditor's own cache names and 0 key this application owns.
  */
 const CLEAR_VDITOR_CACHE =
   'Object.keys(window.localStorage).filter((k) => k.indexOf("vditor") === 0).forEach((k) => window.localStorage.removeItem(k));';

@@ -263,8 +263,8 @@ export function useBrowseComposition() {
 
   /* P4.8: the keyboard, mounted ONCE, called HERE so the listener is attached where the two inline statements used
      to attach it and the four deps are initialised values rather than thunks. `handleCut` / `handleCopy` /
-     `handlePaste` are the three `console.log` stubs the menu's cut / copy / paste thunks call - still not a
-     clipboard (P5 / P8), and no template binding reads them. */
+     `handlePaste` are the three clipboard stubs the menu's cut / copy / paste thunks call -- silent no-ops since the
+     2026-12-19 strip (`7b985ac`, review row 7), still no clipboard (P5 / P8), and 0 template binding reads them. */
   const { handleCut, handleCopy, handlePaste } = useShortcuts({
     newNote: handleNewNote,
     deleteNote: handleDeleteNote,

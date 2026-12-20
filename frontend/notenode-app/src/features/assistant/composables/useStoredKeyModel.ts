@@ -17,6 +17,13 @@ import { useAssistantRequestStore } from '../../../stores/assistantRequestStore'
 // confirm-before-clear are unchanged, and so are the `apiKey` / `model` spellings and this file's return shape -- its
 // one caller `./useSession.ts` needed 0 edit for it.
 
+// RE-TAKEN 2026-12-20 (review row 7, the stale-prose sweep -- comments only, 0 behaviour touched): the "two refs read off
+// localStorage" wording of the 2026-12-18 block above is that stop's record and not this file's shape. Since 82a833d
+// ("one assistant brain per app: session and request state move to pinia stores", 2026-12-19) this file is a STORE
+// ACCESSOR and nothing more: it holds 0 storage call of its own, 0 `ref(` of its own and 0 handler body of its own -- it
+// hands back `storeToRefs(useAssistantRequestStore())` and that store's actions, and the storage reads live in
+// `../../stores/assistantRequestStore.ts`.
+
 export interface UseStoredKeyModelReturn {
   keyInput: Ref<string>;
   modelInput: Ref<string>;

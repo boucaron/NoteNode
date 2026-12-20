@@ -21,6 +21,13 @@ import { useAssistantRequestStore } from '../../../stores/assistantRequestStore'
 // last-used > loopback-default precedence, and the trim-and-refill normalization. The name `useStoredEndpoint` and
 // its return type (`Ref<string>`) stand, so `./useSession.ts` needed 0 edit for this act.
 
+// RE-TAKEN 2026-12-20 (review row 7, the stale-prose sweep -- comments only, 0 behaviour touched): "the ref is still made
+// per call, localStorage is still read at call time" is the 2026-12-18 block's record of that stop, not this file's
+// shape. Since 82a833d (2026-12-19) this file is a STORE ACCESSOR and nothing more: 0 ref made here, 0 read here, 0 watch
+// bound here -- it hands back `storeToRefs(useAssistantRequestStore()).endpoint`, and the env read, the default chain, the
+// normalizing watch and the storage read all live in `../../stores/assistantRequestStore.ts` (one Pinia instance, one
+// persisting watcher, as the block above records).
+
 export function useStoredEndpoint(): Ref<string> {
   return storeToRefs(useAssistantRequestStore()).endpoint;
 }

@@ -16,7 +16,9 @@ import { onMounted, onUnmounted } from 'vue';
  * macOS fix) made the clipboard keys **Alt-only** so that `Cmd+X` / `Cmd+C` / `Cmd+V` reach the Vditor editor
  * instead of being swallowed here: the test used to be `event.altKey || event.metaKey` for every case, which on
  * macOS meant a user could not cut, copy or paste *inside the editor* at all, because the keys were eaten on the
- * way to it and this app's own clipboard is three `console.log` stubs. That is what the two guards below do, in
+ * way to it and this app's own clipboard was three `console.log` stubs -- the era's shape, re-taken 2026-12-20 by
+ * review row 7: 7b985ac (2026-12-19) took the three log lines out and the stubs are silent no-ops today, dated at the
+ * stubs below. That is what the two guards below do, in
  * this order, and `src/features/navigation/useShortcuts.test.ts` pins each of them:
  *  - `if (clipboardKey && !event.altKey) return;` — a `x`/`c`/`v` that is not Alt fires NOTHING and calls no
  *    `preventDefault()`, so the editor and the browser keep the key;
@@ -52,10 +54,13 @@ export interface ShortcutDeps {
 }
 
 /**
- * The three clipboard stubs are kept as shipped: `console.log` only, no clipboard, no note payload
+ * RE-TAKEN 2026-12-20 (review row 7, the stale-prose sweep -- comments only, 0 behaviour touched): the three clipboard
+ * stubs are shipped NO-OPS -- 0 log line, 0 clipboard, 0 note payload. The `console.log` form is what they WERE until
+ * 7b985ac (2026-12-19), whose own dated note stands inside `useShortcuts` below and is not rewritten here.
  * ("Implementing the real note clipboard is P5/P8 work" — the comment that says so travels with them).
- * `useShortcuts.test.ts` pins the three strings verbatim, because a later step that "implements" them must
- * change a pinned stub deliberately, not by accident.
+ * `useShortcuts.test.ts` pins them at 0 now -- each shipped string counted 0 times in the composable body, and the
+ * watched log answering 0 line, the old truth kept in that file's dated notes -- because a later step that
+ * "implements" them must change a pinned stub deliberately, not by accident.
  */
 export function useShortcuts(deps: ShortcutDeps) {
   /* REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): the three shipped console lines these stubs
@@ -72,8 +77,9 @@ export function useShortcuts(deps: ShortcutDeps) {
   const handleCut = () => {
     // shipped no-op (its console line was removed 2026-12-19)
   };
-  // P3.3: these three stay exactly as they were - console stubs - but their keyboard binding
-  // became Alt-only, so macOS Cmd+X / Cmd+C / Cmd+V reach the editor instead of being swallowed
+  // P3.3 (era wording, re-taken 2026-12-20 by review row 7: these three stay exactly as they were EXCEPT the logging,
+  // which left with 7b985ac on 2026-12-19 -- they are silent no-ops now). What P3.3 changed is the keyboard binding,
+  // which became Alt-only, so macOS Cmd+X / Cmd+C / Cmd+V reach the editor instead of being swallowed
   // here (see handleKeyDown). Implementing the real note clipboard is P5/P8 work.
 
   const handleKeyDown = (event: KeyboardEvent) => {
@@ -81,8 +87,9 @@ export function useShortcuts(deps: ShortcutDeps) {
 
     // P3.3 macOS fix: the clipboard keys are not captured here any more. The test used to be
     // "event.altKey || event.metaKey" for every case, so on macOS Cmd+X / Cmd+C / Cmd+V landed
-    // in this switch, called preventDefault() and ran the app's Cut/Copy/Paste - which are
-    // console stubs. A Mac user therefore could not cut, copy or paste text inside the Vditor
+    // in this switch, called preventDefault() and ran the app's Cut/Copy/Paste - which were
+    // logging stubs then (silent no-ops since 2026-12-19, re-taken 2026-12-20, review row 7). A Mac user therefore
+    // could not cut, copy or paste text inside the Vditor
     // editor at all: the keys were eaten on the way to the editor. Cmd/Ctrl + X/C/V now pass
     // through untouched (the editor and the browser get them), while the app's own note-clipboard
     // hotkeys stay Alt-only: Alt+X / Alt+C / Alt+V.

@@ -92,7 +92,9 @@ export interface MenuHandlers {
   /** 2026-10-30, item 28 (your word "1 both"): the `Note` group's twin of the folder entry, the same dialog and the same
    *  store, over the picked note row or - when the table has no picked row - the note the editor is showing. */
   noteProperties: () => void;
-  // Edit (stubs that only log to the console today - unchanged by P4)
+  // Edit (the three clipboard stubs. RE-TAKEN 2026-12-20, review row 7: they logged to the console until 7b985ac took
+  // the three log lines out on 2026-12-19, so they are silent no-ops today -- 0 behaviour moved by this note. The three
+  // names, the thunks and what they reach are unchanged by P4 and by that strip.)
   cutNote: () => void;
   copyNote: () => void;
   pasteNote: () => void;
