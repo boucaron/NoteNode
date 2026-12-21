@@ -63,6 +63,12 @@ import selectedHalfSource from '../features/node/useNodeRenameAndDeleteDialogs?r
 // onto `NoteService.saveNote` here, so the count this test answers dropped from 2 to 1 - `HistoryDialog.vue`
 // was the only file left that still reached axios directly, and `P4.7` (this commit) took that one.
 import markdownEditorSource from '../features/editor/useMarkdownEditor?raw';
+/* RE-POINTED 2026-12-21 (the editor split, the owner's ordered redesign at the 500-line census line): the save body left
+   `useMarkdownEditor.ts` for `noteSave.ts`, so the ONE `const url =` literal of this feature and its `NoteService` call
+   are read there; `editorTransfer.ts` is the other file the split wrote and is read here for the same gate -- a new file
+   under `src/features/editor/` cannot join this sweep unnamed. */
+import noteSaveSource from '../features/editor/noteSave?raw';
+import editorTransferSource from '../features/editor/editorTransfer?raw';
 import vditorConfigSource from '../features/editor/vditorConfig?raw';
 import editorStoreSource from '../stores/editorStore?raw';
 
@@ -127,7 +133,11 @@ const dialogTextLiteralFiles = [
   // never saw the attachments' Markdown links.
   '../features/assistant/llm.ts',
   '../features/browse/useBrowseTreeWiring.ts',
-  '../features/editor/useMarkdownEditor.ts',
+  // RE-POINTED 2026-12-21 (the editor split): the editor's `const url = '/api/notes/' + noteId;` is DIALOG TEXT and it
+  // travelled with the save body into `noteSave.ts`. The ENTRY changed, the literal did not multiply: this list still
+  // holds 8 files and the sweep below still counts 10 occurrences, and `useMarkdownEditor.ts` answers 0 for the pattern
+  // because the address left it -- which is exactly what the sweep is for.
+  '../features/editor/noteSave.ts',
   '../features/export/treeZipExport.ts',
   '../features/history/useFolderHistoryPanel.ts',
   '../features/history/useHistoryPanel.ts',
@@ -691,10 +701,18 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(dialogViewsSource).not.toContain("import { useSearch } from '../search/useSearch';");
   });
 
-  it('P4.6 moved the editor save onto NoteService: the literal is in the composable, which imports neither', () => {
+  it('P4.6 moved the editor save onto NoteService: the literal is in the save file, which imports neither', () => {
     const axiosFrom = ['from', "'axios'"].join(' ');
 
-    for (const source of [markdownEditorSource, vditorConfigSource, editorStoreSource]) {
+    // RE-POINTED 2026-12-21 (the editor split): the two files that split wrote are read the same way the three older
+    // editor files are -- 0 axios, 0 `../api/client`. `editorTransfer.ts` issues 0 request of any kind.
+    for (const source of [
+      markdownEditorSource,
+      noteSaveSource,
+      editorTransferSource,
+      vditorConfigSource,
+      editorStoreSource,
+    ]) {
       expect(source).not.toContain(axiosFrom);
       expect(source).not.toContain('../api/client');
     }
@@ -704,9 +722,13 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     // P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): the editor's save is `PATCH /notes/{id}` now, so the
     // dialog text names the note it tried to save - the same spelling the Rename and Move dialogs already used. The id
     // in that text is the local `noteId`, the one ruling (b) of the same day refuses on when it is `null`.
-    expect(markdownEditorSource).toContain("const url = '/api/notes/' + noteId;");
-    expect(markdownEditorSource).toContain('NoteService.updateNote(noteId, payload)');
-    expect(urlLiterals(markdownEditorSource)).toEqual(["'/api/notes/' + noteId"]);
+    // RE-POINTED 2026-12-21 (the editor split): both lines stand in `noteSave.ts`, the file the save body moved into
+    // whole -- the composable now answers 0 for both, which is the split pinned rather than the claim softened.
+    expect(noteSaveSource).toContain("const url = '/api/notes/' + noteId;");
+    expect(noteSaveSource).toContain('NoteService.updateNote(noteId, payload)');
+    expect(urlLiterals(markdownEditorSource)).toEqual([]);
+    expect(urlLiterals(noteSaveSource)).toEqual(["'/api/notes/' + noteId"]);
+    expect(urlLiterals(editorTransferSource)).toEqual([]);
     expect(urlLiterals(vditorConfigSource)).toEqual([]);
     expect(urlLiterals(editorStoreSource)).toEqual([]);
   });
@@ -1131,7 +1153,19 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        is UNMOVED at its 10 occurrences -- the new file spells 0 import beyond its own maps. Re-taken out-of-band
        through the same two exclusions: `find src` for `.ts` and `.vue`, minus the `src/api/` folder, minus every
        test sibling, answers 199 on 2026-12-19. */
-    expect(paths).toHaveLength(199);
+    /* RE-POINTED 2026-12-21 (THE EDITOR SPLIT, the owner's ordered redesign at the 500-line census line): 199 -> 201, TWO
+       files, both `git mv`-style MOVES and 0 new behavior -- `src/features/editor/noteSave.ts` (the editor save path: the
+       refusals, the dirty check, the one `NoteService.updateNote`, the counter / stamp adoption) and
+       `src/features/editor/editorTransfer.ts` (the panel transfer both ways). WHAT MOVES AND WHAT DOES NOT, named: the
+       axios gate below still answers the empty list (`grep -c "from 'axios'"` answers 0 on both new files), the
+       shared-CLIENT gate still answers the ONE file `../router/index.ts` (`grep -c "api/client"` answers 0 and 0), and the
+       URL-literal gate below is UNMOVED at its 10 occurrences while its LIST changed entry -- `noteSave.ts` carries the
+       editor's `const url = '/api/notes/' + noteId;` that `useMarkdownEditor.ts` used to carry, so 8 files still hold 10
+       literals and 0 new literal joined the tree. `noteSave.ts` stands 163 lines and `editorTransfer.ts` 217 -- inside the
+       250 aim, so 0 of them joins an over-aim row -- and `useMarkdownEditor.ts` 608 -> 338 leaves the past-the-redesign-line
+       list empty. Re-taken out-of-band through the same two exclusions: `find src` for `.ts` and `.vue`, minus the
+       `src/api/` folder, minus every test sibling, answers 201 on 2026-12-21. */
+    expect(paths).toHaveLength(201);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

@@ -1,37 +1,28 @@
-// App-level i18n. A single module-level locale (shared by every component that
-// calls `useAppLocale()` so all views stay in sync) drives the visible UI
-// strings via `t(key)` and also drives Vditor's language (see VEditor.vue).
-//
-// Supported languages mirror Vditor's subset (src/i18n/vditor.ts): German,
-// English, Spanish, French, Japanese, Korean, Portuguese (Brazil), Russian,
-// Simplified Chinese. The locale is persisted to localStorage and seeded from
-// the browser language; switching it updates the whole app on the fly.
+// App-level i18n of the assistant module. ONE module-level locale ref drives the visible UI strings through
+// `t(key)` in every view and drives Vditor's language too (see VEditor.vue). The nine locales are the subset
+// of Vditor's twelve that `./vditor.ts` curates; the locale persists to localStorage, seeds from the browser
+// language, and a switch updates the whole app on the fly.
 
 import { ref } from 'vue';
 import type { Ref } from 'vue';
 import { resolveVitorLang } from './vditor';
 import type { VitorLangId } from './vditor';
-// REMAINS row 3 item 2 (2026-12-19): the ONE form-change map for the stored locale lives in the migration file;
-// this file writes the same form the migration copies in, so `notenode.locale` has one spelling from every writer.
+// REMAINS row 3 item 2 (2026-12-19): the ONE form-change map for the stored locale lives in that migration file.
 import { VITOR_TO_APP_LOCALE } from '../../../stores/legacyStorageMigration';
 
 export type AppLocale = VitorLangId;
 
 // 2026-12-19 (REMAINS row 3 item 2, the owner's ordered FIX): ONE fact source for the stored locale --
-// `notenode.locale`, the key `src/i18n/locale.ts` already owns and the shell menu already writes. THE DOCUMENTED
-// PRECEDENCE, standing with the migration's header in `src/stores/legacyStorageMigration.ts`:
-//   1. `notenode.locale` -- short-tag form ('fr'), written by this file's `setLocale` and by `setAppLocale` alike;
-//   2. `scopechat_locale` -- the legacy full-tag form ('fr_FR'), read ONLY while the new key is ABSENT: the boot
-//      window where this module's seed runs at import time, before `main.ts` calls `migrateLegacyStorage()`;
-//      once the migration's copy lands, the new key exists and this row answers nothing any more;
-//   3. `navigator.language` -- unchanged when neither key holds anything.
-// `resolveVitorLang` answers both forms, so a short tag read here maps back to the Vditor id this file uses.
-// 0 legacy row is deleted by this act -- deleting it is the owner's future act, named in the migration file.
+// `notenode.locale`, the key `src/i18n/locale.ts` owns and the shell menu writes. THE PRECEDENCE, worded in
+// full beside the migration's header in `src/stores/legacyStorageMigration.ts`: (1) `notenode.locale`, the
+// short-tag form this file's `setLocale` writes; (2) `scopechat_locale`, the legacy full-tag form, read ONLY
+// while (1) is ABSENT -- the boot window where this seed runs at import time, before `main.ts` calls
+// `migrateLegacyStorage()`; (3) `navigator.language`. `resolveVitorLang` answers both forms. 0 legacy row
+// deleted here: deleting it is the owner's future act, named in the migration file.
 const STORAGE_KEY = 'notenode.locale';
 const LEGACY_LOCALE_KEY = 'scopechat_locale';
 
-// UI message keys. Tokens that are technical identifiers (endpoints, code-mode
-// field names, the app brand) are intentionally kept identical in every locale.
+// UI message keys. Technical identifiers (endpoint and code-mode names, the brand) stay identical in every locale.
 export type AppKey =
   | 'brand'
   | 'menuBar'
@@ -109,20 +100,17 @@ export type AppKey =
   | 'thinkingMedium'
   | 'thinkingHigh'
   | 'language'
-  // COPY TO EDITOR (2026-12-19 SECOND HALF, the assistant -> editor transfer): the button label, the prefix row of the
-  // success toast (the character count is APPENDED to it, the `editor.transfer.sent.copy` idiom), and the refusal the
-  // press answers when the editor panel is not on screen. Three rows, nine locales, the module's OWN dictionary.
-  // THE FOURTH ROW (2026-12-19 THIRD ACT, the REMAINS fix of the same transfer): the queue answer a press gives when
-  // the editor IS published but its half is hidden -- the same prefix idiom, the count appended the same way. The
-  // refusal row above stays keyed and stays the answer for a page with 0 editor on it.
+  // COPY TO EDITOR, four rows in nine locales, this module's OWN dictionary. 2026-12-19 SECOND HALF: the button
+  // label, the toast prefix row the character count is APPENDED to (the `editor.transfer.sent.copy` idiom) and the
+  // refusal a press answers when 0 editor is on the page. 2026-12-19 THIRD ACT (the REMAINS fix of the same
+  // transfer): the queue row for an editor that IS published with its half hidden, same prefix idiom.
   | 'copyToEditor'
   | 'copyToEditorSent'
   | 'copyToEditorRefused'
   | 'copyToEditorQueued'
-  // THE STOP ROWS (2026-12-20, the owner's ordered Stop act, the row 11 finding): the button word the footer's
-  // Send slot swaps to while a reply streams, the bracketed state word a user-halted reply wears (the
-  // `stateSending` idiom), and the toast prefix row the Stop press answers -- the `copyToEditorSent` idiom kept,
-  // the kept-character count appended to it by `useSend.ts`. Three rows, nine locales.
+  // THE STOP ROWS (2026-12-20, the owner's ordered Stop act, the row 11 finding), three rows in nine locales: the
+  // word the Send slot swaps to while a reply streams, the state word a user-halted reply wears (the `stateSending`
+  // idiom), and the toast prefix the Stop press answers (`copyToEditorSent` idiom, count appended by `useSend.ts`).
   | 'stop'
   | 'stateStopped'
   | 'stopReplySent';
@@ -140,8 +128,7 @@ export const LOCALE_NAMES: Record<AppLocale, string> = {
   zh_CN: '中文',
 };
 
-// `M[locale][key]`. `en_US` is the fallback, so an unset key still renders
-// sensibly. Technical tokens below are identical across locales on purpose.
+// `M[locale][key]`: `en_US` is the fallback so an unset key still renders; technical tokens repeat by design.
 const M = {
   en_US: {
     brand: 'ScopedChat2',
@@ -922,8 +909,7 @@ const M = {
 
 export type Messages = typeof M.en_US;
 
-// Shared singleton locale. Every `useAppLocale()` call reads this ref, so the
-// switcher and all views stay in sync without prop drilling.
+// Shared singleton locale: every `useAppLocale()` call reads this ref, so all views stay in sync.
 function seed(): AppLocale {
   const fromNav = resolveVitorLang(typeof navigator !== 'undefined' ? navigator.language : '');
   try {
@@ -944,10 +930,10 @@ export function useAppLocale(): {
   function setLocale(l: AppLocale) {
     appLocale.value = l;
     try {
-      // The new key holds the SHORT-TAG form (the form `src/i18n/locale.ts` writes and reads), not this file's
-      // internal Vditor id: ONE fact source means one form. `VITOR_TO_APP_LOCALE` is the migration file's map, so
-      // writer and copier cannot drift; `resolveVitorLang` maps the tag back to this file's form on the next seed.
-      // REMAINS row 3 item 2 -- this write used to land on `scopechat_locale` in Vditor form.
+      // The key holds the SHORT-TAG form `src/i18n/locale.ts` writes, not this file's internal Vditor id: ONE fact
+      // source means one form. `VITOR_TO_APP_LOCALE` (the migration file's map) keeps writer and copier from
+      // drifting, and `resolveVitorLang` maps the tag back on the next seed. REMAINS row 3 item 2: this write used
+      // to land on `scopechat_locale`, in the Vditor form.
       localStorage.setItem(STORAGE_KEY, VITOR_TO_APP_LOCALE[l] ?? l);
     } catch {}
   }

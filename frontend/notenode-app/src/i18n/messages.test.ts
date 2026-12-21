@@ -59,6 +59,11 @@ import helpPageSource from '../views/HelpPage.vue?raw';
 // move is proved as a COUNT over source text.
 import attachmentsUseSource from '../features/attachments/useAttachments?raw';
 import markdownEditorMoveSource from '../features/editor/useMarkdownEditor?raw';
+/* RE-POINTED 2026-12-21 (THE EDITOR SPLIT, the owner's ordered redesign at the 500-line census line): the editor feature is
+   three files now -- `noteSave.ts` carries the save half's five asks and `editorTransfer.ts` the transfer's two, while the
+   composable keeps the mount's one. Every per-file ask count below follows them; the TOTALS this file owns are unmoved. */
+import editorTransferMoveSource from '../features/editor/editorTransfer?raw';
+import noteSaveMoveSource from '../features/editor/noteSave?raw';
 import noteReadOnlyMoveSource from '../features/editor/noteReadOnly?raw';
 import vditorConfigMoveSource from '../features/editor/vditorConfig?raw';
 
@@ -2678,10 +2683,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       expect(en(key), key).toBe(english);
       expect(fr(key), key).toBe(french);
     }
-    // The prefix half of the claim, pinned as text: the toast in `useMarkdownEditor.ts` appends the count AFTER the row.
+    // The prefix half of the claim, pinned as text: the toast appends the count AFTER the row.
+    // RE-POINTED 2026-12-21 (the editor split): the wrapper and its two dictionary answers stand in `editorTransfer.ts`.
     expect(
       count(
-        markdownEditorMoveSource,
+        editorTransferMoveSource,
         "msg('editor.transfer.sent.copy') + String(transferStore.pendingDraft?.length ?? 0),",
       ),
       'sent copy + count',
@@ -2700,7 +2706,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       // pair once; the four asks this file already carried are unchanged.
       // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 6 became 8 -- the transfer button's `Notify` wrapper
       // asks the new pair (`editor.transfer.sent.copy` / `editor.transfer.empty.copy`); the six asks above it stand.
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 8],
+      // RE-POINTED 2026-12-21 (the editor split): 8 became 1 + 5 + 2 -- the mount's `history.preview.loading.copy` is all
+      // the composable asks now; the five save asks stand in `noteSave.ts` with the body that fires them and the two
+      // transfer answers in `editorTransfer.ts`. THE ROW'S TOTAL IS UNMOVED: 8 asks of the dictionary, 0 new row keyed.
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 1],
+      ['features/editor/noteSave.ts', noteSaveMoveSource, 5],
+      ['features/editor/editorTransfer.ts', editorTransferMoveSource, 2],
       ['features/editor/noteReadOnly.ts', noteReadOnlyMoveSource, 2],
     ];
     for (const [name, source, asks] of files) {
@@ -2711,6 +2722,8 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // unchanged, only the spelling left, which is what its own new comment paragraph says.
     // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 18 became 21, by the three asks named beside the two
     // moved rows above; `attachmentsUseSource` (6) and `noteReadOnlyMoveSource` (2) did not move.
+    // RE-POINTED 2026-12-21 (the editor split): 21 stands -- the editor's 8 asks are read across three files now, and the
+    // split keyed 0 row and moved 0 ask out of this feature.
     expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(21);
     // The two new hover words, counted as asks and not as words; and the two REUSED rows, counted where they are asked.
     expect(count(vditorConfigMoveSource, "tip: msg('editor.toolbar.save.tip')")).toBe(1);
@@ -3230,9 +3243,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     expect(compose(de)).toBe('URL war = /api/notes/n-1/rename Fehler = Error: boom');
     /* THE MOVE, AS SOURCE TEXT (G48: `split`, never a constructed RegExp). The needle is the CALL composition, one line 
        in every file after prettier, so it is the ask and not a comment. 6 sites / 12 asks across 5 files, counted off 
-       the five files themselves. */
+       the five files themselves. RE-POINTED 2026-12-21 (the editor split): the editor's site stands in `noteSave.ts`,
+       the file the failure half of the save moved into -- 6 sites and 5 files unchanged, one of them renamed. */
     const hosts: [string, string, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 1],
+      ['features/editor/noteSave.ts', noteSaveMoveSource, 1],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 1],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 1],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 1],
@@ -3391,12 +3405,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        MOVED AGAIN, and for 0 dictionary reason -- `useMarkdownEditor.ts` 714 became 796 (464 OVER the 250 aim became 546),
        the one `ResizeObserver` route its own test re-points to the same number. 0 `msg('` count moved (re-taken: 8), 0 row
        of this dictionary is keyed or re-asked by the act. */
-    /* The ONE row of this table that stands PAST the 500-line redesign line the ruling of 2026-10-30 names:
-       `useMarkdownEditor.ts` is 796, so 296 lines PAST that line rather than short of it. The tree names it
-       (D18) and this table has never held it against the ceiling -- its old third assertion read the shortfall
-       as a NEGATIVE number (`500 - 796`), which asserts nothing. Every other row is measured against the
-       ceiling below. */
-    const pastTheRedesignLine = ['features/editor/useMarkdownEditor.ts'];
+    /* RE-POINTED 2026-12-21 (THE EDITOR SPLIT, the owner's ordered redesign at the 500-line census line): the FIRST ROW
+       moved for 0 dictionary reason -- `useMarkdownEditor.ts` 796 -> 608 -> 338, the code of two concepts moving out
+       (`noteSave.ts` 163 lines with FIVE of the asks this table's rows above count, `editorTransfer.ts` 217 with TWO),
+       0 `msg('` count leaving this feature (1 + 5 + 2, re-taken at this stop) and 0 row of this dictionary keyed or
+       re-asked by the act. THE ROW STAYS IN THIS TABLE: 338 is still 88 OVER the 250 aim. THE SPECIAL CASE BELOW IS GONE
+       WITH THE FACT IT EXCUSED: 0 row of this table -- and 0 file of the editor feature -- now stands PAST the 500-line
+       redesign line, so every row is measured against the ceiling, `useMarkdownEditor.ts` included (608 -> 338 is the
+       whole point of the act). THE TWO NEW FILES join NO row of this table: both stand INSIDE the 250 aim. */
     const grew: [string, string][] = [
       ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource],
@@ -3409,9 +3425,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       // checks read the census value and not the file.
       expect(lines(source), name).toBe(EXPECTED_LINES[name]);
       expect(EXPECTED_LINES[name], name).toBeGreaterThan(250);
-      if (!pastTheRedesignLine.includes(name)) {
-        expect(EXPECTED_LINES[name], name).toBeLessThan(500);
-      }
+      expect(EXPECTED_LINES[name], name).toBeLessThan(500);
     }
     // THE OLD SPELLING SURVIVES AS COMMENTS ONLY, and the count is written rather than smoothed: `'URL was = '` still
     // reads once in `useFolderHistoryPanel.ts` (the comment naming what its catch shows) and once in `useHistoryPanel.ts`
@@ -3765,7 +3779,16 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        row sits beside stands at its pinned 310, and the caller count below is UNMOVED -- the new file spells 0
        import of this entry point. Re-taken out-of-band with the glob's own shape, run from `src/i18n`:
        `find .. -type f \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' | wc -l` answers 210 on 2026-12-19. */
-    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(210);
+    /* RE-POINTED 2026-12-21 (THE EDITOR SPLIT): 210 -> 212, TWO files -- `src/features/editor/noteSave.ts` and
+       `src/features/editor/editorTransfer.ts`, the save path and the panel transfer that left `useMarkdownEditor.ts`
+       when it crossed the 500-line redesign line. WHAT DID NOT MOVE, named: 0 row of THIS dictionary joined, 0 word
+       added, and 0 ask moved out of the feature (1 + 5 + 2, pinned in the group D table above) -- so the `MESSAGE_KEYS`
+       count this row sits beside stands at its pinned 310. The caller count below DID move, and for the honest reason:
+       the two new files each import `msg` from this entry point the way the file they came from does, so 56 became 58
+       (re-taken at this stop with the same regex this row runs). Re-taken out-of-band with the glob's own shape, run
+       from `src/i18n`: `find .. -type f \( -name '*.ts' -o -name '*.vue' \) ! -name '*.test.ts' | wc -l` answers 212 on
+       2026-12-21. */
+    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(212);
     expect(sweepPaths.includes('./messages.ts'), 'the composer itself sits in the sweep, spelled `./messages.ts`').toBe(
       true,
     );
@@ -3782,6 +3805,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // RE-POINTED 2026-12-18, 58 -> 56 (the owner's ordered word, verbatim: "Remove 'Assistant' label on the top of
     // the assistant panel, we don't need it"): the two layout files dropped their `import { msg }` with the heading,
     // so 2 callers of the entry point left. 58 stands above untouched as the record of the 2026-12-18 mount stop.
-    expect(askingTheEntry.length, `callers still asking the entry point: ${askingTheEntry.join(', ')}`).toBe(56);
+    // RE-POINTED 2026-12-21 (the editor split): 56 -> 58 -- `noteSave.ts` and `editorTransfer.ts` ask the entry point the
+    // same way `useMarkdownEditor.ts` does (2 new callers, 0 caller lost), and the split added 0 new WORD: the eight
+    // asks of this feature are the same eight, counted across three files in the group D table above.
+    expect(askingTheEntry.length, `callers still asking the entry point: ${askingTheEntry.join(', ')}`).toBe(58);
   });
 });

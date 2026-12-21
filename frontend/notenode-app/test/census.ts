@@ -32,11 +32,16 @@ export const EXPECTED_LINES: Record<string, number> = {
   'features/ui/menuGroupsScreenAndSession.ts': 259,
   'components/MenuList.vue': 221,
 
-  // The Markdown editor quartet. `useMarkdownEditor.ts` is the ONE pinned file that stands PAST the 500-line
+  // The Markdown editor quintet and pair. `useMarkdownEditor.ts` was the ONE pinned file that stood PAST the 500-line
   // redesign line (608 = 108 beyond it, after the comment-only shrink 796 -> 608: 340 code lines and 68 blank
-  // lines, so the file cannot cross the line until its code moves); the tests that name it say so rather than
-  // measuring it against it.
-  'features/editor/useMarkdownEditor.ts': 608,
+  // lines, so the file cannot cross the line until its code moves). RE-TAKEN 2026-12-21 (the owner's ordered split):
+  // the CODE moved. The save path went to `noteSave.ts` (163) and the panel transfer both ways to
+  // `editorTransfer.ts` (217), both INSIDE the 250 aim, and the composable -- the instance, the mount, the three
+  // rebuild routes, the two insert hooks, the row loader -- stands at 338: 88 OVER the aim, 162 SHORT of the redesign
+  // line. 0 file of this feature stands past 500 now, and the tests that name the overshoot say so.
+  'features/editor/useMarkdownEditor.ts': 338,
+  'features/editor/noteSave.ts': 163,
+  'features/editor/editorTransfer.ts': 217,
   'features/editor/vditorConfig.ts': 391,
   'features/editor/noteReadOnly.ts': 112,
   'stores/editorStore.ts': 53,

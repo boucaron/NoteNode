@@ -1,16 +1,12 @@
 <script lang="ts" setup>
-// Connection group (endpoint / key / model) moved here from Header.vue, plus the
-// optional request-body toggles, shown in a settings dialog opened by the header
-// gear button (controlled by the `settingsOpen` prop). Pure presentational —
-// each control forwards its change to the parent's reactive refs (via the onXxx
-// / update:* wiring in App.vue) and persists the new value, exactly as the
-// original ControlsRow did. Native elements in a Quasar-skinned dialog. All
-// visible labels are localized via the shared app locale.
+// Settings dialog for the connection group (endpoint / key / model, moved here from Header.vue) and the
+// optional request-body toggles, opened by the header gear button through the `settingsOpen` prop. Pure
+// presentational: each control forwards its change to the parent's reactive refs (the onXxx / update:* wiring
+// in App.vue) and persists the new value. Native elements in a Quasar-skinned dialog; labels via the app locale.
 import { useAppLocale } from '../i18n/app';
 import type { ThinkingLevel } from '../composables/useRequestSettings';
-// SPLIT 2026-12-18 (review row 8): `ref` / `watch` / `listModels` left with the model-list group; the two
-// siblings below take its place. The path and name of this file stand, so its importer
-// `../AssistantChat.vue` needed 0 edit.
+// SPLIT 2026-12-18 (review row 8): `setModelInput` and `onModelPick` moved VERBATIM to `./SettingsModelField.vue`;
+// `ref` / `watch` / `listModels` and the two watches to `../composables/useModelList.ts`; 0 prop or emit changed.
 import SettingsModelField from './SettingsModelField.vue';
 import { useModelList } from '../composables/useModelList';
 
@@ -51,21 +47,15 @@ const emit = defineEmits<{
   (e: 'update:settings-open', value: boolean): void;
 }>();
 
-// Connection handlers. onEndpointValue updates the composable endpoint ref directly
-// (its watch persists + normalizes it). onModelInput updates + persists the model,
-// so setModel just forwards to it — exactly as the original Header's model input
-// did (its `update:model-input` emit was declared but never emitted either).
+// Connection handlers. onEndpointValue writes the composable endpoint ref directly (its watch persists and
+// normalizes it). onModelInput updates and persists the model, so setModel only forwards to it: the
+// `update:model-input` emit stays declared and never emitted, as in the Header this group came from.
 function onEndpointValue(e: Event) {
   props.onEndpoint((e.target as HTMLInputElement).value);
 }
 // --- model picker (both modes) ----------------------------------------------
-// SPLIT 2026-12-18 (review row 8, the 250-line aim): `setModelInput` and `onModelPick` moved VERBATIM to
-// `./SettingsModelField.vue`, which now draws this dialog's Model row; the three refs, `fetchModels`, the
-// two watches and the `listModels` import moved VERBATIM to `../composables/useModelList.ts`, and the
-// mode-by-mode note that opened this section stands VERBATIM in `./SettingsModelField.vue`. The call below stays in this
-// setup, so both watches still register on THIS component instance and still read these props at press
-// time; the list state still lives as long as this host does, so a reopen draws the previous list beside
-// the loading option exactly as before. 0 prop and 0 emit of this file changed.
+// The call stays in this setup so both watches register on THIS component instance and read these props at press
+// time, and the list state lives as long as this host: a reopen draws the previous list beside the loading option.
 const { models, modelsLoading, modelsError, fetchModels } = useModelList({
   endpoint: () => props.endpoint,
   keyInput: () => props.keyInput,
@@ -80,8 +70,8 @@ function close() {
 function setRp(e: Event) {
   const checked = (e.target as HTMLInputElement).checked;
   emit('update:rpProgress', checked);
-  // REMAINS row 3 item 2 (2026-12-19): the seven `persistSetting` keys below moved to the `notenode.*` namespace,
-  // matching `../../stores/assistantRequestStore.ts` -- new writes go under `notenode.*` only.
+  // REMAINS row 3 item 2 (2026-12-19): the seven `persistSetting` keys sit in the `notenode.*` namespace,
+  // matching `../../stores/assistantRequestStore.ts`; new writes go under it only.
   props.persistSetting('notenode.returnProgress', checked);
   close();
 }

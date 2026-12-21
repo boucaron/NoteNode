@@ -9,6 +9,12 @@ import { useTransferStore } from './transferStore';
    never mounted by this suite. `?raw` on a `.ts` and on a `.vue` already works in this harness, so the scoped
    stylesheet door in `vitest.config.ts` is UNMOVED by this file -- 0 stylesheet is read here. */
 import markdownEditorSource from '../features/editor/useMarkdownEditor?raw';
+/* RE-POINTED 2026-12-21 (the editor split): the editor half of this seam -- the chord, the containment range, the copy
+   trick -- stands in `../features/editor/editorTransfer.ts`, and the older `instance.getValue()` site this file counts
+   is the save's, in `../features/editor/noteSave.ts`. THE COMPOSABLE is still read here: it registers the chord on the
+   window and it owns the instance the transfer's guards ask about. */
+import editorTransferSource from '../features/editor/editorTransfer?raw';
+import noteSaveSource from '../features/editor/noteSave?raw';
 // the `.vue` suffix is load-bearing on a `?raw` import -- `BrowseView.vue?raw` in `editorStore.test.ts` spells it so
 import composerSource from '../features/assistant/components/Composer.vue?raw';
 // NEW 2026-12-19 (the visible-half gate): the two files that mount the two footers the one slot has to choose between
@@ -177,15 +183,17 @@ describe('transferStore (the one-shot slot between the two panels)', () => {
 });
 
 describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () => {
-  it('the editor half: the chord handler exists, asks the vendor for a copy, and is scoped by containment (RE-POINTED 2026-12-19 SECOND ACT: it reads 0 selection of its own -- the copy event answers)', () => {
+  it('the editor half: the chord handler exists, asks the vendor for a copy, and is scoped by containment (RE-POINTED 2026-12-19 SECOND ACT: it reads 0 selection of its own -- the copy event answers) (RE-POINTED 2026-12-21 BY THE EDITOR SPLIT: the whole half now stands in `./editorTransfer.ts` -- 0 needle dropped, 0 count weakened, and the window registration pair still stands in the composable that owns the instance)', () => {
+    // both files of this feature ask the store: the transfer for its slots, the composable for the panel it publishes
+    expect(editorTransferSource).toContain("import { useTransferStore } from '../../stores/transferStore';");
     expect(markdownEditorSource).toContain("import { useTransferStore } from '../../stores/transferStore';");
-    expect(markdownEditorSource).toContain('const sendSelectionToAssistant = (event: KeyboardEvent) => {');
+    expect(editorTransferSource).toContain('const sendSelectionToAssistant = (event: KeyboardEvent) => {');
     // the chord: Ctrl or Cmd, plus Shift, and never with Alt (G37's AltGr lesson)
-    expect(markdownEditorSource).toContain("const isChordKey = event.key.toLowerCase() === 'k';");
-    expect(markdownEditorSource).toContain('const ctrlOrCmd = (event.ctrlKey || event.metaKey) && !event.altKey;');
-    expect(markdownEditorSource).toContain('if (!isChordKey || !event.shiftKey || !ctrlOrCmd) return;');
+    expect(editorTransferSource).toContain("const isChordKey = event.key.toLowerCase() === 'k';");
+    expect(editorTransferSource).toContain('const ctrlOrCmd = (event.ctrlKey || event.metaKey) && !event.altKey;');
+    expect(editorTransferSource).toContain('if (!isChordKey || !event.shiftKey || !ctrlOrCmd) return;');
     // the scope: the target must sit inside the container the live instance was built into
-    expect(markdownEditorSource).toContain(
+    expect(editorTransferSource).toContain(
       'const container = document.getElementById(editorContainerId(isMobileLayout.value));',
     );
     /* RE-POINTED 2026-12-19 (the FENCE act -- the owner's ordered fix, his report VERBATIM "the selection should be
@@ -199,9 +207,9 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
        still `#vditor` / `#vditorMobile`, so the assistant composer (its text lives in its own Vditor,
        `../assistant/components/Composer.vue` -> `VEditor.vue`), a table cell, a tree field, a rename input and a
        dialog are still 0 contained node and still refuse. WHAT THE CHORD READS OF THE EVENT NOW: the keys only. */
-    expect(count(markdownEditorSource, '!(target instanceof Node) || !container.contains(target)')).toBe(0); // the 2026-12-18 gate line, GONE -- named by its own absence, the idiom this suite uses elsewhere
-    expect(markdownEditorSource).toContain('if (containedSelectionRange(container) === null) return;');
-    expect(count(codeOnly(markdownEditorSource), 'event.target')).toBe(0);
+    expect(count(editorTransferSource, '!(target instanceof Node) || !container.contains(target)')).toBe(0); // the 2026-12-18 gate line, GONE -- named by its own absence, the idiom this suite uses elsewhere
+    expect(editorTransferSource).toContain('if (containedSelectionRange(container) === null) return;');
+    expect(count(codeOnly(editorTransferSource), 'event.target')).toBe(0);
     // the read, and both silent refusals it answers
     /* RE-POINTED 2026-12-19 (preview-half fallback -- the owner's ordered fix, his report on the chord VERBATIM
        "not working"): `const` -> `let` on the read line. That is the ONE line of the 2026-12-18 handler the fix
@@ -212,26 +220,26 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
        THIS NOTE RE-POINTED ARE GONE. The body reads 0 selection off the instance and 0 text off the range as
        PAYLOAD; what it pushes is what the vendor wrote into the copy event. The refusal ORDER stands: no instance,
        no contained range, no readable text, no clipboard data. */
-    expect(count(codeOnly(markdownEditorSource), 'let selected = instance.getSelection() as string | undefined;')).toBe(
+    expect(count(codeOnly(editorTransferSource), 'let selected = instance.getSelection() as string | undefined;')).toBe(
       0,
     );
-    expect(count(codeOnly(markdownEditorSource), "if (selected === undefined || selected === '') return false;")).toBe(
+    expect(count(codeOnly(editorTransferSource), "if (selected === undefined || selected === '') return false;")).toBe(
       0,
     );
-    expect(markdownEditorSource).toContain('if (range === null) return false;');
-    expect(markdownEditorSource).toContain("if (range.toString().trim() === '') return false;");
-    expect(markdownEditorSource).toContain('transferStore.sendToAssistant(captured);');
+    expect(editorTransferSource).toContain('if (range === null) return false;');
+    expect(editorTransferSource).toContain("if (range.toString().trim() === '') return false;");
+    expect(editorTransferSource).toContain('transferStore.sendToAssistant(captured);');
     /* NEW PINS 2026-12-19 (preview-half fallback): three claims on the new source text -- the fallback reads the
        WINDOW selection when the instance read answers nothing; the range must be contained at BOTH of its ends in
        the same editor container (`container.contains` on `startContainer` and on `endContainer` -- the container is
        `#vditor`, so this covers the preview half); and what the fallback hands on is the TRIMMED range text, a trim
        to `''` landing on the refusal pinned above. */
-    expect(markdownEditorSource).toContain('const sel = window.getSelection();');
+    expect(editorTransferSource).toContain('const sel = window.getSelection();');
     /* RE-POINTED A SECOND TIME 2026-12-19 (the FENCE act): the count is UNMOVED at 2 and the reason moved -- the
        both-ends pair left the fallback body and became the ONE implementation of `containedSelectionRange`, which
        the chord gate and the fallback now share. `getSelection()` is read ONCE per transfer, and the SAME range
        feeds the fallback text and the fence rebuild. */
-    expect(count(codeOnly(markdownEditorSource), 'container.contains(range.')).toBe(2);
+    expect(count(codeOnly(editorTransferSource), 'container.contains(range.')).toBe(2);
     /* RE-POINTED A THIRD TIME 2026-12-19, same day (the owner's ordered SUPERSESSION of the fence act, his word
        VERBATIM "It does not make sense, you should get the data by retrieving it directly on the vditor
        instance!"): the rows above stand UNMOVED -- the chord, the gate on the RANGE, the fallback and its trimmed
@@ -249,15 +257,20 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
        for an IR selection), reads `getData('text/plain')` off the event that same handler `setData`'d at :12196,
        and pushes it. `instance.getValue()` drops back to its ONE older site (the save's `liveValue`), and
        `getSelection()` to its ONE older site (the containment helper's own window read). */
-    expect(count(codeOnly(markdownEditorSource), 'fenceBlockHolding')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), "document.execCommand('copy')")).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), "addEventListener('copy', grabCopy)")).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), "getData('text/plain')")).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), "querySelectorAll('.vditor-reset')")).toBe(1);
+    expect(count(codeOnly(editorTransferSource), 'fenceBlockHolding')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), "document.execCommand('copy')")).toBe(1);
+    expect(count(codeOnly(editorTransferSource), "addEventListener('copy', grabCopy)")).toBe(1);
+    expect(count(codeOnly(editorTransferSource), "getData('text/plain')")).toBe(1);
+    expect(count(codeOnly(editorTransferSource), "querySelectorAll('.vditor-reset')")).toBe(1);
     // RE-POINTED 2026-12-20 (the owner's ordered iPad narrow-column toolbar, option 2): 1 -> 2. The second site is the
     // carry read of the new width-crossing rebuild (`rebuildForToolbarWidth` reads the live text out before it destroys,
     // exactly as the two rebuild watches do). 0 selection read joined that route: the two rows above it stand.
-    expect(count(codeOnly(markdownEditorSource), 'instance.getValue()')).toBe(2);
+    /* RE-POINTED 2026-12-21 (the editor split): 2 became 1 + 1, and 0 of them is in the transfer -- the transfer asks the
+       vendor for a copy and reads 0 value off the editor. The rebuild's carry read stands in the composable; the save's
+       `liveValue` read went to `./noteSave.ts` with the save body. */
+    expect(count(codeOnly(markdownEditorSource), 'instance.getValue()')).toBe(1);
+    expect(count(codeOnly(noteSaveSource), 'instance.getValue()')).toBe(1);
+    expect(count(codeOnly(editorTransferSource), 'instance.getValue()')).toBe(0);
     /* RE-POINTED 2026-12-19 (preview-half fallback): 1 -> 2. The second `getSelection()` match is the fallback's
        own `window.getSelection()` read; the Vditor instance read is still exactly 1, and the `setSelection` pin
        below is UNMOVED at 0. RE-POINTED AGAIN 2026-12-19 (SECOND ACT, the copy trick): 2 -> 1 -- the instance read
@@ -266,13 +279,16 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
        both-ends pair left the fallback body and became the ONE implementation of `containedSelectionRange`, which
        the chord gate and the fallback now share. `getSelection()` is read ONCE per transfer, and the SAME range
        feeds the fallback text and the fence rebuild. */
-    expect(count(codeOnly(markdownEditorSource), 'getSelection()')).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), 'setSelection')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'getSelection()')).toBe(1);
+    expect(count(codeOnly(editorTransferSource), 'setSelection')).toBe(0);
     // the registration pair, on the useShortcuts.ts idiom: the same function object both ways
     expect(markdownEditorSource).toContain("window.addEventListener('keydown', sendSelectionToAssistant);");
     expect(markdownEditorSource).toContain("window.removeEventListener('keydown', sendSelectionToAssistant);");
     // and the store write is the ONLY thing the chord does: 0 Notify, 0 dictionary row keyed for it
-    expect(count(markdownEditorSource, 'sendToAssistant(')).toBe(1);
+    // RE-POINTED 2026-12-21 (the editor split): the write lives in the transfer file; the composable registers the chord
+    // and hands it the transfer, spelling 0 write of its own.
+    expect(count(editorTransferSource, 'sendToAssistant(')).toBe(1);
+    expect(count(markdownEditorSource, 'sendToAssistant(')).toBe(0);
   });
 
   it('the assistant half: the composer reads the slot through its own appendDraft, and sends nothing', () => {

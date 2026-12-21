@@ -9,6 +9,12 @@ import { useTransferStore } from './transferStore';
    names). The four files below are claims about what the two features DO with the new slot, and neither feature is
    mounted by this suite. */
 import markdownEditorSource from '../features/editor/useMarkdownEditor?raw';
+/* RE-POINTED 2026-12-21 (the editor split): the CONSUME half of this bridge -- the decline pair, the one insert call, the
+   landing report and the watcher that re-runs them -- stands in `../features/editor/editorTransfer.ts`, which the
+   composable hands the insert hook and a yes/no read of the instance (0 `Vditor` import there). The ANNOUNCEMENT and the
+   four withdrawals stay with the owner of the instance, and the save's asks are read from `noteSave.ts` below. */
+import editorTransferSource from '../features/editor/editorTransfer?raw';
+import noteSaveSource from '../features/editor/noteSave?raw';
 // the `.vue` suffix is load-bearing on a `?raw` import -- `BrowseView.vue?raw` in `editorStore.test.ts` spells it so
 import sendToEditorSource from '../features/assistant/composables/useSendToEditor?raw';
 import chatListSource from '../features/assistant/components/ChatList.vue?raw';
@@ -393,34 +399,37 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
     expect(count(codeOnly(sendToEditorSource), 'document.')).toBe(1); // the one element read, the gate's own
   });
 
-  it('the editor half: decline BEFORE the consume, the ONE insert hook, and the publish / withdraw pair', () => {
-    expect(markdownEditorSource).toContain('const takeTextFromAssistant = () => {');
-    expect(count(markdownEditorSource, 'const takeTextFromAssistant = () => {')).toBe(1);
-    expect(markdownEditorSource).toContain('() => transferStore.pendingEditorText,');
-    expect(count(markdownEditorSource, '() => transferStore.pendingEditorText,')).toBe(1);
+  it('the editor half: decline BEFORE the consume, the ONE insert hook, and the publish / withdraw pair (RE-POINTED 2026-12-21 BY THE EDITOR SPLIT: the consume half stands in `./editorTransfer.ts`, the publish / withdraw pair in the composable that owns the instance -- 0 needle dropped)', () => {
+    expect(editorTransferSource).toContain('const takeTextFromAssistant = () => {');
+    expect(count(editorTransferSource, 'const takeTextFromAssistant = () => {')).toBe(1);
+    expect(editorTransferSource).toContain('() => transferStore.pendingEditorText,');
+    expect(count(editorTransferSource, '() => transferStore.pendingEditorText,')).toBe(1);
 
-    // DECLINE FIRST: 0 live instance reads 0 slot and writes 0 slot
-    expect(markdownEditorSource).toContain('if (vditorInstance.value === null) return;');
-    expect(markdownEditorSource.indexOf('if (vditorInstance.value === null) return;')).toBeLessThan(
-      markdownEditorSource.indexOf('const pending = transferStore.consumePendingEditorText();'),
+    /* DECLINE FIRST: 0 live instance reads 0 slot and writes 0 slot. RE-POINTED 2026-12-21 (the editor split): the
+       transfer file cannot read the instance -- the composable that owns it hands it `editorIsLive()` (the
+       `./noteReadOnly.ts` idiom: 0 `Vditor` import in the file that only asks WHETHER one stands). The decline is the
+       same refusal, in the same place, before 0 read of the slot. */
+    expect(editorTransferSource).toContain('if (!editorIsLive()) return;');
+    expect(editorTransferSource.indexOf('if (!editorIsLive()) return;')).toBeLessThan(
+      editorTransferSource.indexOf('const pending = transferStore.consumePendingEditorText();'),
     );
 
     // THE INSERT IS THE HOOK THIS APP ALREADY HAS -- 0 second insert path, and the read-only refusal it carries
-    expect(markdownEditorSource).toContain('insertValue(pending, true);');
-    expect(count(codeOnly(markdownEditorSource), 'consumePendingEditorText()')).toBe(1);
+    expect(editorTransferSource).toContain('insertValue(pending, true);');
+    expect(count(codeOnly(editorTransferSource), 'consumePendingEditorText()')).toBe(1);
 
     /* THE LANDING REPORT (2026-12-19 GAP ACT, gap 2): the consume half reports the landing it REALLY performed --
        after the hook, and never on a read-only refusal (that refusal keeps its one voice, and the report writes 0
        word on it). `refusedAtHand` asks the same fact the hook asks one line later -- 0 new insert path, the hook
        byte-unchanged. */
-    expect(markdownEditorSource).toContain('const refusedAtHand = readOnlyNote.isOn();');
-    expect(markdownEditorSource).toContain('transferStore.reportEditorLanding(pending.length);');
-    expect(count(codeOnly(markdownEditorSource), 'reportEditorLanding(')).toBe(1);
-    expect(markdownEditorSource.indexOf('const refusedAtHand = readOnlyNote.isOn();')).toBeLessThan(
-      markdownEditorSource.indexOf('insertValue(pending, true);'),
+    expect(editorTransferSource).toContain('const refusedAtHand = readOnlyNote.isOn();');
+    expect(editorTransferSource).toContain('transferStore.reportEditorLanding(pending.length);');
+    expect(count(codeOnly(editorTransferSource), 'reportEditorLanding(')).toBe(1);
+    expect(editorTransferSource.indexOf('const refusedAtHand = readOnlyNote.isOn();')).toBeLessThan(
+      editorTransferSource.indexOf('insertValue(pending, true);'),
     );
-    expect(markdownEditorSource.indexOf('transferStore.reportEditorLanding(pending.length);')).toBeGreaterThan(
-      markdownEditorSource.indexOf('insertValue(pending, true);'),
+    expect(editorTransferSource.indexOf('transferStore.reportEditorLanding(pending.length);')).toBeGreaterThan(
+      editorTransferSource.indexOf('insertValue(pending, true);'),
     );
 
     // THE ANNOUNCEMENT rides the vendor's own ready hook, with the container the instance was built into
@@ -435,15 +444,39 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
     expect(count(codeOnly(markdownEditorSource), 'withdrawEditorPanel();')).toBe(4);
 
     // WHAT THIS ACT ADDED TO THAT FILE AND NOTHING ELSE: 0 toast, 0 dictionary ask, 0 selection read
-    expect(count(markdownEditorSource, 'Notify.create(')).toBe(7);
-    expect(count(markdownEditorSource, "msg('")).toBe(8);
+    /* RE-POINTED 2026-12-21 (the editor split): the three claims are SUMMED across the files of this feature now -- 1
+       `Notify` + 1 `msg('` in the composable (the insert refusal, the mount word), 4 + 5 in `./noteSave.ts` (the save
+       half moved whole), 2 + 2 in `./editorTransfer.ts` (the transfer answers), and the reverse half itself still adds 0
+       toast and 0 dictionary ask: `editorTransfer.ts` asks 2 words and both belong to the FORWARD body, pinned dated in
+       `../features/editor/useMarkdownEditor.test.ts`. */
+    expect(count(markdownEditorSource, 'Notify.create(')).toBe(1);
+    expect(count(noteSaveSource, 'Notify.create(')).toBe(4);
+    expect(count(editorTransferSource, 'Notify.create(')).toBe(2);
+    expect(count(markdownEditorSource, "msg('")).toBe(1);
+    expect(count(noteSaveSource, "msg('")).toBe(5);
+    expect(count(editorTransferSource, "msg('")).toBe(2);
     // RE-POINTED 2026-12-20 (option 2, the width-crossing rebuild): 7 became 8 -- the new route's carry read of the live
     // text. 0 toast and 0 dictionary ask joined it: `Notify.create(` and `msg('` above stand exactly where they were.
-    expect(count(codeOnly(markdownEditorSource), 'getValue()')).toBe(8);
-    expect(count(codeOnly(markdownEditorSource), 'sendToAssistant(')).toBe(1);
+    // RE-POINTED 2026-12-21 (the editor split): 8 became 7 + 1 -- the save's `liveValue` read went to `./noteSave.ts`.
+    // That file answers 2 for the family, and the second match is its own `SaveTarget` interface declaring the ONE method
+    // the save is allowed to ask of an editor (`getValue(): string;`): the split imports 0 `Vditor` there by spelling
+    // that method, exactly as `./noteReadOnly.ts` spells `disabled()` / `enable()`. The single READ site is the
+    // `instance.getValue()` pinned 1 in `./transferStore.test.ts`.
+    expect(count(codeOnly(markdownEditorSource), 'getValue()')).toBe(7);
+    expect(count(codeOnly(noteSaveSource), 'getValue()')).toBe(2);
+    expect(count(codeOnly(noteSaveSource), 'instance.getValue()')).toBe(1);
+    expect(count(codeOnly(editorTransferSource), 'getValue()')).toBe(0);
+    // RE-POINTED 2026-12-21 (the editor split): the ONE forward write stands in `./editorTransfer.ts`; the composable
+    // registers the chord and hands it over, spelling 0 write of its own.
+    expect(count(codeOnly(editorTransferSource), 'sendToAssistant(')).toBe(1);
+    expect(count(codeOnly(markdownEditorSource), 'sendToAssistant(')).toBe(0);
 
     // and the property the bridge exists to keep, re-asked of the file as it stands today
+    // RE-POINTED 2026-12-21 (the editor split): asked of BOTH files this feature now stands in -- 0 import of the
+    // assistant feature, in either direction, through the split.
     expect(codeOnly(markdownEditorSource)).not.toContain('/assistant/');
+    expect(codeOnly(editorTransferSource)).not.toContain('/assistant/');
+    expect(codeOnly(noteSaveSource)).not.toContain('/assistant/');
   });
 
   it('the four buttons exist: three in the message list, one in the composer footer (RE-POINTED 2026-12-19 GAP ACT: the three message-list buttons gained the empty-text guard the Composer footer already wore -- `:disabled`, 0 toast, the Composer precedent followed)', () => {
@@ -499,10 +532,17 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
     // follows that queue until the layout lands the mode
     expect(count(codeOnly(sendToEditorSource), 'wakeTick')).toBe(0); // 0 FORWARD tick: the press bumps the reverse one
     expect(count(codeOnly(sendToEditorSource), 'transferStore.wakeEditor();')).toBe(1); // THE ASK, in the press alone
+    expect(count(codeOnly(editorTransferSource), 'wake(')).toBe(0); // the editor half is WOKEN, it never wakes
+    expect(count(codeOnly(editorTransferSource), 'wakeEditor(')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'wakeTick')).toBe(0); // 0 forward tick read -- its pair is the REVERSE tick
+    expect(count(codeOnly(editorTransferSource), '() => transferStore.editorWakeTick')).toBe(1);
+    /* RE-POINTED 2026-12-21 (the editor split): the four rows above read `./editorTransfer.ts` now -- the watcher of the
+       reverse tick moved there with the hand it re-runs. 0 wake joined the reverse direction in EITHER file of this
+       feature, and the tick is read exactly once app-wide on the editor side: 1 there, 0 in the composable. */
     expect(count(codeOnly(markdownEditorSource), 'wake(')).toBe(0); // the editor half is WOKEN, it never wakes
     expect(count(codeOnly(markdownEditorSource), 'wakeEditor(')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'wakeTick')).toBe(0); // 0 forward tick read -- its pair is the REVERSE tick
-    expect(count(codeOnly(markdownEditorSource), '() => transferStore.editorWakeTick')).toBe(1);
+    expect(count(codeOnly(markdownEditorSource), 'wakeTick')).toBe(0);
+    expect(count(codeOnly(markdownEditorSource), '() => transferStore.editorWakeTick')).toBe(0);
     expect(count(codeOnly(composerSource), 'wakeEditor(')).toBe(0); // the forward footer joins 0 reverse wake
     expect(count(codeOnly(layoutPanelsSource), 'useTransferStore().wake();')).toBe(1); // THE FORWARD CALL, UNMOVED
   });
@@ -532,19 +572,22 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
     // 3. THE EDITOR HALF: the pair it watches, and the SECOND decline asked before the consume -- 0 slot read and 0
     // slot cleared while the published panel answers 0 client rects, so a queued payload waits instead of being
     // pushed into a collapsed Vditor. THE ONE CONSUME AND THE ONE INSERT HOOK STAND UNMOVED through the change.
-    expect(markdownEditorSource).toContain(
+    // RE-POINTED 2026-12-21 (the editor split): the pair, the visibility helper and the two declines stand in
+    // `./editorTransfer.ts`; the FIRST decline reads `editorIsLive()`, the yes/no read the composable hands that file
+    // (it imports 0 `Vditor`), and the ORDER of the two declines over the consume is the same claim in one file.
+    expect(editorTransferSource).toContain(
       '[() => transferStore.pendingEditorText, () => transferStore.editorWakeTick],',
     );
-    expect(markdownEditorSource).toContain('const editorPanelIsOnScreen = () => {');
-    expect(markdownEditorSource).toContain('if (!editorPanelIsOnScreen()) return;');
-    expect(markdownEditorSource.indexOf('if (vditorInstance.value === null) return;')).toBeLessThan(
-      markdownEditorSource.indexOf('if (!editorPanelIsOnScreen()) return;'),
+    expect(editorTransferSource).toContain('const editorPanelIsOnScreen = () => {');
+    expect(editorTransferSource).toContain('if (!editorPanelIsOnScreen()) return;');
+    expect(editorTransferSource.indexOf('if (!editorIsLive()) return;')).toBeLessThan(
+      editorTransferSource.indexOf('if (!editorPanelIsOnScreen()) return;'),
     ); // the instance decline still stands FIRST, the visibility decline is asked next
-    expect(markdownEditorSource.indexOf('if (!editorPanelIsOnScreen()) return;')).toBeLessThan(
-      markdownEditorSource.indexOf('const pending = transferStore.consumePendingEditorText();'),
+    expect(editorTransferSource.indexOf('if (!editorPanelIsOnScreen()) return;')).toBeLessThan(
+      editorTransferSource.indexOf('const pending = transferStore.consumePendingEditorText();'),
     );
-    expect(count(codeOnly(markdownEditorSource), 'consumePendingEditorText()')).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), 'getClientRects()')).toBe(1); // the one new read, in the helper alone
+    expect(count(codeOnly(editorTransferSource), 'consumePendingEditorText()')).toBe(1);
+    expect(count(codeOnly(editorTransferSource), 'getClientRects()')).toBe(1); // the one new read, in the helper alone
   });
 
   it('neither feature imports the other (0 site, both ways), and both reach the middle', () => {
@@ -552,11 +595,16 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
     expect(codeOnly(chatListSource)).not.toContain('/editor/');
     expect(codeOnly(composerSource)).not.toContain('/editor/');
     expect(codeOnly(markdownEditorSource)).not.toContain('/assistant/');
+    // RE-POINTED 2026-12-21 (the editor split): the editor half is three files now and the rule is the same for each --
+    // 0 import of `../assistant/**` from any of them, and each of them reaches the middle.
+    expect(codeOnly(editorTransferSource)).not.toContain('/assistant/');
+    expect(codeOnly(noteSaveSource)).not.toContain('/assistant/');
     for (const [name, source] of [
       ['useSendToEditor', sendToEditorSource],
       ['ChatList', chatListSource],
       ['Composer', composerSource],
       ['useMarkdownEditor', markdownEditorSource],
+      ['editorTransfer', editorTransferSource],
     ] as const) {
       expect(source, name).toContain('stores/transferStore');
     }

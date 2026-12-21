@@ -9,6 +9,9 @@ import type { Note } from '../models/Note';
 import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import editorStoreSource from './editorStore?raw';
 import markdownEditorSource from '../features/editor/useMarkdownEditor?raw';
+// RE-POINTED 2026-12-21 (the editor split): the save body, which is the one place of this feature that writes the
+// baseline through the store ACTION, stands in `../features/editor/noteSave.ts` now.
+import noteSaveSource from '../features/editor/noteSave?raw';
 /* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the view's setup body - the call that reaches this store through
    `useMarkdownEditor`, and every narration line that named the store - left `BrowseView.vue` for these two files.
    The pins below follow them (RE-POINTED, never dropped, never softened), and the view keeps its 0-pins because the
@@ -142,7 +145,11 @@ describe('the shape of the move (what a gate cannot see)', () => {
   it('the composable reads them through storeToRefs — it does not keep a private copy', () => {
     expect(markdownEditorSource).toContain('const { currentNote, contentBaseline } = storeToRefs(editorStore);');
     expect(markdownEditorSource).toContain('editorStore.setCurrentNote(rowData);');
-    expect(markdownEditorSource).toContain('editorStore.setContentBaseline(liveValue);');
+    /* RE-POINTED 2026-12-21 (the editor split): the save's baseline write is spelled the same and reads `./noteSave.ts`
+       now -- that file calls `useEditorStore()` + `storeToRefs` for itself, which is the claim of this row: the store is
+       reached through the same two doors in every file of this feature, and no file keeps a private copy. */
+    expect(noteSaveSource).toContain('const { contentBaseline } = storeToRefs(editorStore);');
+    expect(noteSaveSource).toContain('editorStore.setContentBaseline(liveValue);');
   });
 
   it('this store issues no request: state only, like stores/notesStore.ts', () => {

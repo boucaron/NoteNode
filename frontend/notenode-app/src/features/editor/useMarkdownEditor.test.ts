@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
 
-import { isEditorDirty, savePayloadFor } from './useMarkdownEditor';
+/* RE-POINTED 2026-12-21 (THE EDITOR SPLIT, the owner's ordered answer to this file's own census row: `useMarkdownEditor.ts`
+   stood 608 lines, 108 PAST the 500-line redesign line, and the census says a file past that line is split, not excused.
+   Two concepts left: the SAVE PATH (the three refusals, the dirty check, the one PATCH, the counter / stamp adoption) went
+   to `./noteSave.ts`, and the PANEL TRANSFER both ways (the `containedSelectionRange` gate, the copy trick, the chord, the
+   button wrapper, the reverse consume and its watcher) went to `./editorTransfer.ts`. The composable kept the instance,
+   the mount and the three rebuild routes. Every `savePayloadFor` / `isEditorDirty` unit test below is UNMOVED and now
+   imports them from the file that holds them; every needle below is asserted against the file that now holds it, and a
+   claim that spans files is SUMMED -- 0 count was weakened to 0 to pass. */
+import { isEditorDirty, savePayloadFor } from './noteSave';
 import type { Note } from '../../models/Note';
 // Vite `?raw` imports (the `src/api/client.test.ts` pattern, no `node:fs` — no @types/node here): "the editor
 // left the view" is a claim about SOURCE TEXT, and `P4.6` is exactly the kind of move every gate stays green
@@ -8,6 +16,9 @@ import type { Note } from '../../models/Note';
 // to typecheck / lint / build / format:check / the backend capture pair.
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import markdownEditorSource from './useMarkdownEditor?raw';
+// 2026-12-21 (the editor split, named above): the two files the moved concepts live in, read the same `?raw` way.
+import editorTransferSource from './editorTransfer?raw';
+import noteSaveSource from './noteSave?raw';
 import vditorConfigSource from './vditorConfig?raw';
 import editorStoreSource from '../../stores/editorStore?raw';
 import mainSource from '../../main?raw';
@@ -397,7 +408,11 @@ describe('what the composable now owns (the same lines, read where they live)', 
     expect(count(markdownEditorSource, 'resetContentBaseline: false')).toBe(3);
     expect(count(markdownEditorSource, 'resetContentBaseline: true')).toBe(1);
     expect(count(markdownEditorSource, 'contentBaseline.value =')).toBe(2);
-    expect(count(markdownEditorSource, 'editorStore.setContentBaseline(')).toBe(2);
+    /* RE-POINTED 2026-12-21 (the editor split): 2 became 1 + 1 -- the `loadRowContent` write stands here, the save's write
+       went to `./noteSave.ts` with the body that writes it. THE CLAIM STANDS THROUGH THE SPLIT: two writes through the
+       store action, one in each file, and the two ref writes beside them are UNMOVED. */
+    expect(count(markdownEditorSource, 'editorStore.setContentBaseline(')).toBe(1);
+    expect(count(noteSaveSource, 'editorStore.setContentBaseline(')).toBe(1);
     // The two routes counted apart: the layout one destroys with `?.` because either container may be the empty one;
     // this one cannot need it, because the guard above already returned without an instance.
     expect(count(markdownEditorSource, 'vditorInstance.value?.destroy();')).toBe(1);
@@ -408,8 +423,12 @@ describe('what the composable now owns (the same lines, read where they live)', 
        rebuild routes and the D-3 comment that names one of them stand UNMOVED, and so does every needle the row below
        this one counts: `vditorInstance.value?.destroy();` 1, `vditorInstance.value.destroy();` 1, `buildEditor({` 3,
        `contentBaseline.value =` 2, `editorStore.setContentBaseline(` 2. THE ACT ADDS 0 `Notify`, 0 `msg('`, 0 dictionary
-       row and 0 `getValue()` read -- the insert reuses the hook the upload and the attachment dialog already call. */
-    expect(count(markdownEditorSource, 'watch(')).toBe(4); // 2 rebuild routes + the D-3 comment + 2026-12-19 SECOND HALF's consume watcher
+       row and 0 `getValue()` read -- the insert reuses the hook the upload and the attachment dialog already call.
+       RE-POINTED 2026-12-21 (the editor split): 4 became 3 + 1 -- the CONSUME WATCHER left this file for
+       `./editorTransfer.ts` with the hand it runs (`takeTextFromAssistant`), and 0 OTHER `watch(` moved: the two rebuild
+       routes and the D-3 comment that names one of them still stand here. */
+    expect(count(markdownEditorSource, 'watch(')).toBe(3); // 2 rebuild routes + the D-3 comment
+    expect(count(editorTransferSource, 'watch(')).toBe(1); // 2026-12-19 SECOND HALF's consume watcher, moved whole
     // The 768 px route is UNTOUCHED by this act, needle for needle -- except the 2026-12-19 console strip
     // re-point above (REMAINS row 3 item 3), which moved this needle from present to absent, old truth kept.
     expect(markdownEditorSource).toContain('watch(isMobileLayout,');
@@ -419,35 +438,46 @@ describe('what the composable now owns (the same lines, read where they live)', 
     // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 6 became 8 -- the transfer button's `Notify` wrapper asks
     // the new pair (`editor.transfer.sent.copy` / `editor.transfer.empty.copy`); the 6 stands above as the record of the
     // rebuild stop that wrote this row.
-    expect(count(markdownEditorSource, "msg('")).toBe(8);
+    /* RE-POINTED 2026-12-21 (the editor split): 8 became 1 + 2 + 5, counted off the three files this feature's body now
+       stands in -- the mount's `history.preview.loading.copy` here, the two transfer answers in `./editorTransfer.ts`,
+       the five save asks in `./noteSave.ts`. THE TOTAL IS THE SAME CLAIM: 8 asks, 0 dictionary row keyed by the split. */
+    expect(count(markdownEditorSource, "msg('")).toBe(1);
+    expect(count(editorTransferSource, "msg('")).toBe(2);
+    expect(count(noteSaveSource, "msg('")).toBe(5);
     // RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): the language-rebuild log
     // line left `./useMarkdownEditor.ts` -- old truth kept, it announced the swap in exactly this spelling;
     // the rebuild itself stands pinned above.
     expect(markdownEditorSource).not.toContain('`locale changed: ${wasLocale} -> ${nextLocale}, re-init Vditor`');
   });
 
-  it('the save is a NoteService call on the shared client; the /api string left in this file is dialog text', () => {
+  it('the save is a NoteService call on the save file; the /api string it carries is dialog text, not a request', () => {
+    /* RE-POINTED 2026-12-21 (the editor split): every needle of this row now stands in `./noteSave.ts`, the file the save
+       body moved into whole, and the title moved with them. THE CLAIM IS UNMOVED: ONE `NoteService` call on the shared
+       client, the `/api` prefix kept because it is dialog text (G27/G44), and 0 axios and 0 `../api/client` in either
+       file -- which the loop below now says about both of them. */
     // P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): the save is `PATCH /notes/{noteId}` now - the note is
     // named in the path, so the dialog text names it too, the way the Rename and Move dialogs already did.
-    expect(markdownEditorSource).toContain('NoteService.updateNote(noteId, payload)');
-    expect(markdownEditorSource).not.toContain('NoteService.saveNote('); // the method is gone from the client too
-    expect(markdownEditorSource).not.toContain(AXIOS_IMPORT_TEXT);
-    expect(markdownEditorSource).not.toContain(AXIOS_CALL_TEXT);
-    expect(markdownEditorSource).toContain("const url = '/api/notes/' + noteId;");
+    expect(noteSaveSource).toContain('NoteService.updateNote(noteId, payload)');
+    expect(noteSaveSource).not.toContain('NoteService.saveNote('); // the method is gone from the client too
+    for (const source of [markdownEditorSource, noteSaveSource]) {
+      expect(source).not.toContain(AXIOS_IMPORT_TEXT);
+      expect(source).not.toContain(AXIOS_CALL_TEXT);
+    }
+    expect(noteSaveSource).toContain("const url = '/api/notes/' + noteId;");
     // RE-POINTED 2026-11-07 (`R8.3` GROUP D's leftover, the owner's "Yes all of it"): the dialog text this row pinned as
     // a spelled literal is a pair of dictionary rows now (`dialog.networkError.urlStart.copy` + the address +
     // `dialog.networkError.errorWord.copy` + the error), so the needle is the COMPOSITION and the old spelling is pinned
     // as gone. The `const url = ...` line above it is unchanged: it is still the address this sentence names.
-    expect(markdownEditorSource).toContain(
+    expect(noteSaveSource).toContain(
       "msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error",
     );
-    expect(markdownEditorSource).not.toContain("'URL was = ' + url + ' error = ' + error");
+    expect(noteSaveSource).not.toContain("'URL was = ' + url + ' error = ' + error");
     // RE-POINTED 2026-11-07 (`R8.3` GROUP D): the positive answer of a save is the row `editor.note.saved.copy` now,
     // pinned in BOTH languages in `src/i18n/messages.test.ts`. The old spelling below is the same claim, counted at the
     // ask and counted at zero.
-    expect(markdownEditorSource).toContain("message: msg('editor.note.saved.copy')");
-    expect(count(markdownEditorSource, "message: 'Note saved successfully!'")).toBe(0);
-    expect(markdownEditorSource).toContain("console.warn('handleSave() - still the same content - skipping');");
+    expect(noteSaveSource).toContain("message: msg('editor.note.saved.copy')");
+    expect(count(noteSaveSource, "message: 'Note saved successfully!'")).toBe(0);
+    expect(noteSaveSource).toContain("console.warn('handleSave() - still the same content - skipping');");
   });
 
   it('a row the delete marked opens READ-ONLY, and every write the editor could make is refused (ask 6 (b), 2026-10-27)', () => {
@@ -460,13 +490,21 @@ describe('what the composable now owns (the same lines, read where they live)', 
     /* RE-POINTED 2026-11-07 (`R8.3` GROUP D): the two IMPORT-TIME CONSTS this needle pinned became two CALLS, and prettier
        re-sorted the import block -- the two names still sit in the same alphabetical slots the CONSTs held. `R8.3`'s
        reason for the change is the reason every row of this tranche has: a const read when the module is imported is a
-       word a language press cannot move. */
-    expect(markdownEditorSource).toContain("  markedNoteInsertCopy,\n  markedNoteSaveCopy,\n} from './noteReadOnly';");
+       word a language press cannot move.
+       RE-POINTED 2026-12-21 (the editor split): the two names are asked by TWO files now -- the INSERT word by this one,
+       the SAVE word by `./noteSave.ts`, which is where the save refusal moved -- and prettier collapsed each short import
+       onto one line, so the needle is the tail of each line rather than the three-line block it was. */
+    expect(markdownEditorSource).toContain("markedNoteInsertCopy } from './noteReadOnly';");
+    expect(noteSaveSource).toContain("isMarkedByTheDelete, markedNoteSaveCopy } from './noteReadOnly';");
     // one switch, built off the instance ref, and it is the ONLY source of the mode in this file
     expect(markdownEditorSource).toContain(
       'const readOnlyNote = createMarkedNoteReadOnly(() => vditorInstance.value);',
     );
-    expect(count(markdownEditorSource, 'readOnlyNote.'), 'RE-POINTED 2026-12-19 GAP ACT, 4 -> 5').toBe(5); // 2 insert hooks + `rebuilt` + `applyFor` + the GAP ACT landing read (gap 2), CODE not comment: `refusedAtHand` asks the hook's own fact before the hook
+    /* RE-POINTED 2026-12-19 GAP ACT, 4 -> 5. RE-POINTED 2026-12-21 (the editor split): 5 became 4 + 1 -- the GAP ACT's
+       landing read (`refusedAtHand`) lives in `./editorTransfer.ts` with the hand it guards; the two insert hooks, the
+       `rebuilt` call and the `applyFor` call stand here. CODE, not comment, in both files. */
+    expect(count(markdownEditorSource, 'readOnlyNote.')).toBe(4);
+    expect(count(editorTransferSource, 'readOnlyNote.')).toBe(1);
     // opening a row applies the mode; every build (the mount, and the D-3 rebuild) re-applies it
     expect(markdownEditorSource).toContain('readOnlyNote.applyFor(rowData);');
     expect(markdownEditorSource).toContain('readOnlyNote.rebuilt(currentNote.value);');
@@ -475,45 +513,59 @@ describe('what the composable now owns (the same lines, read where they live)', 
     // refuse, and neither refuses without saying why (the new half is pinned in its own block below).
     expect(count(markdownEditorSource, 'if (readOnlyNote.isOn()) {')).toBe(2);
     expect(count(markdownEditorSource, 'if (readOnlyNote.isOn()) return;')).toBe(0);
-    // the save refuses BEFORE any payload or request: one `NoteService` site in the whole file, still the same one
-    expect(markdownEditorSource).toContain('if (isMarkedByTheDelete(note)) {');
+    // the save refuses BEFORE any payload or request: one `NoteService` site in the whole save path, still the same one
+    // (RE-POINTED 2026-12-21 by the editor split: the refusal stands in `./noteSave.ts`, the file the save moved into)
+    expect(noteSaveSource).toContain('if (isMarkedByTheDelete(note)) {');
     // RE-POINTED 2026-11-07 (`R8.3` GROUP D): the refusal's WORD now comes from the dictionary at the moment the
     // refusal happens (`editor.markedNote.save.copy`, handed out by `markedNoteSaveCopy()`); the RULE and the flag that
     // decides it stay in `./noteReadOnly.ts`. The const spelling is counted GONE here, not deleted from the record.
-    expect(markdownEditorSource).toContain('message: markedNoteSaveCopy()');
-    expect(count(markdownEditorSource, 'MARKED_NOTE_SAVE_COPY')).toBe(0);
-    expect(count(markdownEditorSource, 'NoteService.updateNote(')).toBe(1);
-    // and the new file issues nothing of its own: no request, no axios, no second vditor import site (G32)
+    expect(noteSaveSource).toContain('message: markedNoteSaveCopy()');
+    expect(count(noteSaveSource, 'MARKED_NOTE_SAVE_COPY')).toBe(0);
+    /* 2026-12-21 (the editor split): the ONE request of this feature is 0 here and 1 in `./noteSave.ts`. The 0 is not the
+       claim weakened -- it is the split itself pinned: a save that came BACK into the composable would make it 1. */
+    expect(count(markdownEditorSource, 'NoteService.updateNote(')).toBe(0);
+    expect(count(noteSaveSource, 'NoteService.updateNote(')).toBe(1);
+    // and the new files issue nothing of their own: no request in `noteReadOnly.ts`, no axios, no second vditor import
+    // site anywhere of this feature (G32; 2026-12-21: the two files the split wrote are read the same way -- `noteSave.ts`
+    // asks the instance for its VALUE only, through the `SaveTarget` interface, and `editorTransfer.ts` asks 0 thing of it)
     expect(noteReadOnlySource).not.toContain(AXIOS_IMPORT_TEXT);
     expect(noteReadOnlySource).not.toContain(VDITOR_IMPORT_TEXT);
     expect(noteReadOnlySource).not.toContain(VDITOR_CSS_IMPORT_TEXT);
     expect(noteReadOnlySource).not.toContain('NoteService');
+    for (const source of [noteSaveSource, editorTransferSource]) {
+      expect(source).not.toContain(VDITOR_IMPORT_TEXT);
+      expect(source).not.toContain(VDITOR_CSS_IMPORT_TEXT);
+    }
+    expect(editorTransferSource).not.toContain('NoteService');
   });
 
-  it('a save whose row carries no identifier is refused in the composable, not sent (ruling (b), 2026-10-29)', () => {
-    /* What the build had assumed instead: `PATCH /notes/null`, answered 400. Ruled "refuse" - the refusal is here,
-       before a payload is built and before a request is sent. Pinned the way this file pins the marked-row refusal,
-       on the seams: no live reading has ever shown a row without an id, so the seam is the honest proof. */
-    expect(markdownEditorSource).toContain('if (noteId === null) {');
-    expect(markdownEditorSource).toContain('const noteId = note.id;');
+  it('a save whose row carries no identifier is refused in the save file, not sent (ruling (b), 2026-10-29)', () => {
+    /* What the build had assumed instead: `PATCH /notes/null`, answered 400. Ruled "refuse" - the refusal is here, in
+       this feature, before a payload is built and before a request is sent. Pinned the way this file pins the marked-row
+       refusal, on the seams: no live reading has ever shown a row without an id, so the seam is the honest proof.
+       RE-POINTED 2026-12-21 (the editor split): the whole refusal -- the guard, its word, its log and the ORDER it sits
+       in -- moved to `./noteSave.ts` in one piece, so the seams and the two `indexOf` comparisons below read that file;
+       the refusal is still AFTER the note and the instance are read and BEFORE the payload builder. */
+    expect(noteSaveSource).toContain('if (noteId === null) {');
+    expect(noteSaveSource).toContain('const noteId = note.id;');
     /* RE-POINTED 2026-11-07 (`R8.3` GROUP D): the const this row pinned is GONE from this file -- the sentence is the
        row `editor.noIdentifier.copy`, asked at the refusal itself, and this file's committed comment above that
        refusal names the key while keeping the ruling exactly as written. The claim of this row is unchanged: the
        refusal still happens here, before the payload and before the request. */
-    expect(markdownEditorSource).not.toContain('const NO_IDENTIFIER_SAVE_COPY =');
-    expect(markdownEditorSource).toContain("message: msg('editor.noIdentifier.copy'), timeout: 5000");
-    expect(markdownEditorSource).toContain(
+    expect(noteSaveSource).not.toContain('const NO_IDENTIFIER_SAVE_COPY =');
+    expect(noteSaveSource).toContain("message: msg('editor.noIdentifier.copy'), timeout: 5000");
+    expect(noteSaveSource).toContain(
       "console.warn('handleSaveNote - the note on screen carries no identifier, nothing is sent');",
     );
     // the refusal sits where the marked one sits: after the note and the instance are read, before the payload builder
-    expect(markdownEditorSource.indexOf('if (noteId === null) {')).toBeGreaterThan(
-      markdownEditorSource.indexOf('if (isMarkedByTheDelete(note)) {'),
+    expect(noteSaveSource.indexOf('if (noteId === null) {')).toBeGreaterThan(
+      noteSaveSource.indexOf('if (isMarkedByTheDelete(note)) {'),
     );
-    expect(markdownEditorSource.indexOf('if (noteId === null) {')).toBeLessThan(
-      markdownEditorSource.indexOf('savePayloadFor(note, contentBaseline.value)'),
+    expect(noteSaveSource.indexOf('if (noteId === null) {')).toBeLessThan(
+      noteSaveSource.indexOf('savePayloadFor(note, contentBaseline.value)'),
     );
-    // and it costs no second call site: still exactly one request in the whole file
-    expect(count(markdownEditorSource, 'NoteService.updateNote(')).toBe(1);
+    // and it costs no second call site: still exactly one request in the whole save path
+    expect(count(noteSaveSource, 'NoteService.updateNote(')).toBe(1);
   });
 
   it('the toolbars and the upload hooks come from vditorConfig, and the insert keeps the render flag', () => {
@@ -534,8 +586,11 @@ describe('what the composable now owns (the same lines, read where they live)', 
   it('the baseline writes are the four Browse.vue used (first build, loadRowContent, writeContent, save)', () => {
     // two through the ref (the first build's `after()`, `writeContent`), two through the store action
     // (`loadRowContent`, `handleSaveNote`) — four in total, and none of them in the layout watcher
+    // RE-POINTED 2026-12-21 (the editor split): the four are 3 here + 1 in `./noteSave.ts` -- the save's store write went
+    // with the save body, 0 write joined any file, and the split added 0 baseline write of its own.
     expect(count(markdownEditorSource, 'contentBaseline.value =')).toBe(2);
-    expect(count(markdownEditorSource, 'editorStore.setContentBaseline(')).toBe(2);
+    expect(count(markdownEditorSource, 'editorStore.setContentBaseline(')).toBe(1);
+    expect(count(noteSaveSource, 'editorStore.setContentBaseline(')).toBe(1);
     // and the rebuild is not one of them: the watcher reads the baseline, it never writes it
     expect(markdownEditorSource).toContain(
       "const carried = vditorInstance.value?.getValue() ?? contentBaseline.value ?? '';",
@@ -555,7 +610,11 @@ describe('the insert refusal says why (P5.2 pin 5, 2026-11-02)', () => {
 
   it('ONE refusal function, called by BOTH hooks - the hooks are not two accounts of the same refusal', () => {
     expect(count(markdownEditorSource, 'const refuseInsert = () => {')).toBe(1);
-    expect(count(markdownEditorSource, 'refuseInsert'), 'RE-POINTED 2026-12-19 GAP ACT, 3 -> 4').toBe(4); // 1 declaration + 2 hooks + 1 name inside the GAP ACT watcher comment (gap 2, naming the refusal the landing report does NOT write); the CALLS below stand at 2
+    /* RE-POINTED 2026-12-19 GAP ACT, 3 -> 4. RE-POINTED 2026-12-21 (the editor split): 4 became 3 + 1 -- the name the GAP
+       ACT's comment carries (`refuseInsert`'s own voice) travelled to `./editorTransfer.ts` with the hand that comment
+       explains; the declaration and the two hooks stay here, and the CALLS below still stand at 2. */
+    expect(count(markdownEditorSource, 'refuseInsert')).toBe(3);
+    expect(count(editorTransferSource, 'refuseInsert')).toBe(1);
     expect(count(markdownEditorSource, 'refuseInsert();')).toBe(2);
     // the silent return is gone from both hooks (the 0-count above is the same measurement, read the other way)
     expect(count(markdownEditorSource, 'if (readOnlyNote.isOn()) return;')).toBe(0);
@@ -585,7 +644,11 @@ describe('the insert refusal says why (P5.2 pin 5, 2026-11-02)', () => {
     expect(count(markdownEditorSource, 'MARKED_NOTE_INSERT_COPY')).toBe(0); // the const spelling, counted GONE
     // no second account: the sentence itself is not spelled in the composable at all
     expect(count(markdownEditorSource, 'This note is deleted')).toBe(0);
-    expect(count(markdownEditorSource, "Notify.create({ type: 'negative'")).toBe(3); // marked save, no-id save, this
+    /* RE-POINTED 2026-12-21 (the editor split): the THREE negative toasts of this feature are 1 here (this refusal) + 2
+       in `./noteSave.ts` (the marked-row save refusal, the no-identifier refusal) -- the two save refusals moved with the
+       save body, and the save's POSITIVE answers are not in this count, exactly as before. */
+    expect(count(markdownEditorSource, "Notify.create({ type: 'negative'")).toBe(1);
+    expect(count(noteSaveSource, "Notify.create({ type: 'negative'")).toBe(2);
   });
 
   it('the refusal is a word and a toast, and nothing else: no request, no counter, no payload, no baseline', () => {
@@ -626,19 +689,22 @@ describe('the save path ADOPTS the counter the answer carries (P5.7, the load-be
 
      WHY THIS IS A PIN AND NOT A SENTENCE: a client that patches its row with the payload it sent keeps the OLD counter,
      and the next save of the same note is then refused by its own server - a 409 about a race that never happened.
-     That is this piece's own failure mode, and the plan names it as the load-bearing part of it. */
+     That is this piece's own failure mode, and the plan names it as the load-bearing part of it.
+     RE-POINTED 2026-12-21 (the editor split): the save path is `./noteSave.ts` now, so this whole describe reads that
+     file. 0 needle was dropped and 0 count softened -- the `...payload,` spread, the two adoption calls, the two row
+     writes and the old shape's 0 are the same claims, counted where the body now stands. */
   it('writes the adopted counter AND the adopted stamp, and not the payload it sent, into both rows it holds', () => {
     // RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your answer 3 (a): "adopt the answer's name and moment at
     // every write, in the one file that already adopts the counter"). The single-line spelling this row used to pin -
     // `const written: Note = { ...payload, revision: … };` - is GONE, and the reason is prettier's 120-column width, not
     // a change of meaning: the stamp spread made the object literal too long for one line, so it is now one property per
     // line. Every claim this row carries is re-taken in the shape the file has now.
-    expect(count(markdownEditorSource, 'const written: Note = {')).toBe(1);
-    expect(count(markdownEditorSource, '...payload,')).toBe(1); // the payload is spread FIRST, unchanged
-    expect(count(markdownEditorSource, 'revision: carriedRevision(response, payload.revision),')).toBe(1);
+    expect(count(noteSaveSource, 'const written: Note = {')).toBe(1);
+    expect(count(noteSaveSource, '...payload,')).toBe(1); // the payload is spread FIRST, unchanged
+    expect(count(noteSaveSource, 'revision: carriedRevision(response, payload.revision),')).toBe(1);
     expect(
       count(
-        markdownEditorSource,
+        noteSaveSource,
         'const written: Note = { ...payload, revision: carriedRevision(response, payload.revision) };',
       ),
     ).toBe(0);
@@ -648,34 +714,37 @@ describe('the save path ADOPTS the counter the answer carries (P5.7, the load-be
        that adopted from its own request would be inventing an author. `carriedStamp` lives in the one file the counter
        adoption already lived in (`src/api/revisionAdoption.ts`), which is why this file grows 10 lines and not ten times
        the number of write sites. */
-    expect(count(markdownEditorSource, '...carriedStamp(response, notesStore.findRow(payload.id) ?? payload),')).toBe(
-      1,
-    );
-    expect(count(markdownEditorSource, 'carriedStamp(')).toBe(1);
-    expect(count(markdownEditorSource, 'notesStore.patchRow(written.id, written)')).toBe(1);
-    expect(count(markdownEditorSource, 'editorStore.setCurrentNote(written)')).toBe(1);
+    expect(count(noteSaveSource, '...carriedStamp(response, notesStore.findRow(payload.id) ?? payload),')).toBe(1);
+    expect(count(noteSaveSource, 'carriedStamp(')).toBe(1);
+    expect(count(noteSaveSource, 'notesStore.patchRow(written.id, written)')).toBe(1);
+    expect(count(noteSaveSource, 'editorStore.setCurrentNote(written)')).toBe(1);
     // The old shape - patching the row with the payload, which carries the counter the client already had - is gone, and
     // naming its absence is what keeps it gone.
-    expect(count(markdownEditorSource, 'notesStore.patchRow(payload.id, payload)')).toBe(0);
+    expect(count(noteSaveSource, 'notesStore.patchRow(payload.id, payload)')).toBe(0);
   });
 
   it('shows the sentence the backend wrote when a save is refused, and the shipped copy when there is no sentence', () => {
-    expect(count(markdownEditorSource, 'const sentence = refusalSentence(error);')).toBe(1);
-    expect(markdownEditorSource).toContain('message: sentence || error?.message ||');
+    expect(count(noteSaveSource, 'const sentence = refusalSentence(error);')).toBe(1);
+    expect(noteSaveSource).toContain('message: sentence || error?.message ||');
     // The shipped fallback copy is untouched, because a failure with no `detail` is the case this piece did not change.
     /* RE-POINTED 2026-11-07 (`R8.3` GROUP D): the shipped fallback is the row `editor.save.failed.copy` now, so the
        literal this row used to pin answers ZERO and the ASK answers ONE -- which is the same claim, read the other way.
        The sentence itself is NOT newly found by this act: it is the shipped copy this file has always fallen back to
        when the backend wrote nothing. */
-    expect(count(markdownEditorSource, ["'An error occurred while saving.'"].join(''))).toBe(0);
-    expect(count(markdownEditorSource, "msg('editor.save.failed.copy')")).toBe(1);
+    expect(count(noteSaveSource, ["'An error occurred while saving.'"].join(''))).toBe(0);
+    expect(count(noteSaveSource, "msg('editor.save.failed.copy')")).toBe(1);
     // The four asks this file now makes, counted off the file rather than off a plan (the two marked-row refusals are
     // CALLS of `./noteReadOnly.ts`, so they are not in this count -- the two rows above pin them).
     // RE-POINTED 2026-11-07 (`R8.3` GROUP D's leftover, the owner's "Yes all of it"): 4 became 6 -- the save's failure
     // half asks the new pair (`dialog.networkError.urlStart.copy` / `.errorWord.copy`) and the four asks above it stand.
     // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 6 became 8 -- the transfer `Notify` wrapper asks the new
     // transfer pair; every ask above it stands.
-    expect(count(markdownEditorSource, "msg('")).toBe(8);
+    // RE-POINTED 2026-12-21 (the editor split): 8 became 5 + 2 + 1 -- the FIVE save asks stand in `./noteSave.ts` with the
+    // body that fires them, the two transfer answers are in `./editorTransfer.ts` (pinned in its own row above) and the
+    // mount's word is the one left here. The claim this row owns -- the save half's asks -- is UNMOVED at 5.
+    expect(count(noteSaveSource, "msg('")).toBe(5);
+    expect(count(editorTransferSource, "msg('")).toBe(2);
+    expect(count(markdownEditorSource, "msg('")).toBe(1);
   });
 });
 
@@ -685,20 +754,25 @@ describe('the transfer runs ONE body -- the chord and the toolbar button share i
      browser, so a button was added -- and a button with its OWN copy of the read would answer a DIFFERENT thing
      than the chord. One body, two callers, is what makes the button a check of the chord and not a second feature. */
   it('the shared function exists once, and both callers call it', () => {
-    expect(count(markdownEditorSource, 'const transferSelectionToAssistant = (): boolean => {')).toBe(1);
+    /* RE-POINTED 2026-12-21 (the editor split): the ONE body and its TWO callers moved together to `./editorTransfer.ts`,
+       which is what keeps this row worth pinning -- a split that had copied the read for the button would answer 2 here.
+       The composable keeps the ONE line that hands the button to the body (`onTransferToAssistant`), pinned below. */
+    expect(count(editorTransferSource, 'const transferSelectionToAssistant = (): boolean => {')).toBe(1);
     // the chord: delegates, and its `preventDefault` still fires on the success path only
-    expect(count(markdownEditorSource, 'if (!transferSelectionToAssistant()) return;')).toBe(1);
-    expect(count(markdownEditorSource, 'event.preventDefault();')).toBe(1);
+    expect(count(editorTransferSource, 'if (!transferSelectionToAssistant()) return;')).toBe(1);
+    expect(count(editorTransferSource, 'event.preventDefault();')).toBe(1);
     // the button wrapper: calls the same body, then answers visibly
-    expect(count(markdownEditorSource, 'if (transferSelectionToAssistant()) {')).toBe(1);
+    expect(count(editorTransferSource, 'if (transferSelectionToAssistant()) {')).toBe(1);
     /* RE-POINTED 2026-12-19 (SECOND ACT, the copy trick -- the owner's ordered rebuild, his word VERBATIM "the trick
        is to ask veditor to do a copy of the selection, grab the clipboard data, and push it"): BOTH needles this
        row pinned are GONE. The shared body reads 0 selection any more -- not off the instance, not off the range --
        so the store write carries the text the vendor wrote into the copy event. ONE body and two callers still
        stand, pinned by the three rows above this one. */
-    expect(count(codeOnly(markdownEditorSource), 'instance.getSelection()')).toBe(0);
-    expect(count(markdownEditorSource, 'transferStore.sendToAssistant(selected);')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'transferStore.sendToAssistant(captured);')).toBe(1);
+    expect(count(codeOnly(editorTransferSource), 'instance.getSelection()')).toBe(0);
+    expect(count(editorTransferSource, 'transferStore.sendToAssistant(selected);')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'transferStore.sendToAssistant(captured);')).toBe(1);
+    // and 0 second body joined the composable this split wrote (the 0 above is the same claim, read from the core)
+    expect(count(codeOnly(markdownEditorSource), 'transferStore.sendToAssistant(')).toBe(0);
   });
 
   it('the button reaches that body through the toolbar handler, on the saveEntry idiom', () => {
@@ -713,22 +787,28 @@ describe('the transfer runs ONE body -- the chord and the toolbar button share i
     expect(count(vditorConfigSource, "tip: msg('editor.toolbar.transfer.tip')")).toBe(1);
   });
 
-  it('the two answers are dictionary rows fired from the composable, the `refuseInsert` idiom', () => {
+  it('the two answers are dictionary rows fired from the transfer file, the `refuseInsert` idiom', () => {
+    /* RE-POINTED 2026-12-21 (the editor split): the wrapper and its two dictionary asks stand in `./editorTransfer.ts`;
+       the idiom they stand on (`refuseInsert`, one refusal carrying one row) stands in the composable. */
     expect(
       count(
-        markdownEditorSource,
+        editorTransferSource,
         "Notify.create({ type: 'warning', message: msg('editor.transfer.empty.copy'), timeout: 5000 });",
       ),
     ).toBe(1);
     expect(
       count(
-        markdownEditorSource,
+        editorTransferSource,
         "msg('editor.transfer.sent.copy') + String(transferStore.pendingDraft?.length ?? 0),",
       ),
     ).toBe(1);
     // the chord stayed silent: 0 `Notify` between the chord's guards and its `preventDefault` -- the THREE SILENT
     // REFUSALS of the 2026-12-18 header are untouched (the file's `Notify` count is now 7: five older, two new).
-    expect(count(markdownEditorSource, 'Notify.create(')).toBe(7);
+    /* RE-POINTED 2026-12-21 (the editor split): 7 became 1 + 4 + 2 -- the insert refusal here, the four save answers in
+       `./noteSave.ts`, the two transfer answers in `./editorTransfer.ts`. THE TOTAL IS THE SAME SEVEN TOASTS. */
+    expect(count(markdownEditorSource, 'Notify.create(')).toBe(1);
+    expect(count(noteSaveSource, 'Notify.create(')).toBe(4);
+    expect(count(editorTransferSource, 'Notify.create(')).toBe(2);
   });
 });
 
@@ -755,92 +835,105 @@ describe('the transfer runs ONE body -- the chord and the toolbar button share i
    :12166-12171, :12475 and :15390-15407, and the re-read refused all four -- the numbers above are the re-taken
    ones, named rather than quietly fixed. */
 describe('the transfer asks the vendor for a copy and pushes the clipboard data back (2026-12-19, second act)', () => {
+  /* RE-POINTED 2026-12-21 (the editor split): the transfer body, its gate and its chord now stand in
+     `./editorTransfer.ts`, so every needle of this describe -- the three acts' 0-counts included -- is read off that
+     file. 0 needle was dropped and 0 count weakened: the DEAD spellings still answer 0, and where a claim is about
+     the whole feature (the `getValue()` family) it is SUMMED across the files the split wrote. */
   it('the walker AND the value line-scan are GONE by name -- every needle of both acts answers 0 in the code', () => {
     // the DOM walker's set, re-pointed from the block above (its own dated SUPERSEDED note NAMES these helpers, and
     // `codeOnly` strips comment, so 0 citation is ever counted as a call)
-    expect(count(codeOnly(markdownEditorSource), 'fenceRegionOf')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'fenceBodyOf')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'fenceLanguageOf')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'fencedTransferText')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), "current.getAttribute('data-type') === 'code-block'")).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), "region.querySelector('pre > code')")).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'region.querySelector(\'[data-type="code-block-info"]\')')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), "classList.contains('vditor-reset')")).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), "cls.startsWith('language-')")).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'hasClosestBy')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'fenceRegionOf')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'fenceBodyOf')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'fenceLanguageOf')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'fencedTransferText')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), "current.getAttribute('data-type') === 'code-block'")).toBe(0);
+    expect(count(codeOnly(editorTransferSource), "region.querySelector('pre > code')")).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'region.querySelector(\'[data-type="code-block-info"]\')')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), "classList.contains('vditor-reset')")).toBe(0);
+    expect(count(codeOnly(editorTransferSource), "cls.startsWith('language-')")).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'hasClosestBy')).toBe(0);
     /* THE LINE-SCAN, dated to the act that wrote it (`5c33e01`) and dying on the owner's SECOND word of the same
        day: the helper, its opener, its closer test, its step past a matched block, its containment-match guard,
        its block emit, and the transfer call that fed it -- 0 each, named by their own absence. */
-    expect(count(codeOnly(markdownEditorSource), 'fenceBlockHolding')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'const openRun = ')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'open = close + 1;')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'fenceBlockHolding')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'const openRun = ')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'open = close + 1;')).toBe(0);
     expect(
-      count(codeOnly(markdownEditorSource), "if (selectedText !== '' && body !== '' && body.includes(selectedText))"),
+      count(codeOnly(editorTransferSource), "if (selectedText !== '' && body !== '' && body.includes(selectedText))"),
     ).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'lines.slice(open, close + 1)')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'lines.slice(open, close + 1)')).toBe(0);
     expect(
-      count(codeOnly(markdownEditorSource), 'const fenced = fenceBlockHolding(instance.getValue(), selected);'),
+      count(codeOnly(editorTransferSource), 'const fenced = fenceBlockHolding(instance.getValue(), selected);'),
     ).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'if (fenced !== null) selected = fenced;')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'if (fenced !== null) selected = fenced;')).toBe(0);
     /* THE PAYLOAD PATH OF `97a6273`, dated to the act that wrote it: the range text stopped being the THING
        TRANSFERRED and became only the emptiness test pinned in the third row. `let selected` and the instance
        selection read go with it -- 0 needle of that read survives in the code. */
-    expect(count(codeOnly(markdownEditorSource), 'selected = range.toString().trim();')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'let selected')).toBe(0);
-    expect(count(codeOnly(markdownEditorSource), 'instance.getSelection()')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'selected = range.toString().trim();')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'let selected')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), 'instance.getSelection()')).toBe(0);
     // the `getValue()` family shrinks back to the seven sites the transfer acts of 2026-12-18/19 never touched: the
     // `after()` baseline, the two re-init watches, `loadRowContent`, `writeContent`, `hasContentChanged`, the save's
     // `liveValue` -- 8 was the fence read this act removes, 7 is the file before it (comment cites stay stripped)
     // RE-POINTED 2026-12-20 (option 2, the width-crossing rebuild): 7 became 8 -- the fourth route reads the live text
     // over exactly as the two rebuild watches do. 0 selection read joined the file: `instance.getSelection()` above
     // still answers 0.
-    expect(count(codeOnly(markdownEditorSource), 'getValue()')).toBe(8);
+    /* RE-POINTED 2026-12-21 (the editor split): 8 became 7 + 1 -- the seven reads the rebuild routes, the baseline, the
+       row loader and the dirty test do stay here, and the save's `liveValue` read went to `./noteSave.ts` with its body.
+       `noteSave.ts` answers 2 for the family and the extra match is its OWN `SaveTarget` interface declaring the one
+       method the save may ask of an editor (`getValue(): string;`) -- the spelling that keeps 0 `Vditor` import in that
+       file, the `./noteReadOnly.ts` idiom; the single READ is `instance.getValue()`, pinned 1 in
+       `src/stores/transferStore.test.ts`. `editorTransfer.ts` reads 0 value -- the transfer asks the vendor for a copy,
+       never for the editor's text. */
+    expect(count(codeOnly(markdownEditorSource), 'getValue()')).toBe(7);
+    expect(count(codeOnly(noteSaveSource), 'getValue()')).toBe(2);
+    expect(count(codeOnly(editorTransferSource), 'getValue()')).toBe(0);
   });
 
   it('the trick, pinned as the four lines it is: bind, ask for the copy, unbind, push what the vendor wrote', () => {
     // 1) THE ASK: the vendor's own copy mechanism, the call `copyToX` itself uses (:12741) -- deprecated-but-alive
     //    in Chromium, and 0 clipboard permission: `navigator.clipboard` is read 0 time in this file
-    expect(count(codeOnly(markdownEditorSource), "document.execCommand('copy')")).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), 'navigator.clipboard')).toBe(0);
+    expect(count(codeOnly(editorTransferSource), "document.execCommand('copy')")).toBe(1);
+    expect(count(codeOnly(editorTransferSource), 'navigator.clipboard')).toBe(0);
     // 2) THE LISTENERS: bubble phase, on the container AND on the vendor's own copy nodes under it (`.vditor-reset`
     //    names the IR `pre` at :12172 and the preview `div` at :12489), bound at press time so they run AFTER the
     //    vendor's handler wrote into the event, and unbound by hand -- the once-flag is 0 use here, because the
     //    preview half dispatches a NESTED copy event through the container and a once-flag would be spent on it
-    expect(count(codeOnly(markdownEditorSource), "addEventListener('copy', grabCopy)")).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), "removeEventListener('copy', grabCopy)")).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), "querySelectorAll('.vditor-reset')")).toBe(1);
+    expect(count(codeOnly(editorTransferSource), "addEventListener('copy', grabCopy)")).toBe(1);
+    expect(count(codeOnly(editorTransferSource), "removeEventListener('copy', grabCopy)")).toBe(1);
+    expect(count(codeOnly(editorTransferSource), "querySelectorAll('.vditor-reset')")).toBe(1);
     // 3) THE READ: the text/plain the vendor's `setData` put into the SAME ClipboardEvent (:12196)
-    expect(count(codeOnly(markdownEditorSource), 'const data = (event as ClipboardEvent).clipboardData;')).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), "getData('text/plain')")).toBe(1);
+    expect(count(codeOnly(editorTransferSource), 'const data = (event as ClipboardEvent).clipboardData;')).toBe(1);
+    expect(count(codeOnly(editorTransferSource), "getData('text/plain')")).toBe(1);
     // 4) THE PUSH: what the event answered is what the store gets -- and an event that answered nothing transfers
     //    nothing, landing on the refusal the toolbar button reports as `editor.transfer.empty.copy`
-    expect(count(codeOnly(markdownEditorSource), 'let captured')).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), "if (captured === '') return false;")).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), 'transferStore.sendToAssistant(captured);')).toBe(1);
+    expect(count(codeOnly(editorTransferSource), 'let captured')).toBe(1);
+    expect(count(codeOnly(editorTransferSource), "if (captured === '') return false;")).toBe(1);
+    expect(count(codeOnly(editorTransferSource), 'transferStore.sendToAssistant(captured);')).toBe(1);
   });
 
   it('the chord gate asks the RANGE, not the event target, and the range is read ONCE -- all of it UNMOVED', () => {
     // the gate line the FENCE act replaced (the 2026-12-18 target containment) answers 0 in the code, and its
     // successor answers 1 -- the full pair is pinned in `src/stores/transferStore.test.ts`, dated
-    expect(count(codeOnly(markdownEditorSource), '!(target instanceof Node)')).toBe(0);
-    expect(count(markdownEditorSource, 'if (containedSelectionRange(container) === null) return;')).toBe(1);
+    expect(count(codeOnly(editorTransferSource), '!(target instanceof Node)')).toBe(0);
+    expect(count(editorTransferSource, 'if (containedSelectionRange(container) === null) return;')).toBe(1);
     // ONE containment implementation, shared by the chord gate and the transfer body: definition + 2 calls, and the
     // both-ends pair (`container.contains` on `startContainer` AND on `endContainer`) still 2 -- the containment
     // IDEA the owner kept stands unmoved, asked of the range and not of the event target
-    expect(count(codeOnly(markdownEditorSource), 'containedSelectionRange')).toBe(3);
-    expect(count(codeOnly(markdownEditorSource), 'window.getSelection()')).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), 'container.contains(range.')).toBe(2);
+    expect(count(codeOnly(editorTransferSource), 'containedSelectionRange')).toBe(3);
+    expect(count(codeOnly(editorTransferSource), 'window.getSelection()')).toBe(1);
+    expect(count(codeOnly(editorTransferSource), 'container.contains(range.')).toBe(2);
     // the two refusals this act writes in the body's place: 0 range, and a range whose text TRIMS TO NOTHING -- the
     // one use `range.toString()` has anywhere in this file now, and it is a test and 0 payload
-    expect(count(markdownEditorSource, 'if (range === null) return false;')).toBe(1);
-    expect(count(markdownEditorSource, "if (range.toString().trim() === '') return false;")).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), 'range.toString()')).toBe(1);
-    expect(count(codeOnly(markdownEditorSource), 'setSelection')).toBe(0);
+    expect(count(editorTransferSource, 'if (range === null) return false;')).toBe(1);
+    expect(count(editorTransferSource, "if (range.toString().trim() === '') return false;")).toBe(1);
+    expect(count(codeOnly(editorTransferSource), 'range.toString()')).toBe(1);
+    expect(count(codeOnly(editorTransferSource), 'setSelection')).toBe(0);
   });
 });
 
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 349 (99 OVER the aim - measured, not softened), vditorConfig.ts 260 (10 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 112 (inside the aim, 138 lines of room) (RE-POINTED 2026-11-07 BY THE R8.3 GROUP D LEFTOVER ACT: 349 became 354, 104 OVER the aim - the 349 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-08 BY THE R8.3 STAGE D REBUILD ACT: 354 became 383, 133 OVER the aim - the 354 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-10 BY `P8` WORKING SESSION 45, NIGHT AT BOOT, ON THE WORD "Do the recommendation" FOR OPTION (B) OF docs/P8-PLAN.md SECTION 74: 383 became 394, 144 OVER the aim - the 383 above stands as the measurement of the tree it was written on)', () => {
+  it('useMarkdownEditor.ts 349 (99 OVER the aim - measured, not softened), vditorConfig.ts 260 (10 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 112 (inside the aim, 138 lines of room) (RE-POINTED 2026-11-07 BY THE R8.3 GROUP D LEFTOVER ACT: 349 became 354, 104 OVER the aim - the 349 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-08 BY THE R8.3 STAGE D REBUILD ACT: 354 became 383, 133 OVER the aim - the 354 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-10 BY `P8` WORKING SESSION 45, NIGHT AT BOOT, ON THE WORD "Do the recommendation" FOR OPTION (B) OF docs/P8-PLAN.md SECTION 74: 383 became 394, 144 OVER the aim - the 383 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-12-21 BY THE EDITOR SPLIT, the ordered redesign at the line the census names: useMarkdownEditor.ts 608 became 338 - 88 OVER the aim and PAST the 500-line redesign line no more - while noteSave.ts 163 and editorTransfer.ts 217, the two files the split wrote, both stand INSIDE the aim)', () => {
     /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
        shed. The user's ruling of the same day stands ("250 lines is not an absolute limit", recorded in
        `useBrowseComposition.test.ts`), and the two ways to pay it back are OWED AS QUESTIONS, not taken here: (a) shed
@@ -1091,9 +1184,41 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
     // 391 (+103: the narrow list, the threshold, and the measured fit facts). 0 dependency joined either file; the
     // censuses this file guards (`watch(` 4, `msg('` 8, `Notify.create(` 7, `updateNote(` 1) were re-taken at this stop
     // and STAND -- the live width decision is a `ResizeObserver`, deliberately not a fourth `watch(`.
+    /* RE-POINTED 2026-12-21 (THE EDITOR SPLIT, the ordered redesign at the line the census names): 796 -> 608 ->
+       338. The comment compression of 21 Dec put this file at 608 -- 108 PAST the 500-line redesign line, with 340 code
+       lines and 68 blank ones, which is why the census wrote that a file cannot cross that line until its CODE moves.
+       This act moves code, in two pieces, and 0 behavior with it: the SAVE PATH (the two refusals that speak, the silent
+       one, the dirty check, the one PATCH, the counter / stamp adoption -- 163 lines) to `./noteSave.ts`, and the PANEL
+       TRANSFER both ways (the containment range, the copy trick, the chord, the button wrapper, the reverse consume and
+       its watcher -- 217 lines) to `./editorTransfer.ts`. THE COMPOSABLE KEEPS WHAT THE SPLIT MUST NOT MOVE: the ONE
+       `new Vditor(...)`, the mount, the three rebuild routes, the two insert hooks, the row loader and the four-part
+       note check. BOTH NEW FILES STAND INSIDE the 250 aim (217 and 163), so 0 of them joins an over-aim row, and 0 file
+       in `src/features/editor/` now stands past 500. THE CENSUSES THIS FILE GUARDS WERE RE-TAKEN AND STAND AS TOTALS:
+       `watch(` 3 + 1, `msg('` 1 + 2 + 5, `Notify.create(` 1 + 4 + 2, `updateNote(` 0 + 1, `getValue()` 7 + 1, `readOnlyNote.`
+       4 + 1, `refuseInsert` 3 + 1 -- the same claims, read across the files that now hold them. THE SIBLING PIN in
+       `src/i18n/messages.test.ts` was re-pointed in the same act: this file left that table's over-aim list only in the
+       sense that it no longer stands past the redesign line, and the two new files ask the dictionary 2 and 5 times. */
     expect(lines(markdownEditorSource)).toBe(EXPECTED_LINES['features/editor/useMarkdownEditor.ts']);
     expect(lines(vditorConfigSource)).toBe(EXPECTED_LINES['features/editor/vditorConfig.ts']);
     expect(lines(editorStoreSource)).toBe(EXPECTED_LINES['stores/editorStore.ts']);
     expect(lines(noteReadOnlySource)).toBe(EXPECTED_LINES['features/editor/noteReadOnly.ts']);
+    // 2026-12-21 (the editor split): the two files it wrote, pinned like the four above, and measured against both lines
+    expect(lines(noteSaveSource)).toBe(EXPECTED_LINES['features/editor/noteSave.ts']);
+    expect(lines(editorTransferSource)).toBe(EXPECTED_LINES['features/editor/editorTransfer.ts']);
+    expect(EXPECTED_LINES['features/editor/noteSave.ts']).toBeLessThan(250);
+    expect(EXPECTED_LINES['features/editor/editorTransfer.ts']).toBeLessThan(250);
+    /* THE LINE THIS ACT EXISTS FOR, pinned rather than promised: the redesign line 2026-10-30 rules at, read off the
+       census for every file of this feature -- 0 of them past 500 now, `useMarkdownEditor.ts` included (608 -> 338).
+       The composable is STILL over the 250 aim (88 lines over), which is written down rather than shaved. */
+    for (const name of [
+      'features/editor/useMarkdownEditor.ts',
+      'features/editor/vditorConfig.ts',
+      'features/editor/noteReadOnly.ts',
+      'features/editor/noteSave.ts',
+      'features/editor/editorTransfer.ts',
+    ]) {
+      expect(EXPECTED_LINES[name], name).toBeLessThan(500);
+    }
+    expect(EXPECTED_LINES['features/editor/useMarkdownEditor.ts']).toBeGreaterThan(250);
   });
 });
