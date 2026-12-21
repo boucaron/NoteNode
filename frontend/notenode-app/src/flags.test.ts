@@ -21,6 +21,8 @@ import notesPanelSource from './components/NotesPanel.vue?raw';
 import tagServiceSource from './api/endpoints/tagService?raw';
 import tagsStoreSource from './stores/tagsStore?raw';
 import envExampleFileSource from '../.env.example?raw';
+// THE CENSUS: every pinned line count this tree asserts reads the one table at `test/census.ts`.
+import { EXPECTED_LINES } from '../test/census';
 
 /**
  * P8 FEATURE FLAGS, pinned as data (2026-11-06, `ASK 112` ruled "(A)" on the owner's word).
@@ -237,7 +239,7 @@ describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
     // union (it stays on its own line, prettier's break), its default with its 5 comment lines, and a 14-line header paragraph
     // naming WHY the tag screen gets a key of its own instead of a second use of the ZIP one. Still no mechanism, no new
     // function and no new read path - the file still does the four things its header says it does, now about four keys.
-    expect(lines(flagsFileSource)).toBe(124);
-    expect(lines(flagsFileSource)).toBeLessThan(250);
+    expect(lines(flagsFileSource)).toBe(EXPECTED_LINES['flags.ts']);
+    expect(EXPECTED_LINES['flags.ts']).toBeLessThan(250);
   });
 });

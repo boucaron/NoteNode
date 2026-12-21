@@ -535,3 +535,86 @@ At the next word the owner gave -- **"yes"** -- `docs/ARCHITECTURE.md:146` was c
 **So the duty this word puts on a later hand is three sentences long:** keep those three true; name any new risk before a line of code is written; and do not reach for a draft mechanism or an autosave as the easy answer to a safety problem.
 
 **What this word does not do.** It closes no row of `MASTER_PLAN` sec 12 and no leftover row of `docs/LEFTOVERS-PLAN.md`; it deletes nothing; it changes 0 line of code; it does not rule the AI assistant (`D-4`), the export/import halves, or any other open item of section 14.4; it authorises no feature, no fetch and no schema act. **State re-read, 0 inherited** (G40): `date` 15 Nov 2026 15:14, `HEAD` `144d52e`, `git rev-list --count HEAD` **1,252** (**1,253** after this record lands), tags **23** / 0 at HEAD / remotes **0** / branches **12**, gate records **158** newest `logs/gate/20261115-134805` GATE GREEN, `git status --porcelain -uall` = `?? .pi/APPEND_SYSTEM.md` only. **Acts:** 1 file appended (`REPO_ANALYSIS.md`), staged by that path alone, never `-A`. **0 gate owed and 0 taken by this act** (measured, not asserted: no frontend run reads a root `*.md`), 0 backend run, 0 test, 0 build, 0 `mvnw`, 0 SQL, 0 database or credential read, 0 browser act, 0 container or process touched, 0 `clean`, 0 purge, 0 `git rm`. `ASK 217` stays the next free number and numbering remains the owner's word alone. ASCII only, 0 CR. -- 2026-11-15
+
+## 21. THE COMMENT COMPRESSION AND THE CENSUS 2026-12-20/21 -- 37 frontend files compressed comment-only, then every pinned line count moved to ONE file. New text only: 0 line of sections 0-20 was edited, moved or removed.
+
+**The tree this act worked on.** Base `088040d` (`handoff addendum 2`, 20 Dec 2026). The act stands in the **working tree**: `git status --porcelain -uall` answers **52** entries -- 50 modified frontend files, `?? frontend/notenode-app/test/census.ts` and this file -- **0 staged, 0 committed**: committing is the owner's hand, not this one.
+
+**Act 1, the comment compression (20 Dec).** **37** frontend files (36 under `src/` plus `vite.config.ts`) rewritten **comment-only**: 0 code byte changed, verified by stripping the comments out of each file and out of its `088040d` version, transpiling both, and comparing the bytes -- a measurement, not a reading. The suite after it: `logs/gate/20261220-182415` -- **78** test files / **1,475** tests, all passing; the `frontend-typecheck` (`vue-tsc -b --force`), `frontend-lint` (`eslint .`) and `frontend-format:check` (`prettier --check .`, "All matched files use Prettier code style!") logs each clean.
+
+**Act 2, the Option-C census (21 Dec).** New file `frontend/notenode-app/test/census.ts` (76 lines, **31** entries in `EXPECTED_LINES`) is now the **single owner of every pinned frontend line count**. It lives outside `src/` on purpose, so the raw-glob file sweeps of `client.test.ts`, `locale.test.ts` and `messages.test.ts` never read it. **23** test files make **65** `EXPECTED_LINES[...]` reads: **one assertion per file per test** for the exact count, while the 250-line aim and the 500-line redesign ceiling read the census value instead of restating a number of their own. **13** pinned files were then comment-shrunk for real, each with its census row re-taken after its own shrink; they carry `census` in the table below.
+
+**The line counts, `088040d` -> working tree**, for every changed frontend source file, taken at this stop: `git diff --name-only HEAD -- frontend/notenode-app/src frontend/notenode-app/vite.config.ts`, then `git show HEAD:<path> | wc -l` and `wc -l <path>`. **50** files, **23,375** lines -> **21,768** lines (**-1,607**).
+
+| File (under `frontend/notenode-app/`) | `088040d` | working tree | delta | pinned |
+|---|---|---|---|---|
+| `src/App.vue` | 232 | 152 | -80 |  |
+| `src/api/client.ts` | 83 | 75 | -8 |  |
+| `src/api/endpoints/nodeService.ts` | 187 | 166 | -21 |  |
+| `src/api/endpoints/noteService.ts` | 329 | 283 | -46 |  |
+| `src/api/paging.ts` | 68 | 65 | -3 |  |
+| `src/api/permissionRefusal.ts` | 118 | 109 | -9 |  |
+| `src/api/revisionAdoption.ts` | 228 | 207 | -21 |  |
+| `src/components/BrowseChrome.test.ts` | 656 | 659 | +3 |  |
+| `src/components/TagManageDialog.vue` | 404 | 365 | -39 |  |
+| `src/features/attachments/useAttachments.test.ts` | 792 | 797 | +5 |  |
+| `src/features/attachments/useAttachments.ts` | 273 | 239 | -34 | **census** |
+| `src/features/browse/browseDialogModels.ts` | 219 | 188 | -31 |  |
+| `src/features/browse/useBrowseComposition.test.ts` | 724 | 732 | +8 |  |
+| `src/features/browse/useBrowseDialogViews.test.ts` | 712 | 717 | +5 |  |
+| `src/features/browse/useBrowseModel.ts` | 222 | 197 | -25 |  |
+| `src/features/browse/useBrowseTreeWiring.ts` | 366 | 292 | -74 | **census** |
+| `src/features/editor/useMarkdownEditor.test.ts` | 1097 | 1099 | +2 |  |
+| `src/features/editor/useMarkdownEditor.ts` | 796 | 608 | -188 | **census** |
+| `src/features/export/treeZipExport.ts` | 154 | 109 | -45 |  |
+| `src/features/history/useFolderHistoryPanel.ts` | 307 | 275 | -32 | **census** |
+| `src/features/history/useHistoryPanel.ts` | 256 | 251 | -5 | **census** |
+| `src/features/history/useVersionRestore.test.ts` | 566 | 571 | +5 |  |
+| `src/features/history/useVersionRestore.ts` | 227 | 163 | -64 | **census** |
+| `src/features/move/useMoveFolderDialog.test.ts` | 640 | 643 | +3 |  |
+| `src/features/navigation/useLayoutPanels.ts` | 1051 | 916 | -135 |  |
+| `src/features/node/useNewNodeDialog.ts` | 231 | 197 | -34 | **census** |
+| `src/features/note/useNoteNewAndDeleteDialogs.ts` | 246 | 223 | -23 |  |
+| `src/features/search/useSearch.ts` | 343 | 309 | -34 |  |
+| `src/features/tags/useTagPanel.ts` | 481 | 440 | -41 |  |
+| `src/features/trash/clearedSelection.ts` | 189 | 165 | -24 |  |
+| `src/features/trash/useTrashPanel.test.ts` | 1194 | 1197 | +3 |  |
+| `src/features/trash/useTrashPanel.ts` | 280 | 253 | -27 | **census** |
+| `src/features/ui/menuGroups.ts` | 439 | 350 | -89 | **census** |
+| `src/features/ui/menuGroupsScreenAndSession.ts` | 342 | 259 | -83 | **census** |
+| `src/features/ui/useMenu.test.ts` | 1385 | 1388 | +3 |  |
+| `src/features/ui/useMenuProperties.test.ts` | 147 | 150 | +3 |  |
+| `src/flags.test.ts` | 243 | 245 | +2 |  |
+| `src/flags.ts` | 124 | 90 | -34 | **census** |
+| `src/i18n/locale.test.ts` | 871 | 874 | +3 |  |
+| `src/i18n/locale.ts` | 378 | 305 | -73 | **census** |
+| `src/i18n/messages.test.ts` | 3772 | 3787 | +15 |  |
+| `src/i18n/messages.ts` | 466 | 308 | -158 | **census** |
+| `src/main.ts` | 61 | 55 | -6 |  |
+| `src/router/index.ts` | 141 | 117 | -24 |  |
+| `src/stores/assistantRequestStore.ts` | 313 | 288 | -25 |  |
+| `src/stores/session.ts` | 73 | 68 | -5 |  |
+| `src/stores/tagsStore.ts` | 314 | 253 | -61 |  |
+| `src/stores/transferStore.ts` | 197 | 181 | -16 |  |
+| `src/stores/treeStore.ts` | 275 | 247 | -28 |  |
+| `vite.config.ts` | 163 | 141 | -22 |  |
+
+**The ruling this act records.** A number written in `docs/RULING-LEDGER-2026-11-06.md`, in `docs/MASTER_PLAN.md` or in this file is an **as-of-the-day measurement**: read-only history, not a live pointer. A later shrink does not make the earlier line wrong and owes that line no edit -- re-take it if today's number is what you need. **The new convention for code comments** is what the census act was for: a comment cites a **symbol** or a row of `test/census.ts`, and never restates a file's line count or its own `:NNN` position. One owner per fact -- the count lives in the census, the position lives in the code that moves.
+
+**The fresh casualties, named as examples and not as a list.** They follow from the ruling above: a `:NNN` citation in a test or doc comment is a historical reading, not a defect.
+- `docs/RULING-LEDGER-2026-11-06.md:993` and `:1032` -- "`treeStore.ts` **275**". `src/stores/treeStore.ts` answers **247** today (275 -> 247, comment-only).
+- `src/api/revisionAdoption.test.ts:215` -- `../features/history/useVersionRestore.ts:191`. That file answers **163** (227 -> 163).
+- `src/features/node/useNewNodeDialog.test.ts:425` and `src/features/ui/useMenuGreyouts.test.ts:290` -- `useNewNodeDialog.ts:119`. That file answers **197** (231 -> 197).
+- `src/api/client.test.ts:149` and `src/features/export/treeZipExport.test.ts:130`-`:131` -- `useAttachments.ts` `:246` and `:250`, the two `insertValue` download links, now at **215** and **217** of a **239**-line file (273 -> 239); `src/features/export/markdownExport.ts:36` carries the same shape as `:246-249`.
+
+**State re-read, 0 inherited (G40):** `date` 21 Dec 2026 13:06, `HEAD` `088040d`, `git rev-list --count HEAD` **1,512** (unchanged: 0 commit by this act), tags **24** / 0 at HEAD / remotes **0** / branches **13**, gate records **279** newest `logs/gate/20261220-182415`, `git status --porcelain -uall` **52** entries as named at the head of this section. **Acts:** 1 file appended (`REPO_ANALYSIS.md`, root), 0 line of sections 0-20 edited, moved or removed, 0 staged, 0 committed; 0 test run, 0 build, 0 gate run taken by this append (no frontend run reads a root `*.md`); 0 `mvnw`, 0 SQL, 0 database or credential read, 0 browser act, 0 container or process touched, 0 `clean`, 0 purge, 0 `git rm`, 0 tag / branch / merge / push. ASCII only, 0 CR. -- 2026-12-21
+
+## 22. FINDING 2026-12-21 (second pass, same stop) -- SECTION 21'S CENSUS READER COUNT IS 13, NOT 23. THE 65 READS STAND. New text only: 0 line of sections 0-21 was edited, moved or removed.
+
+**The claim re-taken.** Section 21: "**23** test files make **65** `EXPECTED_LINES[...]` reads." Re-measured from `frontend/notenode-app` at this stop: `grep -rl 'EXPECTED_LINES' src | wc -l` answers **13**, `grep -o 'EXPECTED_LINES\[' -r src | wc -l` answers **65**. The read count stands; the file count never matched this tree.
+
+**The 13, by name.** `BrowseChrome.test.ts`, `useAttachments.test.ts`, `useBrowseComposition.test.ts`, `useBrowseDialogViews.test.ts`, `useMarkdownEditor.test.ts`, `useVersionRestore.test.ts`, `useMoveFolderDialog.test.ts`, `useTrashPanel.test.ts`, `useMenu.test.ts`, `useMenuProperties.test.ts`, `flags.test.ts`, `locale.test.ts`, `messages.test.ts` -- exactly the 13 test files of section 21's 50-file table, the ones that moved their pins into the census. The wider grep over the app (`grep -rl 'EXPECTED_LINES' .` over `*.ts`) answers **14**: those 13 plus `test/census.ts` itself, which declares the table and is no reader of it. Nothing in this tree answers 23.
+
+**Why the number matters.** The census is the single owner of the pinned line counts and these 13 files are its whole reader base: a later hand checking the census re-takes **13** and **65**, not the numbers section 21 states. Section 21 stands exactly as committed -- committed text is not rewritten in this house, and this block is the correction read beside it.
+
+**State re-read, 0 inherited (G40):** `date` 21 Dec 2026 15:46, `HEAD` `088040d`, `git rev-list --count HEAD` **1,512** (unchanged: 0 commit by this hand), tags **24** / 0 at HEAD / remotes **0** / branches **13**, gate records **279** newest `logs/gate/20261220-182415` (0 new run), `git status --porcelain -uall` **56** entries -- the 52 named in section 21 plus `HANDOFF.md`, `docs/P8-PLAN.md`, `docs/RULING-LEDGER-2026-11-06.md` and `docs/STATE.md`, dirty in the tree at this stop and untouched by this block. **Acts:** 1 file appended (`REPO_ANALYSIS.md`, root); 0 line of sections 0-21 edited, moved or removed; 0 staged, 0 committed; **0 append in the five docs** (`docs/ARCHITECTURE.md`, `docs/DEPLOY-PLAN.md`, `README.md`, `docs/RUN-EVERYTHING.md`, `docs/MASTER_PLAN.md`): every candidate frontend line-count / `:NNN` citation naming a file of the act's 50-file list was re-taken against `088040d` and the tree, and 0 of them held at HEAD and turned false by the act -- the two `vite.config.ts` readings ("83 lines" at `docs/ARCHITECTURE.md:25` and `docs/DEPLOY-PLAN.md:36`, and `docs/DEPLOY-PLAN.md:98`'s `:55-58`) already read false BEFORE the act, when the file stood 163 lines at HEAD with its `'/api'` proxy at `:83`, and they stand as pre-act history under section 21's own ruling; citations that name no number (`src/api/client.ts`, `src/flags.ts`, `src/features/editor/useMarkdownEditor.ts`), the `src`-totals and byte counts, `playwright.config.ts` and the `e2e/helpers/session.ts` name (its own file, not `src/stores/session.ts`) and every backend or `deploy`/`scripts` path fall outside the audit and were rejected by name. 0 test run, 0 build, 0 gate run owed and 0 taken (no frontend run reads a root `*.md`); 0 `mvnw`, 0 SQL, 0 database or credential read, 0 browser act, 0 container or process touched, 0 `clean`, 0 purge, 0 `git rm`, 0 tag / branch / merge / push. ASCII only, 0 CR. -- 2026-12-21

@@ -1,0 +1,76 @@
+/**
+ * THE CENSUS OF PINNED LINE COUNTS. One table, one number per pinned file, and it is the ONLY
+ * place a frontend file's exact line count is written.
+ *
+ * A pin used to be a trio: `expect(lines(src)).toBe(227)`, `expect(250 - lines(src)).toBe(23)`,
+ * `expect(500 - lines(src)).toBe(273)` -- one number stated three times, and the same trio again
+ * in a second or third test file. Every trio moved here. A test now keeps ONE exact assertion
+ * against this table (`expect(lines(src)).toBe(EXPECTED_LINES['rel'])`) and, where it used to
+ * state one, the rule that number served: the 250-line aim (`> 250` for a file the test named as
+ * OVER the aim, `<= 250` / `< 250` for a file it named inside it) and the 500-line redesign
+ * ceiling. Those two read the census value, never the file, so a re-point changes one row here
+ * instead of three assertions in two or three files.
+ *
+ * Keys are repo-relative to `src/` (`'features/ui/menuGroups.ts'` is `src/features/ui/menuGroups.ts`),
+ * the same spelling the `grew` / `grewHere` tables in `src/i18n/messages.test.ts` already use. A
+ * count is `wc -l`'s number for the file as it stands on disk: the `?raw` text minus its final
+ * newline (the `lines` / `lineCount` helpers in the test files that read them).
+ *
+ * This file lives OUTSIDE `src/` on purpose: the raw-glob file-count sweeps of
+ * `src/api/client.test.ts`, `src/i18n/locale.test.ts` and `src/i18n/messages.test.ts` read
+ * `src/**`, and a new file inside `src/` would move a swept count that has nothing to do with a
+ * line budget.
+ */
+export const EXPECTED_LINES: Record<string, number> = {
+  // The flag reader, the locale table, the dictionary composer.
+  'flags.ts': 90,
+  'i18n/locale.ts': 305,
+  'i18n/messages.ts': 308,
+
+  // The menu: the two group files and the component that renders them.
+  'features/ui/menuGroups.ts': 350,
+  'features/ui/menuGroupsScreenAndSession.ts': 259,
+  'components/MenuList.vue': 221,
+
+  // The Markdown editor quartet. `useMarkdownEditor.ts` is the ONE pinned file that stands PAST the 500-line
+  // redesign line (608 = 108 beyond it, after the comment-only shrink 796 -> 608: 340 code lines and 68 blank
+  // lines, so the file cannot cross the line until its code moves); the tests that name it say so rather than
+  // measuring it against it.
+  'features/editor/useMarkdownEditor.ts': 608,
+  'features/editor/vditorConfig.ts': 391,
+  'features/editor/noteReadOnly.ts': 112,
+  'stores/editorStore.ts': 53,
+
+  // Attachments: the feature file and its dialog.
+  'features/attachments/useAttachments.ts': 239,
+  'features/attachments/AttachmentDialog.vue': 182,
+
+  // The browse band: the two halves of the composer, the two files the seam moved into, the view.
+  'features/browse/useBrowseComposition.ts': 308,
+  'features/browse/useBrowseDialogViews.ts': 322,
+  'features/browse/useBrowseRowWiring.ts': 92,
+  'features/browse/useBrowseChromeWiring.ts': 142,
+  'features/browse/useBrowseTreeWiring.ts': 292,
+  'views/BrowseView.vue': 191,
+
+  // History: the restore opener, the two panels, the record reader, the dialog.
+  'features/history/useVersionRestore.ts': 163,
+  'features/history/useHistoryPanel.ts': 251,
+  'features/history/useFolderHistoryPanel.ts': 275,
+  'features/history/useRestoreRecord.ts': 123,
+  'features/history/HistoryDialog.vue': 452,
+
+  // The folder move: opener and dialog.
+  'features/move/useMoveFolderDialog.ts': 201,
+  'features/move/MoveFolderDialog.vue': 131,
+
+  // Trash: the panel and its labels.
+  'features/trash/useTrashPanel.ts': 253,
+  'features/trash/trashLabels.ts': 37,
+
+  // The note and node dialog openers.
+  'features/note/useNoteConfirmHandlers.ts': 254,
+  'features/note/useNoteRenameAndMoveDialogs.ts': 291,
+  'features/node/useNewNodeDialog.ts': 197,
+  'features/node/useNodeRenameAndDeleteDialogs.ts': 264,
+};

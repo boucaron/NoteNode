@@ -9,6 +9,8 @@ import type { NoteHistory } from '../../models/NodeHistory';
 import historyDialogSource from './HistoryDialog.vue?raw';
 import historyPanelSource from './useHistoryPanel?raw';
 import versionRestoreSource from './useVersionRestore?raw';
+// THE CENSUS: every pinned line count this tree asserts reads the one table at `test/census.ts`.
+import { EXPECTED_LINES } from '../../../test/census';
 import noteServiceSource from '../../api/endpoints/noteService?raw';
 
 /*
@@ -426,9 +428,10 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        (they report an invalid attempt the path otherwise leaves silent; each carries a two-line justification),
        and one dated line names the act. Net +4 lines of comment for -3 lines of chatter; 0 behavior moved beyond
        the printing. THE FILE IS STILL INSIDE THE AIM: 23 lines of room left, 273 short of the redesign line. */
-    expect(lines(versionRestoreSource)).toBe(227);
-    expect(250 - lines(versionRestoreSource)).toBe(23);
-    expect(500 - lines(versionRestoreSource)).toBe(273);
+    expect(lines(versionRestoreSource)).toBe(EXPECTED_LINES['features/history/useVersionRestore.ts']);
+    // Inside the 250 aim and short of the 500 redesign line; both rules now read the census value.
+    expect(EXPECTED_LINES['features/history/useVersionRestore.ts']).toBeLessThan(250);
+    expect(EXPECTED_LINES['features/history/useVersionRestore.ts']).toBeLessThan(500);
 
     /* 288 -> 315 (+27, 0 removed): the SECOND READ this dialog makes, which is what ruling 4b owed - the saved-version
        rows are written by six postgres triggers and a trigger never sees an HTTP caller, so no row of `note_history`
@@ -491,9 +494,10 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        console.log lines left `./useHistoryPanel.ts` and one dated line names the act; 0 behavior moved beyond
        the printing. THE PANEL IS 6 OVER THE 250 AIM now, still named, still unshaved (D18); the 259 / 9 / 241
        above stand as the measurement of the tree they were written on. */
-    expect(lines(historyPanelSource)).toBe(256);
-    expect(lines(historyPanelSource) - 250).toBe(6);
-    expect(500 - lines(historyPanelSource)).toBe(244);
+    expect(lines(historyPanelSource)).toBe(EXPECTED_LINES['features/history/useHistoryPanel.ts']);
+    // 6 OVER the 250 aim; both rules now read the census value.
+    expect(EXPECTED_LINES['features/history/useHistoryPanel.ts']).toBeGreaterThan(250);
+    expect(EXPECTED_LINES['features/history/useHistoryPanel.ts']).toBeLessThan(500);
 
     /* 289 -> 315 (+26, 0 removed): one line of markup at the top of the note body - the restore record printed IN THE
        OPEN, because your own browser pass of 2026-10-22 rejected this dialog's tooltip family twice and then rejected
@@ -559,8 +563,9 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
     chromium, `colorScheme: 'dark'` at context boot, 0 login, scratch runners under /c/msys64/Downloads named nn_w2).
     The file now stands 202 lines OVER the 250-line aim and 48 short of the 500-line redesign line. The 454 / 204 / 46
     below and every older pair above it stand exactly as those acts recorded them. */
-    expect(lines(historyDialogSource), 'RE-POINTED 2026-12-18, 454 -> 452').toBe(452);
-    expect(lines(historyDialogSource) - 250, 'RE-POINTED 2026-12-18, 204 -> 202').toBe(202);
-    expect(500 - lines(historyDialogSource), 'RE-POINTED 2026-12-18, 46 -> 48').toBe(48);
+    expect(lines(historyDialogSource)).toBe(EXPECTED_LINES['features/history/HistoryDialog.vue']);
+    // 202 OVER the 250 aim and 48 short of the 500 redesign line; both rules now read the census value.
+    expect(EXPECTED_LINES['features/history/HistoryDialog.vue']).toBeGreaterThan(250);
+    expect(EXPECTED_LINES['features/history/HistoryDialog.vue']).toBeLessThan(500);
   });
 });

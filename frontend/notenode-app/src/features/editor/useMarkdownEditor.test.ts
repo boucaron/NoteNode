@@ -30,6 +30,8 @@ import rowWiringSource from '../browse/useBrowseRowWiring?raw';
 // ASK 6 (b), 2026-10-27: the read-only switch moved OUT of this file into `./noteReadOnly.ts` (D20's answer to a full
 // file is a smaller file). The wiring stays here - the instance lives here - and is pinned from both sides below.
 import noteReadOnlySource from './noteReadOnly?raw';
+// THE CENSUS: every pinned line count this tree asserts reads the one table at `test/census.ts`.
+import { EXPECTED_LINES } from '../../../test/census';
 
 /*
  * P4.6 — what this file pins, and on which rung (gotcha **G46**).
@@ -1089,9 +1091,9 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
     // 391 (+103: the narrow list, the threshold, and the measured fit facts). 0 dependency joined either file; the
     // censuses this file guards (`watch(` 4, `msg('` 8, `Notify.create(` 7, `updateNote(` 1) were re-taken at this stop
     // and STAND -- the live width decision is a `ResizeObserver`, deliberately not a fourth `watch(`.
-    expect(lines(markdownEditorSource)).toBe(796);
-    expect(lines(vditorConfigSource)).toBe(391);
-    expect(lines(editorStoreSource)).toBe(53);
-    expect(lines(noteReadOnlySource)).toBe(112);
+    expect(lines(markdownEditorSource)).toBe(EXPECTED_LINES['features/editor/useMarkdownEditor.ts']);
+    expect(lines(vditorConfigSource)).toBe(EXPECTED_LINES['features/editor/vditorConfig.ts']);
+    expect(lines(editorStoreSource)).toBe(EXPECTED_LINES['stores/editorStore.ts']);
+    expect(lines(noteReadOnlySource)).toBe(EXPECTED_LINES['features/editor/noteReadOnly.ts']);
   });
 });

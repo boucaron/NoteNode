@@ -1,26 +1,23 @@
 import { emptyPage, isPage, type Page } from '../models/Page';
 
 /**
- * P5.10 (2026-10-29): the sizes this application asks its lists with, and the one loop that reads a whole list out
- * of a paged address. Both live here rather than in the nine readers so the numbers cannot drift apart, which is the
- * same reason the backend put its own two numbers in one place (`backend/src/main/resources/application.yaml`,
- * `spring.data.web.pageable.default-page-size` 50 and `max-page-size` 200).
+ * P5.10: the sizes this application asks its lists with, and the one loop that reads a whole list out of a
+ * paged address. Both live here rather than in the nine readers so the numbers cannot drift apart - the same
+ * reason the backend put its own two numbers in one place (`application.yaml`:
+ * `spring.data.web.pageable.default-page-size` 50, `max-page-size` 200).
  *
- * THE THREE NUMBERS, and the ruling each one stands on. All three are the assistant's recommendation of 2026-10-29
- * written down while the user's answer was still open; changing one changes one table and nothing else, and the four
- * open questions are named in `docs/P5-PLAN.md` section 0 and in `logs/p5_r2_paging_20261029.md` section 6.
- *  - `TABLE_PAGE_SIZE` 50: the notes table, the note History dialog, the folder-history pane and the attachment
- *    list. It is the backend's own default, so a table that says nothing gets what a table that says nothing used to
- *    get. These four tables shipped with Quasar's own client-side pager (5 rows for the three that name no size,
- *    10 for the attachment list, whose selector was pinned to `[10]`), so a page gets longer than it was - that is
- *    what server paging costs on the screen, and it is the user's number to change.
- *  - `MAX_PAGE_SIZE` 200: the ceiling the backend answers with and never exceeds (measured 2026-10-29: a request for
- *    `size=5000` came back `size=200`). Used by the two callers that want a WHOLE list rather than a page of one:
- *    the sidebar tree, which is one model built from every folder and cannot be drawn half a page at a time
- *    (`src/stores/treeStore.ts`'s one-model rule), and the scan of `GET /notes/inactive`, which is answered for the
- *    whole application and has to be read to the end before one folder's deleted rows can be counted.
- *  - `SUGGESTION_PAGE_SIZE` 20: the search dropdown, one page, no pager. A dropdown is not a table and a pager in it
- *    is a second control the user did not ask for.
+ * THE THREE NUMBERS, and the ruling each one stands on (docs/P5-PLAN.md section 0):
+ *  - `TABLE_PAGE_SIZE` 50: the notes table, the note History dialog, the folder-history pane and the
+ *    attachment list. It is the backend's own default, so a table that says nothing gets what a table that
+ *    says nothing used to get. These four tables shipped with Quasar's client-side pager (5 rows, 10 for the
+ *    attachment list), so a page gets longer than it was - what server paging costs on the screen.
+ *  - `MAX_PAGE_SIZE` 200: the ceiling the backend answers with and never exceeds (measured: a request for
+ *    `size=5000` came back `size=200`). Used by the two callers that want a WHOLE list rather than a page of
+ *    one: the sidebar tree, which cannot be drawn half a page at a time (`src/stores/treeStore.ts`'s one-model
+ *    rule), and the scan of `GET /notes/inactive`, which is answered for the whole application and has to be
+ *    read to the end before one folder's deleted rows can be counted.
+ *  - `SUGGESTION_PAGE_SIZE` 20: the search dropdown, one page, no pager. A dropdown is not a table and a
+ *    pager in it is a second control the user did not ask for.
  */
 export const TABLE_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 200;

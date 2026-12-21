@@ -11,6 +11,8 @@ import type { NoteAttachment } from '../../models/NoteAttachment';
 // decisions below, which are driven through the real composable.
 import attachmentsSource from './useAttachments?raw';
 import attachmentDialogSource from './AttachmentDialog.vue?raw';
+// THE CENSUS: every pinned line count this tree asserts reads the one table at `test/census.ts`.
+import { EXPECTED_LINES } from '../../../test/census';
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 /* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the `useAttachments` CALL and its eight-name destructuring left the view
    with the rest of its setup body - the call is in src/features/browse/useBrowseDialogViews.ts now and the one
@@ -756,7 +758,7 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
        the act; prettier joined the blank lines left at the removal sites). The file stands 23 lines OVER the 250
        aim and 227 short of the 500 redesign line; 0 code line was shaved for this pin -- only logs and their
        dated record moved. The 279 / 221 above stand as the measurement of the tree they were written on. */
-    expect(lines(attachmentsSource)).toBe(273);
+    expect(lines(attachmentsSource)).toBe(EXPECTED_LINES['features/attachments/useAttachments.ts']);
     // the same two files measured against the 500-line redesign line the ruling of 2026-10-30 names: 229 lines of room
     // here, 342 in the dialog. Both numbers read off this tree, neither remembered.
     // RE-POINTED A FIFTH TIME 2026-11-07 (`R8.3`, the dialog tranche): the dialog 158 -> 164 lines, so the room is 336
@@ -776,7 +778,8 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
        the `229 / 342` and `271 / 229` above stand exactly as those two earlier acts recorded them -- a number is corrected
        in NEW text beside the record, never by rewriting the record. */
     // RE-POINTED with the pin above, 2026-12-19 (console strip): 221 -> 227.
-    expect(500 - lines(attachmentsSource)).toBe(227);
+    // The redesign line the ruling of 2026-10-30 names, read off the census value rather than off the file.
+    expect(EXPECTED_LINES['features/attachments/useAttachments.ts']).toBeLessThan(500);
     /* RE-POINTED 21 Nov 2026 (`ASK 261` answered VERBATIM "A", F53 -- the pager's own `request` event wired): the dialog
        went 164 -> 182 lines, `git diff --numstat` 18 / 0 -- APPEND ONLY, 0 line of it removed or re-wrapped. What the 18
        are, read off that diff: ONE template line (`@request="onRequest"`), the 13-line comment naming the vendor lines
@@ -785,8 +788,10 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
        dialog stands INSIDE the 250-line aim still (68 lines of headroom) and 318 short of the 500-line redesign line.
        `useAttachments.ts` is NOT part of this act and its 279 / 221 above stand untouched, as do the `158` and the
        `229 / 342` and `271 / 229` the earlier acts recorded -- a number is corrected in NEW text beside the record. */
-    expect(500 - lines(attachmentDialogSource)).toBe(318);
-    expect(lines(attachmentDialogSource)).toBeLessThanOrEqual(250);
-    expect(250 - lines(attachmentDialogSource)).toBe(68);
+    expect(lines(attachmentDialogSource)).toBe(EXPECTED_LINES['features/attachments/AttachmentDialog.vue']);
+    // The dialog stands INSIDE the 250-line aim and short of the 500-line redesign line; both rules now
+    // read the census value.
+    expect(EXPECTED_LINES['features/attachments/AttachmentDialog.vue']).toBeLessThanOrEqual(250);
+    expect(EXPECTED_LINES['features/attachments/AttachmentDialog.vue']).toBeLessThan(500);
   });
 });

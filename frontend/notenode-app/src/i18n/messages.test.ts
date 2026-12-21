@@ -6,6 +6,9 @@ import { initAppLocale, setAppLocale } from './locale';
 import messagesFileSource from './messages?raw';
 import menuGroupsFileSource from '../features/ui/menuGroups?raw';
 import screenAndSessionFileSource from '../features/ui/menuGroupsScreenAndSession?raw';
+// THE CENSUS: every pinned line count this tree asserts, including the `grew` / `grewHere` tables below,
+// reads the one table at `test/census.ts`.
+import { EXPECTED_LINES } from '../../test/census';
 
 // GROUP C OF `R8.3` (2026-11-07): the fourteen files this tranche moved strings out of. The `?raw` reads are the
 // house way of proving a move (the `src/api/client.test.ts` pattern): the claim below is a COUNT over source text.
@@ -1861,7 +1864,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        eight new rows of eleven lines each (88) and one new header paragraph of 27 lines, written as a NEW group beside the
        five rows `9674fac` landed, so no row this file already held moved (115 / 0 read off `git diff --numstat` at this stop
        and re-taken from the run behind it). */
-    expect(lines(messagesFileSource)).toBe(466);
+    expect(lines(messagesFileSource)).toBe(EXPECTED_LINES['i18n/messages.ts']);
     /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags): 4,096 -> 4,127, and the move is 40 lines added and 9
        removed -- a NET of 31, and the 9 removals are named rather than left in a diff: they are the NINE old VALUES of one
        existing key (`tags.manage.markInactive.copy`), re-worded on the owner's word, its key line and its braces untouched. THE
@@ -1889,7 +1892,8 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        seam alone, and the largest module now stands 243 (`tagsWords`), inside the gate's 250 aim. THE DICTIONARY'S OWN
        NUMBERS ARE UNMOVED AND THIS PIN NEVER READS THEM: 307 / 130 / 46 / 131 are counted off `MESSAGE_KEYS` at RUNTIME,
        and the test beside this one pins the split itself. */
-    expect(lines(messagesFileSource)).toBeGreaterThan(150);
+    // THE FLOOR the split left the composer at, read off the census value rather than off the file.
+    expect(EXPECTED_LINES['i18n/messages.ts']).toBeGreaterThan(150);
   });
 
   it('GROUP C of `R8.3` (2026-11-07): 31 rows for the eight dialogs and their openers, pinned in BOTH languages', () => {
@@ -3387,17 +3391,27 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        MOVED AGAIN, and for 0 dictionary reason -- `useMarkdownEditor.ts` 714 became 796 (464 OVER the 250 aim became 546),
        the one `ResizeObserver` route its own test re-points to the same number. 0 `msg('` count moved (re-taken: 8), 0 row
        of this dictionary is keyed or re-asked by the act. */
-    const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 796, 546],
-      ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 307, 57],
-      ['features/history/useHistoryPanel.ts', historyPanelSource, 256, 6],
-      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 254, 4],
-      ['features/note/useNoteRenameAndMoveDialogs.ts', noteRenameAndMoveSource, 291, 41],
+    /* The ONE row of this table that stands PAST the 500-line redesign line the ruling of 2026-10-30 names:
+       `useMarkdownEditor.ts` is 796, so 296 lines PAST that line rather than short of it. The tree names it
+       (D18) and this table has never held it against the ceiling -- its old third assertion read the shortfall
+       as a NEGATIVE number (`500 - 796`), which asserts nothing. Every other row is measured against the
+       ceiling below. */
+    const pastTheRedesignLine = ['features/editor/useMarkdownEditor.ts'];
+    const grew: [string, string][] = [
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource],
+      ['features/history/useFolderHistoryPanel.ts', folderPanelSource],
+      ['features/history/useHistoryPanel.ts', historyPanelSource],
+      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource],
+      ['features/note/useNoteRenameAndMoveDialogs.ts', noteRenameAndMoveSource],
     ];
-    for (const [name, source, linesNow, overAim] of grew) {
-      expect(lines(source), name).toBe(linesNow);
-      expect(lines(source) - 250, name).toBe(overAim);
-      expect(500 - lines(source), name).toBe(500 - linesNow);
+    for (const [name, source] of grew) {
+      // Every row of this table stands OVER the 250 aim; the count lives in the census, so the two rule
+      // checks read the census value and not the file.
+      expect(lines(source), name).toBe(EXPECTED_LINES[name]);
+      expect(EXPECTED_LINES[name], name).toBeGreaterThan(250);
+      if (!pastTheRedesignLine.includes(name)) {
+        expect(EXPECTED_LINES[name], name).toBeLessThan(500);
+      }
     }
     // THE OLD SPELLING SURVIVES AS COMMENTS ONLY, and the count is written rather than smoothed: `'URL was = '` still
     // reads once in `useFolderHistoryPanel.ts` (the comment naming what its catch shows) and once in `useHistoryPanel.ts`
@@ -3608,19 +3622,20 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        useNodeRenameAndDeleteDialogs 274 -> 264, useNoteConfirmHandlers 260 -> 254, useTrashPanel 282 -> 280.
        `useRestoreRecord.ts` 123 is UNMOVED -- it carried 0 console.log to begin with.
        NO file crossed the 250 aim in this act; the numbers above stand as the measurements of their trees. */
-    const grewHere: [string, string, number][] = [
-      ['features/browse/useBrowseTreeWiring.ts', browseTreeWiringMoveSource, 366],
-      ['features/history/useRestoreRecord.ts', restoreRecordMoveSource, 123],
-      ['features/history/useVersionRestore.ts', versionRestoreMoveSource, 227],
-      ['features/move/useMoveFolderDialog.ts', moveFolderOpenerSource, 201],
-      ['features/node/useNewNodeDialog.ts', newNodeOpenerSource, 231],
-      ['features/node/useNodeRenameAndDeleteDialogs.ts', nodeRenameAndDeleteSource, 264],
-      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 254],
-      ['features/trash/useTrashPanel.ts', trashPanelMoveSource, 280],
+    const grewHere: [string, string][] = [
+      ['features/browse/useBrowseTreeWiring.ts', browseTreeWiringMoveSource],
+      ['features/history/useRestoreRecord.ts', restoreRecordMoveSource],
+      ['features/history/useVersionRestore.ts', versionRestoreMoveSource],
+      ['features/move/useMoveFolderDialog.ts', moveFolderOpenerSource],
+      ['features/node/useNewNodeDialog.ts', newNodeOpenerSource],
+      ['features/node/useNodeRenameAndDeleteDialogs.ts', nodeRenameAndDeleteSource],
+      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource],
+      ['features/trash/useTrashPanel.ts', trashPanelMoveSource],
     ];
-    for (const [name, source, linesNow] of grewHere) {
-      expect(lines(source), name).toBe(linesNow);
-      expect(500 - lines(source), name).toBe(500 - linesNow);
+    for (const [name, source] of grewHere) {
+      // The census owns the count; what this table still owns is the 500-line redesign ceiling it grew under.
+      expect(lines(source), name).toBe(EXPECTED_LINES[name]);
+      expect(EXPECTED_LINES[name], name).toBeLessThan(500);
     }
   });
 

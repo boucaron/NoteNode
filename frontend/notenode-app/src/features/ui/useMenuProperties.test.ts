@@ -24,6 +24,8 @@ import { createPinia, setActivePinia } from 'pinia';
 // and the last row of THIS file measures THAT file's length - which is what the aim of 250 lines is pinned against. The
 // line moved here on the 2026-10-31 split because the row that reads it lives here.
 import menuGroupsSource from './menuGroups?raw';
+// THE CENSUS: every pinned line count this tree asserts reads the one table at `test/census.ts`.
+import { EXPECTED_LINES } from '../../../test/census';
 
 import { GREYED_ENTRIES, flatten, installWindowStub, markedNote, seedSelection } from './menuTestFixtures';
 
@@ -140,8 +142,9 @@ describe('the two `Properties` entries (2026-10-30, item 28: your word "1 both",
        `VITE_FEATURE_TREE_ZIP_EXPORT`. 439 is 189 OVER the 250 aim and 61 short of the 500 redesign line -- the file is
        nearer the third split than it was, and this stop added no entry to it. STAGE C adds an entry, in the OTHER
        file, and its number is re-taken there. */
-    expect(lines(menuGroupsSource)).toBe(439);
-    expect(lines(menuGroupsSource) - 250).toBe(189);
-    expect(500 - lines(menuGroupsSource)).toBe(61);
+    expect(lines(menuGroupsSource)).toBe(EXPECTED_LINES['features/ui/menuGroups.ts']);
+    // 439 is OVER the 250 aim and short of the 500 redesign line; both rules now read the census value.
+    expect(EXPECTED_LINES['features/ui/menuGroups.ts']).toBeGreaterThan(250);
+    expect(EXPECTED_LINES['features/ui/menuGroups.ts']).toBeLessThan(500);
   });
 });

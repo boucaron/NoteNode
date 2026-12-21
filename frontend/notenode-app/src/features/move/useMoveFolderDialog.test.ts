@@ -4,6 +4,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { useMoveFolderDialog } from './useMoveFolderDialog';
 import { useTreeStore } from '../../stores/treeStore';
 import type { NoteNode } from '../../models/NoteNode';
+// THE CENSUS: every pinned line count this tree asserts reads the one table at `test/census.ts`.
+import { EXPECTED_LINES } from '../../../test/census';
 
 // Vite `?raw` (the `src/api/client.test.ts` pattern): a line budget is a claim about source text.
 import ownerSource from './useMoveFolderDialog?raw';
@@ -594,8 +596,10 @@ describe("the owner, measured (docs/P5-PLAN.md section 3's line budget, your rul
     // of a marked destination is a handler fact and not a rendering fact). Both are named here rather than quoted from a
     // plan file, and neither shaved to look tidy. `your answer 4` is what bought these two files: the two band files
     // (`../browse/useBrowseComposition.ts`, `../browse/useBrowseTreeWiring.ts`) gained no move half of their own.
-    expect(lines(ownerSource)).toBeLessThanOrEqual(250);
-    expect(lines(dialogSource)).toBeLessThanOrEqual(250);
+    // THE AIM both files are measured against, read off the census value: the exact pins further down this
+    // test are what moves if either file moves a line.
+    expect(EXPECTED_LINES['features/move/useMoveFolderDialog.ts']).toBeLessThanOrEqual(250);
+    expect(EXPECTED_LINES['features/move/MoveFolderDialog.vue']).toBeLessThanOrEqual(250);
     // RE-POINTED 2026-11-07 (`R8.3` GROUP C, `docs/P8-PLAN.md` section 21's group C): both grew, and both grew by the
     // move and nothing else -- 200 became 201 (one import of `src/i18n/messages.ts`, and the refusal's literal became
     // `alert(msg('alert.moveFolderTargetMissing.copy'))` on the line it already occupied), and 120 became 131. Where
@@ -616,11 +620,10 @@ describe("the owner, measured (docs/P5-PLAN.md section 3's line budget, your rul
        justification plus the dated strip note; prettier joined the blank lines left at the removal sites.
        0 behavior moved beyond the printing. The owner file is still inside the AIM, with room left -- the pin
        below. `lines(dialogSource)` 131 is UNCHANGED. */
-    expect(lines(ownerSource)).toBe(201);
-    expect(lines(dialogSource)).toBe(131);
-    // The owner is still inside the AIM, with room left: 49 lines of it. -- RE-POINTED 2026-12-19 (console
-    // strip): the count moved with the pin above.
-    expect(250 - lines(ownerSource)).toBe(49);
+    expect(lines(ownerSource)).toBe(EXPECTED_LINES['features/move/useMoveFolderDialog.ts']);
+    expect(lines(dialogSource)).toBe(EXPECTED_LINES['features/move/MoveFolderDialog.vue']);
+    // The room the comment above names is `250 - EXPECTED_LINES['features/move/useMoveFolderDialog.ts']`;
+    // the aim itself is the pair of assertions at the top of this test.
   });
 
   it('the owner reaches no dialog component and no renderer: it is a handler file (D26 rule 2, one owner per name)', () => {

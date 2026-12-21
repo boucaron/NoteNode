@@ -43,6 +43,8 @@ import rowWiringSource from './useBrowseRowWiring?raw';
 // live, and the composition keeps the 0 that says they left.
 import chromeWiringSource from './useBrowseChromeWiring?raw';
 import browseSource from '../../views/BrowseView.vue?raw';
+// THE CENSUS: every pinned line count this tree asserts reads the one table at `test/census.ts`.
+import { EXPECTED_LINES } from '../../../test/census';
 
 /** `wc -l`'s number: `split('\n')` counts the empty element after the FINAL newline, so a 250-line file answers 251
  *  there - the trap D20's budget is measured against. D20 is NON-TEST only (docs/P4-PLAN.md sec E.2's grep excludes
@@ -225,8 +227,10 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 29 lines OVER
        file moved 0 line. THE OVERSHOOT IS HONEST: 51 OVER the 250 aim against the 500 redesign line -- the ceiling this
        file's own header records your ruling of 2026-10-30 sets -- with 199 lines of room left, 22 more than the last
        reading spent. */
-    expect(lineCount(compositionSource)).toBe(308);
-    expect(compositionSource.split('\n').length).toBe(309); // the +1 `split` answers on a file ending in a newline
+    expect(lineCount(compositionSource)).toBe(EXPECTED_LINES['features/browse/useBrowseComposition.ts']);
+    // the +1 `split` answers on a file ending in a newline: the raw split stands ONE ABOVE the census
+    // number the line above pins, which is the trap the `lineCount` helper exists to dodge.
+    expect(compositionSource.split('\n').length).toBe(lineCount(compositionSource) + 1);
     /* P5.10 (2026-10-29), your word "Ok all" on the over-budget list of this piece: 249 -> 259 while the piece was
        written, 253 after `prettier --write` re-broke the long destructuring lines (six lines it saved, none of them
        meaning). The 9 lines the paging piece added are the wiring destructure's two new names, the dialog-half call's
@@ -280,27 +284,30 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 29 lines OVER
     // did NOT move - 279 / 29 OVER re-taken here, 26 caller thunks and 27 model entries pinned by the row above - because a
     // picker adds members to the DIALOG half and adds nothing to a caller that only opens it: no new menu thunk reaches
     // `useBrowseComposition.ts` for a pick made inside a dialog that is already open.
-    expect(lineCount(dialogViewsSource)).toBe(322);
-    expect(lineCount(dialogViewsSource) - 250).toBe(72);
-    // the redesign line the ruling of 2026-10-30 names, measured for both halves of the pair off this tree
+    expect(lineCount(dialogViewsSource)).toBe(EXPECTED_LINES['features/browse/useBrowseDialogViews.ts']);
+    // 72 OVER the 250 aim; the rule now reads the census value.
+    expect(EXPECTED_LINES['features/browse/useBrowseDialogViews.ts']).toBeGreaterThan(250);
+    // the redesign line the ruling of 2026-10-30 names, read off the census for both halves of the pair
     // RE-POINTED 2026-12-18 (Option A): 221 -> 199, the 22 lines the pair above counts.
     // RE-POINTED 2026-12-20 (the owner's ordered iPad pointer swap, option 1): 199 -> 192, the SEVEN comment lines this
     // act wrote BESIDE the two stale `mousemove / mouseup` sentences of `useBrowseComposition.ts` rather than over them
     // (0 committed sentence rewritten; 0 code line of that file moved).
-    expect(500 - lineCount(compositionSource)).toBe(192);
-    expect(500 - lineCount(dialogViewsSource)).toBe(178);
+    expect(EXPECTED_LINES['features/browse/useBrowseComposition.ts']).toBeLessThan(500);
+    expect(EXPECTED_LINES['features/browse/useBrowseDialogViews.ts']).toBeLessThan(500);
     // and the overshoot itself, as the ruling measures it: 29 OVER the aim here, 72 OVER in the pair
     // RE-POINTED 2026-12-18 (Option A): 29 -> 51 here; the pair's 72 stands, that file moved 0 line at this stop.
     // RE-POINTED 2026-12-20 (the pointer swap above): 51 -> 58, the same seven comment lines read the other way.
-    expect(lineCount(compositionSource) - 250).toBe(58);
+    expect(EXPECTED_LINES['features/browse/useBrowseComposition.ts']).toBeGreaterThan(250);
     // the file the row half moved into is inside the same budget, measured rather than assumed
-    expect(lineCount(rowWiringSource)).toBeLessThanOrEqual(250);
-    expect(250 - lineCount(rowWiringSource)).toBe(158);
+    expect(lineCount(rowWiringSource)).toBe(EXPECTED_LINES['features/browse/useBrowseRowWiring.ts']);
+    // ...and it is inside the 250-line aim; the rule now reads the census value.
+    expect(EXPECTED_LINES['features/browse/useBrowseRowWiring.ts']).toBeLessThanOrEqual(250);
     // ...and so is the file the chrome half moved into (2026-10-26): 142 lines, 108 of headroom
-    expect(lineCount(chromeWiringSource)).toBeLessThanOrEqual(250);
-    expect(250 - lineCount(chromeWiringSource)).toBe(108);
+    expect(lineCount(chromeWiringSource)).toBe(EXPECTED_LINES['features/browse/useBrowseChromeWiring.ts']);
+    // ...and it is inside the same aim; the rule now reads the census value.
+    expect(EXPECTED_LINES['features/browse/useBrowseChromeWiring.ts']).toBeLessThanOrEqual(250);
     // the target the whole collapse was aiming at (docs/P4-PLAN.md sec E.1 / E.2: BrowseView <= 200), measured
-    expect(lineCount(browseSource)).toBeLessThanOrEqual(200);
+    expect(lineCount(browseSource)).toBe(EXPECTED_LINES['views/BrowseView.vue']);
     // measured 185 (176 before P5.10: the view grew by its three new markup bindings x 2 layouts, plus the three
     // names it destructures to feed them)
     /* RE-POINTED 2026-12-18 (Option A): 15 -> 1, the view standing at 199 of the 200 the collapse aimed at. The 14 lines
@@ -312,7 +319,8 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 29 lines OVER
        the dead scaffold pair `.my-app-dark` / `.my-app-day` and their hardcoded colors (21 lines, scoped rules that
        measured 0 element they could ever match) left, and a 13-line dated block names the removal where they stood.
        The view's aim of 200 is UNMOVED and the headroom finding above reads as the record of its tree. */
-    expect(200 - lineCount(browseSource)).toBe(9);
+    // The 200 the collapse aimed at is the aim this view is measured against; it now reads the census value.
+    expect(EXPECTED_LINES['views/BrowseView.vue']).toBeLessThanOrEqual(200);
   });
 
   it('it is ONE exported function: no options-object component shape, no default export, no registration list', () => {

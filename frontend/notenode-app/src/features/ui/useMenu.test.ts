@@ -191,6 +191,8 @@ import { currentAppLocale, setAppLocale } from '../../i18n/locale';
 import useMenuSource from './useMenu?raw';
 import menuGroupsSource from './menuGroups?raw';
 import screenAndSessionSource from './menuGroupsScreenAndSession?raw';
+// THE CENSUS: every pinned line count this tree asserts reads the one table at `test/census.ts`.
+import { EXPECTED_LINES } from '../../../test/census';
 
 import {
   EXPORT_ENTRY,
@@ -1229,7 +1231,7 @@ describe('useMenu (P4.1)', () => {
     // 'ko-KR' and not a bare 'ko' -- Quasar ships `ko-KR.js` and no plain `ko.js`, and the mirror's only Korean file is
     // `ko_KR.js`. THE FILE IS NOW 92 LINES OVER ITS 250-LINE AIM and 158 short of the 500-line redesign line -- named, not shaved
     // a fifth time, and the split question stays HIS.
-    expect(lines(screenAndSessionSource)).toBe(342);
+    expect(lines(screenAndSessionSource)).toBe(EXPECTED_LINES['features/ui/menuGroupsScreenAndSession.ts']);
     /* OVER THE AIM NOW, and written as a number rather than excused. The file had 18 lines of headroom and this act cost
        23 (`git diff --numstat` reads the file at +23 / -0, and where they went: 16 lines of the NEW comment block naming
        the ruling and the reuse, 3 lines of the opening's own label / icon / tooltip, `items: [` and its `],`, the two
@@ -1276,8 +1278,9 @@ describe('useMenu (P4.1)', () => {
        Russian and Japanese acts wrote about this file still holds word for word: the entry joined the file the language entries
        already live in, the split question is the owner's, and the second candidate for that split is this file, after
        `menuGroups.ts`. */
-    expect(lines(screenAndSessionSource) - 250).toBe(92);
-    expect(500 - lines(screenAndSessionSource)).toBe(158);
+    // 342 is 92 OVER the 250 aim and 158 short of the 500 redesign line; both rules now read the census value.
+    expect(EXPECTED_LINES['features/ui/menuGroupsScreenAndSession.ts']).toBeGreaterThan(250);
+    expect(EXPECTED_LINES['features/ui/menuGroupsScreenAndSession.ts']).toBeLessThan(500);
     // BUILT here, not moved here: the new key and the new command are drawn ONCE in the owning file, and the file the
     // entry did NOT join -- `menuGroups.ts`, the two groups that act on a row -- holds neither of them.
     const count = (source: string, needle: string) => source.split(needle).length - 1;

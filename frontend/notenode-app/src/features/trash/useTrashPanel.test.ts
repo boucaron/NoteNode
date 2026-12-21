@@ -15,6 +15,8 @@ import type { NoteNode } from '../../models/NoteNode';
 import panelSource from './useTrashPanel?raw';
 import reReadSource from './useReReadAfterMarking?raw';
 import labelsSource from './trashLabels?raw';
+// THE CENSUS: every pinned line count this tree asserts reads the one table at `test/census.ts`.
+import { EXPECTED_LINES } from '../../../test/census';
 import treeWiringSource from '../browse/useBrowseTreeWiring?raw';
 import rowWiringSource from '../browse/useBrowseRowWiring?raw';
 import noteServiceSource from '../../api/endpoints/noteService?raw';
@@ -978,13 +980,13 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
        console.log lines left `useTrashPanel.ts` and the dated line naming the act; prettier joined one blank
        line left at a removal site; 0 behavior moved beyond the printing, and the file stands 30 OVER the 250
        aim where the committed text above names it over. */
-    expect(lineCount(panelSource)).toBe(280);
+    expect(lineCount(panelSource)).toBe(EXPECTED_LINES['features/trash/useTrashPanel.ts']);
     /* RE-POINTED A SEVENTH TIME 2026-11-07 (`R8.3` GROUP B): 33 -> 37, four lines and every one of them this act's -- the
        `msg` import and the three comment lines that name the REUSE instead of spelling the word a second time. No
        behaviour moved: `active` is still the only thing either function looks at, and the file sits far inside the 250
        D20 measures against. THE PANEL DID NOT MOVE: `useTrashPanel.ts` is touched by no part of this act, so its 269 and
        its 19-over stand exactly as the committed text above them writes them. */
-    expect(lineCount(labelsSource)).toBe(37);
+    expect(lineCount(labelsSource)).toBe(EXPECTED_LINES['features/trash/trashLabels.ts']);
     /* RE-POINTED A FIFTH TIME 2026-10-29 (P5.10): 244 -> 261, and the 17 lines are this piece's own - both folder walks
        read page by page through `collectAllPages` in `../../api/paging.ts`, the whole-application trash answer read to
        its end before this folder's deleted rows can be counted, the page argument on the notes list, and the window
@@ -1007,7 +1009,8 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
        among the non-test files over 250 lines, naming is not failing, and the split this panel owes its own header names 
        is the owner's act. */
     // RE-POINTED with the panel pin above, 2026-12-19 (REMAINS row 3 item 3, console strip): 32 -> 30.
-    expect(lineCount(panelSource) - 250).toBe(30);
+    // 30 OVER the 250 aim; the rule now reads the census value.
+    expect(EXPECTED_LINES['features/trash/useTrashPanel.ts']).toBeGreaterThan(250);
   });
 
   it('no file of this feature imports axios or the shared client: every request goes through the two endpoint modules', () => {

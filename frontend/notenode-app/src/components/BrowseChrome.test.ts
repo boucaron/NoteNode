@@ -68,6 +68,8 @@ import searchBarSource from './SearchBar.vue?raw';
 import menuListSource from './MenuList.vue?raw';
 import packageSource from '../../package.json?raw';
 import eslintConfigSource from '../../eslint.config.mjs?raw';
+// THE CENSUS: every pinned line count this tree asserts reads the one table at `test/census.ts`.
+import { EXPECTED_LINES } from '../../test/census';
 
 const browseTemplate = templateBlock(browseSource);
 const chromeTemplate = templateBlock(chromeSource);
@@ -455,8 +457,9 @@ describe('the ten chrome names (the same ten, spelled `model.x`)', () => {
     // no test file of its own to lean on: 128 lines before, 221 after, still UNDER the 250-line aim (D20) - 29 short.
     const lines = (source: string) => source.split('\n').length - 1;
 
-    expect(lines(menuListSource)).toBe(221);
-    expect(250 - lines(menuListSource)).toBe(29);
+    expect(lines(menuListSource)).toBe(EXPECTED_LINES['components/MenuList.vue']);
+    // Still UNDER the 250-line aim (D20); the rule now reads the census value.
+    expect(EXPECTED_LINES['components/MenuList.vue']).toBeLessThan(250);
   });
 });
 

@@ -25,6 +25,8 @@ import historyPreviewFileSource from '../features/history/useHistoryPreview?raw'
 import envExampleFileSource from '../../.env.example?raw';
 import packageJsonFileSource from '../../package.json?raw';
 import vitestConfigFileSource from '../../vitest.config?raw';
+// THE CENSUS: every pinned line count this tree asserts reads the one table at `test/census.ts`.
+import { EXPECTED_LINES } from '../../test/census';
 
 // The sweep: every NON-TEST file under src outside src/api, read as text. The negative patterns are what make the
 // glob mean that, and they are written with a leading bang for the same reason `src/api/client.test.ts` writes them
@@ -859,13 +861,14 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
        SPLIT QUESTION for the files over 250 lines (`src/i18n/messages.ts` 3,903 at this stop, `src/features/ui/menuGroups.ts` 439,
        `menuGroupsScreenAndSession.ts` 342 now, `useMarkdownEditor.ts` 383), and ko itself, which this act LANDS but does not
        CLOSE: `MASTER_PLAN` 902 stands closed exactly as section 23 closed it, and `P8` stands open, unsigned and untagged. */
-    expect(lines(localeFileSource)).toBe(378);
+    expect(lines(localeFileSource)).toBe(EXPECTED_LINES['i18n/locale.ts']);
     // THE CEILING MOVES IN THIS COMMIT, AND IT IS THE RULING THE ACT WAS PRICED ON -- said out loud rather than slid under:
     // 300 -> 400, on the owner's word "Yes for languages the limit does not make sense". RE-POINTED 2026-11-08 (`R8.3`, RUSSIAN):
     // 317 became 334, 17 lines, and the 400 CEILING STANDS UN-MOVED -- this act asked for no new headroom, which is what the
     // owner's word bought: 66 lines of headroom left for the two languages he put in the same sentence (ja, then ko).
     // THE CEILING MOVES IN THIS COMMIT, AND IT IS THE RULING THE ACT WAS PRICED ON -- said out loud rather than slid under:
     // 300 -> 400, on the owner's word "Yes for languages the limit does not make sense".
-    expect(lines(localeFileSource)).toBeLessThan(400);
+    // THE 400 CEILING this act priced itself on, read off the census value rather than off the file.
+    expect(EXPECTED_LINES['i18n/locale.ts']).toBeLessThan(400);
   });
 });

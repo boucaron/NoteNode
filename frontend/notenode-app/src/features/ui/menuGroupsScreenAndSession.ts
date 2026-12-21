@@ -5,73 +5,47 @@ import { msg } from '../../i18n/messages';
 import { setAppLocale } from '../../i18n/locale';
 
 /**
- * THE FOUR GROUPS THE MENU ARRAY MOVED INTO HERE ON 2026-10-26, and the move is a MOVE and not a rewrite: `Edit`,
- * `View`, `Help` and `Session` are the entries `useMenu.test.ts` pins, tuple for tuple, in the same order, with the same
- * labels, icons, tooltips, commands and comments - including the `Session` group's note about being appended last and
- * the `Help` group's note about the `Documentation` entry once having no command at all. Nothing was renamed and nothing
- * was reworded on the way in.
+ * THE FOUR GROUPS THIS FILE HOLDS -- `Edit`, `View`, `Help`, `Session` -- are a MOVE out of `./menuGroups.ts`, not a
+ * rewrite: `useMenu.test.ts` pins them tuple for tuple, in the same order, with the same labels, icons, tooltips and
+ * commands. Nothing was renamed or reworded on the way in.
  *
- * WHY A SPLIT AND WHY THESE FOUR. The array lived in one file, `./menuGroups.ts`, since 2026-10-25, when that file went
- * over this project's 250-line budget for a non-test source file (decision **D20**) and the rule for a file over budget
- * is a smaller file, never an exception. On 2026-10-26 the recycle bin's browser half needed TWO entries - one in the
- * `Node` group and one in the `Note` group, ruling (f) of `docs/P5-PLAN.md` item 21 - and `menuGroups.ts` measured 241
- * with 9 lines to spare, which one entry of about 7 to 9 lines could just cover and two entries cannot. The answer the
- * rule has given every earlier time is the answer again: split first, add after. The two groups that grew are the two
- * that stayed where they were, and these four, which no new entry touches, came here.
+ * WHY A SPLIT (decision **D20**). The array lived in `./menuGroups.ts`, which went over this project's 250-line budget
+ * for a non-test source file, and the rule for a file over budget is a smaller file, never an exception: split first,
+ * add after. The recycle bin's browser half needed two entries (`docs/P5-PLAN.md` item 21 ruling (f)), one in the
+ * `Node` group and one in the `Note` group, and `menuGroups.ts` had room for ONE entry of 7 to 9 lines, not for two.
+ * The two groups that grew stayed where they were; these four, which no new entry touches, came here. Both menu files
+ * now stand OVER the 250 aim and short of the 500-line redesign line, and `test/census.ts` holds both numbers. What
+ * this file took on is the language group below, which is why it is the second candidate for a split.
  *
  * WHY THESE FOUR TRAVEL TOGETHER, said so the name is not a guess: they are the whole of what this menu offers that is
- * not an action on a folder or on a note. `Edit` is the clipboard pair (`Cut` / `Copy` / `Paste`, still the three
- * `console.log` stubs), `View` is the screen (font up, font down, font defaults, day, night), `Help` is the page and the
- * About dialog, `Session` is the log out. The `Node` and `Note` groups act on something the user picked or is about to
- * create; these four act on the window and on the sign-in.
+ * not an action on a folder or on a note. `Edit` is the clipboard triple (`Cut` / `Copy` / `Paste`, still the three
+ * `console.log` stubs), `View` is the screen (font up, font down, font defaults, day, night, language), `Help` is the
+ * page and the About dialog, `Session` is the log out. `Node` and `Note` act on something the user picked or is about
+ * to create; these four act on the window and on the sign-in.
  *
- * `sessionLogout` is handed to this function rather than read off `handlers` for the one measured reason `./useMenu.ts`
- * writes down: the `Log out` entry is not a caller thunk, and its command reaches `src/stores/session.ts` from inside
- * that composable. The reason travels with the entry, so the reason is named here too and `useMenu.ts` keeps the full
- * account of it.
+ * TWO COMMANDS ARE HANDED IN to this function rather than read off `handlers`, for the one reason `./useMenu.ts`
+ * writes down and keeps in full: a command belongs with the owner of the fact it reaches (**D26** rule 2), and the
+ * caller that supplies the 26 `MenuHandlers` thunks sits at its own file-size budget, so it is the one file this tree
+ * forbids growing to hold a thunk. `sessionLogout` because the `Log out` entry is not a caller thunk and its command
+ * reaches `src/stores/session.ts` from inside that composable. The note export of **P8 row `R8.2` half 1** because
+ * `useMenu.ts` already reaches `src/stores/editorStore.ts` for its grey-outs and reads `editorStore.currentNote`, so
+ * the note is read there and this file only calls the command it is handed; that entry, and the ONE read of the flag
+ * that switches it, now sit in the `Note` group of `./menuGroups.ts`, which forwards the command. `MenuHandlers`
+ * stays at its 26 members and the composer gained no thunk -- the file-size rule (**D20**) that made this file exist.
  *
- * **2026-11-06 (P8 row `R8.2` half 1, the single-note Markdown export): a SECOND command is handed in the same way,
- * for the same measured reason.** `Export Note` joins the `Edit` group - the three clipboard entries of this group act
- * on the note on screen, which is the same subject an export has - and its command is NOT a `MenuHandlers` member,
- * because the caller that supplies those 26 thunks, `src/features/browse/useBrowseComposition.ts` (279 lines, 29 over
- * the 250 aim, pinned in `useBrowseComposition.test.ts`), is the one file this tree forbids growing to hold a thunk.
- * `useMenu.ts` already reaches `src/stores/editorStore.ts` for its grey-outs and reads `editorStore.currentNote` in
- * those thunks, so that file is where the note is read and this file only calls the command it is handed - the
- * `sessionLogout` route, one parameter further along, `menuGroups.ts` forwarding it. The flag that switches the entry
- * is read ONCE, HERE, in the file that owns the entry (`src/flags.ts`'s `featureEnabled`, the mechanism `ASK 112` ruled
- * "(A)"): OFF filters the entry out of the group, which is the same switch shape `src/features/history/historyPanelColumns.ts`
- * carries for `R8.1` - no entry means no command, so nothing can reach the export with the flag off.
+ * ONE FLAG READ, IN THE FILE THAT OWNS THE ENTRY IT SWITCHES: the `src/flags.ts` reader, ASK 112 option (A) -- OFF
+ * filters the entry out of its group, so no command can reach the export with the flag off, the same switch shape
+ * `src/features/history/historyPanelColumns.ts` carries for `R8.1`. `src/flags.test.ts` counts the one read there and
+ * none here.
  *
- * **MOVED OUT OF THIS FILE THE SAME DAY, ON THE OWNER'S WORD, VERBATIM: "Put the export in the Note menu".** The
- * paragraph above stands as written - it is the account of the stop that built the entry, and this one supersedes it
- * rather than deleting it. `Export Note` now sits last in the `Note` group of `./menuGroups.ts`, its flag read goes
- * with it (still exactly one read, still in the file that owns the entry), and this function takes its TWO parameters
- * back: `handlers` and `sessionLogout`, exactly as it did before `R8.2` half 1 touched it. Nothing else about the four
- * groups this file holds moved, and the reason a command is handed in rather than read off `handlers` is unchanged -
- * it just lives one file further along now.
+ * EVERY WORD THESE FOUR GROUPS SHOW IS ASKED OF `src/i18n/messages.ts` (**P8 row `R8.3` STAGE B**): the label and the
+ * tooltip of every entry plus the four group labels -- the same rule and the same English answers as `./menuGroups.ts`
+ * (the asks, and the zero literals, are counted in `src/i18n/messages.test.ts`). No label, tooltip, icon, command,
+ * order or meaning of these groups changed: what moved is where a word is looked up.
  *
- * P8 ROW `R8.3` STAGE B (2026-11-07, the owner's word "Implement the messages and add a language menu entry in the
- * frontend so I can change it easily"): the four groups this file builds now ask `src/i18n/messages.ts` for every
- * word they show -- 26 strings: 12 label and tooltip pairs for the `Edit` / `View` / `Help` / `Session` entries and
- * the four group labels. Same rule as `./menuGroups.ts`, same reason (the owner's key ruling "(b)"), same English
- * answers, so no label, tooltip, icon, command, order or comment of these four groups changed meaning: what moved
- * is where the text is looked up. `useMenu.test.ts` still pins these groups tuple for tuple, and it reads the same
- * words because the dictionary's `en` side holds exactly what these lines used to hold.
- *
- * P8 ROW `R8.3` STAGE C (2026-11-07, the same owner's word -- "add a language menu entry in the frontend so I can
- * change it easily"): THE SWITCH GETS ITS ENTRY, AND IT LANDS IN THIS FILE. The `View` group gains a SIXTH entry, LAST
- * in its group as every entry of this file is last in its own: one press flips the whole run between `en` and `fr`, and
- * its own label follows the language, because `msg` is read inside the `computed` build `./useMenu.ts` made at STAGE B.
- * WHY HERE AND NOT IN `./menuGroups.ts`: that file measures 439 lines and is the third split's candidate -- its own
- * measurement in `useMenuProperties.test.ts` says so, and its last paragraph says stage C's number belongs HERE. This
- * file had the room: MEASURED 173 -> 210 lines, 40 short of the 250 aim. WHAT THE ENTRY MOVES, re-pointed in the SAME
- * commit: the model 29 -> 30 entries (`useMenu.test.ts`'s order row and its three flag answers), the plain-entry list
- * of `useMenuGreyouts.test.ts` 18 -> 19, and `messages.test.ts`'s counts here (15 -> 16 labels, 11 -> 12 tooltips).
- * WHY NO GREY-OUT: a switch is not an action on a row -- the ruling your answer (a) of 2026-10-30 gives the two
- * `Properties` entries and the two exports. WHY THE COMMAND IS WRITTEN HERE AND NOT HANDED IN: `src/i18n/locale.ts` is
- * the one owner of the locale fact (the state, its storage, `setAppLocale`) and this entry needs no store, so the
- * command sits where the entry is. `MenuHandlers` stays at its 26 members; `useBrowseComposition.ts` (279 lines, 29
- * over the 250 aim) gains no thunk -- the file-size rule (D20) that made this file exist in the first place.
+ * THE LANGUAGE ENTRIES JOINED HERE (**`R8.3` STAGE C** and the acts after it), LAST in the `View` group as every entry
+ * of this file is last in its own, because this file had the room and `./menuGroups.ts` is the bigger split candidate
+ * -- an entry that does not fit is a split, never an exception (**D20**).
  */
 export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout: () => void): MenuGroup[] {
   return [
@@ -83,8 +57,7 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
           label: msg('menu.edit.cutNote.label'),
           icon: 'content_cut',
           command: () => handlers.cutNote(),
-          // Alt-only on purpose (P3.3): Cmd+X / Ctrl+X belong to the editor. The stub
-          // status is unchanged - these entries still only log to the console.
+          // Alt-only (P3.3): Cmd+X / Ctrl+X belong to the editor. These entries still only log to the console.
           tooltip: msg('menu.edit.cutNote.tip'),
         },
         {
@@ -99,10 +72,9 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
           command: () => handlers.pasteNote(),
           tooltip: msg('menu.edit.pasteNote.tip'),
         },
-        // `Export Note` was built HERE on 2026-11-06 (P8 row `R8.2` half 1) and moved to the `Note` group of
-        // `./menuGroups.ts` the same day on the owner's word ("Put the export in the Note menu"). The `Edit` group is
-        // back to the three clipboard entries it has held since P3.3, in the same order, same labels, same tooltips,
-        // no command added and none removed - which is what `useMenu.test.ts` pins, entry by entry.
+        // The `Export Note` entry built here under `R8.2` half 1 moved to the `Note` group of `./menuGroups.ts` the
+        // same day: `Edit` is back to the three clipboard entries it has held since P3.3, same order, labels and
+        // tooltips - which is what `useMenu.test.ts` pins.
       ],
     },
     {
@@ -140,52 +112,39 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
           tooltip: msg('menu.view.nightMode.tip'),
         },
         {
-          // NEW 2026-11-07 (`R8.3`, the owner's word "Ok I want a submenu for the languages and you move all inside"):
-          // THE THREE PICKS BELOW BECOME CHILDREN OF THIS ROW, and THIS ROW IS THE OPENING. IT CARRIES `items` AND NO
-          // `command` -- a parent has nothing to run and the press belongs to the child (`../../models/MenuModel.ts`
-          // writes that rule). ITS LABEL IS THE COMMITTED ROW IT ALREADY HAD, RE-ASKED AND NOT NEWLY WRITTEN:
-          // `menu.view.language.label`, the row the STAGE C toggle below held until the German act took the toggle out,
-          // already names the language the screen is answering in ('Language: English' / 'Langue : français' /
-          // 'Sprache: Englisch') and no file asked it until this row asked it again -- the one reuse this ruling had.
-          // ITS OWN TOOLTIP IS THE ONE NEW ROW of this act, `menu.view.languageSubmenu.tip`, because the `.tip` the
-          // toggle left behind promises a SWITCH and this row switches nothing: it opens.
-          // HOW IT OPENS is `../../../components/MenuList.vue`'s half, measured there: a nested `<q-menu hover>` on the
-          // desktop bar and a nested `<q-expansion-item>` in the drawer -- Quasar's own mechanism, no state added to a
-          // component that holds none today, and the same feature on both surfaces (D15). WHAT TRAVELS DOWN the one
-          // level is unchanged: three labels, three tooltips, three `setAppLocale` calls, one `translate` glyph, no
-          // grey-out, no flag, no `MenuHandlers` member.
+          // THE LANGUAGE OPENING (**P8 row `R8.3`**): the picks below are the children of this row. It carries `items`
+          // and NO `command` -- a parent has nothing to run and the press belongs to the child, the rule
+          // `../../models/MenuModel.ts` writes. NO `disable` EITHER: a `disable` guards an action on a row and a switch
+          // is not one -- the ruling of answer (a) is what leaves the two `Properties` entries and the two exports
+          // without a grey-out, and the entries that do have one are the write entries `./menuGroups.ts` maps (ask 29,
+          // item 26 answer 6, **D2**). ITS LABEL IS THE COMMITTED ROW RE-ASKED, not a new one:
+          // `menu.view.language.label`, the row the STAGE C toggle held, which already names the language the screen
+          // is answering in. ITS TOOLTIP IS THE ONE NEW ROW, `menu.view.languageSubmenu.tip`: the `.tip` the toggle
+          // left behind promises a switch, and this row switches nothing -- it opens. HOW IT OPENS is
+          // `../../../components/MenuList.vue`'s half: a nested `<q-menu hover>` on the desktop bar and a nested
+          // `<q-expansion-item>` in the drawer -- Quasar's own mechanism, no state added, the same feature on both
+          // surfaces (**D15**). Nothing else travels down: no flag, no `MenuHandlers` member.
           label: msg('menu.view.language.label'),
           icon: 'translate',
           tooltip: msg('menu.view.languageSubmenu.tip'),
-          // NO command, on purpose: the press belongs to the child. And STILL no `disable` thunk -- the ruling your
-          // answer (a) of 2026-10-30 gives a switch, and it gives the three picks under this one alike.
           items: [
             {
-              // P8 ROW `R8.3` STAGE C (2026-11-07): THE SWITCH'S OWN ENTRY, LAST in its group as every entry of this file is
-              // last in its own. ONE press, ONE flip: a run answering `en` is handed `fr`, a run answering `fr` is handed back
-              // `en`. It is a SWITCH and not an action on a row, so it carries NO `disable` thunk - the same ruling your
-              // answer (a) of 2026-10-30 gives the two `Properties` entries and the two exports.
-              // ITS LABEL FOLLOWS THE LANGUAGE: `msg` reads the live locale at call time, and `./useMenu.ts` reads `msg`
-              // inside its `computed` build, so the label names the language the screen is IN ('Language: English' /
-              // 'Langue : français') while the tooltip names the one a press takes you to - ruling "(a)" of
-              // `docs/P8-PLAN.md` section 20, and no reload, store or timer is involved.
-              // ITS COMMAND IS WRITTEN HERE, in the file that owns the entry, because `../../i18n/locale.ts` is the one owner
-              // of the locale fact (the state, its storage, `setAppLocale`) and this entry needs no store. It is NOT a
-              // `MenuHandlers` member and not a handed-in argument the way `sessionLogout` is: `MenuHandlers` stays at its 26
-              // members and `src/features/browse/useBrowseComposition.ts` (279 lines, 29 over the 250 aim) gains no thunk.
-              // ITS GLYPH is `translate`, measured against `@quasar/extras/exports/material-icons/icons.json` (`matTranslate`,
-              // 2,122 names) - the same list `restore` and `info` were measured against, and nothing new was installed:
-              // `main.ts` already imports this Material Icons set.
-              // THE SAME SLOT, RESTATED BY THE OWNER'S WORD OF THIS ACT (2026-11-07, `R8.3`, GERMAN): "I don't want a
-              // cycle, I want to have each language selectable". THREE ENTRIES now, one per language, LAST in the group as
-              // every entry of this file is last in its own. The comment above stands exactly as committed and records the
-              // STAGE C toggle that entry was; the toggle is gone, and the two dictionary rows it asked ('menu.view.language.
-              // label' / '.tip') stay in `src/i18n/messages.ts` exactly as written and asked by NOTHING -- left, not deleted.
-              // NOTHING ELSE OF THIS RULING MOVED: still no `disable` thunk, still no `MenuHandlers` member, still the
-              // `translate` glyph measured against `matTranslate`, still a command written HERE because
-              // `../../i18n/locale.ts` owns the locale fact. THE LABELS ARE EACH LANGUAGE'S OWN NAME ('English' /
-              // 'Français' / 'Deutsch'), spelled the same way whatever language the screen is answering in -- the one shape a
-              // reader who does not speak the language on screen can still pick. Only the tooltips follow the screen.
+              // THE LANGUAGE PICKS, LAST in the group as every entry of this file is last in its own. THE FIRST ONE
+              // WAS A TOGGLE, one press flipping `en` and `fr`; the owner's ruling -- "I don't want a cycle, I want to
+              // have each language selectable" -- turned it into one entry per language, no cycle. The toggle's own two
+              // dictionary rows stay in `src/i18n/messages.ts` exactly as written and are asked by nothing: left, not
+              // deleted. EVERY PICK HAS THE SAME SHAPE, so only what differs is written per pick: an entry of its own
+              // with the `translate` glyph, measured against the Material Icons list `main.ts` already imports, nothing
+              // installed; a label naming the language IN ITS OWN SCRIPT AND SPELLING whatever language the screen
+              // answers in -- the one shape a reader who does not speak that language can still pick; a tooltip that
+              // DOES follow the screen, because `msg` reads the live locale at call time and `./useMenu.ts` rebuilds
+              // the model inside its `computed`; no `disable` thunk, the ruling on the row above; and the command
+              // written HERE, in the file that owns the entry, because `../../i18n/locale.ts` is the one owner of the
+              // locale fact (the state, its storage, `setAppLocale`) and no store is needed (**D26** rule 2) -- so it
+              // is neither a `MenuHandlers` member nor a command handed in the way `sessionLogout` is. Each command
+              // carries the spelling `../../i18n/locale.ts` names for one reason every time: Quasar's own language
+              // pack and the file the editor mirror loads must both be on this disk, and nothing was fetched for any
+              // of these rows.
               label: msg('menu.view.langEnglish.label'),
               icon: 'translate',
               command: () => setAppLocale('en'),
@@ -204,87 +163,49 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
               tooltip: msg('menu.view.langGerman.tip'),
             },
             {
-              // NEW 2026-11-07 (`R8.3`, SPANISH -- the owner's word "yes, one at a time in the given order", which named
-              // portuguese, spanish and italian in that order): the same slot as the three above, the same `translate`
-              // glyph, the same `setAppLocale` command written HERE rather than as a `MenuHandlers` member, and still no
-              // `disable` thunk. The label reads 'Español' whichever language the screen is answering, exactly as the
-              // three above read their own; only the tooltip follows the screen. Both framework halves were already on
-              // disk -- `quasar/lang/es` and the mirror's `es_ES.js` -- so nothing was fetched for this row.
+              // Plain 'es': Quasar's pack is `quasar/lang/es` and the mirror's is `es_ES.js`.
               label: msg('menu.view.langSpanish.label'),
               icon: 'translate',
               command: () => setAppLocale('es'),
               tooltip: msg('menu.view.langSpanish.tip'),
             },
             {
-              // NEW 2026-11-08 (`R8.3`, PORTUGUESE -- the owner's word "ok now let's do the Portuguese", on his ruling
-              // "yes, one at a time in the given order"): the same slot as the four above, the same `translate` glyph, the
-              // same `setAppLocale` command written HERE rather than as a `MenuHandlers` member, and still no `disable`
-              // thunk. The label reads 'Português' whichever language the screen is answering, exactly as the four above
-              // read their own; only the tooltip follows the screen. THE COMMAND CARRIES 'pt-BR' AND NOT 'pt', for the
-              // measured reason `../../i18n/locale.ts` writes down: Quasar's Portuguese pack is `quasar/lang/pt-BR.js` and
-              // the local mirror's only Portuguese language file is `pt_BR.js`.
+              // 'pt-BR' AND NOT 'pt': Quasar's pack is `quasar/lang/pt-BR.js` and the mirror's only Portuguese file is
+              // `pt_BR.js`.
               label: msg('menu.view.langPortuguese.label'),
               icon: 'translate',
               command: () => setAppLocale('pt-BR'),
               tooltip: msg('menu.view.langPortuguese.tip'),
             },
             {
-              // NEW 2026-11-08 (`R8.3`, SIMPLIFIED CHINESE -- the owner's word "Yes for languages the limit does not make
-              // sense. Ok start the job", on his ruling "yes, one at a time in the given order" and on the order named at
-              // this stop: zh-CN, then ru, then ja, then ko): the same slot as the five above, the same `translate` glyph,
-              // the same `setAppLocale` command written HERE rather than as a `MenuHandlers` member, and still no `disable`
-              // thunk. The label reads 中文 whichever language the screen is answering, exactly as the five above read their
-              // own; only the tooltip follows the screen. THE COMMAND CARRIES 'zh-CN' AND NOT 'zh', for the measured reason
-              // `../../i18n/locale.ts` writes down: Quasar's Simplified Chinese pack is `quasar/lang/zh-CN.js` (`isoName:
-              // 'zh-CN'`) and the local mirror's Simplified Chinese language file is `zh_CN.js` -- Quasar ships no plain
-              // `zh.js` and the mirror ships `zh_TW.js`, which this application does not open. Nothing was fetched for
-              // this row.
+              // 'zh-CN' AND NOT 'zh': Quasar's pack is `quasar/lang/zh-CN.js` (`isoName: 'zh-CN'`) and it ships no
+              // plain `zh.js`, while the mirror's Simplified Chinese file is `zh_CN.js` and its `zh_TW.js` names a
+              // language this application does not open.
               label: msg('menu.view.langChinese.label'),
               icon: 'translate',
               command: () => setAppLocale('zh-CN'),
               tooltip: msg('menu.view.langChinese.tip'),
             },
             {
-              // NEW 2026-11-08 (`R8.3`, RUSSIAN -- the owner's word "Ok zh-CN done, now start the next item", on his ruling
-              // "yes, one at a time in the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then
-              // ko): the same slot as the six above, the same `translate` glyph, the same `setAppLocale` command written HERE
-              // rather than as a `MenuHandlers` member, and still no `disable` thunk. The label reads 'Русский' whichever
-              // language the screen is answering, exactly as the six above read their own; only the tooltip follows the screen.
-              // THE COMMAND CARRIES 'ru' AND NOT 'ru-RU', for the measured reason `../../i18n/locale.ts` writes down: Quasar's
-              // Russian pack is `quasar/lang/ru.js` (`isoName: 'ru'`) and it ships no `ru-RU.js`, while the local mirror's only
-              // Russian language file is `ru_RU.js` -- the one locale of the seven where the app-side spelling and the name
-              // Vditor loads differ. Nothing was fetched for this row: both halves were already on disk.
+              // 'ru' AND NOT 'ru-RU': Quasar's pack is `quasar/lang/ru.js` (`isoName: 'ru'`) and ships no `ru-RU.js`,
+              // while the mirror's only Russian file is `ru_RU.js` -- the first locale where the two names differ.
               label: msg('menu.view.langRussian.label'),
               icon: 'translate',
               command: () => setAppLocale('ru'),
               tooltip: msg('menu.view.langRussian.tip'),
             },
             {
-              // NEW 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja", on his ruling "yes, one at a time in
-              // the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko): the same slot as the
-              // seven above, the same `translate` glyph, the same `setAppLocale` command written HERE rather than as a
-              // `MenuHandlers` member, and still no `disable` thunk. The label reads the language's own name in its own script
-              // whichever language the screen is answering, exactly as the seven above read their own; only the tooltip follows
-              // the screen. THE COMMAND CARRIES 'ja' AND NOT 'ja-JP', for the measured reason `../../i18n/locale.ts` writes down:
-              // Quasar's Japanese pack is `quasar/lang/ja.js` (`isoName: 'ja'`) and it ships no `ja-JP.js`, while the local
-              // mirror's only Japanese language file is `ja_JP.js` -- the second locale, after `ru`, where the app-side spelling
-              // and the name Vditor loads differ. Nothing was fetched for this row: both halves were already on disk.
+              // 'ja' AND NOT 'ja-JP': Quasar's pack is `quasar/lang/ja.js` (`isoName: 'ja'`) and ships no `ja-JP.js`,
+              // while the mirror's only Japanese file is `ja_JP.js` -- the second locale where the two names differ.
               label: msg('menu.view.langJapanese.label'),
               icon: 'translate',
               command: () => setAppLocale('ja'),
               tooltip: msg('menu.view.langJapanese.tip'),
             },
             {
-              // NEW 2026-11-08 (`R8.3`, KOREAN -- the owner's word "close ja, start next item", on his ruling "yes, one at a time in
-              // the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko -- ko is the FOURTH and
-              // LAST of those four): the same slot as the eight above, the same `translate` glyph, the same `setAppLocale` command
-              // written HERE rather than as a `MenuHandlers` member, and still no `disable` thunk. The label reads the language's own
-              // name in its own script whichever language the screen is answering, exactly as the eight above read their own; only the
-              // tooltip follows the screen. THE COMMAND CARRIES 'ko-KR', spelled with its region for the measured reason
-              // `../../i18n/locale.ts` writes down: Quasar's Korean pack is `quasar/lang/ko-KR.js` (`isoName: 'ko-KR'`) and it ships NO
-              // plain `ko.js`, while the local mirror's only Korean language file is `ko_KR.js` -- the THIRD locale where BOTH halves
-              // carry a region, beside `pt-BR` and `zh-CN`, so the command spells the region exactly as those two rows do and a bare
-              // 'ko' would name a pack that is not on this disk. Nothing was fetched for this row: both halves were already on disk.
+              // 'ko-KR' WITH ITS REGION: Quasar's pack is `quasar/lang/ko-KR.js` (`isoName: 'ko-KR'`) and ships NO
+              // plain `ko.js`, while the mirror's only Korean file is `ko_KR.js` -- the third region on both halves,
+              // beside `pt-BR` and `zh-CN`, so a bare 'ko' would name a pack that is not on this disk.
               label: msg('menu.view.langKorean.label'),
               icon: 'translate',
               command: () => setAppLocale('ko-KR'),
@@ -301,9 +222,8 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
         {
           label: msg('menu.help.documentation.label'),
           icon: 'menu_book',
-          // P3.2: this item used to have a label, an icon and a tooltip and no command at
-          // all - clicking it did nothing. /help is a real page now (src/views/HelpPage.vue)
-          // and ?redirect is what its "Back" button uses to return here.
+          // P3.2: this entry once had a label, an icon and a tooltip and no command at all - clicking it did nothing.
+          // `/help` is a real page now (`src/views/HelpPage.vue`) and `?redirect` is what its Back uses.
           command: () => handlers.openHelp(),
           tooltip: msg('menu.help.documentation.tip'),
         },
@@ -316,24 +236,21 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
       ],
     },
     {
-      // NEW 2026-10-25 - the sixth group, one entry, added on your word ("let's add something to enable the already
-      // logged in user to logout"). Appended last on purpose, for the reason this file's header names: `MenuList`
-      // renders groups in array order, so this sits away from the actions a caller is in the middle of and cannot
-      // displace a group whose place an older pin already fixes. It is the first entry this menu has that ends the
-      // session, and until that rung the application had exactly one logout affordance in the browser - the log-out
-      // button of the permission-refusal dialog, which only a refused caller ever sees.
+      // The sixth group, one entry, appended LAST on purpose: `MenuList` renders groups in array order, so this sits
+      // away from the actions a caller is in the middle of and cannot displace a group whose place an older pin
+      // already fixes. It is the first entry this menu has that ends the session, and until it the browser had exactly
+      // one logout affordance: the button of the permission-refusal dialog.
       label: msg('menu.group.session.label'),
       icon: 'account_circle',
       items: [
         {
           label: msg('menu.session.logout.label'),
-          // 'exit_to_app' and 'account_circle' are long-standing Material Icons ligatures - the set `main.ts` imports.
-          // No shortcut on purpose, the same reason `Rename` and `Delete` have none: the global key handler is the
-          // owner of Alt+... combinations and ending a session from a keystroke is not something to add unasked.
+          // 'exit_to_app' and 'account_circle' are long-standing Material Icons ligatures, the set `main.ts` imports.
+          // No shortcut on purpose, as for `Rename` and `Delete`: the global key handler owns the Alt+... keys.
           icon: 'exit_to_app',
           command: () => sessionLogout(),
-          // Says what it does and promises nothing about where the browser lands afterwards: the address the backend
-          // sends a completed logout to is the backend's own configured post-logout address, not this file's call.
+          // Says what it does and promises nothing about where the browser lands: the post-logout address is the
+          // backend's own configured one.
           tooltip: msg('menu.session.logout.tip'),
         },
       ],

@@ -5,35 +5,25 @@ import { listModels } from '../features/assistant/llm';
 import type { RequestExtra, ToolDef } from '../features/assistant/types';
 
 /*
- * 2026-12-19 (ROUTE A, the same act as `assistantSessionStore.ts` -- the owner's ordered word VERBATIM "Delegate A to
- * a worker and fix that already, I guess this is the source", after his report VERBATIM "this is not the same
- * assistant ai instance in the mobile mode") -- THE ASSISTANT'S SIDE OF THE REQUEST: where it connects, with which
- * key, which model, which protocol options, and what that server listed when last asked. ONE PER APP.
+ * The assistant's side of the request: endpoint, key, model, protocol options, and what that server listed when last
+ * asked. ONE PER APP, the twin of `assistantSessionStore.ts`; both files inside the 250-line aim (D20).
  *
- * All four groups were per-call state. `useStoredEndpoint.ts`, `useStoredKeyModel.ts`, `useRequestSettings.ts` and
- * `useModelList.ts` each made their refs inside the setup of a component `BrowseView.vue` mounts TWICE
- * (`<AssistantChat />` at `DesktopLayout.vue` :229 and at `MobileLayout.vue` :164), so the mobile half and the
- * desktop half each held their own answer to "which model, which protocol, which thinking level, which tools" -- the
- * instance identity the owner's report names. The CHOICE (a store, not module-level refs) and its reasons stand in
- * `assistantSessionStore.ts`, dated the same stop; what that file also records is what stays per mount.
+ * The four groups were per-call state -- `useStoredEndpoint.ts`, `useStoredKeyModel.ts`, `useRequestSettings.ts` and
+ * `useModelList.ts` each made their refs in the setup of a component `BrowseView.vue` mounts TWICE
+ * (`<AssistantChat />` in `DesktopLayout.vue` and in `MobileLayout.vue`), so the mobile half and the desktop half
+ * each held its own answer to "which model, which protocol, which thinking level, which tools". They travel
+ * together because the list is fetched with the endpoint and the key and the body is built with the model: one store
+ * means every read stands inside the store that owns it. The store-vs-module-refs choice, and what stays per mount,
+ * stand in `assistantSessionStore.ts`.
  *
- * THE MODE WATCH moved here for the side-effect rule (0 double fetch). It used to stand in `useModelList()`, i.e.
- * once per mounted `ControlsRow`, and two `ControlsRow`s read the SAME `openaiMode` from this stop on -- left there,
- * one flip would have asked `/models` twice. It stands here, once per Pinia instance. The dialog-open half of the
- * trigger stays in `useModelList()`: a mount can only open its own dialog, so opening settings still wakes ONE fetch.
- *
- * WHY THESE FOUR GROUPS TRAVEL TOGETHER: the model list is fetched with the endpoint and the key, and the request
- * body is built with the model -- one store means every read stands inside the store that owns it. The session,
- * tab, message and reply state stands beside it in `assistantSessionStore.ts`. Both files stay inside the 250-line
- * aim (D20).
+ * The mode watch stands here for the side-effect rule (0 double fetch): in `useModelList()` it was once per mounted
+ * `ControlsRow`, and both read the SAME `openaiMode`, so one flip would have asked `/models` twice. The dialog-open
+ * half of the trigger stays in `useModelList()` -- a mount opens only its own dialog, so it still wakes ONE fetch.
  */
 
-/* 2026-12-19 (REMAINS row 3 item 2, the owner's ordered FIX): every key this store reads and writes moved to the
- * ONE `notenode.*` namespace. The legacy rows are copied once at boot by `./legacyStorageMigration.ts` -- that
- * file's header carries the re-taken inventory, the copies-never-deletes rule and the marker idempotence -- and
- * every reader below switched. The prose above that kept the `apiKey` / `model` spellings, and the
- * `fcp_endpoint` write named at :82, stand as the record of the stops that wrote them; 0 legacy row is deleted
- * here -- that removal is the owner's future act, named in the migration file. */
+/* Every key this store reads and writes stands in the ONE `notenode.*` namespace (REMAINS row 3 item 2). The legacy
+ * rows are copied once at boot by `./legacyStorageMigration.ts`, whose header carries the inventory, the
+ * copies-never-delete rule and the marker idempotence; 0 legacy row is deleted here. */
 const ENDPOINT_KEY = 'notenode.endpoint';
 const DEFAULT_ENDPOINT = 'http://localhost:8080/v1';
 const API_KEY_KEY = 'notenode.apiKey';
@@ -41,21 +31,15 @@ const MODEL_KEY = 'notenode.model';
 const THINKING_STORAGE = 'notenode.thinkingLevel';
 const DEFAULT_THINKING: ThinkingLevel = 'medium';
 
-/* 2026-12-19 (REMAINS row 3 item 1, the owner's ordered FIX): the literal model name is no longer THE default -- it
- * is the LAST RESORT, and the default now resolves from the list this store fetches. MEASURED at 1c89644, re-taken
- * not inherited: the literal stood at ONE site (`grep -rn "Tiel-Coder" src e2e` answered 1, this file's :33), and a
- * boot fetch of `/models` stands 0 -- the call sites of `fetchModels()` are exactly THREE triggers: the settings
- * dialog opening (`../features/assistant/composables/useModelList.ts:48`), the `openaiMode` flip (the watch below),
- * and the dialog's refresh click (`../features/assistant/components/SettingsModelField.vue:84`). So the empty-list
- * state the fix asked me to prove before keeping the literal EXISTS as measured fact: `models` starts at `[]` here
- * and 0 fetch has answered by the time the store (and the model input it seeds) is created. The exact condition of
- * this constant, named: it answers ONLY when (a) no model is stored AND (b) the `/models` list is empty or has not
- * been fetched yet -- i.e. every read before the first successful fetch, and every read after a fetch that failed
- * or listed nothing. The resolution order, pinned in `./assistantRequestStore.test.ts`: a stored model beats the
- * list; empty storage + a fetched list answers the list's FIRST USABLE entry (first non-blank id after trim --
- * `listModels` sorts alphabetically and drops only 0-length ids, so a whitespace id can still arrive); list
- * unavailable answers this constant. 0 network behavior moved: 0 request was added, the three triggers above are
- * the ones that already asked. */
+/* The model name is the LAST RESORT, not the default (REMAINS row 3 item 1). The order, pinned in
+ * `./assistantRequestStore.test.ts`: a stored model wins; empty storage + a fetched list answers the list's FIRST
+ * USABLE entry; an empty or unfetched list answers this constant. The condition of the constant, named: it answers
+ * only when no model is stored AND the list is empty or not fetched yet. Nothing asks `/models` at boot --
+ * `fetchModels()` has exactly THREE triggers (the settings dialog opening in
+ * `../features/assistant/composables/useModelList.ts`, the `openaiMode` watch below, the dialog's refresh click in
+ * `../features/assistant/components/SettingsModelField.vue`) and `models` starts `[]`, so an unset model boots on the
+ * last resort until the first fetch lands; 0 request was added by this rule. `listModels` sorts alphabetically and
+ * drops only 0-length ids, so a whitespace id can still arrive: hence the trim in `firstUsableModel` below. */
 const LAST_RESORT_MODEL = 'Tiel-Coder-35B-A3B-UD-IQ3_XXS';
 
 /** The first entry of a fetched model list that a request could actually name: the first id that is not blank
@@ -68,26 +52,26 @@ function firstUsableModel(list: string[]): string {
   return '';
 }
 
-/** The selectable thinking/reasoning level: 'off' disables the phase, else low|medium|high. It moved here with the
- *  state it names; `useRequestSettings.ts` re-exports the name, so `ControlsRow.vue` and `SettingsModelField.vue`
- *  needed 0 import edit. */
+/** The selectable thinking/reasoning level: 'off' disables the phase, else low|medium|high.
+ *  `useRequestSettings.ts` re-exports the name, so `ControlsRow.vue` and `SettingsModelField.vue` needed 0 import
+ *  edit. */
 export type ThinkingLevel = 'off' | 'low' | 'medium' | 'high';
 
 export const useAssistantRequestStore = defineStore('assistantRequest', () => {
-  // THE PERSISTED ENDPOINT -- moved 2026-12-19 out of `useStoredEndpoint.ts`: its two keys, its env read, its default
-  // chain and its normalizing watch. The precedence block below is that file's own wording, moved with the code.
+  // THE PERSISTED ENDPOINT (moved out of `useStoredEndpoint.ts`): its two keys, its env read, its default chain and
+  // its normalizing watch. The precedence block below is that file's own wording, moved with the code.
   // Portable endpoint: persisted so the built app can point at whatever llama.cpp
   // you have. Precedence: VITE_ENDPOINT (build-time default) > your last-used
   // endpoint > the localhost default. This keeps build-time config meaningful
   // while remembering the user's connection across runs.
   const envEndpoint =
-    // `noPropertyAccessFromIndexSignature` (tsconfig.app.json :26): the env key is read with brackets, the shape
-    // `src/flags.ts` :15 spells for every `import.meta.env` read in this app.
+    // `noPropertyAccessFromIndexSignature` (tsconfig.app.json): the env key is read with brackets, the shape
+    // `src/flags.ts` spells for every `import.meta.env` read in this app.
     ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.['VITE_ENDPOINT'] || '').trim();
   const endpoint = ref(envEndpoint || (localStorage.getItem(ENDPOINT_KEY) || '').trim() || DEFAULT_ENDPOINT);
   // Persist the endpoint whenever it changes. Trims it, and refills the default
-  // when cleared, so the app always has a usable, whitespace-free connection. ONE watcher now, where the two mounts
-  // used to hold two -- the double `fcp_endpoint` write this act removes.
+  // when cleared, so the app always has a usable, whitespace-free connection. ONE watcher for the whole app, where
+  // the two mounts each held one: one write per change.
   watch(endpoint, (v) => {
     const trimmed = (v || '').trim();
     const next = trimmed || DEFAULT_ENDPOINT;
@@ -95,14 +79,13 @@ export const useAssistantRequestStore = defineStore('assistantRequest', () => {
     localStorage.setItem(ENDPOINT_KEY, endpoint.value);
   });
 
-  // THE KEY / MODEL INPUTS -- moved 2026-12-19 out of `useStoredKeyModel.ts`: the two refs read off localStorage and
-  // the five handlers that write and clear them. The keys keep their spellings (`apiKey`, `model`).
+  // THE KEY / MODEL INPUTS (moved out of `useStoredKeyModel.ts`): the two refs read off localStorage and the five
+  // handlers that write and clear them. A value is written to storage only when non-empty.
   const keyInput = ref((localStorage.getItem(API_KEY_KEY) || '').trim());
-  // THE MODEL, RESOLVED (REMAINS row 3 item 1, 2026-12-19): stored model first; at creation the list has not been
-  // asked yet (`models` stands `[]` further down and the three fetch triggers all need a press or a flip), so an
-  // unset model boots on the named last resort; the `watch(models)` in the /models section below re-resolves an
-  // unset model to the list's first usable entry the moment any fetch lands. `setModel`/`clearModel` below keep
-  // their storage semantics untouched: a stored value is exactly what wins over the list.
+  // THE MODEL, RESOLVED (REMAINS row 3 item 1): stored model first. At creation the list has not been asked yet
+  // (`models` stands `[]` below and the three fetch triggers all need a press or a flip), so an unset model boots on
+  // the named last resort; the `watch(models)` in the /models section re-resolves an unset model to the list's first
+  // usable entry the moment a fetch lands. `setModel`/`clearModel` keep their storage semantics untouched.
   const modelInput = ref((localStorage.getItem(MODEL_KEY) || '').trim() || LAST_RESORT_MODEL);
 
   function setModel(v: string) {
@@ -131,28 +114,21 @@ export const useAssistantRequestStore = defineStore('assistantRequest', () => {
     localStorage.removeItem(MODEL_KEY);
   }
 
-  // THE OPTIONAL REQUEST SETTINGS -- moved 2026-12-19 out of `useRequestSettings.ts`, reads and writes unchanged.
+  // THE OPTIONAL REQUEST SETTINGS (moved out of `useRequestSettings.ts`): reads and writes unchanged.
   const rpProgress = ref(localStorage.getItem('notenode.returnProgress') !== 'false');
   // '' means "use default (1)" for the interval input.
   const pingInput = ref(localStorage.getItem('notenode.ssePingInterval') || '1');
-  /* BUILT-IN TOOLS DEFAULT OFF (2026-12-20, the "thinking streams, no answer" debug -- the ScopedChat2 fix
-   * `19eb3de` ported, and RE-TAKEN here at this stop on the live server 127.0.0.1:8080 with
-   * qwen3.8-flash-next-iq3_xxs and the body `requestExtra()` below builds, `curl -sN`, 0 paraphrase).
-   * WHAT WAS BROKEN: with the two built-in tools SENT BY DEFAULT, the tool-leaning prompt "What is the current date
-   * and time?" answered as a TOOL_CALLS turn -- 48 stream lines / 22 `data:` lines: 2 bare `: keep-alive` comments,
-   * the role-first chunk whose content is `""`, 16 `reasoning_content` deltas, 3 `delta.tool_calls` deltas, one
-   * `finish_reason: "tool_calls"` chunk, `data: [DONE]`, and 0 content delta. `../features/assistant/llm.ts`
-   * `handleLine` reads content and reasoning only (by design) and this client EXECUTES NO tool call (0 tool loop, 0
-   * result ever fed back), so `live.content` stayed empty and `../features/assistant/composables/useSend.ts:93`
-   * settled the reply '(empty response)': the thinking streamed, the answer never appeared. Same prompt, same body
-   * WITHOUT `tools`: 480 lines / 238 `data:` lines, `finish_reason: "stop"`, 201 reasoning deltas and 34 content
-   * deltas -- a full streamed answer. The stream itself is 0 part of the fault; `../features/assistant/llm.ts`
-   * carries both shapes whole, pinned in `../features/assistant/realCapturedStreamShape.test.ts`.
-   * THE FIX, one default: `notenode.useTools` now OFFS unless persisted 'true'. The header toggles stay for a user
-   * who means it, and a persisted 'true' (its own press, or a `fcp_use_tools` row copied by
-   * `./legacyStorageMigration.ts`) still restores both tools. 0 name moved, 0 other default moved, 0 tool definition
-   * removed -- and the read now matches what `persistSetting` actually stores: it WRITES 'true' and REMOVES the key
-   * when off, so the old `!== 'false'` test could never see an unchecked box across a reload. */
+  /* BUILT-IN TOOLS DEFAULT OFF. With the two built-in tools SENT BY DEFAULT, a tool-leaning prompt answers a
+   * `finish_reason: "tool_calls"` turn carrying 0 content delta (measured on the live llama.cpp server with the body
+   * `requestExtra()` builds): `../features/assistant/llm.ts` `handleLine` reads content and reasoning only (by
+   * design) and this client EXECUTES NO tool call (0 tool loop, 0 result ever fed back), so `live.content` stayed
+   * empty and `../features/assistant/composables/useSend.ts` settled the reply '(empty response)' -- the thinking
+   * streamed, the answer never appeared. The same body WITHOUT `tools` answers `finish_reason: "stop"` with reasoning
+   * AND content deltas: a full streamed answer, and `../features/assistant/llm.ts` carries both shapes whole (pinned
+   * in `../features/assistant/realCapturedStreamShape.test.ts`). So `notenode.useTools` reads ON only from a persisted
+   * 'true' -- its own press, or a `fcp_use_tools` row copied by `./legacyStorageMigration.ts` -- and the read matches
+   * what `persistSetting` actually stores: it WRITES 'true' and REMOVES the key when off, so the old `!== 'false'`
+   * test could never see an unchecked box across a reload. 0 tool definition removed. */
   const useTools = ref(localStorage.getItem('notenode.useTools') === 'true');
   const toolsTime = ref(localStorage.getItem('notenode.toolTime') !== 'false');
   const toolsInfo = ref(localStorage.getItem('notenode.toolInfo') !== 'false');
@@ -178,7 +154,7 @@ export const useAssistantRequestStore = defineStore('assistantRequest', () => {
   // Restore the optional request settings to the documented default.
   function resetRequestSettings() {
     rpProgress.value = true;
-    useTools.value = false; // the 2026-12-20 default: built-in tools OFF (see the ref block above)
+    useTools.value = false; // the default: built-in tools OFF (see the ref block above)
     toolsTime.value = true;
     toolsInfo.value = true;
     openaiMode.value = false;
@@ -248,8 +224,8 @@ export const useAssistantRequestStore = defineStore('assistantRequest', () => {
     return extra;
   }
 
-  // THE /models LIST -- moved 2026-12-19 out of `useModelList.ts`: the three refs and `fetchModels()`, read off the
-  // endpoint and the key at the moment of the press, exactly as the deps getters did.
+  // THE /models LIST (moved out of `useModelList.ts`): the three refs and `fetchModels()`, read off the endpoint and
+  // the key at the moment of the press, exactly as the deps getters did.
   const models = ref<string[]>([]);
   const modelsLoading = ref(false);
   const modelsError = ref('');
@@ -273,12 +249,11 @@ export const useAssistantRequestStore = defineStore('assistantRequest', () => {
     fetchModels();
   });
 
-  // THE DEFAULT RE-RESOLVES WHEN A LIST LANDS (REMAINS row 3 item 1, 2026-12-19): with no model stored, the first
-  // usable entry of the list becomes this store's model -- the boot last resort gives way to the server's real
-  // answer without 0 new request (this watch reads the fetches the three triggers already make). A stored model is
-  // read from storage here and beats the list; a fetch that failed or listed nothing (`fetchModels` sets `models`
-  // to `[]` in both cases) re-seeds nothing. A cleared model (`clearModel` below removes the stored row) is an
-  // unset model again, so the next landed list seeds it too -- the same refill a fresh boot gets.
+  // THE DEFAULT RE-RESOLVES WHEN A LIST LANDS (REMAINS row 3 item 1): with no model stored, the first usable entry
+  // of the list becomes this store's model -- the boot last resort gives way to the server's real answer with 0 new
+  // request (this watch reads only the fetches the three triggers already make). A stored model is read from storage
+  // here and beats the list; a fetch that failed or listed nothing (`fetchModels` sets `models` to `[]` in both
+  // cases) re-seeds nothing. A cleared model is an unset model again, so the next landed list seeds it too.
   watch(models, (list) => {
     const stored = (localStorage.getItem(MODEL_KEY) || '').trim();
     if (stored) return;

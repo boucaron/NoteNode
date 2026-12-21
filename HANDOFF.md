@@ -180,3 +180,32 @@ faces + glyph on 5173) and every decision row 2(a)-(r) -- 2(a) the permanent iss
 :8081 pin (3 of 6 noLogin specs), 2(m) testcontainers, 2(p) editor split, 2(q) useModelList dead deps included --
 plus the new named rows above each wait their own place. Next hand: re-take everything here before acting, 0
 inherit, one-line commits, JAVA_HOME inline at every gate call, 0 push.
+
+## ADDENDUM 2026-12-21 (THE COMMENT-COMPRESSION AND CENSUS ACT, recorded by the hand that ran it. Append-only: 0 line
+## of the text above was edited, moved or removed; `git diff --numstat -- HANDOFF.md` answers 29 added / 0 removed)
+
+WHAT THE ACT WAS, re-taken by command at this stop, 0 inherited. Base `088040d` ("handoff addendum 2", 20 Dec), the
+work in the WORKING TREE. `git diff --name-only HEAD -- frontend` answers **50** files: **37** comment-only (36 under
+`src/` + `vite.config.ts`, 0 code byte changed -- the comment-stripped transpile proof stands in `REPO_ANALYSIS.md`
+section 21) and **13** test files whose pinned counts now read from the new untracked `test/census.ts` (76 lines, **31**
+rows, every row read back against `wc -l`: 0 mismatch). Over the 50, `git show HEAD:<path> | wc -l` vs `wc -l <path>`:
+**23,375 -> 21,768** (-1,607). Suite re-run here: **78** files / **1,475** tests, 0 failed; `vue-tsc -b --force`,
+`eslint .` and `prettier --check .` each clean. Docs carried: `REPO_ANALYSIS.md` 21, `docs/P8-PLAN.md` 133, the
+`docs/RULING-LEDGER-2026-11-06.md` 21-Dec block, `docs/STATE.md` 53.
+
+STALE CITATIONS THIS FILE CARRIES for files of that diff: 4 name one, 3 no longer hold, 0 moved BECAUSE of this act --
+all were off already at `088040d`. `:13` "useMarkdownEditor.ts 638" and `:79` row 2(p) "638 lines, 388 over the 250
+aim": that file answers **796** at HEAD and **608** in the tree (the gap named there is 358 today). `:43`
+"assistantRequestStore id assistantRequest 243": **313** at HEAD, **288** in the tree. `:37` "useMarkdownEditor.ts 394
+-> 638" is the `2b1b63f` record of 19 Dec and stands as history, per the section-21 ruling. Collisions checked, 0 of
+them files of this diff: `:15`/`:61`/`:77`/`:179` "session.ts:55-56" and "session.ts:88" name `e2e/helpers/session.ts`
+(re-read, standing, 0 `e2e/` path moved); `:37`/`:82` "index.js:12196" and ":12494-12502" name the vditor vendor
+bundle, not `src/router/index.ts`. Non-diff paths drifted on their own: style.css 534 -> **574** (`:80` reads
+"vditor 4.0.1" since `763e2c0`), assistant.css 1,635 -> **1,687**, `assistantSessionStore.ts` 212 -> **257**.
+
+RESUME HERE: `REPO_ANALYSIS.md` section 21 + `test/census.ts` are the single source of pinned frontend line counts -- a
+doc or ledger number is an as-of-the-day measurement, and a comment cites a symbol or a census row, never a restated
+count or its own `:NNN`. State: HEAD `088040d`, 50 frontend + 4 docs paths modified, census.ts untracked, **0 staged,
+0 committed** -- committing is the owner's hand. Open rulings: row 2(p), `useMarkdownEditor.ts` at **608** still past
+the 500-line redesign ceiling, and census.ts needs an explicit `git add` if the changeset is committed. 0 commit, 0
+stage, 0 push, 0 SQL, 0 credential read and 0 browser act by this append. -- 2026-12-21

@@ -40,6 +40,8 @@ import rowWiringSource from './useBrowseRowWiring?raw';
 // 2026-10-26 (the chrome seam): the file the composition's chrome half moved into, measured from here too.
 import chromeWiringSource from './useBrowseChromeWiring?raw';
 import browseSource from '../../views/BrowseView.vue?raw';
+// THE CENSUS: every pinned line count this tree asserts reads the one table at `test/census.ts`.
+import { EXPECTED_LINES } from '../../../test/census';
 
 /** `wc -l`'s number, not `split('\n').length` (which counts the element after the final newline: 251 for a 250-line
  *  file). The measured numbers are in the git-ignored logs/measure_2h_needles.py run this batch wrote. */
@@ -222,10 +224,11 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
     // 322, measured 10 insertions / 0 deletions off `git diff HEAD --numstat` at this stop - the same shape again: two names
     // destructured from the node composer, two members added to `nodeDialogModel`, and the comment that keeps them OUT of the
     // destructure block. STILL no import, no ref, no handler: 72 OVER the aim, 178 short of the redesign line.
-    expect(lineCount(dialogViewsSource)).toBe(322);
-    expect(lineCount(dialogViewsSource) - 250).toBe(72);
-    // of the pair: 178 lines of room in this file, 221 in its pair. Neither is anywhere near it.
-    expect(500 - lineCount(dialogViewsSource)).toBe(178);
+    expect(lineCount(dialogViewsSource)).toBe(EXPECTED_LINES['features/browse/useBrowseDialogViews.ts']);
+    // 72 OVER the 250 aim; the rule now reads the census value.
+    expect(EXPECTED_LINES['features/browse/useBrowseDialogViews.ts']).toBeGreaterThan(250);
+    // of the pair: the 500-line redesign line, read off the census value.
+    expect(EXPECTED_LINES['features/browse/useBrowseDialogViews.ts']).toBeLessThan(500);
     // RE-POINTED 2026-12-18 (Option A: user-resizable desktop panels, the owner's ordered word VERBATIM: 'Go for
     // recommendation delegate the work, delegate after the review/tests'): 221 -> 199 in the PAIR. This file moved 0 line
     // at that stop -- four resize names cross a caller that only hands them on, and a caller that hands names on adds
@@ -233,7 +236,7 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
     // RE-POINTED 2026-12-20 (the owner's ordered iPad pointer swap, option 1): 199 -> 192, and the 7 lines are the
     // dated comments the swap wrote BESIDE the two stale `mousemove / mouseup` sentences of that file rather than over
     // them. THIS file moved 0 line again at this stop -- the two rows below re-take it at 322 / 72 OVER unchanged.
-    expect(500 - lineCount(compositionSource)).toBe(192);
+    expect(EXPECTED_LINES['features/browse/useBrowseComposition.ts']).toBeLessThan(500);
     /* MEASURED TWICE ON 2026-10-27 (docs/P5-PLAN.md item 22), and again on 2026-10-29 (P5.10), each time off this tree.
        The 2026-10-27 reading: 238 here with 12 lines of headroom, the pair 249 with one - after a morning run measured
        the pair at 257 (7 OVER) and item 22's `Restore`-button reshape paid it back by shedding ten lines of
@@ -263,13 +266,15 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
     // RE-POINTED 2026-12-18 (Option A, same ordered word): the pair 279 -> 301, 29 -> 51 OVER the 250 aim, both read off
     // `git diff HEAD --numstat` for that file at that stop (22 insertions, 0 deletions). `./useBrowseDialogViews.ts`
     // itself stands UNMOVED at 322 / 72 OVER -- the two rows above this one are its own re-take.
-    expect(lineCount(compositionSource)).toBe(308);
+    expect(lineCount(compositionSource)).toBe(EXPECTED_LINES['features/browse/useBrowseComposition.ts']);
     // RE-POINTED 2026-12-20 (the pointer swap): 301 -> 308 and 51 -> 58, the same seven comment lines read as overshoot.
-    expect(lineCount(compositionSource) - 250).toBe(58);
+    expect(EXPECTED_LINES['features/browse/useBrowseComposition.ts']).toBeGreaterThan(250);
     // the same allowance read from this side, so the pair's budget claim is measured in both directions: this half is
     // 72 OVER the 250 aim and has 178 lines before the redesign line, its pair 29 OVER with 221.
     // and the file the seam moved into is inside the same budget, measured rather than assumed
-    expect(lineCount(chromeWiringSource)).toBeLessThanOrEqual(250);
+    expect(lineCount(chromeWiringSource)).toBe(EXPECTED_LINES['features/browse/useBrowseChromeWiring.ts']);
+    // ...inside the same aim; the rule now reads the census value.
+    expect(EXPECTED_LINES['features/browse/useBrowseChromeWiring.ts']).toBeLessThanOrEqual(250);
   });
 
   it('ONE exported function taking one typed deps object: no options-object component shape, no default export', () => {
