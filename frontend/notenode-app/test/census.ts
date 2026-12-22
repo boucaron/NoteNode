@@ -24,11 +24,11 @@
 export const EXPECTED_LINES: Record<string, number> = {
   // The flag reader, the locale table, the dictionary composer.
   'flags.ts': 90,
-  'i18n/locale.ts': 305,
+  'i18n/locale.ts': 280,
   'i18n/messages.ts': 308,
 
   // The menu: the two group files and the component that renders them.
-  'features/ui/menuGroups.ts': 350,
+  'features/ui/menuGroups.ts': 329,
   'features/ui/menuGroupsScreenAndSession.ts': 259,
   'components/MenuList.vue': 221,
 

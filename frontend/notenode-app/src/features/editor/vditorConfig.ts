@@ -3,16 +3,15 @@ import { Notify } from 'quasar';
 import { msg } from '../../i18n/messages';
 
 /**
- * P4.6 (docs/P4-PLAN.md §E.1, MASTER_PLAN.md §8.1: "the toolbar arrays appear **twice**, ~120 lines of inline
- * SVG → one `vditorConfig.ts` with `desktopToolbar()` / `mobileToolbar()`") — what `Browse.vue` built inline
- * inside `onMounted`, twice. Both arrays began with the same two entries (`save`, and the `sponsor` button whose
- * tip says "List Attachments"), each carrying its own copy of the same inline SVG: that is the duplication §8.1
- * counts. Here each glyph and each button is declared once, and the handlers are parameters, not closures over
- * a view. Nothing is decided anew: the entry objects are verbatim — same `name`, `tip`, `tipPosition`,
- * `className`, `hotkey: ''`, same `'|'` separators, same sub-toolbars, same order — only the two `click()`
- * bodies changed, and `vditorConfig.test.ts` pins both lists as data (SVG strings and upload options included).
- * NOT here: the `new Vditor(...)` call (the composable owns the instance and the mount) or the `#vditor` /
- * `#vditorMobile` `<div>`s, which belong to `DesktopLayout.vue` / `MobileLayout.vue`.
+ * The note-editor toolbar arrays and the upload hooks, lifted out of `Browse.vue` (`P4.6`, MASTER_PLAN.md
+ * §8.1: the two bar arrays appeared inline twice, each carrying its own copy of the same SVG). Here every
+ * glyph and button is declared once, and handlers are parameters, not closures over a view. Nothing is
+ * decided anew: the entry objects are verbatim -- same `name`, `tipPosition`, `className`, `hotkey: ''`,
+ * `'|'` separators, sub-toolbars and order; only the `click()` bodies changed.
+ * `vditorConfig.test.ts` pins both bars as data (SVG strings and upload options included).
+ * NOT here: the `new Vditor(...)` call (the composable owns the instance and the mount) nor the `#vditor`
+ * / `#vditorMobile` `<div>`s, which `DesktopLayout.vue` and `MobileLayout.vue` render; the attachments
+ * dialog its `sponsor` button opens is `P4.7`'s.
  */
 
 /* The two things the toolbars reach back into the view for: the `save` button (`className: 'right'`, both
@@ -21,13 +20,13 @@ export interface VditorToolbarHandlers {
   onSave(): void;
   onShowAttachments(): void;
   /** 2026-12-19 (the toolbar-button act): the third custom button -- it hands the editor's selection to the
-   *  assistant draft, the SAME body the `Ctrl+Shift+K` chord calls (`transferSelectionToAssistant`, which lives
-   *  in `./useMarkdownEditor.ts` -- the read, the preview-half fallback and the store write are NOT here). */
+   *  assistant draft, the SAME body the `Ctrl+Shift+K` chord calls. The selection read, the preview-half
+   *  fallback and the store write live in `./useMarkdownEditor.ts`, not here. */
   onTransferToAssistant(): void;
 }
 
-/** `DesktopLayout.vue` renders `<div id="vditor">`, `MobileLayout.vue` `<div id="vditorMobile">`. Both are always
- *  mounted — only CSS hides one — which is why `P4.fix-2` rebuilt into whichever container became visible (D-3). */
+/** `DesktopLayout.vue` renders `<div id="vditor">`, `MobileLayout.vue` `<div id="vditorMobile">`; both are
+ *  always mounted -- only CSS hides one -- which is why `P4.fix-2` rebuilt into whichever became visible (D-3). */
 export const EDITOR_CONTAINER_IDS = { desktop: 'vditor', mobile: 'vditorMobile' } as const;
 
 /** Which container the live instance mounts into: maps `useLayoutPanels`'s active-layout flag (D18) to an id. */
@@ -40,9 +39,9 @@ export function editorTheme(isDark: boolean): 'dark' | 'classic' {
   return isDark ? 'dark' : 'classic';
 }
 
-/* The inline SVG glyphs, each declared ONCE (both toolbars used to carry their own copy). Each string below is
-   a verbatim slice of `Browse.vue`, spliced out of the source file and never retyped: the save glyph was byte-
-   identical on `Browse.vue:594` and `:653`, the attachments glyph on `:606` and `:665` (measured pre-splice). */
+/* The inline SVG glyphs, each declared ONCE (both toolbars used to carry their own copy). Each string is
+   a verbatim slice of `Browse.vue`, spliced out and never retyped: the save glyph was byte-identical at
+   `Browse.vue:594` and `:653`, the attachments glyph at `:606` and `:665` (measured pre-splice). */
 const SAVE_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none"  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>    <rect x="7" y="3" width="8" height="5" rx="1" ry="1"/>  <path d="M7 15h10v5H7z"/> </svg>';
 
@@ -53,21 +52,22 @@ const MOBILE_TEXT_ICON_SVG =
 const MOBILE_BLOCK_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="32" height="32" fill="none"><rect x="170" y="120" width="684" height="784" rx="120" fill="#FAFCFB" stroke="#141414" stroke-width="36"/><path d="M360 260 H560 C640 260 690 310 690 390 C690 450 650 500 590 515 C670 530 720 590 720 660 C720 760 650 840 530 840 H360 Z" stroke="#141414" stroke-width="72" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M380 320 H560 C610 320 640 350 640 390 C640 440 600 470 540 470 H380 Z" fill="#EFAFF9"/><path d="M380 560 H580 C640 560 680 600 680 660 C680 720 630 770 540 770 H380 Z" fill="#EA64F9"/></svg>';
 
-/* 2026-12-19 (the toolbar-button act -- the owner ordered a SMALL BUTTON IN THE EDITOR TOOLBAR so the editor ->
-   assistant transfer can be checked visibly). THE GLYPH IS PLAIN TEXT, ASCII `AI`, not SVG art: Vditor renders a
-   custom entry's `icon` as `innerHTML` on a `button` (`node_modules/vditor/src/ts/toolbar/MenuItem.ts:31-36`) and
-   its `genItem` hands EVERY name that is not a vendor name to `Custom` (`ts/toolbar/index.ts:175-177`), which binds
-   `menuItem.click` -- the same path `save` travels. One `<text>` inside the same 24-box the save glyph uses keeps
-   the bar consistent; `AI` is the word this app already answers for the assistant (`layout.mode.assistant.label`). */
+/* 2026-12-19 (the toolbar-button act): a small transfer button in the editor bar, checked visibly. THE
+   GLYPH IS PLAIN TEXT, ASCII `AI`, not SVG art: Vditor renders a custom entry's `icon` as `innerHTML` on
+   a `button` (`vditor/src/ts/toolbar/MenuItem.ts:31-36`), and `genItem` hands every name that is not a
+   vendor name to `Custom`, which binds `menuItem.click` (`ts/toolbar/index.ts:175-177`) -- the same path
+   `save` travels. A `<text>` glyph in the same 24-box as the save glyph keeps the bar consistent; `AI`
+   is the word this app already answers for the assistant
+   (`layout.mode.assistant.label`). */
 const TRANSFER_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><text x="12" y="16" text-anchor="middle" font-size="11" font-family="Arial, Helvetica, sans-serif" fill="currentColor">AI</text></svg>';
 
 /* The two shared entries, built once (each toolbar used to carry its own copy). */
-/* P8 ROW `R8.3` GROUP D (2026-11-07): the two `tip` words below are rows of `src/i18n/messages.ts` now, asked when a
-   toolbar array is built. ONE MEASURED LIMIT, named rather than smoothed: a `tip` is Vditor's own hover word and Vditor
-   fixes the language of an instance when that instance is BUILT (`node_modules/vditor/src/index.ts:89`), so pressing a
-   language changes these two labels only when the editor is rebuilt -- the rebuild path is `./useMarkdownEditor.ts`'s
-   watch on the layout, and the wider half of that wall is `R4`, ruled and unwritten. */
+/* 2026-11-07 (`R8.3` GROUP D): the two `tip` words below are rows of `src/i18n/messages.ts` now, asked
+   when a toolbar array is built. ONE MEASURED LIMIT, named: Vditor fixes an instance's language when the
+   instance is BUILT (`vditor/src/index.ts:89`), so a language press changes these labels only on an editor
+   rebuild -- the rebuild path is `./useMarkdownEditor.ts`'s layout watch, and the wider half of that wall
+   (`R4`) is ruled but unwritten. */
 const saveEntry = (handlers: VditorToolbarHandlers) => ({
   hotkey: '',
   name: 'save',
@@ -92,11 +92,11 @@ const attachmentsEntry = (handlers: VditorToolbarHandlers) => ({
   },
 });
 
-/* THE THIRD CUSTOM ENTRY (2026-12-19, dated), built on the `saveEntry` idiom verbatim: `hotkey: ''`, a name Vditor
-   does not own, `tipPosition: 's'`, an i18n `tip` (the same wall the two above carry -- a `tip` is fixed when the
-   instance is BUILT), `className: 'right'`, and a `click` that only calls the handler it was handed. The transfer
-   body -- instance guard, selection read, preview-half fallback, store write, and the `Notify` that makes the
-   result visible -- lives in `./useMarkdownEditor.ts`, shared with the `Ctrl+Shift+K` chord. */
+/* THE THIRD CUSTOM ENTRY (2026-12-19), built on the `saveEntry` idiom: `hotkey: ''`, a name Vditor does
+   not own, `tipPosition: 's'`, an i18n tip (fixed at instance build, as above), `className: 'right'`, and
+   a `click` that only calls the handler it was handed. The transfer body -- instance guard, selection
+   read, preview-half fallback, store write, result Notify -- lives in `./useMarkdownEditor.ts`, shared
+   with the `Ctrl+Shift+K` chord. */
 const transferEntry = (handlers: VditorToolbarHandlers) => ({
   hotkey: '',
   name: 'transfer-to-assistant',
@@ -147,11 +147,11 @@ export function desktopToolbar(handlers: VditorToolbarHandlers) {
     'edit-mode',
     {
       name: 'more',
-      /* ASK 56 "(a)" (2026-11-05): `info` is dropped from BOTH bars of the note editor, in this file and in the
-         mobile list below. Vditor's Info dialog markup is baked in its own `toolbar/Info.ts:15` and carries
-         `<img src="https://unpkg.com/vditor/dist/images/logo.png">`, which the `cdn` option cannot redirect; that is
-         the one vendored asset (2,050 B, already local at `public/vditor/dist/images/logo.png`) `scripts/cdn-audit.py`
-         counts as still asked from an outside host. No entry on the bar means no click path to it. */
+      /* ASK 56 "(a)" (2026-11-05): `info` is dropped from BOTH bars of the note editor, in this file and in
+         the mobile list below. Vditor's Info dialog markup is baked into its own `toolbar/Info.ts:15` and
+         carries an `<img>` from unpkg.com, which the `cdn` option cannot redirect; that is the one vendored
+         asset (2,050 B, already local at `public/vditor/dist/images/logo.png`) `scripts/cdn-audit.py` counts
+         as still asked from an outside host. No bar entry means no click path to it. */
       toolbar: ['both', 'code-theme', 'content-theme', 'export', 'outline', 'preview', 'devtools', 'help'],
     },
   ];
@@ -160,32 +160,32 @@ export function desktopToolbar(handlers: VditorToolbarHandlers) {
 /* THE BAR IS BUILT FOR THE BOX IT STANDS IN -- 2026-12-20 (the owner's ordered iPad fix, option 2: the narrow-column
    toolbar). WHY THIS FILE HAS TO DECIDE IT AT ALL, read off the vendor and not assumed:
     - THE ITEM LIST IS A BUILD-TIME OPTION. `toolbar?: Array<string | IMenuItem>` is a field of `IOptions`
-      (`node_modules/vditor/dist/types/index.d.ts:472`, mirrored on `IVditor` at `:723`) and the only public route to a
-      live bar is `updateToolbarConfig(options: IToolbarConfig)` (`dist/index.d.ts:14`, `dist/index.js:15859` ->
-      `toolbar.updateConfig`), whose `IToolbarConfig` is EXACTLY `{ hide?: boolean; pin?: boolean }`
-      (`dist/types/index.d.ts:651-656`). 0 item list can be handed to a live instance: what the instance was built with
-      is what it draws.
-    - THE BAR WRAPS, IT DOES NOT OVERFLOW OR SCROLL. `dist/index.css:388-390` spells `.vditor-toolbar__item { float:
-      left; position: relative }` -- floats, so a row that runs out of width drops the next item to a new line below.
-      MEASURED live at :5173 (`/c/msys64/Downloads/nn_ipadfix_20261220/`, iPad UA, `hasTouch: true`, `/api` stubbed): the
-      34-entry desktop bar above answers FOUR lines of icons at a 260 px toolbar box (the 1024-px window with the
-      assistant open -- the owner's report), three at 416 and two at 456 and wider. One vendor icon item measures 25 px
-      and a `|` separator 1 px; the box fits 8 such items per line at 260 px, 15 at 416, 16 at 456, 17 at 516.
-  WHAT CHOSE THE NUMBER BELOW: 460 is the measured width at which the FULL list stops needing a third line -- 416 is
-  measured over (3 lines), 456 is measured under it (2 lines), and the constant sits just above the crossing rather than
-  under it. In the layout's own terms that is an editor COLUMN of about 478 px: the box Vditor is built into answers 18 px
-  narrower than the column beside it at every width measured (706 -> 688, 434 -> 416, 278 -> 260), because the column's
-  `q-pa-sm` frame sits between them.
-  WHAT THE NARROW LIST DOES: it keeps this app's own four buttons and the eight highest-use vendor items inline, and
-  folds the rest into the `more` idiom the mobile bar already uses (a group is one 25 px item whose items live in a
-  dropdown). FOURTEEN items total, which measures 2 lines at 260 px and ONE line from 376 px up -- the 4-line bar the
-  owner reported is gone at the width he reported it at. The two groups hold 0 new item: every folded name is a name the
-  full bar above already lists, moved and not invented, and `pin: true` on `toolbarConfig` is untouched by this act.
-  THE LIMIT, named rather than left to be discovered: the bar's shape is decided when an instance is BUILT, and the only
-  in-app route to a different shape is the build itself. `./useMarkdownEditor.ts` re-builds the instance when the box
-  CROSSES this threshold (the same carry-the-text-over rebuild it already runs at 768 px and on a language press, with
-  the same price: the caret, the selection and Vditor's own undo stack go); a resize that stays on one side of 460 costs
-  nothing and moves 0 line. */
+      (`vditor/dist/types/index.d.ts:472`, mirrored on `IVditor` at `:723`); the only public route to a live
+      bar is `updateToolbarConfig(options: IToolbarConfig)` (`dist/index.d.ts:14` -> `toolbar.updateConfig`),
+      whose `IToolbarConfig` is EXACTLY `{ hide?: boolean; pin?: boolean }` (`dist/types/index.d.ts:651-656`).
+      0 item list reaches a live instance: what it was built with is what it draws.
+    - THE BAR WRAPS, IT DOES NOT OVERFLOW OR SCROLL. `dist/index.css:388-390` spells
+      `.vditor-toolbar__item { float: left; position: relative }` -- floats, so a row that runs out of width
+      drops the next item to a new line. MEASURED live at :5173 (`/c/msys64/Downloads/nn_ipadfix_20261220/`,
+      iPad UA, `hasTouch: true`, `/api` stubbed): the 34-entry desktop bar answers FOUR icon lines at a 260
+      px box (the 1024 px window with the assistant open -- the owner's report), 3 at 416, 2 at 456 and wider.
+      A vendor icon measures 25 px and a `|` separator 1 px; the box fits 8 items per line at 260 px, 15 at
+      416, 16 at 456, 17 at 516.
+   WHY 460: the measured width at which the FULL list stops needing a third line -- 416 is measured over (3
+   lines), 456 is measured under it (2 lines), and the constant sits just above the crossing rather than
+   under it. In the layout's own terms that is an editor COLUMN of about 478 px: the box answers 18 px
+   narrower than the column beside it at every width measured (706 -> 688, 434 -> 416, 278 -> 260), the
+   column's `q-pa-sm` frame sitting between them.
+   WHAT THE NARROW LIST DOES: it keeps this app's own four buttons and the eight highest-use vendor items
+   inline and folds the rest into `more` groups (one 25 px item whose items live in a dropdown). FOURTEEN
+   items, which measures 2 lines at 260 px and ONE line from 376 px up -- the 4-line bar the owner
+   reported is gone at the width he reported it at. The two groups hold 0 new item: every folded name is
+   a name the full bar above already lists. `pin: true` on `toolbarConfig` untouched by this act.
+   THE LIMIT, named rather than left to be discovered: the bar's shape is decided when an instance is
+   BUILT, and the only in-app route to a different shape is the build itself. `./useMarkdownEditor.ts`
+   re-builds the instance when the box CROSSES this threshold (the same rebuild it already runs at 768
+   px and on a language press, the same price: the caret, the selection and Vditor's own undo stack go);
+   a resize that stays on one side of 460 costs nothing and moves 0 line. */
 
 /** The narrowest editor box (the element Vditor is built into, its own `clientWidth`) that earns the FULL bar.
  *  Why 460 is written above; the mobile half never asks this question. */
@@ -197,10 +197,10 @@ export function toolbarIsWide(editorContainerWidth: number): boolean {
   return editorContainerWidth >= TOOLBAR_FULL_MIN_CONTAINER_WIDTH;
 }
 
-/** THE NARROW DESKTOP BAR: the four buttons this app owns, the eight inline vendor items that carry a note's everyday
- *  editing (bold, italic, link, list, code, table, undo, redo), then two `more` groups holding everything else -- the
- *  first the folded text and block items, the second the folded view and document items plus the eight the desktop bar
- *  already keeps in its own `more`. Built on the same entries as `desktopToolbar`, 0 new item of its own. */
+/** THE NARROW DESKTOP BAR: this app's four buttons plus the eight highest-use vendor items inline (bold,
+ *  italic, link, list, code, table, undo, redo), then two `more` groups folding everything else -- the
+ *  first the folded text and block items, the second the folded view and document items plus the eight the
+ *  desktop bar already keeps in its own `more`. Same entries as `desktopToolbar`, 0 new item of its own. */
 export function narrowDesktopToolbar(handlers: VditorToolbarHandlers) {
   return [
     saveEntry(handlers),
@@ -235,8 +235,8 @@ export function narrowDesktopToolbar(handlers: VditorToolbarHandlers) {
     },
     {
       name: 'more',
-      /* The `info` refusal of ASK 56 (2026-11-05, spelled on the desktop bar above) carries over here unchanged: the
-         vendored Info markup asks an `unpkg.com` image the `cdn` option cannot redirect, and 0 entry means 0 click path. */
+      /* The `info` refusal of ASK 56 (2026-11-05, spelled on the desktop bar above) carries over here unchanged:
+         the vendored Info markup asks an unpkg.com image the `cdn` option cannot redirect; 0 entry, 0 click path. */
       toolbar: [
         'fullscreen',
         'edit-mode',
@@ -253,16 +253,16 @@ export function narrowDesktopToolbar(handlers: VditorToolbarHandlers) {
   ];
 }
 
-/** The desktop bar FOR ONE MEASURED WIDTH: the full list at or above `TOOLBAR_FULL_MIN_CONTAINER_WIDTH`, the narrow
- *  list below it. The decision is one number read once per build -- see the block above for what a live instance can
- *  and cannot be told after it is built. */
+/** The desktop bar FOR ONE MEASURED WIDTH: the full list at or above `TOOLBAR_FULL_MIN_CONTAINER_WIDTH`,
+ *  the narrow list below it. One number read once per build -- what an instance can be told after its
+ *  build is fixed there (see the measurement block above). */
 export function desktopToolbarForWidth(handlers: VditorToolbarHandlers, editorContainerWidth: number) {
   return toolbarIsWide(editorContainerWidth) ? desktopToolbar(handlers) : narrowDesktopToolbar(handlers);
 }
 
-/** The mobile toolbar: the same three buttons, then THREE `more` groups — two with their own glyphs, the last
- *  with Vditor's default glyph. The sub-toolbars are NOT the desktop list: the first two groups split it, the
- *  third repeats the desktop `more` items plus the two buttons desktop renders inline. Pinned as data. */
+/** The mobile toolbar: the same four buttons, then THREE `more` groups -- two with their own glyphs, the
+ *  last with Vditor's default glyph. The sub-toolbars are NOT the desktop list: the first two groups split
+ *  it, the third repeats the desktop `more` items plus the two buttons desktop renders inline. Pinned as data. */
 export function mobileToolbar(handlers: VditorToolbarHandlers) {
   return [
     saveEntry(handlers),
@@ -310,8 +310,8 @@ export function mobileToolbar(handlers: VditorToolbarHandlers) {
   ];
 }
 
-/* The upload hooks — the second thing §E.1's `P4.6` row names: "the upload `success` callback that inserts
-   Markdown". Vditor posts this upload **itself**: not an `apiClient` request, so the Vite proxy prefix stays part
+/* The upload hooks -- the second thing the `P4.6` row names: the upload `success` callback that inserts
+   Markdown. Vditor posts this upload ITSELF: not an apiClient request, so the Vite proxy prefix stays part
    of the literal (G44: `/api` is the proxy's; `scripts/shapes.sh` never sees this path, and no gate can). */
 export const UPLOAD_URL = '/api/attachments/upload';
 /** Vditor's default field name is `file[]`; this app sends one field named `file`, and `multiple: false`. */
@@ -350,15 +350,15 @@ export function markdownLinkFor(result: UploadResult): string {
 }
 
 /**
- * The `success` callback, as a factory so the insert can be handed the live instance. The parameter names are
- * `Browse.vue`'s: `_vditor` is Vditor's own first argument (`IUpload.success(editor, msg)`, `vditor/dist/types`)
- * and this callback never used it — the insert went to the instance ref, which is what `insertMarkdown` stands
- * for now. The leading underscore is the eslint-blessed "intentionally unused" style (`eslint.config.mjs`).
+ * The `success` callback, as a factory so the insert can be handed the live instance. `_vditor` is
+ * Vditor's own first argument (`IUpload.success(editor, msg)`, `vditor/dist/types`) and this callback never
+ * used it -- the insert went to the instance ref, which `insertMarkdown` now stands for; the underscore is
+ * the eslint-blessed "intentionally unused" style (`eslint.config.mjs`).
  */
 export function uploadSuccess(insertMarkdown: (markdown: string) => void) {
   return (_vditor: HTMLPreElement, responseText: string) => {
     try {
-      // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 5 debug console.log lines removed here; 0 behavior moved beyond the printing.
+      // 2026-12-19 console strip (REMAINS row 3 item 3, owner-ordered): 5 debug console.log lines removed here; 0 behavior moved beyond the printing.
       const response = parseUploadResponse(responseText); // fallback if already an object
       const isImage = isImageUpload(response);
       if (response?.isDuplicated) {
@@ -373,7 +373,7 @@ export function uploadSuccess(insertMarkdown: (markdown: string) => void) {
         });
       }
 
-      // Two branches because that is what the original was, `console` lines included; both insert the same way.
+      // Two branches because that is what the original was; both insert the same way.
       if (isImage) {
         insertMarkdown(markdownLinkFor(response));
       } else {
