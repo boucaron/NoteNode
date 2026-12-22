@@ -10,16 +10,19 @@ import type { MenuGroup, MenuItem } from './menuModel';
 // WHICH ROW SITS IN WHICH GROUP is this hand's ruling, 17 Dec 2026, open to the owner's
 // restack: Session holds what a session IS (New, Clear, Fork, Fork selection); Context holds
 // what goes into the prompt (Remove / Restore from context); View holds what you do with the
-// session as seen data (Export, Import; Day/Night and the Language picker joined in slice 2,
-// mirroring NoteNode's View group, menuGroupsScreenAndSession.ts:109-157). Icons follow
+// session as seen data (Export, Import; the Language picker joined in slice 2, mirroring
+// NoteNode's View group, menuGroupsScreenAndSession.ts:109-157; the Day/Night rows did
+// NOT come across -- RE-TAKEN 2026-12-22, this note stood the other way: the 17 Dec TRIM
+// left this panel 0 toggle, darkMode.ts header). Icons follow
 // NoteNode where the group exists: 'account_circle' for Session (its :326), 'visibility' for
 // View (its :110); Context is this app's own group, so 'layers' is this hand's pick.
 //
-// Slice 2 landed the same day (17 Dec 2026): the Day/Night Mode rows and the Language opening
-// (nine children) joined View and LanguageSwitch.vue left the tree; the native names below
-// are the ones its select carried. The two flip commands call the darkMode.ts writers
-// directly: the i18n/locale module owns the locale fact, and here that module is
-// src/i18n/app.ts.
+// Slice 2 landed the same day (17 Dec 2026): the Language opening (nine children) joined
+// View and LanguageSwitch.vue left the tree; the native names below are the ones its select
+// carried. The Day/Night Mode rows did NOT join (RE-TAKEN 2026-12-22: this note and the
+// flip-command sentence below it stood the other way): the 17 Dec TRIM deleted the
+// darkMode.ts writers and this panel holds 0 toggle -- its locale commands call setLocale
+// from the i18n/locale module, which here is src/i18n/app.ts.
 //
 // The 8 rows keep the labels, icons and handlers Header.vue carried: the move changes the
 // SURFACE only, and the en strings (and so the suites that match them verbatim) are untouched.

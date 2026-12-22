@@ -8,10 +8,12 @@ import { useAppLocale } from '../i18n/app';
 // moved on 17 Dec 2026 (row A slice 1) out of this file and into the native
 // MenuBar.vue as Session / Context / View rows -- bindings, labels and behavior
 // unchanged. The hidden Import file input moved with its row.
-// Slice 2 (17 Dec 2026, same row): the Day/Night flip button and the 9-locale
-// language select moved too -- Day Mode / Night Mode rows and a Language row that
-// opens the nine native names, the way NoteNode's View group holds them; the flip
-// writes go straight to the darkMode.ts writers through src/ui/menuGroups.ts.
+// Slice 2 (17 Dec 2026, same row): the 9-locale language select moved too -- a Language
+// row that opens the nine native names, the way NoteNode's View group holds them. The
+// Day/Night flip did NOT come across with it (RE-TAKEN 2026-12-22: this note stood the
+// other way, naming the flip button and the darkMode.ts writers): the 17 Dec TRIM left
+// this panel 0 toggle -- darkMode.ts owns no writers and ui/menuGroups.ts holds no
+// Day/Night row; the panel follows the host's face (darkMode.ts header).
 // Slice 3 (17 Dec 2026, same row): the mobile surface -- a drawer toggle button, a
 // backdrop and a 260px left drawer shelled HERE, holding the same MenuBar rendered
 // with variant="drawer" (NoteNode shells its drawer in BrowseChrome.vue:6-21 and
@@ -71,11 +73,11 @@ function toggleSettings() {
 }
 
 // (17 Dec 2026, slice 2) The theme-toggle comment that stood here told how the button
-// moved `isDark` through the darkMode.ts writers -- boot seeds the flag (main.ts), the
-// writers move Quasar's Dark plugin with them, and Vditor re-themes through the same
-// flag (VEditor.vue). 0 of that mechanism changed when the button moved: it is now a
-// pair of View rows (Day Mode / Night Mode) calling those same writers. Only its
-// surface moved.
+// moved `isDark` through the darkMode.ts writers. RE-TAKEN 2026-12-22: none of that
+// mechanism crossed into this tree -- the TRIM left darkMode.ts 0 writers, and there are
+// no Day Mode / Night Mode View rows here either. The panel reads `isDark` (seeded from
+// the host's `body--dark`, re-read on every host flip by darkMode.ts's LIVE FOLLOW block)
+// and Vditor re-themes through the same flag (VEditor.vue). Only the reading moved.
 const { t } = useAppLocale();
 
 // Header logo (17 Dec 2026, the owner's word "Also add the icon on the top left just

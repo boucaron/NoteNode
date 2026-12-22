@@ -4,11 +4,12 @@
 // app of its own -- it FOLLOWS the host's face and owns 0 toggle (TRIM 2026-12-17: deleted
 // `setDayMode`, `setNightMode`, `PREFERS_DARK_QUERY`, `prefersDarkAtBoot`,
 // `PreferredDarkReader` and the quasar `Dark` import; the Day Mode / Night Mode rows left
-// ui/menuGroups.ts; the i18n 'dayMode' / 'nightMode' labels stand unused). `isDark` is
-// seeded once from the host <body>'s `body--dark` class -- the class NoteNode's Quasar Dark
-// plugin already pushes -- so the panel can never flip the host nor fight its store. Entry
-// points into this file: `VEditor.vue`'s `watch(isDark, ...)` and its
-// `theme: editorTheme(isDark.value)` reads.
+// ui/menuGroups.ts; the i18n 'dayMode' / 'nightMode' labels left the dictionary too,
+// 2026-12-18). `isDark` is seeded from the host <body>'s `body--dark` class -- the class
+// NoteNode's Quasar Dark plugin already pushes -- and the LIVE FOLLOW block at the foot of
+// this file re-reads it on every host flip (2026-12-18), so the panel can never flip the
+// host nor fight its store. Entry points into this file: `VEditor.vue`'s `watch(isDark, ...)`
+// and its `theme: editorTheme(isDark.value)` reads.
 import { ref } from 'vue';
 
 /** The single day/night flag. False is the shipped default face. */

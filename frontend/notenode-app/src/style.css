@@ -90,7 +90,7 @@ button:focus-visible {
    stylesheet as `.vditor--dark[data-v-e2fd4c7e]` and `.vditor--dark[data-v-b5c74169]`). Near-black text on that
    panel measures 1.20:1 -- WCAG AA asks 4.5:1 -- so the editor and the History preview read as a dark box with
    nothing in it. vditor owns no variable for this colour, so the fix is a rule of our own, in the global
-   stylesheet main.ts imports AFTER `vditor/dist/index.css` (main.ts:15, then :17): `.vditor--dark .vditor-reset`
+   stylesheet main.ts imports AFTER `vditor/dist/index.css` (main.ts:30, then :32 -- RE-TAKEN 2026-12-22, the cites stood at :15/:17): `.vditor--dark .vditor-reset`
    is specificity 0,2,0 and outranks vditor 0,1,0. Every instance this app builds carries `vditor--dark` on
    `vditor.element` (node_modules/vditor/dist/index.js:7057) -- the editor and the History preview alike -- and
    `.vditor-reset` sits inside it, so ONE rule covers both. The value is vditor OWN dark text colour, its
@@ -117,7 +117,7 @@ button:focus-visible {
    and it is vditor's look, not the read-only rule. THE FIX KEEPS THE RULE AND DROPS THE LOOK: the attribute stays
    (it is what makes the panel read-only, and `getValue()` still answers the full text), the fade and the cursor are
    cancelled. SPECIFICITY: `#vditorHistory .vditor-ir pre.vditor-reset[contenteditable="false"]` is (1,3,1) against
-   vditor's (0,3,1), and `main.ts` imports this file AFTER `vditor/dist/index.css` (main.ts:15, then :17) -- the same
+   vditor's (0,3,1), and `main.ts` imports this file AFTER `vditor/dist/index.css` (main.ts:30, then :32 -- RE-TAKEN 2026-12-22, the cites stood at :15/:17) -- the same
    two facts the P7 dark-colour rule above rests on. SCOPE IS THE HISTORY INSTANCE ONLY: `#vditorHistory` is the
    container `useHistoryPreview.ts` mounts Vditor into (`HISTORY_CONTAINER_ID`), so the two NOTE editors keep
    vditor's own disabled look wherever they use it. `.vditor-sv` (a textarea, styled by `:disabled` at line 1937) is

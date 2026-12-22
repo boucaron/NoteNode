@@ -9,18 +9,18 @@ import type { Note } from '../../models/Note';
  * WHICH ROW: `active === false` (ruled 2026-10-27, sec 12.9 item 22: the row's own flag decides). No folder query
  * and no backend request: the flag is already a key of every note body the application answers.
  *
- * WHAT `disabled()` SWITCHES OFF, measured in the installed `vditor` 3.11.3 (`node_modules/vditor/dist/index.js`)
- * rather than assumed: it hides the `subToolbar` / `hint` / `popover` panels, calls `disableToolbar` over
- * `Constants.EDIT_TOOLBARS` (`index.js:2658-2660`, which INCLUDES `upload`) plus `undo`, `redo`, `fullscreen` and
+ * WHAT `disabled()` SWITCHES OFF, measured in the installed `vditor` 4.0.1 (`node_modules/vditor/dist/index.js`;
+ * RE-TAKEN 2026-12-22, the cites below stood at 3.11.3's bundle): it hides the `subToolbar` / `hint` / `popover` panels, calls `disableToolbar` over
+ * `Constants.EDIT_TOOLBARS` (`index.js:2659-2661`, which INCLUDES `upload`) plus `undo`, `redo`, `fullscreen` and
  * `edit-mode`, then sets `contenteditable="false"` - so typing, pasting and drag-and-drop are off, and Vditor's own
  * upload button, the only part of the editor that POSTs to the backend, is greyed out with them. `enable()`
- * (`index.js:16179-16183`) is its exact inverse.
+ * (`index.js:15919-15928`) is its exact inverse.
  *
  * WHAT IT DOES **NOT** SWITCH OFF - why this file owns two refusals of its own instead of trusting the grey
  * toolbar: the `save` and `sponsor` "List Attachments" entries are this project's own buttons
  * (`./editorToolbarEntries.ts`, RE-POINTED 2026-12-22 BY THE THIRD SPLIT: the entries left `./vditorConfig.ts`
  * for the sibling that holds them),
- * not `EDIT_TOOLBARS` members, so their `click()` still fires; and `insertValue` (`index.js:16257-16266`) writes
+ * not `EDIT_TOOLBARS` members, so their `click()` still fires; and `insertValue` (`index.js:16024-16053`) writes
  * through a DOM `Range.insertNode`, which `contenteditable="false"` does not stop. Hence the save refusal at the
  * call site (`./useMarkdownEditor.ts`'s `handleSaveNote`, reached from the `save` button and from `useShortcuts.ts`'s
  * `Alt+W` / `Cmd+W`) and the refusal inside both insert hooks.

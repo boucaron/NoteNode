@@ -2053,7 +2053,8 @@ describe("P8 R8.1 read-only History preview, read in the owner's own browser tab
      0.3 fade - IS PROVEN WHERE IT WAS MEASURED: in the owner's tab, through the door. */
 
   it('the cancel is scoped to the container this composable mounts the History Vditor into, and the read-only attribute is never cleared', () => {
-    // `#vditorHistory` in `src/style.css` is `HISTORY_CONTAINER_ID` (`useHistoryPreview.ts`:34, used at :142) - the
+    // `#vditorHistory` in `src/style.css` is `HISTORY_CONTAINER_ID` (`useHistoryPreview.ts`:34, used at :133 --
+    // RE-TAKEN 2026-12-22, the cite stood at :142) - the
     // scope pin readable from source: the rule and the mount name the same one element, the History instance only, so
     // the two NOTE editors keep vditor's own disabled look.
     expect(HISTORY_CONTAINER_ID).toBe('vditorHistory');

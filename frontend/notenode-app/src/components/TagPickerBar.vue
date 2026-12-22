@@ -37,9 +37,12 @@
        WHAT THIS ROW CANNOT PROVE, the same honest line BrowseChrome.test.ts writes about itself: no test of this project
        mounts a component (`vitest.config.ts` runs `environment: 'node'`, no `@vue/test-utils`), so what a row of chips
        looks like, what a colour pair reads like on the day panel and on `#1d1d1d`, and what a disabled select feels like
-       are browser questions. THIS APP ALSO DOES NOT TURN QUASAR'S DARK MODE ON TODAY - `main.ts` registers `Dialog` and
-       `Notify` only - so the NIGHT face of a stored pair has nothing to paint against yet; `src/style.css` carries the
-       `body.body--dark` rule that would. -->
+       are browser questions. QUASAR'S DARK MODE DOES TURN ON in this app - the host View menu's Day Mode / Night Mode
+       rows (`src/features/ui/menuGroupsScreenAndSession.ts`) run `useLayoutPanels.ts`'s `dayMode` / `nightMode`
+       handlers, which move Quasar's `Dark` plugin and put `body--dark` on `<body>` (RE-TAKEN 2026-12-22: the claim
+       here stood the other way, "does not turn dark mode on", while `useLayoutPanels.ts`'s two handlers already
+       moved the plugin) - so the NIGHT face of a stored pair does paint; `src/style.css` carries the
+       `body.body--dark .tag-chip` rule that does it. -->
   <!-- TWO LAYOUT ACTS, 2026-11-09, on the owner's word ("the layout sucks fix it", then "Reduce the gap between the
        search bar and the tag part vertically"), measured in his Firefox at innerWidth 1280: this ROW stood 68 px tall
        against the search row's 40 with its two controls unlevel, the attach's `offer` glyph spilled its 24 px prepend
