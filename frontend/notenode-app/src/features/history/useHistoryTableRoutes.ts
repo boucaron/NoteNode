@@ -5,18 +5,13 @@ import type { PaginationPayload } from '../table/useServerPage';
 import type { HistoryPreview } from './useHistoryPreview';
 
 /**
- * P6 ROW 5 (2026-11-03, ASK 24 ruled "(b)"): the three routes the history table EMITS - a row click, the
- * checkbox's selection payload, and Quasar's pagination object - cut out of ./useHistoryPanel.ts (370 lines,
- * over decision D20's 250-line budget) with its comments moved VERBATIM by line range.
- *
- * WHAT THIS FILE IS NOT: it owns no rows, no selection ref, no page counter and no request. Every one of those
- * stays with ./useHistoryPanel.ts and is HANDED IN here (D26: a new file must not become a second account of a
- * fact an existing file already owns). That is also why the panel keeps the returned names - the dialog binds
- * `onRowHistorySelect`, `onHistorySelected` and `onHistoryPagination` off the panel exactly as it did before
- * this cut, and nothing in `HistoryDialog.vue` changed.
- *
- * The three handlers and the D-13 block that explains why a row click has to write the selection moved as they
- * were: same wording, same order, same indentation, only the closing `}` of a function added around them.
+ * The three routes the history table EMITS - a row click, the checkbox's selection payload, and Quasar's
+ * pagination object - cut out of ./useHistoryPanel.ts (P6 row 5, 2026-11-03, ASK 24 "(b)": the panel stood at
+ * 370 lines, over decision D20's 250-line budget). WHAT THIS FILE IS NOT: it owns no rows, no selection ref, no
+ * page counter and no request; every one of those stays with ./useHistoryPanel.ts and is HANDED IN here (D26:
+ * a new file must not become a second account of a fact an existing file already owns). That is also why the
+ * panel keeps the returned names - the dialog binds `onRowHistorySelect`, `onHistorySelected` and
+ * `onHistoryPagination` off the panel as before, and nothing in `HistoryDialog.vue` changed.
  */
 export interface HistoryTablePageState {
   /** Which page the last load answered, in the backend's counting. */
@@ -40,39 +35,37 @@ export function useHistoryTableRoutes(deps: HistoryTableRoutesDeps) {
   const { selectedHistoryEntry, preview, tablePage, loadHistory } = deps;
 
   /* ------------------------------------------------------------------ *
-   * D-13 (docs/P4-LOG.md §4's defect list, user report 2026-10-19): a row click in the HISTORY table used to
-   * write the preview only. QTable emits `rowClick` and never touches the selection of its own (measured twice:
-   * `QTable.js:553-557` is an emit only, and the §F.6 probe case G — `onRowClick` supplied -> `cursor-pointer`
-   * rises and NOTHING is marked), so clicking a history row changed the preview and left that row UN-TICKED —
-   * which is what the user reported as "the selection checkbox should be always enabled": the box was never
-   * disabled (`use-field.js:118` derives `editable` from `disable`/`readonly`, and `QTable.js:532` passes
-   * NEITHER to the box it renders; the §F.6 probe finds no ` disabled` / `aria-disabled` in any state), it was
-   * simply never reached by the path the user was clicking. The fix is the selection write, not a CSS change.
+   * D-13 (docs/P4-LOG.md §4's defect list, user report 2026-10-19): a row click used to write the preview only.
+   * QTable emits `rowClick` and never touches the selection of its own (measured twice: `QTable.js:553-557` is an
+   * emit only, and the §F.6 probe case G — `onRowClick` supplied -> `cursor-pointer` rises and NOTHING is
+   * marked), so the click changed the preview and left the row UN-TICKED — which is what the user reported as
+   * "the selection checkbox should be always enabled": the box was never disabled (`use-field.js:118` derives
+   * `editable` from `disable`/`readonly`, `QTable.js:532` passes NEITHER to it, and the §F.6 probe finds no
+   * ` disabled` / `aria-disabled` in any state), it was simply never reached by the clicked path. The fix is
+   * the selection write, not a CSS change.
    *
-   * THE RULE THIS INSTALLS: in this dialog every click route — the row or its checkbox — ends with THAT row
-   * being the selection, single selection, exactly one tick. `selectedHistoryEntry` is the only selection state
-   * and both routes write it, so the two routes are one path (the `P4.fix-1` convergence, extended to the row).
+   * THE RULE THIS INSTALLS: every click route — the row or its checkbox — ends with THAT row being the
+   * selection, single selection, exactly one tick. `selectedHistoryEntry` is the only selection state and both
+   * routes write it, so the two routes are one path (the `P4.fix-1` convergence, extended to the row).
    *
-   * RUNG (G46): "writing this ref makes the tick render" is a props -> rendered-DOM claim and it was measured
-   * with §F.6 (`logs/p47_d13_probe.txt` case B/C): `selected=[row]` renders 1 `q-checkbox__inner--truthy`,
+   * RUNG (G46): "writing this ref makes the tick render" is a props -> rendered-DOM claim, measured with §F.6
+   * (`logs/p47_d13_probe.txt` case B/C): `selected=[row]` renders 1 `q-checkbox__inner--truthy`,
    * `aria-checked="true"` and `<tr class="selected cursor-pointer">`, matched by ROW KEY, not object identity.
    * What the probe cannot show is a click causing the write — that is a unit test (below) plus the browser check.
    * ------------------------------------------------------------------ */
 
-  /** THE TABLE'S OWN PAGER (P5.10). Quasar emits its pagination object when the page button is pressed; the number is
-   *  in Quasar's counting, so this converts and asks the same `loadHistory` every other path uses - nothing else in
-   *  this feature changes a page.
+  /** THE TABLE'S OWN PAGER (P5.10). Quasar emits its pagination object when the page button is pressed; the
+   *  number is in Quasar's counting, so this converts and asks the same `loadHistory` every other path uses -
+   *  nothing else in this feature changes a page.
    *
-   *  **2026-10-31, item 26 ask 5, your word `ok fix that` (the same refusal `useAttachments.ts` carries):** a payload
-   *  naming the page already on screen asks NOTHING. Measured live (`C:/msys64/tmp/p5_r194_historyOpeners.py`, readings
-   *  `p5_r194_historyOpeners_readings.txt`): ONE press of the notes panel's `History` entry asked FOUR reads -
-   *  `GET /api/notesHistory/{noteId}?page=0&size=50` TWICE and `GET /api/notesVersionRestores/{noteId}?page=0&size=50`
-   *  twice - and the same shape in the folder dialog. The second of each pair is THIS handler: the count the answer
-   *  names arrives in the table, Quasar answers a pagination change by emitting `update:pagination`, the dialog binds
-   *  it, and the echo names the page just loaded. `tablePage.page` is the page the last load answered, so it answers
-   *  "do we already have it?". This guard sits in the PAGER handler only - `reloadHistory` above re-asks the page that
-   *  is already showing ON PURPOSE (a restore writes a new newest saved row) and is untouched, and it is reached from
-   *  `./useVersionRestore.ts`, not from here. */
+   *  A payload naming the page already on screen asks NOTHING (2026-10-31, item 26 ask 5, owner "ok fix that";
+   *  the same refusal ./useAttachments.ts carries). Measured live: ONE press of the notes panel's `History`
+   *  entry asked FOUR reads - the history list and the restore list, two each - and the second of each pair is
+   *  THIS handler: the page the answer names arrives in the table, Quasar answers a pagination change by
+   *  emitting `update:pagination`, the dialog binds it, and the echo names the page just loaded. `tablePage.page`
+   *  is the page the last load answered, so it answers "do we already have it?". The guard sits in the PAGER
+   *  handler only - `reloadHistory` re-asks the page already showing ON PURPOSE (a restore writes a new newest
+   *  saved row), is reached from ./useVersionRestore.ts, and is untouched. */
   const onHistoryPagination = (payload: { page?: number }) => {
     const requestedPage = tablePage.requestedPage(payload);
 
@@ -104,14 +97,14 @@ export function useHistoryTableRoutes(deps: HistoryTableRoutesDeps) {
     selectHistoryRow(row);
   };
 
-  /** D-13's checkbox half, and the reason the dialog stopped using `v-model:selected`: writing the payload
-   *  straight onto the ref was what made QTable's own un-toggle (clicking the already-ticked row emits `[]` —
+  /** D-13's checkbox half, and the reason the dialog dropped `v-model:selected`: writing the payload straight
+   *  onto the ref was what made QTable's own un-toggle (clicking the already-ticked row emits `[]` —
    *  `table-row-selection.js` `updateSelection`, single selection: `added ? rows : []`) reach the table as "no
    *  row is selected". Here the selection is a PICKER, not a multi-select, so an empty payload re-asserts the
-   *  row that was just clicked instead of emptying the table. That is a deliberate deviation from the NOTES
-   *  table's rule, where an empty payload IS an un-tick and must stay one (`P4.5a`, D-5: a guard there would ask
-   *  the user to discard their edits in order to deselect). The binding shape is the one both notes tables
-   *  already use: `:selected` + `@update:selected` (`DesktopLayout.vue` / `MobileLayout.vue`). */
+   *  row that was just clicked instead of emptying the table - a deliberate deviation from the NOTES table's
+   *  rule, where an empty payload IS an un-tick and must stay one (P4.5a, D-5: a guard there would ask the user
+   *  to discard their edits in order to deselect). The binding shape is the one both notes tables already use:
+   *  `:selected` + `@update:selected` (`DesktopLayout.vue` / `MobileLayout.vue`). */
   const onHistorySelected = (selection: readonly NoteHistory[]) => {
     const row =
       selection.length > 0
