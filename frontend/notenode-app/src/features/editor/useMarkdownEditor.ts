@@ -32,16 +32,15 @@ import {
 
 /**
  * The editor composable, moved out of `Browse.vue` whole at P4.6 (docs/P4-PLAN.md section E.1): a move, not a
- * redesign -- every literal, `console` line, `Notify` copy, option value and check order came across unchanged. It
- * owns the `new Vditor(...)`, the mount, the rebuild routes, `hasContentChanged`, `loadRowContent`, the two insert
- * helpers and `setEditorTheme`; `./vditorConfig.ts` owns the toolbars and the upload hooks, `./noteSave.ts` the save
- * path (its three refusals, the PATCH, the counter and stamp adoption), `./editorTransfer.ts` the panel transfer both
- * ways, `src/stores/editorStore.ts` the two plain values, `noteEditorPort.ts` the accessors. Deviations still visible
- * in the body: the save goes onto `NoteService.updateNote` (D16/G44: the path is prefix-free) while the network-error
+ * redesign. It owns the `new Vditor(...)` build, the mount, the three rebuild routes (768 px crossing, language
+ * press, toolbar-width crossing), `hasContentChanged`, `loadRowContent`, the two insert hooks and `setEditorTheme`.
+ * Siblings: `./vditorConfig.ts` the toolbars and upload hooks, `./noteSave.ts` the save path (its three refusals,
+ * the PATCH, the counter and stamp adoption), `./editorTransfer.ts` the panel transfer both ways,
+ * `src/stores/editorStore.ts` the two plain values, `noteEditorPort.ts` the accessors. Deviations still visible in
+ * the body: the save goes onto `NoteService.updateNote` (D16/G44: the path is prefix-free) while the network-error
  * dialog keeps the `/api` prefix because it is dialog text, not a request (G27/G44); the negative `Notify` still
  * fires before the dialog opens; Vditor is built in this composable's own `onMounted`; `handleSaveNote` asks
- * `openNote()` instead of spelling the four-part check; `savePayloadFor` / `isEditorDirty` are exported pure, from
- * `./noteSave.ts` since the 2026-12-21 split that moved the save body out of this file.
+ * `openNote()` instead of spelling the four-part check.
  */
 
 export interface MarkdownEditorDeps {
@@ -73,8 +72,8 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
 
   // The instance lives here, not in the store (`uiStore.ts`'s rule): a store holding it would hold an editor.
   const vditorInstance = ref<Vditor | null>(null);
-  // A marked row opens READ-ONLY (ask 6 (b)): `./noteReadOnly.ts` carries the ruling and both refusals; the switch
-  // sits here because the instance carries the mode.
+  // A marked row opens READ-ONLY (ask 6 (b), 2026-10-27): `./noteReadOnly.ts` carries the ruling and both
+  // refusals; the switch sits here because the instance carries the mode.
   const readOnlyNote = createMarkedNoteReadOnly(() => vditorInstance.value);
   // Thunks on purpose: the toolbars are built at mount, the handlers are declared below.
   const toolbarHandlers: VditorToolbarHandlers = {
@@ -83,7 +82,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     onTransferToAssistant: () => handleTransferToAssistant(),
   };
   /** ONE refusal, called by BOTH insert hooks, so the hooks are not two accounts of one refusal
-   *  (P5.2 pin 5: before this pin the two hooks refused SILENTLY -- the row lost the text and said nothing). */
+   *  (P5.2 pin 5, 2026-11-02: before the pin the two hooks refused SILENTLY -- the row lost the text). */
   const refuseInsert = () => {
     console.warn('insert refused - the note on screen is read-only, and nothing was inserted');
     Notify.create({ type: 'negative', message: markedNoteInsertCopy(), timeout: 5000 });
@@ -110,10 +109,9 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     vditorInstance.value?.setTheme(theme);
   };
 
-  /* THE TRANSFER, BOTH WAYS (2026-12-21 split, the answer to this file standing 108 lines past the 500-line redesign
-     line): the body of the editor -> assistant transfer and the reverse consume live in `./editorTransfer.ts`, which
-     is handed the instance as a yes/no read only (0 `Vditor` import there) and the `insertValue` hook above (0 second
-     insert path). THIS file keeps the two things the split must not move: the instance the transfer's guards ask about,
+  /* THE TRANSFER, BOTH WAYS (2026-12-21 split): the body of the editor -> assistant transfer and the reverse consume
+     live in `./editorTransfer.ts`, handed the instance as a yes/no read only (0 `Vditor` import there) and the
+     `insertValue` hook above (0 second insert path). THIS file keeps the instance the transfer's guards ask about,
      and the window registration below, on the `useShortcuts.ts` idiom. */
   const { sendSelectionToAssistant, handleTransferToAssistant } = createEditorTransfer({
     isMobileLayout,
@@ -122,11 +120,11 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     insertValue,
   });
 
-  /* THE BAR IS BUILT FOR THE BOX IT STANDS IN (the owner's ordered iPad fix, option 2). The rule, the threshold and
-     the measured fit cases live in `./vditorConfig.ts`, which cites the vendor facts there (an item list is a BUILD
-     option and a `.vditor-toolbar__item` floats, so a bar out of width drops to a new line). WHAT THIS FILE ADDS:
-     the `clientWidth` of the element the instance is built into, read ONCE per build, and ONE `ResizeObserver` on
-     the desktop container, which re-runs the rebuild rule below when the box CROSSES
+  /* THE BAR IS BUILT FOR THE BOX IT STANDS IN (the owner's ordered iPad fix, option 2, 2026-12-20). The rule, the
+     threshold and the measured fit cases live in `./vditorConfig.ts` (an item list is a BUILD option and a
+     `.vditor-toolbar__item` floats, so a bar out of width drops to a new line). WHAT THIS FILE ADDS: the
+     `clientWidth` of the element the instance is built into, read ONCE per build, and ONE `ResizeObserver` on the
+     desktop container, which re-runs the rebuild rule below when the box CROSSES
      `TOOLBAR_FULL_MIN_CONTAINER_WIDTH` and 0 time otherwise. THE OBSERVER IS NOT A THIRD VUE WATCHER (the watcher
      count is a pin in `./useMarkdownEditor.test.ts`): the browser's own size signal answers the assistant toggle, a
      panel drag and a window resize with one mechanism. THE MOBILE HALF IS LEFT ALONE -- `mobileToolbar` is a fixed
@@ -151,8 +149,8 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     stopWatchingToolbarBoxWidth(); // the observer goes with the instance it watched
   });
 
-  /* D-3 fix (P4.fix-2), moved unchanged: a builder, so the watcher can re-run the identical setup for
-     the other container -- same options, same upload handler; only the container id and toolbar differ. */
+  /* D-3 fix (P4.fix-2): a builder, so the watcher can re-run the identical setup for the other container -- same
+     options, same upload handler; only the container id and toolbar differ. */
   const buildEditor = ({ isMobile, initialValue, resetContentBaseline }: BuildEditorInit) => {
     // the width this build is decided from: the box the instance is about to be built into, read ONCE.
     const editorBoxWidth = editorToolbarBoxWidth(isMobile);
@@ -160,23 +158,20 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
 
     vditorInstance.value = new Vditor(editorContainerId(isMobile), {
       value: initialValue, // '# Loading' at mount, the live editor text on a re-init
-      /* Vditor builds every runtime asset URL as `cdn + '/dist/...'`, and its own default cdn is
+      /* Vditor builds every runtime asset URL as `cdn + '/dist/...'`; its own default cdn is
          `https://unpkg.com/vditor@<version>` (measured in docs/P7-PLAN.md section 9). Pointing it here serves those
          assets from public/vditor/dist, which scripts/sync-vditor-assets.sh copies out of node_modules
-         (git-ignored). Without that copy the editor asks a public CDN for its parser, language file and icons on
+         (git-ignored). Without the copy the editor asks a public CDN for its parser, language file and icons on
          every mount. */
       cdn: '/vditor',
       height: 'auto',
-      // The language is the locale's, read in `../../i18n/locale.ts` and not spelled here; absent the env key the
-      // answer is the English spelling this line used to hold.
+      // The language is the locale's, read in `../../i18n/locale.ts` and not spelled here; no env key means English.
       lang: vditorLang(),
-      /* NIGHT AT BOOT CHANGES THE CONDITION OF THIS LINE: `./vditorConfig.ts` states the day/night flag is never
-         true at mount, which held because only a menu press could set it. The composable that owns the flag now runs
-         the night handler ONCE at boot on a dark-reporting machine (`prefersDarkAtBoot`,
-         `../navigation/useLayoutPanels.ts`, built at `../browse/useBrowseComposition.ts` -- BEFORE this call), so
-         such a machine answers `'dark'` HERE AT MOUNT: the face the P7 contrast fix in `src/style.css` was written
-         for, not a colour bug; a light-reporting machine answers `'classic'` as before. NOT PROVEN HERE (G50: this
-         suite mounts nothing): the dark-at-mount editor is a live reading for the owner's eye. */
+      /* The day/night flag is no longer guaranteed false at mount: the composable that owns it runs the night
+         handler ONCE at boot on a dark-reporting machine (`prefersDarkAtBoot`,
+         `../navigation/useLayoutPanels.ts`, built BEFORE this call), so such a machine answers `'dark'` HERE AT
+         MOUNT -- the face the P7 contrast fix in `src/style.css` was written for. NOT PROVEN HERE (G50: this suite
+         mounts nothing): the dark-at-mount editor is a live reading for the owner's eye. */
       theme: editorTheme(isDark.value), // 'classic' at mount on light-reporting machines; see above
       toolbarConfig: { hide: false, pin: true },
       toolbar: isMobile ? mobileToolbar(toolbarHandlers) : desktopToolbarForWidth(toolbarHandlers, editorBoxWidth), // full or narrow, by the box
@@ -254,10 +249,10 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     watchToolbarBoxWidth(); // the bar re-shapes when its box crosses the threshold
   });
 
-  /* D-3 fix (P4.fix-2), moved verbatim -- the `watch(isMobileLayout, ...)` `useLayoutPanels.test.ts` pins. Both
-     layouts are always mounted (only CSS hides one), so crossing 768 px rebuilds into the visible container. */
+  /* D-3 fix (P4.fix-2): the `watch(isMobileLayout, ...)` `useLayoutPanels.test.ts` pins. Both layouts are always
+     mounted (only CSS hides one), so crossing 768 px rebuilds into the visible container. */
   watch(isMobileLayout, (nowMobile, _wasMobile) => {
-    // console strip (REMAINS row 3 item 3): the debug logs this watcher used to print are gone; 0 behavior moved.
+    // console strip (REMAINS row 3 item 3, 2026-12-19): the debug logs this watcher used to print are gone; 0 behavior moved.
 
     const carried = vditorInstance.value?.getValue() ?? contentBaseline.value ?? '';
 
@@ -268,13 +263,12 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     buildEditor({ isMobile: nowMobile, initialValue: carried, resetContentBaseline: false });
   });
 
-  /* THE LANGUAGE REBUILD (`R8.3` STAGE D's rebuild half): Vditor fixes the language of an instance when that
-     instance is BUILT, so a language press could not reach the toolbar names `./vditorConfig.ts` asks Vditor to name
-     (their hover words come from `/vditor/dist/js/i18n/<lang>.js`, read once at build) nor this app's own `tip:`
-     rows, asked when a toolbar array is built. A rebuild moves both because `buildEditor` re-reads the language and
-     the toolbar array on every build, and it is the rebuild rule above. No line of `src/i18n/locale.ts` is needed:
-     the getter reads that module's own `ref` through `currentAppLocale()`. WHAT THIS IS NOT: the words a user SEES
-     -- `vitest.config.ts` runs `environment: 'node'`, so the rebuild is pinned as SOURCE TEXT in this file's test. */
+  /* THE LANGUAGE REBUILD (`R8.3` STAGE D, 2026-11-07): Vditor fixes the language of an instance when that instance
+     is BUILT (hover words come from `/vditor/dist/js/i18n/<lang>.js`, read once at build), so a language press
+     rebuilds through the rule above -- `buildEditor` re-reads the language and the toolbar array on every build.
+     No line of `src/i18n/locale.ts` is needed: the getter reads that module's own `ref` through
+     `currentAppLocale()`. WHAT THIS IS NOT: the words a user SEES -- `vitest.config.ts` runs `environment: 'node'`,
+     so the rebuild is pinned as SOURCE TEXT in this file's test. */
   watch(
     () => currentAppLocale(),
     (nextLocale, wasLocale) => {
@@ -322,8 +316,8 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   const hasContentChanged = (): boolean => isEditorDirty(contentBaseline.value, vditorInstance.value?.getValue());
 
   /* THE SAVE (2026-12-21 split): the three refusals, the dirty check, the one PATCH and the counter / stamp
-     adoption live in `./noteSave.ts`, which is handed `openNote()` above and the instance as a value read only (0
-     `Vditor` import there). The toolbar `save` entry and `Alt+W` / `Cmd+W` call the handler it returns, and the
+     adoption live in `./noteSave.ts`, handed `openNote()` above and the instance as a value read only (0 `Vditor`
+     import there). The toolbar `save` entry and `Alt+W` / `Cmd+W` call the handler it returns, and the
      network-error dialog dep is passed through unchanged. */
   const handleSaveNote = createNoteSaveHandler({
     notesStore,

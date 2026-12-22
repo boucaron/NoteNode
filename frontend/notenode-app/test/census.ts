@@ -37,9 +37,9 @@ export const EXPECTED_LINES: Record<string, number> = {
   // lines, so the file cannot cross the line until its code moves). RE-TAKEN 2026-12-21 (the owner's ordered split):
   // the CODE moved. The save path went to `noteSave.ts` (163) and the panel transfer both ways to
   // `editorTransfer.ts` (217), both INSIDE the 250 aim, and the composable -- the instance, the mount, the three
-  // rebuild routes, the two insert hooks, the row loader -- stands at 338: 88 OVER the aim, 162 SHORT of the redesign
+  // rebuild routes, the two insert hooks, the row loader -- stands at 332: 82 OVER the aim, 168 SHORT of the redesign
   // line. 0 file of this feature stands past 500 now, and the tests that name the overshoot say so.
-  'features/editor/useMarkdownEditor.ts': 338,
+  'features/editor/useMarkdownEditor.ts': 332,
   'features/editor/noteSave.ts': 163,
   'features/editor/editorTransfer.ts': 199,
   'features/editor/vditorConfig.ts': 391,
