@@ -23,7 +23,7 @@
  */
 export const EXPECTED_LINES: Record<string, number> = {
   // The flag reader, the locale table, the dictionary composer.
-  'flags.ts': 90,
+  'flags.ts': 75,
   'i18n/locale.ts': 280,
   'i18n/messages.ts': 283,
 
