@@ -55,7 +55,7 @@ export const EXPECTED_LINES: Record<string, number> = {
   'features/browse/useBrowseDialogViews.ts': 322,
   'features/browse/useBrowseRowWiring.ts': 92,
   'features/browse/useBrowseChromeWiring.ts': 142,
-  'features/browse/useBrowseTreeWiring.ts': 292,
+  'features/browse/useBrowseTreeWiring.ts': 283,
   'views/BrowseView.vue': 191,
 
   // History: the restore opener, the two panels, the record reader, the dialog.
