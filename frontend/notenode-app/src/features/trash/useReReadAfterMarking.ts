@@ -5,59 +5,48 @@ import { useTrashPanel } from './useTrashPanel';
 import type { NotesWindow } from './notesWindow';
 
 /**
- * THE RE-READ A MARKING DELETE OWES (docs/P5-PLAN.md section 2 item 27, your word of 2026-10-30: "b is the maintanable
- * way to do it").
+ * THE RE-READ A MARKING DELETE OWES (docs/P5-PLAN.md section 2 item 27; owner ruling 2026-10-30, option (b):
+ * "b is the maintanable way to do it").
  *
- * WHY THIS FILE EXISTS AT ALL. A delete is a WRITE on the row it marks: the backend statements behind both deletes read
- * `SET active = FALSE, revision = :next`, so a marked note or folder carries a counter ONE HIGHER than the one its own
- * delete named. While a show-deleted checkbox is on, the two delete handlers keep the row on the screen and patch only
- * its flag, so the row on screen keeps the counter it had BEFORE that delete - and `./useTrashPanel.ts` reads a
- * restore's claim off that very row. The user's own `Restore` therefore names a number their own delete made old, and
- * the server answers 409: a refusal the app causes to itself, on its own happy path. Two ways to pay it back were put to
- * you. Adopting the new counter into the kept row was REJECTED on your word. The ruled answer is the one here: READ THE
- * ROW AGAIN FROM THE SERVER, the way a restore already does.
+ * WHY: both deletes write `SET active = FALSE, revision = :next`, so a marked row carries a counter ONE HIGHER than
+ * its own delete named. With the show-deleted checkbox on, the two delete handlers keep the row on screen and patch
+ * only its flag, so `./useTrashPanel.ts` reads a restore's claim off the pre-delete counter and the server answers
+ * 409 - a refusal the app causes to itself, on its own happy path. Adopting the new counter into the kept row was
+ * REJECTED on the owner's word. The ruled answer, here: READ THE ROW AGAIN FROM THE SERVER, the way a restore
+ * already does.
  *
- * WHAT "RE-READ" MEANS HERE, in the words that plan item names. Only the reads the application already makes, through
- * the file that already owns them: `folderRecords()` (both folder walks) and `noteRows(key, page)` (the selected
- * folder's live page plus, while the notes checkbox is on, its marked rows), both destructured out of `./useTrashPanel.ts`
- * exactly as `../browse/useBrowseTreeWiring.ts` and `../browse/useBrowseRowWiring.ts` destructure them. This file makes
- * no request of its own and copies no read: it imports no endpoint module and no address, and there is nothing here that
- * could drift from the panel's own account. For a folder the re-read is the two halves a restore already does - rebuild
- * the tree, then re-read that folder's rows; for a note it is the notes half on its own.
+ * WHAT "RE-READ" MEANS: only reads the application already makes, through the file that already owns them -
+ * `folderRecords()` (both folder walks) and `noteRows(key, page)` (the selected folder's live page plus, with the
+ * notes checkbox on, its marked rows), destructured out of `./useTrashPanel.ts` exactly as
+ * `../browse/useBrowseTreeWiring.ts` and `../browse/useBrowseRowWiring.ts` destructure them. No endpoint module, no
+ * address: nothing here can drift from the panel's account. Folder: rebuild the tree, then that folder's rows.
+ * Note: the notes half on its own.
  *
- * WHAT IT COSTS, MEASURED ON THIS TREE AND NOT ESTIMATED. Four requests per folder marking-delete: the active folder
- * walk, the marked-folder walk, the selected folder's note page, and the whole-application marked-note list the note
- * window has to read to its end before it can count this folder's share. Two per note marking-delete: that note page
- * and that same marked-note list. The plan's cost line counted two and one; the numbers here are what the two reads
- * actually issue, and they are written in both places. Nothing else about this job is a guess.
+ * COST, MEASURED ON THIS TREE: four requests per folder marking-delete (both walks, the selected folder's note
+ * page, the whole-app marked-note list) and two per note marking-delete (that page and the marked-note list). The
+ * plan's cost line counted two and one; these are what the two reads actually issue.
  *
- * WHAT IT DELIBERATELY DOES NOT DO. It does not patch a counter, it does not adopt anything, and it does not retry the
- * delete - a row this file hands over is a row the server described. It is called ONLY from the checkbox-on half of the
- * two delete handlers, because a checkbox-off delete is already safe: the row leaves the model and the next read of it
- * comes from the server anyway. And a row in ANOTHER window is still genuinely stale and still must be refused: this
- * file removes only the staleness a session causes to itself.
+ * IT DOES NOT: patch a counter, adopt anything, or retry the delete - a row handed over is a row the server
+ * described. Called ONLY from the checkbox-on half of the two delete handlers (a checkbox-off delete already leaves
+ * the model, so its next read comes from the server anyway). A row in ANOTHER window is still genuinely stale and
+ * still must be refused; only self-caused staleness is removed.
  *
- * WHAT A FAILURE LOOKS LIKE. The delete already succeeded, so a re-read that fails is reported as what it is -
- * `Failed to re-read after deleting a folder` - through the browse page's own network dialog, never as a failed delete
- * and never silently. The flag patch the delete handler already made stays, so the screen keeps the honest-enough
- * picture it had before the read.
+ * FAILURE: the delete already succeeded, so a failed re-read is reported as a failed RE-READ, named by table,
+ * through the browse page's own network dialog - never as a failed delete, never silently. The delete's flag patch
+ * stays.
  *
- * THE ONE CONSEQUENCE A TEST PINS RATHER THAN HIDES. A re-read hands the notes table what the server says, and
- * `./notesWindow.ts` puts a folder's live rows FIRST and its marked rows after them. So a note the delete marked moves
- * to the end of the table instead of keeping the place it had - that is the application's own paging order, the one a
- * restore already obeys, and the test under this file's own name says so in the open. The table's selection is carried
- * over onto the fresh row on purpose: your word of 2026-10-27 ("only if the user click on restore") and the test in
- * `../note/useNoteNewAndDeleteDialogs.test.ts` both fix the state that makes `Restore` one click and not a reload and a
- * hunt, and the row that has to be one click away is the one carrying the fresh counter. On the folder side there is
- * nothing to carry: `treeStore.loadTree` leaves the selection where it was.
+ * TEST-PINNED CONSEQUENCE: `./notesWindow.ts` puts a folder's live rows FIRST and its marked rows after, so a note
+ * the delete marked moves to the end of the table - the application's own paging order, the one a restore already
+ * obeys; the test under this file's own name pins it. The selection carries onto the fresh rows on purpose (owner
+ * 2026-10-27: "only if the user click on restore"; `../note/useNoteNewAndDeleteDialogs.test.ts` pins the state
+ * that makes `Restore` one click, and the fresh counter rides the fresh row). Folder side: `treeStore.loadTree`
+ * leaves the selection where it was.
  *
- * ADDED 2026-11-07 (`R8.3`, GROUP E -- the owner's word naming the last whole group of this row's string job). The two
- * sentences named above are no longer spelled here: they are the rows `trash.reread.folderDelete.copy` and
- * `trash.reread.noteDelete.copy` of `src/i18n/messages.ts`, asked at CALL time by the two catch blocks below. WHY THE
- * SPELLING LEFT AND THE RULE DID NOT: a literal in a catch is a word fixed at import time, so a language press could
- * not move it, while the sentence's MEANING -- the write succeeded, the re-read did not, say which table -- is still
- * owned here exactly as the paragraph above describes it. The `console.error` lines stay as they are: they are what a
- * developer reads in a console, not what a user sees on a screen.
+ * 2026-11-07 (`R8.3` GROUP E): the two failure sentences are dictionary rows
+ * `trash.reread.folderDelete.copy` / `trash.reread.noteDelete.copy`, asked AT CATCH time by the two catch blocks
+ * below - a literal in a catch is fixed at import time, so a language press could not move it. The MEANING (the
+ * write succeeded, the re-read did not, which table) is still owned here; the `console.error` lines stay English,
+ * for the developer's console.
  */
 
 export interface MarkingReReadDeps {
