@@ -11,53 +11,45 @@ import type { UnsavedChangesGuard } from './useUnsavedChangesGuard';
 import { msg } from '../../i18n/messages';
 
 /**
- * P4.5b (decision **D23**, docs/P4-PLAN.md §B) — the half of `useNoteDialogs` that EDITS the note row the table
- * already has: the Rename note dialog and the Move note dialog. The cut follows the P4.4d shape again: the file
- * had grown to 393 lines, past the <= 250 budget for a non-test source file, and **D23** answered with SPLIT
- * rather than an exception accepted by name (the same answer **D22** gave for `treeOps.ts`). The halves are
- * chosen by what they do to the row, not by size: this half patches a row that already exists
- * (`notesStore.patchRow`, and for the move `note.parentNotenodeId` plus `findAndSelectNode`, which re-opens the
- * moved note through the row path). The half that ADDS or REMOVES a row and re-writes the editor is
- * `./useNoteNewAndDeleteDialogs.ts`. `./useNoteDialogs.ts` stays the one entry point `Browse.vue` calls.
- *
- * The bodies are `P4.5`'s, moved as they were — same `alert()` copy, same `console` lines, same empty-title
- * checks, same order of `notesStore` writes — and they carry their own `P4.4` / `P4.5` inline comments with
- * them. The two deviations `P4.5` named (the three note-write requests going onto `NoteService` on the shared
- * client, and each handler reading the note it acts on once through the editor port) are written out in full in
- * `./useNoteDialogs.ts`. `confirmMoveNote` is the exception to that editor-port rule — its original check was on
- * `currentNote` alone (no editor check), so it keeps reading `editor.currentNote.value` and nothing else — and it
- * lives here, so the exception is named where the handler is.
+ * P4.5b (**D23**, docs/P4-PLAN.md §B): the half of `useNoteDialogs` that EDITS the note row the table already
+ * has — the Rename and the Move dialog. Split when `useNoteDialogs.ts` reached 393 lines, past the <= 250
+ * budget: **D23** answered SPLIT, not an exception accepted by name (as **D22** did for `treeOps.ts`). The
+ * halves are chosen by what they do to the row: this half patches a row that exists (`notesStore.patchRow`;
+ * the move also writes `parentNotenodeId` and calls `findAndSelectNode`, which re-opens the moved note through
+ * the row path); the half that ADDS or REMOVES a row is `./useNoteNewAndDeleteDialogs.ts`; `./useNoteDialogs.ts`
+ * stays the one entry point `Browse.vue` calls. The bodies are `P4.5`'s, moved as they were; the two deviations
+ * P4.5 named (the three writes on `NoteService`'s shared client, each handler reading its note once through the
+ * editor port) are written out in `./useNoteDialogs.ts`. `confirmMoveNote` is the exception to the editor-port
+ * rule — its original check was on `currentNote` alone — so it reads `editor.currentNote.value` and nothing else.
  *
  * Quirks pinned here, not fixed (`P4` is behaviour-preserving, docs/P4-PLAN.md §C — the tests assert the quirk,
- * not the wish): the rename patches the row with the **editor** baseline, not the stored one ("we can rename
- * before saving"); a rename whose row is gone logs it and invents nothing; the Move opener is the only one in
- * the note area that runs inside the shared guard (and Cancel therefore means the dialog never opened);
+ * not the wish): the rename patches the row with the **editor** baseline, not the stored one (a rename can
+ * precede a save); a rename whose row is gone logs it and invents nothing; the Move opener is the only one in
+ * the note area that runs inside the shared guard (Cancel therefore means the dialog never opened);
  * `confirmMoveNote` checks the NOTE only and never the editor; a Move with no node picked alerts and its dialog
  * still closes, because the close is the tail of the handler.
  *
  * `NoteRenameAndMoveDeps` repeats the shape of `NoteDialogDeps` instead of importing it, so the arrows run one
- * way (composer to half) and each half can be read, typed and tested on its own. The guard is here because
- * `handleMoveNote` is the guarded opener; the New / Delete half does not take it at all, which is the proof that
- * creating or deleting a note is never discarded by an unsaved-changes dialog.
+ * way and each half can be read, typed and tested on its own. The guard is here because `handleMoveNote` is the
+ * guarded opener; the New / Delete half takes none, the proof that creating or deleting a note is never
+ * discarded by an unsaved-changes dialog.
  */
 
 export interface NoteRenameAndMoveDeps {
   /** `useUnsavedChangesGuard()`'s `guard` — `handleMoveNote` raised this dialog by hand until now. */
   guard: UnsavedChangesGuard;
-  /** The tree: the Move dialog's picked node (`moveTargetNode`). It already lives in `treeStore` (`P4.4`), so
-   *  the dialog asks the store rather than holding a copy — that is what closed **D-1**. */
+  /** The tree: the Move dialog's picked node (`moveTargetNode`), asked of the store rather than held here —
+   *  that is what closed **D-1** (`P4.4`). */
   treeStore: ReturnType<typeof useTreeStore>;
   /** The notes table's rows and selection (`P4.4`). Row writes stay here because this is where the request
    *  that answers them is awaited; the store itself keeps no requests. */
   notesStore: ReturnType<typeof useNotesStore>;
   /** Everything the handlers need from the editor: `src/features/note/noteEditorPort.ts`. */
   editor: NoteEditorPort;
-  /** `Browse.vue`'s helper: load a node's notes, then open one of its notes through the row path. Used by
-   *  the move path (`P4.7` is the other owner of it — the history and attachment jumps use the same two
-   *  steps). */
+  /** `Browse.vue`'s helper: load a node's notes, then open one of its notes through the row path; used by the
+   *  move path (`P4.7`'s history and attachment jumps use the same two steps). */
   findAndSelectNode: (nodeKey: string, noteKey: string) => void | Promise<void>;
-  /** The "a request failed" dialog, still owned by `Browse.vue`: `networkErrorDialogMessage` +
-   *  `networkErrorDialogVisible`, via `showNetworkErrorDialog(message)`. */
+  /** The "a request failed" dialog, still owned by `Browse.vue`: `showNetworkError(message)`. */
   showNetworkError: (message: string) => void;
 }
 
@@ -76,9 +68,9 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
   const handleRenameNote = () => {
     // REMAINS row 3 item 3 (2026-12-19, owner-ordered console strip): 12 debug console.log lines removed here; 0 behavior moved beyond the printing.
 
-    /* ASK 29 (29a C, 29b A, 29d B): the `Rename` entry is dark over a deleted note, and this handler refuses on the
-       same one account because its own tooltip advertises two openers a menu cannot grey out - `Alt+R` / `Cmd+R` and
-       `F2`, both wired in `src/features/navigation/useShortcuts.ts`. */
+    // ASK 29 (2026-10-28): the `Rename` entry is dark over a deleted note, and this handler refuses on the same
+    // one account because its own tooltip advertises two openers a menu cannot grey out - `Alt+R` / `Cmd+R` and
+    // `F2`, both wired in `src/features/navigation/useShortcuts.ts`.
     if (noteActionIsBlocked(notesStore.selected[0], editor.currentNote.value)) {
       return;
     }
@@ -118,18 +110,16 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
               title: renameNoteInput.value,
               content: editor.contentBaseline.value, // we can rename before saving
               createDate: note.createDate,
-              // Same shape as `savePayloadFor` (cluster 4): `parentNotenodeId?: string` in src/models/Note.ts means an
-              // explicit `undefined` and a missing key are two shapes under exactOptionalPropertyTypes. The key keeps
-              // its position; a row with no parent now simply has no key.
+              // Same shape as `savePayloadFor` (cluster 4): under exactOptionalPropertyTypes an explicit
+              // `undefined` and a missing key are two shapes; the key keeps its position, a parentless row has none.
               ...(note.parentNotenodeId === undefined ? {} : { parentNotenodeId: note.parentNotenodeId }),
               active: note.active,
-              // P5.7 (docs/P5-PLAN.md section 6 row 5): the rename raised the row's counter, and the row this client
-              // keeps has to carry the number the ANSWER carries. A row left holding the counter this request named
-              // would be refused by its own next save, on either table.
+              // P5.7 (docs/P5-PLAN.md section 6 row 5): the row must carry the counter the ANSWER carries - a row
+              // left holding the counter this request named would be refused by its own next save, on either table.
               revision: carriedRevision(response, note.revision),
-              // Item 28 (2026-10-30, your word "3 (a)"): and the same answer's WHO and WHEN, adopted beside the counter.
-              // Held value is `note` itself - the row the table is rendering - so an answer that named nothing cannot turn
-              // a known author into "nobody"; a rename that did answer lands on the row the reader is looking at.
+              // Item 28 (2026-10-30, the owner's "3 (a)"): the answer's WHO and WHEN, adopted beside the counter.
+              // Held value is `note` itself - the row the table renders - so an answer that named nothing cannot
+              // turn a known author into "nobody", and an answering rename lands on the row being read.
               ...carriedStamp(response, note),
             };
 
@@ -147,12 +137,11 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
           renameNoteDialogVisible.value = false;
           // handle error
           console.error('Error ' + error);
-          /* P5.7, the half this file had WRONG (your word 2026-10-30, "a network error but not the message"): a refusal is
-             not a network failure, and this application says why in the body - `detail`, in the one
-             `application/problem+json` shape (the ruling of 2026-10-25). The URL text below is now the fallback, so a real
-             network failure still reads as it always did; `console.error` keeps the URL and the error either way. */
-          // KEYED 2026-11-07 (`R8.3` group D's leftover, the owner's "Yes all of it"): this rename's fallback is the
-          // pair `dialog.networkError.urlStart.copy` + the address + `dialog.networkError.errorWord.copy` + the error.
+          // P5.7 (the owner's "a network error but not the message", 2026-10-30): a refusal is not a network
+          // failure - the application says why in the body (`detail`, in the one `application/problem+json`
+          // shape, the ruling of 2026-10-25), and the URL text below is only the fallback for a real network
+          // failure. KEYED 2026-11-07 (`R8.3` group D's leftover): the fallback is the pair
+          // `dialog.networkError.urlStart.copy` + the address + `dialog.networkError.errorWord.copy` + the error.
           showNetworkError(
             refusalSentence(error) ||
               msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error,
@@ -173,9 +162,8 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
    * ------------------------------------------------------------------ */
 
   const handleMoveNote = () => {
-    // P4.4: the picked node lives on the tree store now, so it is cleared here — one place — instead of
-    // relying on a dialog-local collection that kept whatever the last move had picked. The dialog opens
-    // with nothing selected, which is what the user saw before too (the array-shaped key marked nothing).
+    // P4.4: the picked node lives on the tree store now, so it is cleared here - one place - instead of a
+    // dialog-local collection that kept whatever the last move had picked. The dialog opens with nothing selected.
     treeStore.selectMoveTarget(null);
 
     // P4.5: the `Unsaved Changes / Discard` dialog this wrote out by hand is the shared guard. The action it
@@ -188,11 +176,10 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
   };
 
   /**
-   * Did this answer describe a note that moved? The 200 half carries the row; the 204 half carries no body at all, and a
-   * body that is not an object is not a row (`undefined`, an empty string, an array - none of them a row). "Nothing was
-   * written" is read off the ANSWER rather than guessed from a missing field, the same reading
-   * `../features/history/useVersionRestore.ts` gives `restoreVersion`'s 204 and `../features/move/useMoveFolderDialog.ts`
-   * gives `moveFolder`'s.
+   * Did this answer describe a note that moved? The 200 half carries the row; the 204 half carries no body at
+   * all, and a body that is not an object is not a row. "Nothing was written" is read off the ANSWER rather than
+   * guessed from a missing field, the same reading `../features/history/useVersionRestore.ts` and
+   * `../features/move/useMoveFolderDialog.ts` give their own 204s.
    */
   const movedNoteWasWritten = (answered: unknown): boolean =>
     answered !== null && answered !== undefined && typeof answered === 'object' && !Array.isArray(answered);
@@ -215,12 +202,9 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
 
       NoteService.moveNote(currentNote.id, newParentId, currentNote.revision)
         .then(function (response) {
-          /* THE NOTHING-WRITTEN ANSWER (your word of 2026-10-31, "Yes same job": item 26's answer (b), which this
-             application first gave to the FOLDER move on 2026-10-30). The 204 half carries no body, and a body that is not an object is
-             not a row - the same reading `../features/history/useVersionRestore.ts` and `../features/move/useMoveFolderDialog.ts`
-             give their own 204s. So NOTHING is adopted: no counter (nothing moved it), no stamp (nobody stamped it), the
-             note is not re-hung in the list (it is where it already was) and `findAndSelectNode` is not asked (no tree
-             re-read for a tree that already agrees with the server). The dialog closes at the tail all the same. */
+          // THE NOTHING-WRITTEN ANSWER (the owner's "Yes same job", 2026-10-31; item 26's answer (b), first given
+          // to the FOLDER move on 2026-10-30): the 204 half carries no body, so NOTHING is adopted - no counter,
+          // no stamp, no re-hang in the list, no `findAndSelectNode` - and the dialog closes at the tail all the same.
           if (!movedNoteWasWritten(response)) {
             return;
           }
@@ -233,12 +217,11 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
 
             if (note) {
               note.parentNotenodeId = newParentId;
-              // P5.7: the move is a guarded write on the note row, so the row this client keeps carries the counter the
-              // answer carries - otherwise the note this app just moved cannot be saved, renamed or deleted without a
-              // refusal about its own counter.
+              // P5.7: the move is a guarded write on the note row, so the row carries the counter the answer
+              // carries - otherwise the note just moved cannot be saved, renamed or deleted without a refusal.
               note.revision = carriedRevision(response, currentNote.revision);
-              // Item 28 (2026-10-30): the move is a write of the note row on both tables' rule - it stamps who moved it -
-              // and the row in the list is the object the table renders, so the stamp is written onto it in place.
+              // Item 28 (2026-10-30): the move stamps who moved it (both tables' rule), and the list row is the
+              // object the table renders, so the stamp is written onto it in place.
               adoptStamp(note, response);
 
               if (note.id !== null) {
@@ -257,8 +240,7 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
 
           console.error('Move error:', error);
 
-          // KEYED 2026-11-07 (`R8.3` group D's leftover, the owner's "Yes all of it"): the move's fallback, same pair as
-          // the rename above -- and the reason this file asks the pair FOUR times: two sites, two rows each.
+          // KEYED 2026-11-07 (`R8.3` group D's leftover): the move's fallback, same pair as the rename above.
           showNetworkError(
             refusalSentence(error) ||
               msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error,
