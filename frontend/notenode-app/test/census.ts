@@ -54,7 +54,7 @@ export const EXPECTED_LINES: Record<string, number> = {
   'features/browse/useBrowseComposition.ts': 277,
   'features/browse/useBrowseDialogViews.ts': 279,
   'features/browse/useBrowseRowWiring.ts': 67,
-  'features/browse/useBrowseChromeWiring.ts': 142,
+  'features/browse/useBrowseChromeWiring.ts': 132,
   'features/browse/useBrowseTreeWiring.ts': 283,
   'views/BrowseView.vue': 191,
 
