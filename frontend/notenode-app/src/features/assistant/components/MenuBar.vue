@@ -4,71 +4,65 @@ import { useAppLocale } from '../i18n/app';
 import { buildMenuGroups } from '../ui/menuGroups';
 import { useMenuSurface } from '../composables/useMenuSurface';
 // SPLIT 2026-12-18 (review row 8, the 250-line aim): the open-state group (the two open refs,
-// isGroupOpen / isSubOpen / close / toggleGroup, the row press + run, the drawer leaf press and the two
-// document handlers with their mount wiring) moved VERBATIM to `../composables/useMenuSurface.ts`, called
-// below so the listeners still attach to THIS component. `onMounted` / `onBeforeUnmount` and the
-// `MenuItem` type import left with them; `MenuItem` now reads only in that file.
-// 0 prop of this file changed and the path stands, so the importer `./Header.vue` needed 0 edit.
+// isGroupOpen / isSubOpen / close / toggleGroup, the row press + run, the drawer leaf press and the
+// two document handlers with their mount wiring) moved to `../composables/useMenuSurface.ts`, called
+// below so the listeners still attach to THIS component. 0 prop changed, so the importer `./Header.vue`
+// needed 0 edit.
 
 // Native top menu bar (row A slice 1, 17 Dec 2026): NoteNode's model and grouping habit
-// (src/models/MenuModel.ts + features/ui/menuGroups.ts there) rendered with NATIVE
-// elements -- button + panel + role=menu/menuitem -- not a Quasar-component menu, because
-// the vitest mount here cannot resolve q-btn-dropdown/q-menu/q-list/q-item (src/test.setup.ts
-// installs Quasar with 0 components), so a Quasar menu would be untestable in this repo
-// without touching test.setup.ts. One model, one renderer -- NoteNode's decision D15 shape.
+// (src/models/MenuModel.ts + features/ui/menuGroups.ts there) rendered with NATIVE elements --
+// button + panel + role=menu/menuitem -- not a Quasar-component menu: the vitest mount here cannot
+// resolve q-btn-dropdown/q-menu/q-list/q-item (src/test.setup.ts installs Quasar with 0 components),
+// so a Quasar menu would be untestable without touching test.setup.ts. One model, one renderer --
+// NoteNode's decision D15 shape.
 //
-// A group opens on a press of its button (NoteNode opens its bar menus on hover; a native
-// button has no hover reading -- 0 taken, 0 built). A row carrying disable() renders
-// :disabled -- dark, drawn, pressing nothing (NoteNode ask 29) -- and a programmatic press
-// answers nothing either. Escape and a press outside the open group close it, the least a
-// native panel owes.
+// A group opens on a press of its button (NoteNode opens its bar menus on hover; a native button has
+// no hover reading -- 0 taken, 0 built). A row carrying disable() renders :disabled -- dark, drawn,
+// pressing nothing (NoteNode ask 29) -- and a programmatic press answers nothing either. Escape and a
+// press outside the open group close it, the least a native panel owes.
 //
-// SLICE 2 (17 Dec 2026, same row): ONE LEVEL DEEPER, still one renderer. A row carrying
-// `items` is an OPENING, not a press -- it gets aria-haspopup/aria-expanded and opens a
-// nested panel on its own press (NoteNode opens the same level with a nested <q-menu hover>
-// on the bar; a press is this renderer's shape, and the press belongs to the child, per the
-// rule src/ui/menuModel.ts writes). Escape closes the DEEPEST open thing first, the way
-// Quasar's nested menus close. The language submenu is what this level was reserved for.
+// SLICE 2 (17 Dec 2026): ONE LEVEL DEEPER, still one renderer. A row carrying `items` is an OPENING,
+// not a press -- it gets aria-haspopup/aria-expanded and opens a nested panel on its own press
+// (NoteNode opens the same level with a nested <q-menu hover> on the bar; a press is this renderer's
+// shape, and the press belongs to the child, per the rule src/ui/menuModel.ts writes). Escape closes
+// the DEEPEST open thing first, the way Quasar's nested menus close. The language submenu is what
+// this level was reserved for.
 //
-// SLICE 3 (17 Dec 2026, same row): the SECOND SURFACE, the same renderer. variant="bar" is
-// the desktop bar -- 0 more than ONE group open at a time, panels fly out, click-outside
-// shuts them. variant="drawer" is the body of the mobile drawer Header.vue shells (its
-// analogue of NoteNode's MenuList variant="drawer", MenuList.vue:102-157, one
-// q-expansion-item per group): groups open INDEPENDENTLY there, the way Quasar's expansion
-// items are non-exclusive by default -- and 0 document-click shutter, because a press outside
-// a Quasar drawer shuts the DRAWER (the overlay), never the opened expansions inside it.
-// The markup was shared whole; only the open-semantics and the CSS (scoped .menu-drawer
-// rules) differed -- D15 one component, drawn twice.
+// SLICE 3 (17 Dec 2026): the SECOND SURFACE, the same renderer. variant="bar" is the desktop bar --
+// 0 more than ONE group open at a time, panels fly out, click-outside shuts them. variant="drawer"
+// is the body of the mobile drawer Header.vue shells (its analogue of NoteNode's MenuList
+// variant="drawer", MenuList.vue:102-157): groups open INDEPENDENTLY there, the way Quasar's
+// expansion items are non-exclusive by default -- and 0 document-click shutter, because a press
+// outside a Quasar drawer shuts the DRAWER (the overlay), never the opened expansions inside it.
+// The markup was shared whole; only the open-semantics and the CSS (scoped .menu-drawer rules)
+// differed -- D15 one component, drawn twice.
 //
-// SLICE 5 (17 Dec 2026, the owner's word "Not ok, does not behave like the NoteNode one,
-// style issue to be fixed, review and adapt"): the DRAWER branch stops being a native
-// mimic and becomes NoteNode's drawer markup proper -- q-list padding > q-expansion-item
-// (icon, label, expand-separator) per group > q-list dense > clickable v-ripple q-item rows
-// with an avatar q-icon, nested q-expansion-item for submenus (MenuList.vue:101-157, read
-// whole). What the mimic got wrong and this closes: the mimic's rows inherited the app's
-// bordered native button (pills inside the drawer, not flat 48px headers / 32px dense rows);
-// its arrow glyph stood at BOTH levels (its own named deviation -- Quasar picks
-// keyboard_arrow_down for normal headers, arrow_drop_down for dense ones); and a LEAF press
-// shut every group, where NoteNode's drawer leaves the expansions open after a run. The bar
-// branch is untouched -- the slice 1 opening comment said a Quasar menu was untestable here
-// because test.setup registered 0 components; the mobile-drawer act (same day) fixed exactly
-// that, so the drawer can now be the real thing.
+// SLICE 5 (17 Dec 2026, the owner's word "Not ok, does not behave like the NoteNode one, style issue
+// to be fixed, review and adapt"): the DRAWER branch stops being a native mimic and becomes NoteNode's
+// drawer markup proper -- q-list padding > q-expansion-item (icon, label, expand-separator) per group
+// > q-list dense > clickable v-ripple q-item rows with an avatar q-icon, nested q-expansion-item for
+// submenus (MenuList.vue:101-157, read whole). What the mimic got wrong: its rows inherited the app's
+// bordered native button (pills inside the drawer, not flat 48px headers / 32px dense rows); its
+// arrow glyph stood at BOTH levels (its own named deviation -- Quasar picks keyboard_arrow_down for
+// normal headers, arrow_drop_down for dense ones); and a LEAF press shut every group, where
+// NoteNode's drawer leaves the expansions open after a run. The bar branch is untouched: the
+// mobile-drawer act (same day) fixed the slice-1 problem -- test.setup registered 0 components -- so
+// the drawer can now be the real thing.
 //
-// STYLE ALIGNMENT (17 Dec 2026, the owner's word "There are various differences on the menubar
-// for the style (size, alignment and so on): align based on NoteNode"): every button now wraps
-// its children in the span a real QBtn writes -- `q-btn__content text-center col items-center
-// row no-wrap text-no-wrap` (QBtn.js:395-404; the row / no-wrap half comes from
-// use-btn.js:212-218) -- because a bare .q-btn is inline-flex with flex-direction: column
-// (quasar.css:380-382) and stacks icon above label above caret; the span lays them in one row,
-// and quasar.css styles every class on it (0 new rule). The border-triangle carets are gone:
-// the caret is QBtnDropdown's own glyph now, q-icon name="arrow_drop_down"
-// (QBtnDropdown.js:209-215; icon set at dist/quasar.client.js:1018), and it rides on PARENT
-// rows too -- NoteNode's bar parents carry no arrow because theirs open on hover, but a native
-// parent opens on a press, so it shows what a press opens (named deviation, restackable). Group
-// icons drop size="16" and inherit 1.715em like NoteNode's bar (quasar.css:401-403); ITEM icons
-// keep 16 -- NoteNode's panel rows carry q-icon size="16px" as well (MenuList.vue:34, :68,
-// :83). Sizes, gaps, shadows and the panel's shape live in the app.css alignment block, keyed
-// line-by-line to quasar.css.
+// STYLE ALIGNMENT (17 Dec 2026, the owner's word "There are various differences on the menubar for
+// the style (size, alignment and so on): align based on NoteNode"): every button now wraps its
+// children in the span a real QBtn writes -- `q-btn__content text-center col items-center row
+// no-wrap text-no-wrap` (QBtn.js:395-404; the row / no-wrap half comes from use-btn.js:212-218) --
+// because a bare .q-btn is inline-flex with flex-direction: column (quasar.css:380-382) and stacks
+// icon above label above caret; the span lays them in one row, and quasar.css styles every class on
+// it (0 new rule). The border-triangle carets are gone: the caret is QBtnDropdown's own glyph now,
+// q-icon name="arrow_drop_down" (QBtnDropdown.js:209-215; icon set at dist/quasar.client.js:1018),
+// and it rides on PARENT rows too -- NoteNode's bar parents carry no arrow because theirs open on
+// hover, but a native parent opens on a press, so it shows what a press opens (named deviation,
+// restackable). Group icons drop size="16" and inherit 1.715em like NoteNode's bar
+// (quasar.css:401-403); ITEM icons keep 16 -- NoteNode's panel rows carry q-icon size="16px" as well
+// (MenuList.vue:34, :68, :83). Sizes, gaps, shadows and the panel's shape live in the app.css
+// alignment block, keyed line-by-line to quasar.css.
 const props = withDefaults(
   defineProps<{
     newNow: () => void;
@@ -111,9 +105,8 @@ const groups = computed(() =>
   }),
 );
 
-// The open state, the row press, the drawer leaf press and the document click / Escape shutters now
-// stand VERBATIM in `../composables/useMenuSurface.ts`; the getter below is the same variant read those
-// handlers made here.
+// The open state and its handlers stand in `../composables/useMenuSurface.ts` (SPLIT note above);
+// the getter below is the same variant read those handlers made here.
 const { isGroupOpen, isSubOpen, toggleGroup, press, runLeaf } = useMenuSurface({
   isBar: () => isBar.value,
 });
@@ -187,12 +180,10 @@ const { isGroupOpen, isSubOpen, toggleGroup, press, runLeaf } = useMenuSurface({
     </div>
     <input ref="fileRef" type="file" accept="application/json" style="display: none" @change="onFile" />
   </nav>
-  <!-- Drawer branch (slice 5): NoteNode's MenuList.vue:101-157 markup, prop for prop --
-       q-list padding, one q-expansion-item per group (icon + label + expand-separator),
-       dense q-list body, clickable v-ripple q-item leaves with an avatar icon, a nested
-       dense q-expansion-item for every row that carries `items`, and the same `disable`
-       thunk on parents AND children (NoteNode's ask 29 rule: grey-out bound in BOTH
-       variants). 0 aria attrs written here: QExpansionItem/QItem write their own. -->
+  <!-- Drawer branch (slice 5): NoteNode's MenuList.vue:101-157 markup, prop for prop -- the chain the
+       slice-5 paragraph above spells. The same `disable` thunk rides on parents AND children (NoteNode's
+       ask 29 rule: grey-out bound in BOTH variants). 0 aria attrs written here: QExpansionItem/QItem
+       write their own. -->
   <q-list v-else padding class="menu-drawer-body">
     <q-expansion-item v-for="g in groups" :key="g.label" :icon="g.icon" :label="g.label" expand-separator>
       <q-list dense>
