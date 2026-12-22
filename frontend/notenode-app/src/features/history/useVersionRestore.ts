@@ -7,33 +7,29 @@ import type { Note } from '../../models/Note';
 import type { NoteHistory } from '../../models/NodeHistory';
 
 /**
- * P5.4 row 8: the browser half of the version restore - one button on a saved-version row, one request, and the three
- * rules that decide when it is dark, spelled once at `canRestoreSavedVersion`. A file of its own because this dialog
- * has only ever READ: `./useHistoryPanel.ts` owns its page, `./useHistoryPreview.ts` its preview editor, neither
- * owning a WRITE - the split idiom of `../table/useServerPage.ts` and `../attachments/useAttachments.ts`, with both
- * history files measured by name in `test/census.ts` rather than restated here. It decides nothing else: no counter of
- * its own, no retry, no pager, no copy of the history read, no store.
+ * The browser half of the version restore (P5.4 row 8, 2026-10-30): one button on a saved-version row, one request,
+ * and the three rules that decide when it is dark at `canRestoreSavedVersion`. A file of its own because the dialog's
+ * other history files only read; this one writes. It decides nothing else: no counter of its own, no retry, no pager,
+ * no copy of the history read, no store.
  *
- * WHAT THE BUTTON NAMES. The counter a restore names is the NOTE row's own (`Note.revision`, the notes table), never
- * one belonging to the saved version: `note_history` carries no counter and row 8 answer 4 ruled that none be added.
- * A restore is judged against the note's current state exactly as a save is, so a note that moved since this dialog
- * opened is refused 409 with the server's own sentence - the two-window guard working as ruled, not a defect.
+ * WHAT THE BUTTON NAMES: the NOTE row's own `revision` (notes table), never a saved-version counter - `note_history`
+ * carries no counter and row 8 answer 4 ruled that none be added. A restore is judged against the note's current
+ * state exactly as a save is, so a note that moved since the dialog opened is refused 409 with the server's sentence.
  */
 
 /** What this half needs from its host, one name per owner. */
 export interface VersionRestoreDeps {
-  /** The dialog's `selectedNote` (`toRef` of it in `./HistoryDialog.vue`, the same array `./useHistoryPanel.ts` reads
-   *  its rows from): the ONE note a restore may write. Empty answers nothing, and the upstream guard already refuses
-   *  it: `useHistory.ts`'s `showHistory` never opens this dialog empty or with more than one row selected. */
+  /** The dialog's `selectedNote`: the ONE note a restore may write. Empty answers nothing, and the upstream guard
+   *  already refuses it: `useHistory.ts`'s `showHistory` never opens this dialog empty or with more than one row. */
   selectedNote: Ref<Note[]>;
-  /** The dialog's network-error opener (`./useHistoryPanel.ts`'s `showNetworkError`), handed over untouched so a
-   *  failure lands in the dialog the user is looking at, carrying the sentence the server wrote. */
+  /** The dialog's network-error opener, handed over untouched so a failure lands in the dialog the user is looking
+   *  at, carrying the sentence the server wrote. */
   showNetworkError: (message: string) => void;
   /** Ask the panel to read ITS saved versions again, on the page it is already showing - only the panel knows which. */
   reloadHistory: () => void;
-  /** Ask for the RESTORE RECORD again (item 28, ruling 4b, arriving with `./useRestoreRecord.ts`). Optional: the saved
-   *  version list this write makes stale and that record are two reads at two addresses, and a caller with no record
-   *  (`./useVersionRestore.test.ts`) still drives it. Without the re-ask the window names the PREVIOUS restore. */
+  /** Ask for the RESTORE RECORD again (item 28, ruling 4b; reader arrives with `./useRestoreRecord.ts`). Optional:
+   *  the stale version list and the record are two reads at two addresses, and a caller with no record still drives
+   *  this. Without the re-ask the window names the PREVIOUS restore. */
   refreshRestoreRecord?: () => void;
 }
 
@@ -59,13 +55,11 @@ export function useVersionRestore(deps: VersionRestoreDeps): VersionRestore {
   const isTheTextTheRowAlreadyCarries = (note: Note, saved: NoteHistory): boolean =>
     note.title === saved.title && note.content === saved.content;
 
-  /** THE THREE DARK RULES (the row 8 ruling), and a dark button asking for nothing at all. 1. No button on text the
-   *  note already carries: bringing back the words the row is wearing now writes nothing, and the server answers that
-   *  204 with no body - the answer the recycle-bin restore gives a row already active; a control that can only ever say
-   *  "nothing happened" is removed, not explained. 2. No button on a marked note: it already opens READ-ONLY and a
-   *  restore is a write, un-marking being the `Restore` menu entry's job and its alone - one control, one meaning;
-   *  `active === false` is the whole test of "marked" here (item 22, ask 5). 3. One at a time: while a restore is in
-   *  flight every button is dark, so one double click cannot ask the server for the same write twice. */
+  /** THE THREE DARK RULES (row 8 ruling), and a dark button asking for nothing at all. 1. No button on text the note
+   *  already carries: the server would answer 204 with no body, so the control is removed, not explained. 2. No button
+   *  on a marked note: it already opens READ-ONLY, and un-marking is the `Restore` menu entry's job alone (item 22,
+   *  ask 5; `active === false` is the whole test of "marked"). 3. One at a time: while a restore is in flight every
+   *  button is dark, so one double click cannot ask the server for the same write twice. */
   const canRestoreSavedVersion = (saved: NoteHistory): boolean => {
     const note = noteUnderDialog();
 
@@ -101,7 +95,8 @@ export function useVersionRestore(deps: VersionRestoreDeps): VersionRestore {
 
     if (note === undefined) {
       // Nothing is restorable without a note under the dialog: no request, no error dialog. The warn follows the
-      // log -> warn re-classification (REMAINS row 3 item 3) for attempts this path would otherwise leave silent.
+      // log -> warn re-classification (REMAINS row 3 item 3, 2026-12-19) for attempts this path would otherwise leave
+      // silent.
       console.warn('No note is open in the history dialog: nothing to restore, no request made.');
       return;
     }
@@ -126,33 +121,33 @@ export function useVersionRestore(deps: VersionRestoreDeps): VersionRestore {
         return;
       }
 
-      // The row on screen becomes the row the server described: the next write from this window names the counter the
-      // ROW carries, not the one this restore made old. ADOPTED rather than re-read, item 27's ruled difference from a
-      // delete - a delete answers a sentence and no row, so its new counter is nowhere to be read but in a second
-      // request, while a restore answers THE ROW IT JUST WROTE: text, counter, `lastChangedBy`, `lastChangedAt`.
+      // The row on screen becomes the row the server described, so the next write names the counter the ROW carries.
+      // ADOPTED rather than re-read (item 27's ruled difference from a delete): a restore answers THE ROW IT JUST
+      // WROTE - text, counter, `lastChangedBy`, `lastChangedAt` - while a delete answers a sentence and no row.
       note.title = restored.title;
       note.content = restored.content;
       note.revision = carriedRevision(restored, claimed);
-      // Item 28, ruling 4 keeping the two facts visibly different: the row now says WHO WROTE IT LAST (`adoptStamp` out
-      // of this answer), while WHO BROUGHT AN OLD VERSION BACK stays a separate record read beside this file by
-      // `./useRestoreRecord.ts` - the row's own stamp is overwritten by the next ordinary save.
+      // Item 28, ruling 4: the row says WHO WROTE IT LAST (`adoptStamp`), while WHO BROUGHT AN OLD VERSION BACK stays
+      // a separate record read beside this file by `./useRestoreRecord.ts` - the row's own stamp is overwritten by the
+      // next ordinary save.
       adoptStamp(note, restored);
 
-      // Out of date the moment a restore writes: the restored text is the newest saved-version row now, written by the
-      // after_note_update trigger, and the page on screen is asked for again rather than page 0.
+      // Out of date the moment a restore writes: the after_note_update trigger makes the restored text the newest
+      // saved-version row, and the page on screen is asked for again rather than page 0.
       reloadHistory();
-      // Item 28, ruling 4b: this write adds a newest entry to the restore record, which the History window reads from
-      // its own address - re-asked, not appended by hand, since the event's identifier and moment are the server's.
+      // Item 28, ruling 4b: this write adds an entry to the restore record, which the History window reads from its
+      // own address - re-asked, not appended by hand, since the event's identifier and moment are the server's.
       refreshRestoreRecord?.();
     } catch (error) {
       console.error('Error restoring a saved version:', error);
 
       // The refusal's words are the BACKEND'S, read out of `detail` by `../../api/revisionAdoption.ts` before this
-      // file's fallback - the idiom every other failure half here follows, and a failure with no body reads as before.
+      // file's fallback - the idiom every other failure half here follows.
       const spoken = refusalSentence(error);
 
-      // KEYED (census #4 group G): that fallback is the row `dialog.networkError.versionRestoreFailedPrefix.copy`, cut
-      // at `(id=`, the saved version's identifier and the closing bracket supplied here.
+      // KEYED (census #4 group G): that fallback is the dictionary key
+      // dialog.networkError.versionRestoreFailedPrefix.copy, cut at `(id=`, the saved version's identifier and the
+      // closing bracket supplied here.
       showNetworkError(spoken || msg('dialog.networkError.versionRestoreFailedPrefix.copy') + saved.id + ')');
     } finally {
       restoringSavedVersion.value = false;

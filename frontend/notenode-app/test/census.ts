@@ -59,7 +59,7 @@ export const EXPECTED_LINES: Record<string, number> = {
   'views/BrowseView.vue': 191,
 
   // History: the restore opener, the two panels, the record reader, the dialog.
-  'features/history/useVersionRestore.ts': 163,
+  'features/history/useVersionRestore.ts': 158,
   'features/history/useHistoryPanel.ts': 251,
   'features/history/useFolderHistoryPanel.ts': 264,
   'features/history/useRestoreRecord.ts': 123,
