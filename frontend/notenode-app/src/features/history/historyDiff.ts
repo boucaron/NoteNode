@@ -1,30 +1,22 @@
 /**
- * P8 ROW `R8.1` (2026-11-06, docs/P8-PLAN.md sections 2, 10 and 11; the owner's ruling of 2026-11-06 chose the
- * hand-rolled differ, option (A), and the ADJACENT pair of saved versions): the line diff the History window's new
- * diff pane prints, and nothing else.
+ * The line diff the History window's diff pane prints, and nothing else: pure functions over two saved versions of
+ * the same note's text. No Vue, no request, no store, no DOM - so it is testable as data and is pinned as data in
+ * ./historyDiff.test.ts. It owns one fact (how two saved versions differ) and reads no fact another file owns (D26).
  *
- * WHY THIS FILE EXISTS, MEASURED BEFORE IT WAS WRITTEN: `frontend/notenode-app/package.json` carries 7 runtime
- * dependencies (`@quasar/extras`, `axios`, `pinia`, `quasar`, `vditor`, `vue`, `vue-router`), none of them a differ, and
- * a grep over `src` for `diff` answered comment hits only (docs/P8-PLAN.md section 10). Both `content` strings are
- * already in the browser at the same moment (docs/P8-PLAN.md section 11), so the ruled cheaper half is to compute the
- * diff here: no dependency, no `package.json` or `package-lock.json` write, no network run, no new endpoint.
+ * Pinned (P8 ROW R8.1, 2026-11-06, docs/P8-PLAN.md sec 10-11): the owner's ruling chose the hand-rolled differ
+ * (option A) and the ADJACENT pair of saved versions. Why hand-rolled, measured before it was written: the 7 runtime
+ * deps carry no differ and `src` had no diff code; both contents are already in the browser, so this half needs no
+ * dependency, no lockfile write, no network run, no new endpoint.
  *
- * WHAT IT IS: pure functions over two strings. No Vue, no request, no store, no DOM, no Quasar - so its behaviour is
- * testable as data and is pinned as data in ./historyDiff.test.ts. It owns one fact (how two saved versions of the same
- * text differ) and reads no fact another file owns (D26).
+ * Shape: a unified-style listing - unchanged lines, only-in-older as `removed`, only-in-newer as `added`. A quiet run
+ * between two changes is cut to CONTEXT_LINES each side and prints one `...` notice, so a 500-line note with a
+ * three-line edit prints two hunks, not 500 lines. Nothing drops silently: the cut is a printed line, the first and
+ * last CONTEXT_LINES always stay, and a middle too big to walk answers `truncated` with every changed line listed.
  *
- * THE SHAPE IT PRINTS: a unified-style listing - unchanged lines, lines that exist ONLY IN THE OLDER version marked
- * `removed`, lines that exist ONLY IN THE NEWER one marked `added`. A run of unchanged lines BETWEEN two changes is cut
- * to CONTEXT_LINES on each side and replaced by one `notice` line spelling `...`, so a 500-line note whose edit is three
- * lines prints two hunks and not 500 lines. Nothing is dropped silently and no marker dangles: the cut is a line in the
- * output, the first and the last CONTEXT_LINES of the listing are always kept, and a changed middle too big to walk is
- * answered by `truncated` with every changed line still listed as a block.
- *
- * THE SIZE GUARD, stated rather than assumed: the walk is a longest-common-subsequence table over the changed middle
- * only (the identical head and tail are cut off first), so the cost is `olderMiddle * newerMiddle` cells. Over
- * MAX_LCS_CELLS it stops walking and lists the two middles whole - the answer stays complete, it simply stops claiming
- * the minimum edit. A History page holds at most 50 rows and each row is one note's text, so the guard is a bound on a
- * pathological note, not a common path.
+ * Size guard: an LCS table over the changed middle only (identical head and tail cut off first), so the cost is
+ * `olderMiddle * newerMiddle` cells. Over MAX_LCS_CELLS it stops walking and lists the two middles whole - complete,
+ * it just stops claiming the minimum edit. A History page holds at most 50 rows, so the guard bounds a pathological
+ * note, not a common path.
  */
 
 export type HistoryDiffKind = 'context' | 'added' | 'removed' | 'notice';
@@ -84,18 +76,17 @@ const commonTail = (older: string[], newer: string[], olderLeft: number, newerLe
 };
 
 /**
- * The changed middle, walked. The table is built backwards so the walk forward can take the greedy branch: equal lines
- * match, otherwise the side whose table cell is bigger carries the change. That is the usual LCS edit walk - it is a
- * minimum edit for the middle it walks, and the head and tail cut above keep the middle small.
+ * The changed middle, walked. The table is built backwards so the forward walk takes the greedy branch: equal lines
+ * match, else the side with the bigger cell carries the change. A minimum edit for the middle it walks; the head and
+ * tail cut above keep the middle small.
  */
 const walkMiddle = (older: string[], newer: string[]): HistoryDiffLine[] => {
   const rows = older.length;
   const cols = newer.length;
   const cells = new Uint32Array((rows + 1) * (cols + 1));
   const at = (row: number, col: number): number => row * (cols + 1) + col;
-  /* `noUncheckedIndexedAccess` is ON in this project, so an index read is `number | undefined` even on a typed array.
-     Every cell of this table exists by construction, so the fallback is 0 and it is written once here instead of being
-     cast at four call sites. */
+  /* `noUncheckedIndexedAccess` is ON here, so an index read is `number | undefined` even on a typed array. Every cell
+     exists by construction: the fallback 0 is written once here instead of cast at four call sites. */
   const cell = (row: number, col: number): number => cells[at(row, col)] ?? 0;
 
   for (let i = rows - 1; i >= 0; i -= 1) {
@@ -135,15 +126,15 @@ const walkMiddle = (older: string[], newer: string[]): HistoryDiffLine[] => {
 };
 
 /**
- * The long runs of unchanged lines are cut, and each cut prints one `...` line. The first CONTEXT_LINES and the last
- * CONTEXT_LINES of the whole listing are always kept, which is what keeps a cut in the MIDDLE of a diff and stops this
- * pane from opening or closing with a marker that names nothing on one side of it.
+ * Long quiet runs are cut, and each cut prints one `...` line. The first and last CONTEXT_LINES of the whole listing
+ * always stay, which keeps a cut in the MIDDLE of a diff and stops the pane opening or closing with a marker that
+ * names nothing on one side of it.
  */
 const cutQuietRuns = (lines: HistoryDiffLine[]): HistoryDiffLine[] => {
   const keep: boolean[] = lines.map((line) => line.kind !== 'context');
-  /* The changed positions are read from a SNAPSHOT (`changedAt`), never from `keep` itself: walking `keep` would let a
-     kept context line mark its own neighbours and cascade, which is the bug this line exists to forbid - it kept every
-     line of a 12-line quiet run and printed no cut at all. */
+  /* Changed positions read from a SNAPSHOT (`changedAt`), never from `keep` itself: walking `keep` would let a kept
+     context line mark its own neighbours and cascade - the bug this forbids kept every line of a 12-line quiet run and
+     printed no cut at all. */
   const changedAt: boolean[] = lines.map((line) => line.kind !== 'context');
 
   for (let i = 0; i < Math.min(CONTEXT_LINES, lines.length); i += 1) {
@@ -182,10 +173,9 @@ const cutQuietRuns = (lines: HistoryDiffLine[]): HistoryDiffLine[] => {
 };
 
 /**
- * The one entry this file offers: the diff of two saved versions of the same note, OLDER first.
- *
- * The direction matters and is the ruled one: a History page is newest-first, so the pair asked for is always
- * `(older, newer)` and `added` / `removed` read against the newer version - "what this saved version changed".
+ * The one entry this file offers: the diff of two saved versions of the same note, OLDER first. The direction is the
+ * ruled one (P8 R8.1): a History page is newest-first, so the pair is always `(older, newer)` and `added` / `removed`
+ * read against the newer version - "what this saved version changed".
  */
 export const diffHistoryContent = (older: string, newer: string): HistoryDiff => {
   const before = toLines(older);
