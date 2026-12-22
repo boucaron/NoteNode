@@ -177,7 +177,14 @@ services:
     # Read from the environment for the reason named in the header: this tag has never been fetched or
     # verified against a registry from this repository. The default below is the version already running
     # natively on this box, spelled as a tag.
-    image: ${SILO_IMAGE:-pgsty/silo:RELEASE.2026-10-26T00-00-00Z}
+    # NEW TEXT 2026-12-22: THE DEFAULT TAG BELOW MOVES RELEASE.2026-10-26 -> RELEASE.2026-12-16 AT THE OWNER'S WORD. WHAT IT CARRIES, READ FROM THE VENDOR'S RELEASE NOTES: 2026-11-12 IS A SECURITY
+    # RELEASE (SN-2026-020 CRITICAL: NON-CANONICAL S3 DeleteObjects KEYS), 2026-12-07 ADDS MULTI-POOL CONSISTENCY
+    # AND STORAGE RELIABILITY, AND 2026-12-16 IS THE LATEST GA. TWO BEHAVIOR NOTES FROM 2026-12-16, MEASURED NOT
+    # ASSUMED: (1) LISTINGS, USAGE SCANS AND LIFECYCLE RULES CAN NOW SEE CHILDREN PREVIOUSLY OMITTED (a stored
+    # `reports` WITH `reports/2025.csv` AS AN INDEPENDENT CHILD) -- A DATA-VISIBLE CHANGE, NOT A CORRUPTION;
+    # (2) THE KES/Vault CAVEAT DOES NOT REACH THIS STACK (0 KES NODE HERE). THE SILO_IMAGE KNOB IS UNTOUCHED:
+    # SILO_IMAGE=...:RELEASE.2026-10-26T00-00-00Z PUTS THE OLD IMAGE BACK WITH 0 EDIT.
+    image: ${SILO_IMAGE:-pgsty/silo:RELEASE.2026-12-16T00-00-00Z}
     command: ["server", "/var/lib/silo/data"]
     environment:
       # MINIO_* spellings are kept on purpose -- silo's compatibility contract preserves them
