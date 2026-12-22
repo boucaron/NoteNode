@@ -70,7 +70,7 @@ export const EXPECTED_LINES: Record<string, number> = {
   'features/move/MoveFolderDialog.vue': 131,
 
   // Trash: the panel and its labels.
-  'features/trash/useTrashPanel.ts': 253,
+  'features/trash/useTrashPanel.ts': 251,
   'features/trash/trashLabels.ts': 37,
 
   // The assistant dictionary, SPLIT 2026-12-21 at the 250-line aim: `app.ts` stood 945 lines and became the facade,
