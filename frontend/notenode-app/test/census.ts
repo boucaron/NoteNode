@@ -90,6 +90,6 @@ export const EXPECTED_LINES: Record<string, number> = {
   // The note and node dialog openers.
   'features/note/useNoteConfirmHandlers.ts': 254,
   'features/note/useNoteRenameAndMoveDialogs.ts': 273,
-  'features/node/useNewNodeDialog.ts': 197,
+  'features/node/useNewNodeDialog.ts': 168,
   'features/node/useNodeRenameAndDeleteDialogs.ts': 264,
 };
