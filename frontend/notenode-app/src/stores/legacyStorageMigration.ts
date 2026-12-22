@@ -1,47 +1,29 @@
 /*
- * 2026-12-19 (REMAINS row 3 item 2, the owner's ordered FIX): ONE STORAGE NAMESPACE -- `notenode.*`.
+ * 2026-12-19 (REMAINS row 3 item 2): the ONE-TIME boot copy into the `notenode.*` namespace. Called once from
+ * `../main.ts` before `initAppLocale()`, before any reader runs. Rules: new writes go under `notenode.*` only;
+ * a legacy row is COPIED, never moved (deleting the legacy rows is a later act, not this migration's); a copy
+ * lands only where the new key is ABSENT (a value the new regime already holds is its own fact); idempotence by
+ * marker -- the first run writes `notenode.migrated`, so a later boot migrates 0 keys and a key the user
+ * cleared after the migration (legacy row still on disk) is never resurrected. No storage object (the
+ * `environment: 'node'` harness) or a browser that refuses storage: 0 copies, 0 damage -- the
+ * `browserLocaleStorage` shape of `../i18n/locale.ts`.
  *
- * THE INVENTORY, re-taken at 2adadf6 by a grep over non-test `src` for every `localStorage` call site and every
- * key literal (0 inherited):
- *   bare:            `apiKey`, `model`                                    (`./assistantRequestStore.ts`)
- *   fcp_*:           `fcp_endpoint`, `fcp_thinking_level`, `fcp_return_progress`, `fcp_sse_ping_interval`,
- *                    `fcp_use_tools`, `fcp_tool_time`, `fcp_tool_info`, `fcp_openai_mode`, `fcp_sessions`,
- *                    `fcp_active`                                          (`./assistantRequestStore.ts`,
- *                                                                           `../features/assistant/store.ts`)
- *   scopechat:       `scopechat_locale`                                    (`../features/assistant/i18n/app.ts`)
- *   notenode.*:      `notenode.sidebarWidth`, `notenode.assistantWidth`, `notenode.locale` -- already the new
- *                    regime (`../features/navigation/useLayoutPanels.ts`, `../i18n/locale.ts`); 0 move owed.
- * Named-as-history, 0 migration row: `fcp_fork_store` / `fcp_fork_active` / `fcp_fork_pending` -- the fork-window
- * world retired by the one-page model; a grep at this stop answers 0 live call sites, only the dated record in
- * `../features/assistant/composables/useSession.ts` names them.
+ * Inventory (grep over non-test `src`, 2026-12-19): bare `apiKey`, `model` and the ten `fcp_*` rows
+ * (`./assistantRequestStore.ts`, `../features/assistant/store.ts`) all map in `LEGACY_KEY_MAP` below;
+ * `scopechat_locale` (`../features/assistant/i18n/app.ts`) is the locale row, a copy WITH A FORM CHANGE: the
+ * Vditor id (`fr_FR`, the `VitorLangId` set of `../features/assistant/i18n/vditor.ts`) converts via
+ * `VITOR_TO_APP_LOCALE` to the short tag (`fr`, the `AppLocale` set of `../i18n/locale.ts`); an unrecognised
+ * value copies nothing rather than poisoning the new key. The `notenode.*` rows
+ * (`../features/navigation/useLayoutPanels.ts`, `../i18n/locale.ts`) were already the new regime, 0 move owed.
+ * `fcp_fork_store` / `fcp_fork_active` / `fcp_fork_pending`: named as history only, 0 live call sites (the
+ * fork-window world retired by the one-page model), 0 migration row.
  *
- * THE RULE, the owner's ordered word: new writes go under `notenode.*` only. `migrateLegacyStorage()` is the
- * ONE-TIME boot copy -- called once from `../main.ts` before `initAppLocale()`, before any reader runs -- and its
- * shape is fixed by the fix's own rules:
- *   - NO data loss: a legacy row is COPIED, never moved. 0 legacy key is ever deleted here; deleting the copied
- *     rows is a FUTURE ACT THE OWNER NAMES, not this migration's.
- *   - a copy lands only where the new key is ABSENT: a value the new regime already holds is its own fact.
- *   - IDEMPOTENCE by marker: the first run ends by writing `notenode.migrated`. Any boot that sees the marker
- *     migrates 0 keys -- a second boot changes nothing, and a key the user CLEARED after the migration (which
- *     leaves the legacy row on disk) is never resurrected by a third boot.
- *   - a run with no storage object at all (the `environment: 'node'` harness) and a browser that refuses storage
- *     both answer 0 copies and 0 damage, the `browserLocaleStorage` shape of `../i18n/locale.ts` honored.
- *
- * THE LOCALE ROW IS A COPY WITH A FORM CHANGE, said rather than hidden. The two legacy keys held the SAME fact in
- * DIFFERENT FORMS: `scopechat_locale` carries a Vditor id (`fr_FR`, the nine `VitorLangId` values of
- * `../features/assistant/i18n/vditor.ts`), `notenode.locale` carries this app's short tag (`fr`, the nine
- * `AppLocale` values of `../i18n/locale.ts`). The documented precedence, standing ALSO as a comment in `app.ts`
- * where the locale is seeded:
- *   1. `notenode.locale` -- the one fact source. Both menus (the shell's `setAppLocale`, the assistant's
- *      `setLocale`) and this migration write only here, always in the short-tag form.
- *   2. `scopechat_locale` -- legacy form, read ONLY while `notenode.locale` is absent, which in a shipped run is
- *      the window between this file's copy (a `main.ts` body line) and the assistant i18n module seed (import
- *      time, earlier than the body). After the migration lands, the new key exists and the legacy row answers
- *      nothing any more.
- *   3. `navigator.language` -- unchanged fallback when neither key holds anything.
- * A scopechat value therefore converts on the way in (`VITOR_TO_APP_LOCALE` below); an unrecognised one copies
- * nothing rather than poisoning the new key. Pinned in `./legacyStorageMigration.test.ts`: every inventoried key
- * maps, a stored new key wins, legacy rows survive untouched, and a second run changes 0 bytes.
+ * Locale precedence (standing also as a comment in `app.ts` where the locale is seeded): 1. `notenode.locale` --
+ * the one fact source, short-tag form, written by both menus and this migration; 2. `scopechat_locale` -- read
+ * ONLY while `notenode.locale` is absent, which in a shipped run is the window between this copy and the
+ * assistant i18n module seed (import time, earlier than the `main.ts` body); 3. `navigator.language` --
+ * unchanged fallback. Pinned in `./legacyStorageMigration.test.ts`: every inventoried key maps, a stored new key
+ * wins, legacy rows survive untouched, and a second run changes 0 bytes.
  */
 
 /** Marker key: its presence means the copy already ran once. Written by the migration, read by nothing else. */
