@@ -41,7 +41,7 @@ export const EXPECTED_LINES: Record<string, number> = {
   // line. 0 file of this feature stands past 500 now, and the tests that name the overshoot say so.
   'features/editor/useMarkdownEditor.ts': 338,
   'features/editor/noteSave.ts': 163,
-  'features/editor/editorTransfer.ts': 217,
+  'features/editor/editorTransfer.ts': 199,
   'features/editor/vditorConfig.ts': 391,
   'features/editor/noteReadOnly.ts': 112,
   'stores/editorStore.ts': 53,
