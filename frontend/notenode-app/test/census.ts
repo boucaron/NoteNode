@@ -53,7 +53,7 @@ export const EXPECTED_LINES: Record<string, number> = {
   // The browse band: the two halves of the composer, the two files the seam moved into, the view.
   'features/browse/useBrowseComposition.ts': 277,
   'features/browse/useBrowseDialogViews.ts': 279,
-  'features/browse/useBrowseRowWiring.ts': 92,
+  'features/browse/useBrowseRowWiring.ts': 67,
   'features/browse/useBrowseChromeWiring.ts': 142,
   'features/browse/useBrowseTreeWiring.ts': 283,
   'views/BrowseView.vue': 191,
