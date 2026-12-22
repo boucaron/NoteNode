@@ -45,56 +45,44 @@ import {
   type PanelFlagStorage,
   type PreferredDarkReader,
 } from './useLayoutPanels';
-// Vite `?raw` imports (same pattern src/api/client.test.ts established in P4.0e): the source text of
-// the file P4.2 emptied and the file that now owns the flag IS the evidence. No `node:fs` - this
-// project has no @types/node.
+// Vite `?raw` imports (the pattern src/api/client.test.ts set in P4.0e): the source text IS the evidence.
+// No `node:fs` - this project has no @types/node.
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
-/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the `useLayoutPanels` call, its fourteen-name destructuring and the
-   `setEditorTheme` thunk it is handed left the view with the rest of the setup body - the composition owns them now,
-   and `useQuasar` travelled with them. RE-POINTED, never dropped, never softened; the view-side 0-pins stay, and the
-   declaration negatives are extended to BOTH new files so "the view declares none of it" cannot survive by moving
-   the declaration one file down. */
+/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the `useLayoutPanels` call, its fourteen-name destructuring, the
+   `setEditorTheme` thunk and `useQuasar` moved to the composition. RE-POINTED, never dropped: the view-side 0-pins stay
+   and the declaration negatives cover BOTH new files. */
 import compositionSource from '../browse/useBrowseComposition?raw';
 import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 import uiStoreSource from '../../stores/uiStore?raw';
 import historyDialogSource from '../../features/history/HistoryDialog.vue?raw';
 import layoutPanelsSource from './useLayoutPanels?raw';
-// NEW 2026-11-10 (`P8` working session 45, NIGHT AT BOOT): the startup file is read here because the act had to be
-// pinned as NOT being there -- `main.ts` keeps no `matchMedia`, no boot call and one Quasar import line, and the
-// stale sentence its own comment carries is corrected in NEW text beside it rather than edited.
+// NEW 2026-11-10 (`P8` session 45, NIGHT AT BOOT): read here to pin the act as NOT being there -- `main.ts` keeps
+// no `matchMedia`, no boot call and one Quasar import line; its stale sentence is corrected in NEW text beside it.
 import mainSource from '../../main?raw';
 // Re-pointed by P4.6: the file that now owns the `watch(isMobileLayout, …)` pinned below.
 import markdownEditorSource from '../editor/useMarkdownEditor?raw';
-// Re-pointed by P4.collapse-2c (decision D25 shape B): the chrome markup - the mode chip, the two toggle buttons,
-// the mobile drawer toggle and the drawer itself - left BrowseView.vue for this component. The five template
-// bindings pinned below are read from it now, in the `model.x` spelling decision D26 option 1 gave them.
+// Re-pointed by P4.collapse-2c (decision D25 shape B): the chrome markup (mode chip, the two toggle buttons, the
+// drawer toggle, the drawer) moved here; the five bindings below are read from it in the `model.x` spelling that
+// decision D26 option 1 gave them.
 import chromeSource from '../../components/BrowseChrome.vue?raw';
-// Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1, decision D-17): `isDark`'s template binding left
-// BrowseView.vue for the History dialog's renderer, which is fed ONE prop, so the spelling became `model.isDark`.
+// Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1, decision D-17): `isDark`'s binding moved to the History
+// dialog's renderer, fed ONE prop, so the spelling became `model.isDark`.
 import otherDialogsSource from '../../components/BrowseOtherDialogs.vue?raw';
-/* ADDED 2026-12-20 (review row 2, THE DESKTOP FLAG LEAKING TO THE PHONE): the flag's other half -- the mobile layout --
-   is read here because that is where the leak was, and a markup claim about which gate the tree drawer rides is a
-   SOURCE-SHAPE claim (G50), the same shape `MobileLayout.test.ts` and `DesktopLayout.test.ts` make about this file. */
+/* ADDED 2026-12-20 (review row 2, THE DESKTOP FLAG LEAKING TO THE PHONE): the mobile half is read here because that
+   is where the leak was, and which gate the tree drawer rides is a SOURCE-SHAPE claim (G50). */
 import mobileLayoutSource from '../../components/MobileLayout.vue?raw';
-/* ADDED with the row above (review row 2): the DESKTOP half is read too, because the ruling of that row is a pair --
-   the phone drawer stops reading the flag, and the desktop sidebar keeps reading it. `DesktopLayout.test.ts:204` counts
-   the same pair from that file; the count below is the same measurement from this one, so a later hand cannot move the
-   leak to the half that has no sidebar to hide. */
+/* ADDED with the row above (review row 2): the DESKTOP half too -- the ruling is a pair (the phone drawer stops
+   reading the flag, the desktop sidebar keeps it). `DesktopLayout.test.ts:204` counts the same pair from that file. */
 import desktopLayoutSource from '../../components/DesktopLayout.vue?raw';
 
 /*
- * P4.2 - why this test exists.
+ * P4.2 - why this test exists. `useLayoutPanels.ts` is an extraction: the sidebar/assistant/mobile state, the
+ * drag-resize handlers, the font scale, the mode chip label and the day/night handlers moved out of `Browse.vue`, and
+ * no gate sees such a move (typecheck, lint, build and the backend capture pair stay green while the sidebar stops
+ * toggling). Its decisions are pinned as data, the move's shape as source text.
  *
- * `useLayoutPanels.ts` is an extraction: sidebar/assistant/mobile state, the drag-resize handlers, the
- * font scale, the mode chip label and the day/night handlers moved out of `Browse.vue`. Extracting a
- * layout is the kind of change no gate can see - typecheck, lint, build and the backend capture pair
- * all stay green while the sidebar stops toggling or the mode chip labels the wrong panel. So the
- * decisions the moved code makes are pinned here as data, and the shape of the move is pinned from the
- * source text.
- *
- * The functions below are pure on purpose (the Vitest harness has no DOM - `vitest.config.ts` runs in
- * a `node` environment), which is why the logic is exported separately from the composable that wires
- * it to `ref`s, `document` and Quasar's `$q.screen`.
+ * The harness has no DOM and no mount (`vitest.config.ts`: `node`, no `window`): the functions are pure, the wiring is
+ * pinned as source shape, and every pixel claim is a live reading in the scratch proof beside its commit.
  */
 
 describe('the mobile mode cycle (Browse.vue toggleSidebar, moved unchanged)', () => {
@@ -239,41 +227,32 @@ describe('the shape of the move (what a gate cannot see)', () => {
       expect(compositionSource).not.toContain(declaration);
       expect(dialogViewsSource).not.toContain(declaration);
     }
-    // G54, named: the composition DESTRUCTURES fourteen of these names (two-space-then-`const {`), which is a
-    // different spelling from the `const NAME = ` the loop above counts - so the 0s it answers are a fact, not a
-    // shadow of its own destructure.
+    // G54: the composition DESTRUCTURES fourteen of these names (`const {`), a different spelling from the
+    // `const NAME = ` the loop counts, so its 0s are a fact and not a shadow of its own destructure.
     expect(count(compositionSource, '} = useLayoutPanels({')).toBe(1);
     expect(count(dialogViewsSource, '} = useLayoutPanels({')).toBe(0);
   });
 
   it('the composition builds it and the view still hands the same names to its template', () => {
-    /* RE-POINTED by `P4.collapse-2h`: the call and its destructure left the view - the view's whole script is one
-       composable call now - so both call-shaped needles count 1 in the composition and 0 in the view and in the
-       dialog half, which is the point `P4.2` made when it pinned "built through the composable, not declared
-       here": the name is still declared in exactly ONE place (`useLayoutPanels.ts`) and destructured in exactly one
-       place (the composition). */
+    /* RE-POINTED by `P4.collapse-2h`: the call and its destructure left the view (its whole script is now one
+       composable call), so both needles count 1 in the composition and 0 in the view and the dialog half -- the name is
+       declared in ONE place and destructured in ONE place. */
     expect(compositionSource).toContain('useLayoutPanels({');
     expect(compositionSource).toContain('} = useLayoutPanels({');
     for (const source of [browseSource, dialogViewsSource]) {
       expect(count(source, 'useLayoutPanels({'), 'no call here').toBe(0);
     }
 
-    // the template bindings P4.2 was not allowed to change. RE-POINTED by P4.collapse-2c, never dropped and never
-    // softened: the chrome left the view for src/components/BrowseChrome.vue, so the five chrome-side bindings are
-    // now counted in THAT file with the `model.` spelling the single reactive prop gave them (a binding moved, its
-    // name did not), while THREE of the four layout-side bindings below still stay bound in the view - the fourth is
-    // re-pointed under them by `P4.collapse-2f`.
+    // The template bindings P4.2 was not allowed to change. RE-POINTED by P4.collapse-2c: the chrome's five are
+    // counted in src/components/BrowseChrome.vue with the `model.` spelling of the single reactive prop; THREE of the
+    // four layout-side bindings stay in the view.
     expect(browseSource).toContain(':show-sidebar="showSidebar"');
     expect(browseSource).toContain(':show-assistant="showAssistant"');
     expect(browseSource).toContain(':mobile-mode="mobileMode"');
 
-    /* RE-POINTED by `P4.collapse-2f`, not dropped and not softened. `isDark` is the fourth of these four that is no
-       longer bound in the view: the History dialog's markup moved to src/components/BrowseOtherDialogs.vue, and the
-       ONE prop that component is fed re-spells it `model.isDark` (D25 shape B + the D-17 ruling). Counted on that
-       file's `<template>` slice - its header names the owners it reaches and the openers it must not see (G50).
-       The name and its single owner (`src/stores/uiStore.ts`, read through this composable) are unchanged, and the
-       declaration pins below still answer the same. Nothing here re-declares or fixes the dead resize half recorded
-       above it (D18). */
+    /* RE-POINTED by `P4.collapse-2f`: `isDark`, the fourth of those four, moved to BrowseOtherDialogs.vue, where the
+       ONE prop fed to it re-spells it `model.isDark` (D25 shape B + D-17), counted on its `<template>` slice (G50). Its
+       owner (`src/stores/uiStore.ts`) is unchanged; the dead resize half above stands unfixed (D18). */
     const occurrences = (source: string, needle: string) => source.split(needle).length - 1;
     const otherTemplate = otherDialogsSource.slice(
       otherDialogsSource.indexOf('<template>'),
@@ -283,8 +262,8 @@ describe('the shape of the move (what a gate cannot see)', () => {
     expect(occurrences(browseSource, ':isDark="isDark"'), ':isDark="isDark"').toBe(0);
     expect(occurrences(otherTemplate, ':isDark="model.isDark"'), ':isDark="model.isDark"').toBe(1);
 
-    // G50, said out loud: the chrome's own script comment QUOTES these bindings, so they are counted in its
-    // template block only - markup, not prose about the markup.
+    // G50: the chrome's own script comment QUOTES these bindings, so they are counted in its template block only --
+    // markup, not prose about the markup.
     const chromeTemplate = chromeSource.slice(chromeSource.indexOf('<template>'), chromeSource.indexOf('</template>'));
 
     for (const binding of [
@@ -297,8 +276,8 @@ describe('the shape of the move (what a gate cannot see)', () => {
       expect(chromeTemplate, binding).toContain(binding);
     }
 
-    // ...and the view answers 0 for every old spelling: the chrome reads these five through the model, it does not
-    // duplicate them, and the view no longer renders them at all.
+    // ...and the view answers 0 for every old spelling: the chrome reads the five through the model, the view
+    // renders none of them.
     for (const binding of [
       '{{ modeLabel }}',
       '@click="toggleSidebar"',
@@ -309,34 +288,27 @@ describe('the shape of the move (what a gate cannot see)', () => {
       expect(browseSource, binding).not.toContain(binding);
     }
 
-    /* and the D-3 layout watcher still keys on the flag useLayoutPanels owns — re-pointed by P4.6, never
-       softened: the watcher no longer sits in the view (the composable owns the instance it rebuilds), so the
-       same fact is now asserted from both sides: Browse.vue is empty of it, useMarkdownEditor.ts holds it. */
+    /* The D-3 layout watcher still keys on the flag useLayoutPanels owns -- re-pointed by P4.6 and asserted from both
+       sides now: Browse.vue is empty of it, useMarkdownEditor.ts holds it. */
     expect(browseSource).not.toContain('watch(isMobileLayout,');
     expect(markdownEditorSource).toContain('watch(isMobileLayout,');
   });
 
-  /* The script block only, on purpose: Browse.vue's <style scoped> block still carries the two
-     day/night class rules and the `.vditor--dark` rule, and moving CSS is not what P4.2 is. Reading
-     the whole file would make an assertion about the code match styling text that never moved - the
-     reverse of gotcha G36.
-     RE-POINTED by P4.collapse-2g: the finder used to cut from the literal script-with-lang tag, and 2g renamed that
-     tag to the setup form, which made the finder slice from -1 and turned every assertion under it into a match
-     against garbage. The opening tag is therefore found by SHAPE now (a line that opens a script block), and the
-     spelling itself is pinned in the test below instead of being assumed by the finder. */
+  /* The script block only, on purpose: Browse.vue's <style scoped> block still carries the two day/night class rules
+     and the `.vditor--dark` rule, and reading the whole file would match styling text that never moved (G36 reversed).
+     RE-POINTED by P4.collapse-2g: the finder cut from the literal script-with-lang tag, 2g renamed it to the setup
+     form, `indexOf` answered -1 and every assertion matched garbage (G52) -- hence the SHAPE finder. */
   const scriptBlock = (source: string) => {
     const open = source.search(/^<script[^>]*>$/m);
     return source.slice(open, source.indexOf('\n</script>', open));
   };
 
-  /* Plain `split` counting (gotcha G48): three of the needles below carry `$`, `(` and `)`, which match nothing
-     once built into a RegExp. */
+  /* Plain `split` counting (gotcha G48): needles below carry `$`, `(` and `)`, which match nothing once built into
+     a RegExp. */
   const count = (source: string, needle: string) => source.split(needle).length - 1;
 
-  /* `P4.collapse-2h` removed the helper this file used to carry here (`quasarImportLine`, a slice-then-match over
-     the script block): its two assertions now run on the composition, which is where the import line lives, and
-     they build their one line inside the test below. A helper nothing calls is not a harmless leftover - it is a
-     lint error and a typecheck error - so it leaves in the commit that stopped using it. */
+  /* `P4.collapse-2h` dropped the helper this file carried here (`quasarImportLine`): its assertions run on the
+     composition now. An uncalled helper is a lint and a typecheck error. */
 
   it("the day/night theme calls and the document side effects left Browse.vue's script", () => {
     const script = scriptBlock(browseSource);
@@ -355,10 +327,9 @@ describe('the shape of the move (what a gate cannot see)', () => {
     expect(script).not.toContain('classList');
 
     // the Quasar import line lost Dark and kept useQuasar ($q is still needed: three $q.dialog calls)
-    /* RE-POINTED by `P4.collapse-2h`, not softened and not widened into a vacuity: the VIEW now has NO quasar import
-       line at all, which is pinned as a COUNT (0 lines) rather than as a `not.toContain` on an empty slice - the
-       shape G52's mirror case warns about. The line itself travelled to the composition, and there the two original
-       assertions (lost `Dark`, kept `useQuasar`) are re-taken verbatim on exactly one line. */
+    /* RE-POINTED by `P4.collapse-2h`, not widened into a vacuity: the VIEW has NO quasar import line, pinned as a
+       COUNT (0 lines) not a `not.toContain` on an empty slice (G52's mirror case). The line moved to the composition,
+       where the lost `Dark` / kept `useQuasar` pair is re-taken. */
     const quasarLine = (source: string) => (source.match(/^import \{[^}]*\} from 'quasar';$/m) ?? [''])[0];
 
     expect(count(scriptBlock(browseSource), "} from 'quasar';")).toBe(0);
@@ -375,9 +346,8 @@ describe('the shape of the move (what a gate cannot see)', () => {
     expect(layoutPanelsSource).toContain("classList.remove('my-app-dark')");
     expect(layoutPanelsSource).toContain("classList.add('my-app-day')");
     expect(layoutPanelsSource).toContain('--app-font-size');
-    // RE-POINTED 2026-12-20 (the owner's ordered iPad pointer swap, option 1): the needle this row quotes is the drag
-    // machine's START listener, and that listener is a `pointermove` now -- 0 claim of THIS row moved (the machine still
-    // attaches its own listeners and still removes them on unmount).
+    // RE-POINTED 2026-12-20 (the iPad pointer swap, option 1): this needle is the drag's START listener, a
+    // `pointermove` now -- 0 claim of THIS row moved (it still attaches and removes its own listeners).
     expect(layoutPanelsSource).toContain("document.addEventListener('pointermove', onResize)");
     expect(layoutPanelsSource).toContain('onUnmounted(removeResizeListeners)');
     expect(layoutPanelsSource).toContain("from 'quasar'");
@@ -397,12 +367,9 @@ describe('the shape of the move (what a gate cannot see)', () => {
 });
 
 /* --------------------------------------------------------------------------------------------- *
- * NIGHT AT BOOT -- 2026-11-10, `P8` working session 45, the owner's word "4 ok do it" and his shape ruling
- * "Do the recommendation", option (B) of `docs/P8-PLAN.md` section 74's four: FOLLOW `prefers-color-scheme` AT
- * BOOT. The rows below are the harness this project has (no mount harness, G50): the DECISION is pinned as data
- * through a pure function, and the WIRING is pinned as source shape. What they CANNOT prove is said here and not
- * left for a browser: no row of this suite can put a `prefers-color-scheme` on a machine, put `body--dark` on a
- * `<body>`, or show one of the eight tag pairs wearing its night face. Those are a live reading and his eye.
+ * NIGHT AT BOOT -- 2026-11-10, `P8` working session 45, the owner's word "4 ok do it" and his ruling "Do the
+ * recommendation": option (B) of `docs/P8-PLAN.md` section 74's four -- FOLLOW `prefers-color-scheme` AT BOOT. The
+ * DECISION is pinned as data (a pure function), the WIRING as source shape (G50).
  * --------------------------------------------------------------------------------------------- */
 describe('NIGHT AT BOOT: the pure decision (follow prefers-color-scheme at boot, and nothing else)', () => {
   it('a machine that reports dark is answered YES', () => {
@@ -468,25 +435,17 @@ describe('NIGHT AT BOOT: the wiring in useLayoutPanels, pinned as source shape',
     expect(count(layoutPanelsSource, 'if (!bootColourSchemeTaken)')).toBe(1);
   });
 
-  /* THE FAULT THIS ACT PUT IN AND THE OWNER CAUGHT AT THE SCREEN, 2026-11-10, HIS WORDS VERBATIM: "Something is
-     broken in the front end fix it / Uncaught (in promise) ReferenceError: can't access lexical declaration
-     'setEditorTheme' before initialization", his console's chain reading `setEditorTheme
-     useBrowseComposition.ts:90` <- `nightMode useLayoutPanels.ts:318` <- `useLayoutPanels
-     useLayoutPanels.ts:332` <- `useBrowseComposition useBrowseComposition.ts:89` <- `setup BrowseView.vue:126`.
-     THE SHAPE OF IT: `useBrowseComposition.ts:89-91` hands this composable a THUNK whose body reads a name that
-     is destructured from `useMarkdownEditor(...)` at `:96`, three lines below the call that hands it over. A
-     thunk is a promise to look, and the look happens when it is CALLED -- so calling `nightMode()` INLINE in
-     this composable called it inside its own temporal dead zone, and `/browse` never mounted on a
-     dark-reporting machine. THE FIX IS A MOUNTED HOOK, and these rows are the negative and the ORDER that keep a
-     later hand from moving the call back inline and re-opening the same trap. */
+  /* THE FAULT THIS ACT PUT IN, 2026-11-10, at the owner's screen: `ReferenceError: can't access lexical declaration
+     'setEditorTheme' before initialization`, its chain `setEditorTheme useBrowseComposition.ts:90` <- `nightMode
+     useLayoutPanels.ts:318` <- `useLayoutPanels useLayoutPanels.ts:332` <- `useBrowseComposition.ts:89` <- `setup
+     BrowseView.vue:126`. THE SHAPE: `:89-91` hands this composable a THUNK whose body reads a name destructured at
+     `:96`, three lines below the call; a thunk looks only when CALLED, so an inline `nightMode()` ran in its own
+     temporal dead zone. THE FIX IS A MOUNTED HOOK, pinned below as a negative and an ORDER. */
   it('the boot act is DEFERRED to one mounted hook, and the hook stands before it in the source', () => {
-    // RE-POINTED 2026-12-19 (the deferred transfer wake, `toggleSidebar`): the Vue import line this needle quotes
-    // grew by ONE name, `nextTick`, which that act needs. 0 claim of THIS row moved: the mounted hook is still
-    // the only one and it still stands before the boot act in the source.
+    // RE-POINTED 2026-12-19 (the deferred transfer wake, `toggleSidebar`): the Vue import line grew by ONE name,
+    // `nextTick`. 0 claim of THIS row moved: one mounted hook, standing before the boot act.
     // RE-POINTED AGAIN 2026-12-19 THIRD ACT (the reverse wake watcher, the REMAINS fix of the "Copy to Editor"
-    // transfer): the same line grew by a SECOND name, `watch`. 0 claim of THIS row moved again -- one mounted hook,
-    // standing before the boot act -- and `watch(` in that file is counted by its own row below and by
-    // `src/stores/transferStore.test.ts`, not here.
+    // transfer): a SECOND name, `watch`. 0 claim moved again; `watch(` there is counted by its own row below.
     expect(layoutPanelsSource).toContain(
       "import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';",
     );
@@ -522,8 +481,8 @@ describe('NIGHT AT BOOT: the wiring in useLayoutPanels, pinned as source shape',
   });
 
   it('the two stale sentences this act corrected are corrected in NEW TEXT, and the old lines stand', () => {
-    // `main.ts`'s "Dark is NOT imported here: Browse.vue and HistoryDialog.vue import and drive it directly"
-    // and `uiStore.ts`'s "through `setDayMode` / `setNightMode`" are quoted as they were committed, beside them.
+    // `main.ts`'s "Browse.vue and HistoryDialog.vue import and drive it directly" and `uiStore.ts`'s "through
+    // `setDayMode` / `setNightMode`" are quoted as committed, beside their NEW TEXT corrections.
     expect(mainSource).toContain('Browse.vue and HistoryDialog.vue import and drive it directly');
     expect(mainSource).toContain('CORRECTION IN NEW TEXT');
     expect(uiStoreSource).toContain('setDayMode');
@@ -538,26 +497,18 @@ describe('NIGHT AT BOOT: the wiring in useLayoutPanels, pinned as source shape',
 });
 
 /* ===================================================================================== *
- * THE RESIZE ACT -- 2026-12-18 (Option A: user-resizable desktop panels), on the owner's ordered
- * word VERBATIM: 'Go for recommendation delegate the work, delegate after the review/tests'.
+ * THE RESIZE ACT -- 2026-12-18 (Option A: user-resizable desktop panels), on the owner's ordered word VERBATIM:
+ * 'Go for recommendation delegate the work, delegate after the review/tests'. Pinned: the numbers, the clamp's
+ * arithmetic on a row width handed in as a number, the storage guard a `node` run reaches (`vitest.config.ts:13`),
+ * the wiring's source shape.
  *
- * WHAT THE FOUR ROWS BELOW CAN PROVE and what they cannot, said rather than left for a browser: this harness runs
- * `environment: 'node'` (`vitest.config.ts:13`), there is no mount harness and no `window`, so no row here can drag a
- * handle, move a pixel or show a wrap. What CAN be pinned is (a) the numbers the clamp is built from, (b) the clamp's
- * own arithmetic against a row width handed to it as a number, (c) the storage half's guard -- which is exactly the
- * half a `node` run reaches, since a `node` run HAS no `localStorage` -- and (d) the source shape of the wiring, read
- * from the file. The pixels are a live reading, taken in the scratch proof beside this commit.
- *
- * ONE STALE POINTER THIS ACT MADE WIDER, named and not chased: `MobileLayout.vue:97` and `MobileLayout.test.ts:68`
- * both cite `useLayoutPanels.test.ts:100` for the `AI` chip row. Re-taken off `git show HEAD` for this file, that row
- * stood at `:107` BEFORE this act -- the pointer was already seven lines off, landing on a blank -- and the FIFTEEN
- * names this file's own import list grew by move it to `:122` now. The committed sentences are the record of the stops
- * that wrote them; this block is the re-take.
+ * ONE STALE POINTER THIS ACT MADE WIDER, named not chased: `MobileLayout.vue:97` and `MobileLayout.test.ts:68` cite
+ * `useLayoutPanels.test.ts:100` for the `AI` chip row; it stood at `:107` BEFORE this act (already seven lines off, on
+ * a blank) and moved to `:122` with the FIFTEEN names this file's import list grew by.
  * ===================================================================================== */
 
 // Plain `split` counting for this whole section (G48): the needles below carry `$`, `(` and `)`, which match nothing
-// once built into a RegExp. Module-level for these four describes only -- the two `count` helpers the older describes
-// of this file define for themselves are untouched.
+// once built into a RegExp. Module-level for these four describes only; the older describes keep their own `count`.
 const countWidths = (source: string, needle: string) => source.split(needle).length - 1;
 
 describe('THE PANEL NUMBERS, named (2026-12-18, Option A)', () => {
@@ -620,9 +571,9 @@ describe('THE MAX CLAMP (2026-12-18, Option A): the row caps what a drag may do'
       MIN_EDITOR_WIDTH +
       RESIZE_HANDLE_TOTAL;
     expect(at1280).toBe(1280);
-    // The narrowest width the desktop half is drawn at at all (`quasar.css:12124-12127` hides the desktop row through
-    // 1023.98px): each side at its own floor, and the sum still answers 88 px of slack -- which is why a max can never
-    // meet a floor here, and why the two clamps never fight.
+    // The narrowest width the desktop half is drawn at (`quasar.css:12124-12127` hides the desktop row through
+    // 1023.98px): each side at its own floor leaves 388 px of slack, so a max never meets a floor and the clamps do not
+    // fight.
     const at1024 = SIDEBAR_MIN_WIDTH + ASSISTANT_MIN_WIDTH + MIN_EDITOR_WIDTH + RESIZE_HANDLE_TOTAL;
     expect(at1024).toBe(636);
     expect(1024 - at1024).toBe(388);
@@ -631,19 +582,15 @@ describe('THE MAX CLAMP (2026-12-18, Option A): the row caps what a drag may do'
     expect(maxAssistantWidth(1024, SIDEBAR_DEFAULT_WIDTH, true)).toBe(458);
     expect(maxSidebarWidth(1024, ASSISTANT_MIN_WIDTH, true) > SIDEBAR_MIN_WIDTH).toBe(true);
     expect(maxAssistantWidth(1024, SIDEBAR_DEFAULT_WIDTH, true) > ASSISTANT_MIN_WIDTH).toBe(true);
-    /* DATED NOTE 2026-12-20 (the owner's ordered iPad clamp fix, option 3): every number this row pins is the PURE
-     function's answer to a width handed to it as a number, and 0 of them moved -- a 1024 handed in is still a 1024. What
-     moved is WHERE the composable gets the width it hands in: the row, not `window.innerWidth`. That half is pinned by
-     the row below, which is the one that carries the 240 this act closes. */
+    /* DATED NOTE 2026-12-20 (the iPad clamp fix, option 3): 0 number in this row moved -- each is the PURE function's
+     answer to a width handed in as a number. What moved is WHERE the composable gets that width: the row, not
+     `window.innerWidth`, pinned by the row below. */
   });
 
-  /* THE 240 THAT THIS ACT CLOSES -- 2026-12-20 (option 3). MEASURED, live at :5173 with `/api` stubbed
-     (`/c/msys64/Downloads/nn_ipadfix_20261220/fix3_*.json` beside this commit, and the 20 Dec
-     `/c/msys64/Downloads/nn_vdresize_20261220/minwidth_*.json` that first read it): a forced over-drag on the sidebar
-     handle landed the editor column at 240 px at 1024, 1180, 1280 and 1536, because the max was computed from
-     `window.innerWidth` (1024, 1180, 1280, 1536) while the row those panels actually live in answers 1014, 1170, 1270,
-     1526. The clamp promised `MIN_EDITOR_WIDTH` and the row kept 10 px of it. What the live run answers NOW is spelled
-     in the JSON; what THIS `node` run can pin is the arithmetic that makes 240 unreachable. */
+  /* THE 240 THIS ACT CLOSES -- 2026-12-20 (option 3), measured live at :5173 with `/api` stubbed
+     (`/c/msys64/Downloads/nn_ipadfix_20261220/fix3_*.json`, first read in `nn_vdresize_20261220/minwidth_*.json`): an
+     over-drag landed the editor at 240 px at 1024, 1180, 1280 and 1536 -- the max came from `window.innerWidth` while
+     the row those panels live in answers 1014, 1170, 1270, 1526, 10 px under the promised `MIN_EDITOR_WIDTH`. */
   it('THE MAXES ARE COMPUTED FROM THE LIVE ROW, and a worst-case over-drag never lands under 250', () => {
     // Source shape: one read of the row that carries the handles, one fallback to the window, and 0 second source.
     const code = layoutPanelsSource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
@@ -775,11 +722,9 @@ describe('THE ASSISTANT TRIO AND THE WINDOW WATCHER, pinned as source shape (202
   it('the window re-clamp is ATTACHED once and REMOVED once, and the removal rides the unmount that already exists', () => {
     expect(countWidths(layoutPanelsSource, "window.addEventListener('resize', reclampPanelWidths)")).toBe(1);
     expect(countWidths(layoutPanelsSource, "window.removeEventListener('resize', reclampPanelWidths)")).toBe(1);
-    // RE-POINTED 2026-12-20 (the LAYOUT STORAGE act, option 2b): this count was 1 -- the boot re-clamp alone -- and
-    // that was the measured gap RESULTS 6 P paid for (a stored 1004 sidebar + an assistant opened with 0 drags = a
-    // 30 px editor, sane again only after a window resize tick). The re-clamp now rides THREE paths: the boot, the
-    // sidebar toggle, the assistant toggle. 0 claim of this row moved: still attached once, removed once, on the
-    // unmount that already exists.
+    // RE-POINTED 2026-12-20 (the LAYOUT STORAGE act, option 2b): this count was 1 -- the boot re-clamp alone, the gap
+    // RESULTS 6 P measured (a stored 1004 sidebar + an assistant opened with 0 drags = a 30 px editor, sane only after
+    // a resize tick). It now rides THREE paths: boot, sidebar toggle, assistant toggle. 0 claim of this row moved.
     expect(countWidths(layoutPanelsSource, 'reclampPanelWidths();')).toBe(3); // boot + the two toggle paths
     expect(layoutPanelsSource).toContain('onUnmounted(removeResizeListeners)');
     // The drag listeners of BOTH panels leave through one function, and that function is the unmount's argument.
@@ -791,12 +736,9 @@ describe('THE ASSISTANT TRIO AND THE WINDOW WATCHER, pinned as source shape (202
     expect(countWidths(layoutPanelsSource, "document.removeEventListener('pointerup', stopResizeAssistant)")).toBe(1);
   });
 
-  /* THE POINTER SWAP, pinned as source shape -- 2026-12-20 (the owner's ordered iPad fix, option 1). The pixels a finger
-     moves are a live reading, taken in the scratch proof beside this commit; what CAN be pinned in a `node` run is that
-     the drag machine attaches and removes ONE add-site and ONE remove-site per handler per name, and that 0 mouse name
-     of it is left live. Prose is excluded here for the same reason `src/stores/transferStore.test.ts` excludes it with
-     its own `codeOnly`: this file carries committed sentences about `mousemove` / `mouseup` (the P4.2 header item 2,
-     the storage-write note) and a count through prose measures the sentence, not the machine. */
+  /* THE POINTER SWAP, pinned as source shape -- 2026-12-20 (the iPad fix, option 1): ONE add-site and ONE remove-site
+     per handler per name, and 0 mouse name left live. Prose is excluded for the `codeOnly` reason
+     `src/stores/transferStore.test.ts` uses: counting this file's committed `mousemove` sentences measures prose. */
   it('THE DRAG MACHINE IS POINTER-ONLY (2026-12-20, option 1): 0 live mouse listener, and every pair balances', () => {
     // Comments stripped the same way `transferStore.test.ts:codeOnly` strips them: block first, then line.
     const codeOnly = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
@@ -844,14 +786,9 @@ describe('THE ASSISTANT TRIO AND THE WINDOW WATCHER, pinned as source shape (202
 
   it('the Vue import line this file is quoted by stands EXACTLY as it was -- no watcher was added to get this (RE-POINTED 2026-12-19 THIRD ACT: a watcher WAS added, the reverse wake, and 0 name of this import stands unmoved -- the claim this row now guards is the ONE `watch(` and the ONE `matchMedia(`)', () => {
     // RE-POINTED 2026-12-19 (the deferred transfer wake): the line grew by ONE name, `nextTick`, and ONLY for that.
-    // THE TWO CLAIMS THIS ROW GUARDS ARE UNMOVED and still asked below: 0 `watch(` in the file, and the ONE
-    // `matchMedia(` that the boot colour query owns.
-    // RE-POINTED AGAIN 2026-12-19 THIRD ACT (the REMAINS fix of the "Copy to Editor" transfer, the owner's ordered word
-    // VERBATIM "Copy to Editor" is "really annoying"): 0 `watch(` became ONE. The reverse direction needed a hand that
-    // owns `mobileMode`, and this file is that owner -- the press side cannot flip a mode it does not own. The 0 above
-    // stands as the measurement of the tree it was written on, and the claim under it stands re-asked: the watcher is
-    // ONE, its desktop branch returns before 0 write, and its wake is deferred (pinned in
-    // `src/stores/transferStoreReverse.test.ts`), so 0 timer, 0 poll and 0 observer still answer 0 here.
+    // RE-POINTED AGAIN 2026-12-19 THIRD ACT (the reverse wake, the REMAINS fix of the "Copy to Editor" transfer): 0
+    // `watch(` became ONE -- the reverse direction needed a hand owning `mobileMode`, and this file is that owner. Its
+    // wake is deferred (`transferStoreReverse.test.ts`); 0 timer, 0 poll and 0 observer still answer 0 here.
     expect(layoutPanelsSource).toContain(
       "import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';",
     );
@@ -863,13 +800,10 @@ describe('THE ASSISTANT TRIO AND THE WINDOW WATCHER, pinned as source shape (202
   });
 });
 
-/* THE SYNTHETIC WINDOW RESIZE AT EVERY DRAG STEP -- 2026-12-18 (review row 4 rework, the owner's ordered word).
-   Vditor recomputes its own padding only at render and on a window 'resize' (vditor dist/index.js:7205); a panel
-   drag fired 0 such event, and the CSS band-aid that papered over that is deleted in `src/style.css` the same act.
-   The pin below pairs with the live re-take in the commit report (dragged 842 == fresh 842; Outline-open toolbar
-   answers 285 and not the crushed 72). Harness shape note: `vitest.config.ts` runs `environment: 'node'`, so the
-   test hands `globalThis` a fake `window` with spied `dispatchEvent` / `requestAnimationFrame` -- the same
-   define-and-delete shape the storage test above uses for `localStorage`. */
+/* THE SYNTHETIC WINDOW RESIZE AT EVERY DRAG STEP -- 2026-12-18 (review row 4 rework, the owner's ordered word). Vditor
+   recomputes its own padding only at render and on a window 'resize' (vditor dist/index.js:7205); a panel drag fired 0
+   such event, and the CSS band-aid over that is deleted in `src/style.css` the same act. Live re-take in the commit
+   report: dragged 842 == fresh 842, Outline-open toolbar 285 and not 72. The test fakes `globalThis.window`. */
 describe('THE SYNTHETIC RESIZE DISPATCHED AT EVERY DRAG STEP (2026-12-18, row 4 rework)', () => {
   it('fires one Event("resize") on the spot AND one from the frame callback (spied window.dispatchEvent)', () => {
     const seen: Event[] = [];
@@ -919,27 +853,20 @@ describe('THE SYNTHETIC RESIZE DISPATCHED AT EVERY DRAG STEP (2026-12-18, row 4 
 /* ===================================================================================== *
  * THE LAYOUT STORAGE ACT -- 2026-12-20, the owner's ordered options 2 + 3 of the analysis stored at
  * `/c/msys64/Downloads/nn_layoutstore_20261220/` (README.md + RESULTS.md, nine probes, live at :5173 at HEAD b3c4642,
- * every `/api` answered by a stub, 0 login, 0 backend write). THE THREE CLAMP HOLES and the STATE a reload forgets.
- *
- * WHAT THESE ROWS CAN PROVE and what they cannot, said rather than left for a browser -- the same ruling the resize act
- * above states: this harness is `environment: 'node'` (`vitest.config.ts:13`), with no mount and no `window`. So what is
- * pinned here is (a) the numbers and the read-time doors, (b) the clamp/shelter arithmetic run on the measured numbers
- * of RESULTS 4 J5 and RESULTS 6 P as DATA, (c) the shape of the wiring, read from the file, and (d) the ordering of the
- * restore and the clamp in the source text. The pixels -- a 33.5M px row, a 30 px editor, a 151 that eats a 500, an
- * assistant that comes back open -- are the live re-take in the scratch proof beside this commit
- * (`/c/msys64/Downloads/nn_layoutfix_20261220/`), following the probe shapes of the analysis above.
- * A NOTE THIS ACT MADE THE HARD WAY, named: a folder glob ending in a slash INSIDE a block comment is the end of
- * that comment mid-line -- the glob `nn_layoutfix_` followed by a slash and a star closes the block early, so the
- * remainder of the sentence is CODE. This row's spelling keeps the star off the slash.
+ * `/api` stubbed, 0 login, 0 backend write): THE THREE CLAMP HOLES and the STATE a reload forgets. Pinned: the numbers
+ * and the read-time doors, the clamp/shelter arithmetic on the measured numbers of RESULTS 4 J5 and RESULTS 6 P as
+ * DATA, the wiring's shape, the order of restore then clamp. The pixels (a 33.5M px row, a 30 px editor, a 151 that
+ * eats a 500, an assistant back open) are the live re-take beside this commit
+ * (`/c/msys64/Downloads/nn_layoutfix_20261220/`).
+ * A NOTE MADE THE HARD WAY: a folder glob INSIDE a block comment closes it mid-line when its star follows a slash.
  * ===================================================================================== */
 
 describe('THE READ-TIME CEILING (2026-12-20, option 2a): an absurd stored width never reaches the row', () => {
   it('the ceiling is named, and it is named against the two measurements that bound it', () => {
     expect(PANEL_WIDTH_CEILING).toBe(4000);
     // RESULTS 1 (probe 1 + probe 9): 1e9 shipped a 33,554,162 px row -- 8388x the ceiling ("8x" was the wording,
-    // corrected in place 2026-12-20 by review row 7f: 33,554,162 / 4000 = 8388.54, and the stored 1e9 itself is 250000x
-    // it, pinned on the row below), and chromium's own element
-    // cap 2^25 = 33,554,432 is what stopped it, not this file.
+    // corrected 2026-12-20 by review row 7f: 33,554,162 / 4000 = 8388.54, and the stored 1e9 is 250000x it), and
+    // chromium's own element cap 2^25 = 33,554,432 is what stopped it, not this file.
     expect(1000000000).toBeGreaterThan(PANEL_WIDTH_CEILING);
     expect(1000000000 / PANEL_WIDTH_CEILING).toBe(250000);
     // RESULTS 3 (probe 9): the widest sidebar the clamp has ever been MEASURED to allow is 1224 px, at a 1920 px row
@@ -947,8 +874,8 @@ describe('THE READ-TIME CEILING (2026-12-20, option 2a): an absurd stored width 
     const widestMeasuredMax = maxSidebarWidth(1910, ASSISTANT_DEFAULT_WIDTH, true);
     expect(widestMeasuredMax).toBe(1224);
     expect(widestMeasuredMax < PANEL_WIDTH_CEILING).toBe(true);
-    /* RE-TAKEN 2026-12-20 (review row 7f, the stale-prose sweep: a wording fix above and two pins here). What measures:
-       the row Chromium actually drew -- 33,554,162 px -- is 8388x the ceiling, and the stored 1e9 itself is 250000x it. */
+    /* RE-TAKEN 2026-12-20 (review row 7f, the stale-prose sweep): what measures is the row Chromium actually drew --
+       33,554,162 px, 8388x the ceiling -- and the stored 1e9 itself, 250000x it. */
     expect(33554162 / PANEL_WIDTH_CEILING).toBe(8388.5405);
     expect(Math.floor(33554162 / PANEL_WIDTH_CEILING)).toBe(8388);
     // ...and the ceiling leaves every floor and default reachable: it undercuts nothing this layout can ask for.
@@ -997,10 +924,9 @@ describe('THE READ-TIME CEILING (2026-12-20, option 2a): an absurd stored width 
   });
 
   it('THE WRITE SIDE MEETS THE READ SIDE (2026-12-20 review row 1): the 4600 px window caps its drag AT the ceiling, and the capped width survives the reload it used to fail', () => {
-    /* THE MEASURED CONTRADICTION, as arithmetic (`/c/msys64/Downloads/nn_review_layout_20261220/probe_review4.mjs`, leg
-       W): a 4600 px window carries a 4590 px row, the sidebar max answers 4590 - 250 - 16 = 4324, the drag landed 4324,
-       WROTE 4324, and the next boot refused its own stored number and drew 300. The read side and the write side were
-       guarding different numbers. */
+    /* THE MEASURED CONTRADICTION, as arithmetic (`/c/msys64/Downloads/nn_review_layout_20261220/probe_review4.mjs`,
+       leg W): a 4600 window carries a 4590 row, the max answers 4590 - 250 - 16 = 4324, the drag landed and WROTE
+       4324, and the next boot refused its own stored number and drew 300. */
     const row = 4590;
     const dragMax = maxSidebarWidth(row, 0, false);
     expect(dragMax).toBe(4324);
@@ -1058,9 +984,9 @@ describe('THE TOGGLE RE-CLAMP (2026-12-20, option 2b): opening a panel re-asks t
     expect(editorWithoutToggleClamp).toBe(30);
     expect(editorWithoutToggleClamp < MIN_EDITOR_WIDTH).toBe(true);
 
-    // WHAT THE TOGGLE CLAMP NOW COMPUTES, the same call `toggleAssistant` makes: the assistant's width is charged, the
-    // sidebar lands on the max, and the editor keeps its floor. Probe 6 P read 785 / 250 after a resize TICK; the same
-    // arithmetic asked at the toggle instead of after it answers 784 / 250 on the named row.
+    // WHAT THE TOGGLE CLAMP NOW COMPUTES (the call `toggleAssistant` makes): the assistant's width is charged, the
+    // sidebar lands on the max, the editor keeps its floor. Probe 6 P read 785 / 250 after a resize TICK; the same
+    // arithmetic at the toggle answers 784 / 250 on the named row.
     const landed = clampDraggedWidth(stored, 0, SIDEBAR_MIN_WIDTH, maxSidebarWidth(row, ASSISTANT_MIN_WIDTH, true));
     expect(landed).toBe(784);
     const editorAfterToggleClamp = row - landed - ASSISTANT_MIN_WIDTH - RESIZE_HANDLE_TOTAL;
@@ -1116,9 +1042,9 @@ describe('THE CLAMPED-FLOOR DRAG RULE (2026-12-20, option 2c): a phone detour ca
     expect(widened).toBe(150);
     expect(shelteredWidth(phoneLanded, widened, shelter)).toBe(500);
 
-    // 3. ONE 1 px drag -- the act that wrote 151 and lost the 500. It starts at the clamp-parked floor and lands inside
-    //    the band, so it writes 0 and the remembered 500 stays. RE-POINTED 2026-12-20 (review row 3): the reason it
-    //    writes 0 is no longer WHERE it sits but how far it MOVED -- 1 px, under `DRAG_SCRATCH_TOLERANCE`.
+    // 3. ONE 1 px drag -- the act that wrote 151 and lost the 500. It starts at the clamp-parked floor and lands in
+    //    the band, so it writes 0 and the remembered 500 stays. RE-POINTED 2026-12-20 (review row 3): the guard asks
+    //    how far it MOVED (1 px, under `DRAG_SCRATCH_TOLERANCE`), no longer WHERE it sits.
     expect(shouldStoreDraggedWidth(151, 150, shelter)).toBe(false);
 
     // 4. A reload at 1280 reads what storage still holds.
@@ -1130,17 +1056,15 @@ describe('THE CLAMPED-FLOOR DRAG RULE (2026-12-20, option 2c): a phone detour ca
   it('RE-POINTED 2026-12-20 (review row 3): THE REFINED GUARD BLOCKS A SCRATCH AND NOTHING ELSE -- 4 px, and a real near-floor choice costs ONE drag', () => {
     expect(DRAG_SCRATCH_TOLERANCE).toBe(4);
 
-    // WHAT IS STILL BLOCKED, the half the refinement keeps: a drag that barely moved while a shelter stood. The 1 px
-    // scratch of RESULTS 4 J5 (re-taken live as proof 3, storage kept 500), the same scratch the other way, and a drag
-    // that lands exactly where it started.
+    // WHAT IS STILL BLOCKED: a drag that barely moved while a shelter stood -- the 1 px scratch of RESULTS 4 J5
+    // (live proof 3 kept 500), that scratch the other way, and a drag landing exactly where it started.
     expect(shouldStoreDraggedWidth(151, 150, 500)).toBe(false);
     expect(shouldStoreDraggedWidth(149, 150, 500)).toBe(false);
     expect(shouldStoreDraggedWidth(150, 150, 500)).toBe(false);
     expect(shouldStoreDraggedWidth(220, 220, 420)).toBe(false);
 
-    // WHAT THE BAND USED TO REFUSE AND NO LONGER REFUSES -- the measured two-pull cost, pinned as the choice it is.
-    // `probe_review3.mjs` K1 (150 -> 170, 20 px, storage stayed 500) and `probe_review2.mjs` C9c (assistant 220 -> 230,
-    // 10 px, storage stayed 420): both write now, on the drag that makes them.
+    // WHAT THE BAND USED TO REFUSE AND NO LONGER DOES: `probe_review3.mjs` K1 (150 -> 170, 20 px, storage stayed
+    // 500) and `probe_review2.mjs` C9c (assistant 220 -> 230, 10 px, stayed 420) both write now, on that drag.
     expect(shouldStoreDraggedWidth(170, 150, 500)).toBe(true);
     expect(shouldStoreDraggedWidth(230, 220, 420)).toBe(true);
     expect(shouldStoreDraggedWidth(155, 150, 500)).toBe(true); // the 5 px just past the line
@@ -1152,8 +1076,8 @@ describe('THE CLAMPED-FLOOR DRAG RULE (2026-12-20, option 2c): a phone detour ca
     expect(shouldStoreDraggedWidth(160, 500, 500)).toBe(true);
 
     // OLD TRUTH KEPT, 0 row below pins it: this act replaced `CLAMP_FLOOR_TOLERANCE = 24`, a band measured from each
-    // panel's own FLOOR. That rule answered `false` for 174 from 150 and for 244 from 220 and `true` for 175 and 245 --
-    // a 1 px scratch and a 20 px choice, and every near-floor choice between them, were the SAME answer.
+    // panel's own FLOOR: `false` for 174 from 150 and 244 from 220, `true` for 175 and 245 -- a 1 px scratch and a 20 px
+    // choice answered the same.
 
     // 0 shelter, 0 protection, UNMOVED: a fresh-context near-floor drag writes what it landed on.
     expect(shouldStoreDraggedWidth(151, 150, null)).toBe(true);
@@ -1196,9 +1120,8 @@ describe('THE THREE LAYOUT FLAGS, STORED (2026-12-20, option 3): open, open, whi
       expect(key.split('.')[0]).toBe('notenode');
       expect(countWidths(layoutPanelsSource, `'${key}'`), key).toBe(1);
     }
-    // 0 `notenode.layoutVersion` key was added: this act has 0 reader for one (the reason is spelled in the file).
-    // The word survives in the file ONLY as the dated sentence that records the drop, so the count runs on
-    // comment-stripped code -- the same `codeOnly` shape the pointer-swap row above this act uses.
+    // 0 `notenode.layoutVersion` key was added (this act has 0 reader for one; the reason is spelled in the file).
+    // The word survives ONLY as the dated sentence recording the drop, so the count runs on comment-stripped code.
     const flagCode = layoutPanelsSource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
     expect(countWidths(layoutPanelsSource, 'layoutVersion'), 'the prose naming the drop').toBe(1);
     expect(countWidths(flagCode, 'layoutVersion'), '0 code site of it').toBe(0);
@@ -1289,9 +1212,8 @@ describe('THE THREE LAYOUT FLAGS, STORED (2026-12-20, option 3): open, open, whi
     expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(')).toBe(4);
     expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(SIDEBAR_OPEN_STORAGE_KEY,')).toBe(1);
     expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(ASSISTANT_OPEN_STORAGE_KEY,')).toBe(1);
-    /* RE-POINTED 1 -> 2 (review row 4, the owner's ruling on a STORED HALF VS A VISIBLE HALF): the chip cycle and the
-       reverse-transfer landing now BOTH write this key -- 2026-12-20's own pin of 1 is the record of the act that
-       wrote 0 there, and `probe_review5.mjs` P6 is the measurement that reversed it. */
+    /* RE-POINTED 1 -> 2 (review row 4, the owner's ruling on a STORED HALF VS A VISIBLE HALF): the chip cycle and
+       the reverse-transfer landing now BOTH write this key; `probe_review5.mjs` P6 is what reversed the 1. */
     expect(countWidths(layoutPanelsSource, 'browserPanelFlagStorage.write(MOBILE_MODE_STORAGE_KEY,')).toBe(2);
     // The three reads ride the ref initialisers, one per key per page load -- not a watcher, not a render.
     expect(countWidths(layoutPanelsSource, 'readStoredFlag(')).toBe(3); // the export + the two flag refs
@@ -1300,8 +1222,8 @@ describe('THE THREE LAYOUT FLAGS, STORED (2026-12-20, option 3): open, open, whi
     const wakeWatcherAt = layoutPanelsSource.indexOf('() => useTransferStore().editorWakeTick,');
     const watcherBody = layoutPanelsSource.slice(wakeWatcherAt, layoutPanelsSource.indexOf('nextTick(', wakeWatcherAt));
 
-    // OLD TRUTH KEPT: this row used to pin `not.toContain('browserPanelFlagStorage.write(')` -- 0 flag write in the
-    // watcher. The ruling reversed it; what the row still guards is the ORDER, and it guards it harder.
+    // OLD TRUTH KEPT: this row used to pin 0 flag writes in the watcher. The ruling reversed that; what the row
+    // guards now is the ORDER, and it guards it harder.
     const desktopGuardAt = watcherBody.indexOf('if (!$q.screen.lt.md) return;');
     const echoGuardAt = watcherBody.indexOf("if (mobileMode.value === 'editor') return;");
     const landingAt = watcherBody.indexOf("mobileMode.value = 'editor';");
@@ -1326,11 +1248,10 @@ describe('THE THREE LAYOUT FLAGS, STORED (2026-12-20, option 3): open, open, whi
 });
 
 describe('THE DESKTOP FLAG GOVERNS THE DESKTOP HALF ONLY (2026-12-20, review row 2): the phone drawer inherits 0 flag', () => {
-  /* WHAT THIS ROW CAN PROVE, said the way `MobileLayout.test.ts` says it: no mount, no pixels -- a `node` harness reads
-     MARKUP. The pixels are the live re-take in the scratch proof beside this commit (seed `notenode.sidebarOpen='false'`,
-     boot 412: the tree drawer VISIBLE, the chip cycle normal, a reload stays fine; then boot 1280: the sidebar honors
-     `false` exactly as it did). The measurement that opened the row is `nn_review_layout_20261220/probe_review2.mjs`
-     H5a / H5b / H5d -- a seeded `false` drew a 0 px tree at 412 and 0 press below 1024 could bring it back. */
+  /* WHAT THIS ROW CAN PROVE, said the way `MobileLayout.test.ts` says it: a `node` harness reads MARKUP, so the pixels
+     are the live re-take beside this commit (seed `notenode.sidebarOpen='false'`: boot 412 the tree drawer VISIBLE,
+     boot 1280 the sidebar honors `false`). The row opened on `nn_review_layout_20261220/probe_review2.mjs` H5a / H5b /
+     H5d: a seeded `false` drew a 0 px tree at 412 and 0 press below 1024 could bring it back. */
   const templateOf = (source: string): string =>
     source.slice(source.indexOf('<template>'), source.indexOf('</template>'));
   const markupOf = (source: string): string => templateOf(source).replace(/<!--[\s\S]*?-->/g, '');
@@ -1340,8 +1261,8 @@ describe('THE DESKTOP FLAG GOVERNS THE DESKTOP HALF ONLY (2026-12-20, review row
   it('THE MOBILE TREE DRAWER RIDES THE MODE CHIP AND 0 FLAG: the gate that leaked is gone from what the file renders', () => {
     const treeWrapperAt = mobileMarkup.indexOf('<div v-show="mobileMode === \'tree\'" class="col-12">');
     expect(treeWrapperAt, 'the chip still gates the tree half').toBeGreaterThan(-1);
-    // THE GATE THAT WAS THERE, gone from the RENDERED markup (it survives in the component's own dated comment, which
-    // is why these counts run on comment-stripped markup -- the `MobileLayout.test.ts` lesson, G50).
+    // THE GATE THAT WAS THERE, gone from the RENDERED markup (it survives in the component's own dated comment --
+    // which is why these counts run on comment-stripped markup: the `MobileLayout.test.ts` lesson, G50).
     expect(countWidths(mobileMarkup, 'v-show="showSidebar"')).toBe(0);
     expect(countWidths(mobileMarkup, 'showSidebar'), 'this half reads the desktop flag NOWHERE').toBe(0);
     // The drawer is still there, ungated, inside the wrapper the chip gates -- one drawer, one gate.
@@ -1430,9 +1351,8 @@ describe('RESTORE, THEN CLAMP -- and 0 WAKE ON A RESTORE (2026-12-20, option 3 w
     const editor = row - sidebarLanded - assistantLanded - RESIZE_HANDLE_TOTAL;
     expect(editor).toBe(MIN_EDITOR_WIDTH);
     expect(editor >= MIN_EDITOR_WIDTH).toBe(true);
-    // The boot clamp needs 0 new rule for a restored arrangement -- it refuses the over-subscription it already
-    // refuses on a resize. Left UNCLAMPED on this 1014 row, a stored 1004 + a 420 assistant over-subscribes it by 426 px;
-    // the same seed on the 1270 row of RESULTS 6 P (probe 6, a 1280 window) is the measured 30 px editor.
+    // The boot clamp needs 0 new rule for a restored arrangement: UNCLAMPED on this 1014 row, a stored 1004 + a 420
+    // assistant over-subscribes it by 426 px (RESULTS 6 P's 1270 row is the measured 30 px editor).
     expect(row - storedSidebar - storedAssistant - RESIZE_HANDLE_TOTAL).toBe(-426);
     expect(1270 - storedSidebar - ASSISTANT_MIN_WIDTH - RESIZE_HANDLE_TOTAL).toBe(30);
   });

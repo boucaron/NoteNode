@@ -6,22 +6,18 @@ import { isLastRootNode } from './rootRules';
 
 /**
  * P5.14 (candidate D-30, THE PROTECTED ROOT) - the pins for the one frontend expression that says which node the tree
- * cannot lose. Plain data in, boolean out: no store, no request, no component. The tree it reads is the REAL model,
- * built by the REAL `buildTree` from `NoteNode` records shaped like the `/notenodes/active` answer - a pin that does
- * not compose the real model is a pin of a fake (gotcha G45, the D-8 precedent).
+ * cannot lose. Plain data in, boolean out: no store, no request, no component, and the tree read is the REAL model,
+ * built by the REAL `buildTree` from `NoteNode` records shaped like the `/notenodes/active` answer (a pin over a fake
+ * model pins a fake: G45, D-8).
  *
- * WHY THESE ROWS EXIST AT ALL: the authority is the backend (NoteNodeService.deleteNodeById answers 409 when it is the
- * last active root, backend commit 606e77e). What this file pins is the frontend agreeing with it on the same data and
- * on the same rule - including the half that is NOT "roots are undeletable".
+ * Authority is the backend: `NoteNodeService.deleteNodeById` answers 409 when it is the last active root (commit
+ * 606e77e). These rows pin the frontend agreeing with it on the same data and the same rule, including the half that
+ * is NOT "roots are undeletable".
  *
- * **2026-10-27, THE RULE NOW READS THE SAME FLAG THE BACKEND'S GUARD READS.** `src/features/tree/rootRules.ts` counted
- * `roots.length` while that array could only ever hold live folders; since the tree panel's show-deleted tick can be
- * on - and since a delete now LEAVES a marked root in the tree while the tick is on (docs/P5-PLAN.md item 22, your
- * word: "if 'Show deleted' is selected and you delete a note or a node, it is not shown while it should be shown") -
- * the whole list can name roots the tree cannot hold notes on. The guard the frontend is matching is
- * `WHERE n.parent_id IS NULL AND n.active = TRUE`, so the count is of ACTIVE roots and the key has to be a root of
- * this model, marked or not. With a tick off nothing in the array is marked, every row below that predates this
- * paragraph reads exactly what it read before, and the control rung underneath them is re-taken against both halves.
+ * 2026-10-27 (docs/P5-PLAN.md item 22): the count is of ACTIVE roots, so it reads the flag the backend's guard reads
+ * (`WHERE n.parent_id IS NULL AND n.active = TRUE`). The show-deleted tick keeps a deleted root in `model.roots`, so
+ * counting the whole list counts roots the tree cannot hold notes on; with the tick off nothing is marked and both
+ * spellings answer the same thing.
  */
 
 const record = (id: string, parentId: string | null, active = true): NoteNode => ({
@@ -42,8 +38,8 @@ describe('the last root of the tree', () => {
     expect(isLastRootNode(model, 'grand-1')).toBe(false);
   });
 
-  /** THE HALF A SHORTCUT WOULD GET WRONG: the rule protects the LAST root, not every root. With two roots alive,
-   *  either one can go, and the tree still has a place to hold notes afterwards. */
+  /** THE HALF A SHORTCUT WOULD GET WRONG: the rule protects the LAST root, not every root - with two alive, either one
+   *  can go and the tree still has a place to hold notes. */
   it('a tree with two roots protects neither of them', () => {
     const model = buildTree([record('root-1', null), record('root-2', null), record('child-1', 'root-1')]);
 
@@ -53,11 +49,9 @@ describe('the last root of the tree', () => {
     expect(isLastRootNode(model, 'child-1')).toBe(false);
   });
 
-  /** A CONTROL, not the function compared with itself (the D-8 precedent): the rule is checked against the records it
-   *  was built from, spelled a different way - a node is a root when its OWN parentId is null, and the count that
-   *  protects them is of the roots still marked active. isLastRootNode must agree on every key, for one-root and
-   *  many-root shapes, ticked and unticked (the last two shapes are the ones 2026-10-27 added: a marked root the tree
-   *  tick keeps in the model). */
+  /** A CONTROL, not the function compared with itself (D-8): the rule re-derived from the records it was built from -
+   *  a node is a root when its OWN parentId is null, the count that protects them is of the roots still marked active -
+   *  and agreed with on every key of every shape. Shapes 4-5 are the ticked ones 2026-10-27 added. */
   it('agrees with the parentId and the active flag the records themselves carry, on every key', () => {
     const shapes: NoteNode[][] = [
       [record('root-1', null), record('child-1', 'root-1')],
@@ -81,18 +75,18 @@ describe('the last root of the tree', () => {
     });
   });
 
-  /** NEW 2026-10-27: the shape the tree tick creates, and the reason the count had to change with it. Delete one of
-   *  two roots with the tick on and the model keeps BOTH - one live, one marked - so a `roots.length` count would say
-   *  "two roots, neither protected" and let `confirmDeleteNode` ask for the last live root, which is exactly the 409
-   *  this file exists to keep a user from ever seeing. */
+  /** 2026-10-27 (item 22): the shape the tick creates, and why the count had to change with it. Deleting one of two
+   *  roots with the tick on keeps BOTH in the model - one live, one marked - so a `roots.length` count says "two roots,
+   *  neither protected" and lets `confirmDeleteNode` ask for the last live root: the 409 this file exists to keep a
+   *  user from ever seeing. */
   it('a marked root is not a live root: with one live root left, it and the marked one are both protected', () => {
     const model = buildTree([record('live-1', null), record('marked-1', null, false), record('child-1', 'live-1')]);
 
     expect(model.roots.map((root) => root.key)).toEqual(['live-1', 'marked-1']);
     expect(isLastRootNode(model, 'live-1')).toBe(true);
-    // the other half of the backend's own guard (`marked.parentId IS NULL` AND `countActiveRoots() <= 1`): the backend
-    // answers 409 for a marked root too while a single live root is all the tree has, so the browser refuses it here
-    // rather than forwarding a refusal it cannot explain
+    // the backend's other half (`countActiveRoots() <= 1` over rows whose own parentId IS NULL) answers 409 for a
+    // marked root too while a single live root is all the tree has; the browser refuses it here rather than forwarding
+    // a 409 it cannot explain
     expect(isLastRootNode(model, 'marked-1')).toBe(true);
     expect(isLastRootNode(model, 'child-1')).toBe(false);
   });
@@ -112,17 +106,17 @@ describe('the last root of the tree', () => {
       record('child-1', 'marked-1'),
     ]);
 
-    // `buildTree` nests a marked folder under the live parent it still names, and nests the live child under IT -
-    // which is what keeps the subtree on screen while the folder above is deleted
+    // `buildTree` nests a marked folder under the live parent it still names, and the live child under IT: that is what
+    // keeps the subtree on screen while the folder above is deleted
     expect(model.roots.map((root) => root.key)).toEqual(['root-1']);
     expect(isLastRootNode(model, 'root-1')).toBe(true);
     expect(isLastRootNode(model, 'marked-1')).toBe(false);
     expect(isLastRootNode(model, 'child-1')).toBe(false);
   });
 
-  /** No key is not a root, and an empty tree has no root to protect. The delete handler can be reached with nothing
-   *  selected - `useNodeRenameAndDeleteDialogs` has pinned that shape since P4.5 - so this has to answer false
-   *  rather than crash or treat "nothing" as "the last root". */
+  /** No key is not a root and an empty tree has no root to protect: the delete handler is reachable with nothing
+   *  selected (pinned in `useNodeRenameAndDeleteDialogs` since P4.5), so this answers false rather than crash or treat
+   *  "nothing" as "the last root". */
   it('answers false for no key and for an empty tree', () => {
     const empty = buildTree([]);
 
@@ -131,10 +125,10 @@ describe('the last root of the tree', () => {
     expect(isLastRootNode(empty, 'root-1')).toBe(false);
   });
 
-  /** RECORDED AS SHIPPED, not fixed here (treeOps.ts names it): a node whose parent is not in the answer becomes a
-   *  root in this model, so it counts against "the last root" too. Today ZERO rows look like that - measured on the
-   *  live data in logs/p5_f147_sql_precheck_counts.tsv (0 notes and 0 nodes point at a missing parent) - and the pin
-   *  is here so the rule is not a surprise if such a row ever appears. */
+  /** RECORDED AS SHIPPED, not fixed here (treeOps.ts names it): a node whose parent is not in the answer becomes a root
+   *  in this model and counts against "the last root" too. 0 rows look like that today
+   *  (logs/p5_f147_sql_precheck_counts.tsv: 0 notes and 0 nodes point at a missing parent); pinned so the rule is no
+   *  surprise if one appears. */
   it('counts the orphan-becomes-a-root quirk as a root, the way buildTree does', () => {
     const model = buildTree([record('orphan-1', 'not-here')]);
 

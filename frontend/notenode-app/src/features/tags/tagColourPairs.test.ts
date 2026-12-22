@@ -6,40 +6,34 @@ import tagPickerSource from '../../components/TagPickerBar.vue?raw';
 import notesPanelSource from '../../components/NotesPanel.vue?raw';
 
 /*
- * P8 line 899 (2026-11-09, `P8` working session 35, the owner's word on this hand's proposal, verbatim "ok implement
- * it"): THE EIGHT DAY/NIGHT PAIRS, pinned by ARITHMETIC.
+ * THE EIGHT DAY/NIGHT PAIRS, pinned by ARITHMETIC (P8 line 899, 2026-11-09, docs/P8-PLAN.md section 57: the owner's
+ * "ok implement it").
  *
- * WHY A TEST CAN SAY ANYTHING AT ALL ABOUT A COLOUR. This project mounts nothing (`vitest.config.ts` runs
- * `environment: 'node'`, no `@vue/test-utils`) and its backend half counts 0 visual tests in its own `TagService` header,
- * so no gate in this repository can answer whether `#5B2A86` reads on a light panel or whether `#B388FF` reads on the
- * night one. THAT IS THE OWNER'S EYE and it stays his, said in this file's first lines rather than left for a browser to
- * discover. What a test CAN answer is the arithmetic of the list, and the arithmetic is what the ruling depends on: eight
- * pairs and not seven or nine; sixteen legal spellings and not one half pair; each pair the SAME colour at two
- * brightnesses, because a day face and a night face that are different colours would be a tag changing identity when the
- * surface changed; and eight pairs that are eight and not six pairs drawn twice with a grey thrown in. A pair list can go
- * wrong in exactly those ways quietly, and these rows are the ones that notice.
+ * WHY A TEST CAN SAY ANYTHING AT ALL ABOUT A COLOUR. Nothing mounts here (`vitest.config.ts` `environment: 'node'`, no
+ * `@vue/test-utils`) and the backend's `TagService` header counts 0 visual tests: whether `#5B2A86` reads on a light
+ * panel or `#B388FF` on the night one is the owner's eye. What a test CAN answer is the arithmetic of the list, and
+ * that is where a pair list goes wrong quietly - the count, a half pair, a face shared between pairs, a list of six
+ * pairs drawn twice with a grey thrown in, and a pair that is two colours instead of one colour at two brightnesses,
+ * which is the one that matters: such a tag changes identity when the surface changes.
  *
  * THE ARITHMETIC USED, written out because a threshold nobody can read is a second authority:
- *  - RGB read off the six hex digits.
- *  - Relative luminance, the WCAG sRGB formula (`0.2126 R + 0.7152 G + 0.0722 B` over linearised channels) - the reason a
- *    luminance and not a channel average decides "brighter": a saturated blue and a mid grey carry the same average and do
- *    not read the same.
- *  - Hue in degrees on the standard hex-to-HSL circle, compared CIRCULARLY (the distance between 350 and 10 is 20 and not
- *    340).
- *  - Saturation as `(max - min) / max` of the channels, which is what separates a colour from a grey without asking a
- *    human which words belong to which.
+ *  - RGB read off the six hex digits; luminance by the WCAG sRGB formula (`0.2126 R + 0.7152 G + 0.0722 B` over
+ *    linearised channels) - a luminance and not a channel average decides "brighter": a saturated blue and a mid grey
+ *    average the same and do not read the same.
+ *  - Hue in degrees on the hex-to-HSL circle, compared CIRCULARLY (350 to 10 is 20, not 340).
+ *  - Saturation as `(max - min) / max` of the channels: what separates a colour from a grey without asking a human
+ *    which words belong to which.
  *
- * WHAT THIS FILE DOES NOT PIN, and why: NO name for any pair. Section 40's ruling is "a swatch carries no word, so a
- * day/night pair costs 0 rows", and a test that asked for names would be the first place a name got invented. And NO
- * contrast ratio against a panel colour, because the panel colours this app paints are Quasar's and `#1d1f21`-ish and not
- * ruled in this repository - a contrast threshold would be this hand inventing a ruling and calling it a measurement.
+ * WHAT THIS FILE DOES NOT PIN, and why: NO name for any pair - docs/P8-PLAN.md section 40 rules "a swatch carries no
+ * word, so a day/night pair costs 0 rows", and a test that asked for names would be where a name got invented. And NO
+ * contrast ratio against a panel colour: this app's panels are Quasar's `#1d1f21`-ish, not ruled in this repository - a
+ * contrast threshold here would be an invented ruling called a measurement.
  *
- * NO `node:fs` and NO read of `setup/sql` from here, which is the standing rule of every frontend test in this project
- * (`src/api/client.test.ts` and `src/components/BrowseChrome.test.ts` both name the reason: no `@types/node`, a DOM
- * tsconfig). The cross-check between the SPPELLING and the applied file's two `CHECK` constraints lives where it already
- * lives - `backend/.../model/TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest`, which reads the SQL text from the
- * Java side - and `TAG_COLOUR_SPELLING.source` below is this side of the same rule, pinned so a drift between the two
- * sides shows up as a changed number and not as a database refusal a user meets.
+ * NO `node:fs` and NO read of `setup/sql` from here, the standing rule of every frontend test in this project (no
+ * `@types/node`, a DOM tsconfig - named in `src/api/client.test.ts` and `src/components/BrowseChrome.test.ts`). The
+ * cross-check of the SPPELLING against the applied file's two `CHECK` constraints lives in the Java side's
+ * `TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest`; `TAG_COLOUR_SPELLING.source` below is this side, so a drift
+ * shows as a changed number and not as a database refusal a user meets.
  */
 
 const hexToRgb = (hex: string): [number, number, number] => [
@@ -94,17 +88,17 @@ describe('src/features/tags/tagColourPairs.ts (P8 line 899, 2026-11-09, the eigh
       for (const face of [pair.day, pair.night]) {
         expect(face).toMatch(TAG_COLOUR_SPELLING);
         expect(face.length).toBe(7);
-        // Uppercase, because `TagService#requireColourPair` stores `toUpperCase` and the chip hands the STORED spelling to
-        // CSS: a list spelled another way would compare false against the row it is meant to mark.
+        // Uppercase because `TagService#requireColourPair` stores `toUpperCase` and the chip hands the STORED spelling
+        // to CSS: a list spelled another way would compare false against the row it is meant to mark.
         expect(face).toBe(face.toUpperCase());
       }
     }
   });
 
   it('the spelling itself is pinned as text, which is the half a drift between the two sides of this rule would move', () => {
-    // `ck_tag_colour_day_spelling` / `ck_tag_colour_night_spelling` in `setup/sql/p8_30_tagsAndTheirLinks.SQL` and
-    // `TagService.COLOUR_SPELLING` are the other two copies; this is the frontend's, and `TagAndNoteTagColumnsMatchTheSql
-    // FileThatWasAppliedTest` is where the SQL side and the Java side are pinned against each other.
+    // Three copies of one rule: `ck_tag_colour_day_spelling` / `ck_tag_colour_night_spelling` in
+    // `setup/sql/p8_30_tagsAndTheirLinks.SQL`, `TagService.COLOUR_SPELLING`, and this one. The SQL side and the Java
+    // side are pinned against each other in `TagAndNoteTagColumnsMatchTheSqlFileThatWasAppliedTest`.
     expect(TAG_COLOUR_SPELLING.source).toBe('^#[0-9A-Fa-f]{6}$');
   });
 
@@ -118,8 +112,8 @@ describe('src/features/tags/tagColourPairs.ts (P8 line 899, 2026-11-09, the eigh
   it('no pair is two identical faces, and a half pair is not a thing this list can hold', () => {
     for (const pair of TAG_COLOUR_PAIRS) {
       expect(pair.day).not.toBe(pair.night);
-      // Both faces present in every entry: "no colour" is the ABSENCE of a pair, drawn by `TagManageDialog.vue` as its own
-      // control, and it is not a list entry with one face left out.
+      // Both faces present in every entry: "no colour" is the ABSENCE of a pair, which `TagManageDialog.vue` draws as
+      // its own control and not as a list entry with one face left out.
       expect(pair.night.length).toBe(7);
     }
   });
@@ -131,9 +125,8 @@ describe('src/features/tags/tagColourPairs.ts (P8 line 899, 2026-11-09, the eigh
   });
 
   it('in every pair the two faces are the SAME colour at two brightnesses: within 12 degrees of hue', () => {
-    // The measured spread of this list is 0.2 to 10.3 degrees. The threshold is 12 so that a pair that drifts into another
-    // family fails this row rather than passing it by a degree, and so that a later hand adding a pair knows the rule it
-    // has to keep instead of copying eight rows it does not understand.
+    // Measured spread: 0.2 to 10.3 degrees. 12 leaves a pair room to keep the rule while one drifting into another
+    // colour family fails this row instead of passing it by a degree.
     for (const pair of TAG_COLOUR_PAIRS) {
       expect(hueDistance(pair.day, pair.night)).toBeLessThanOrEqual(12);
     }
@@ -145,7 +138,7 @@ describe('src/features/tags/tagColourPairs.ts (P8 line 899, 2026-11-09, the eigh
 
     expect(chromatic.length).toBe(7);
     expect(neutral.length).toBe(1);
-    // The grey is drawn LAST of the eight, which is the order the swatches appear in the manager.
+    // The grey is drawn LAST of the eight, the order the swatches appear in the manager.
     expect(TAG_COLOUR_PAIRS[7]).toBe(neutral[0]);
   });
 
@@ -162,16 +155,16 @@ describe('src/features/tags/tagColourPairs.ts (P8 line 899, 2026-11-09, the eigh
         ).toBeGreaterThanOrEqual(15);
       }
     }
-    // The measured minimum of this list is 16.2 degrees (orange to amber). The neutral pair is excluded here on purpose and
-    // is pinned by its own saturation instead: its hue sits beside the blue pair's, which is exactly why a saturation rule
-    // and not a hue rule is what keeps a grey from being read as "another blue".
+    // Measured minimum: 16.2 degrees (orange to amber). The neutral pair is excluded here on purpose and pinned by its
+    // own saturation instead: its hue sits beside the blue pair's, which is why a saturation rule and not a hue rule is
+    // what keeps a grey from being read as "another blue".
   });
 
   it('ONE list under `src`, one consumer of it, and no second copy of the eight anywhere', () => {
     // The dialog imports it and draws it: the import and the `v-for`.
     expect(tagManageSource.split('TAG_COLOUR_PAIRS').length - 1).toBe(2);
-    // The picker row names the FILE in its comment and never reaches the list; the chip half of the screen never sees the
-    // list at all, because a chip paints the pair the row already stores and not a pair chosen here.
+    // The picker row names the FILE in its comment and never reaches the list, and the chip half of the screen never
+    // sees it: a chip paints the pair the row already stores, not a pair chosen here.
     expect(tagPickerSource.split('TAG_COLOUR_PAIRS').length - 1).toBe(0);
     expect(notesPanelSource.split('TAG_COLOUR_PAIRS').length - 1).toBe(0);
     expect(notesPanelSource.split('tagColourPairs').length - 1).toBe(0);

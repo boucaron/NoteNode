@@ -9,26 +9,22 @@ import {
   useSearch,
   type SearchDeps,
 } from './useSearch';
-// P4.5: the unsaved-changes dialog is no longer written inside `useSearch.ts` - the feature takes the
-// shared `guard`. The fake `$q` below therefore feeds a REAL `useUnsavedChangesGuard`, so this file drives
-// the real guard inside the real search flow instead of a copy of it.
+// P4.5: the unsaved-changes dialog is no longer written inside `useSearch.ts` - the feature takes the shared
+// `guard`, so the fake `$q` below feeds a REAL `useUnsavedChangesGuard` and this file drives the real guard.
 import { useUnsavedChangesGuard, type QuasarApi } from '../note/useUnsavedChangesGuard';
 import { SUGGESTION_PAGE_SIZE } from '../../api/paging';
 import { UNSORTED, type Page } from '../../models/Page';
 import type { NoteSearchResult } from '../../models/NoteSearchResult';
-// Vite `?raw` imports (the pattern `src/api/client.test.ts` and `useLayoutPanels.test.ts` established):
-// the source text of the file P4.3 emptied IS the evidence. No `node:fs` - no @types/node in this project.
+// Vite `?raw` imports (the pattern `src/api/client.test.ts` established; no `node:fs` - no @types/node here): the
+// source text of the file P4.3 emptied IS the evidence.
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import searchBarSource from '../../components/SearchBar.vue?raw';
-// Re-pointed by P4.collapse-2c: the SearchBar itself did not move (its props and emits are pinned below), but the
-// markup that BINDS it left BrowseView.vue for src/components/BrowseChrome.vue, so the five bindings are read
-// there now, in the `model.x` spelling decision D26 option 1 gave them.
+// RE-POINTED by P4.collapse-2c: the SearchBar itself did not move (its props and emits are pinned below); the markup
+// that BINDS it moved to src/components/BrowseChrome.vue, in the `model.x` spelling decision D26 option 1 gave it.
 import chromeSource from '../../components/BrowseChrome.vue?raw';
-// Re-pointed by `P4.collapse-2h` (docs/P4-PLAN.md sec E.1): the CALL of this composable left BrowseView.vue's setup
-// body for src/features/browse/useBrowseComposition.ts. The declarations this file pins absent from the view are
-// therefore pinned absent from BOTH files the setup moved into - otherwise "the view is empty of it" would survive a
-// move - and the one member the caller supplies as a thunk (`selectNodeKey`, D-9's single key writer) is read where
-// it is written now.
+// RE-POINTED by `P4.collapse-2h` (docs/P4-PLAN.md sec E.1): the CALL moved to useBrowseComposition.ts, so every
+// "absent from the view" pin reads the view AND the two files the setup moved into - a move must not survive it -
+// and the caller's thunk (`selectNodeKey`, D-9's single key writer) is read where it is written.
 import compositionSource from '../browse/useBrowseComposition?raw';
 import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 import useSearchSource from './useSearch?raw';
@@ -38,35 +34,27 @@ import type { SuggestionItem } from '../../models/SuggestionItem';
 import type { AppTreeNode } from '../../models/TreeNode';
 
 /*
- * P4.3 - why this test exists.
+ * P4.3 - why this test exists. `useSearch.ts` is an extraction out of `Browse.vue`: the search box's value, the local
+ * tree/title filter, the backend FTS request, the merged suggestion list, its glyphs and the pick handler. A move is
+ * invisible to every gate - typecheck, lint, build, format and the backend capture pair stay green while the dropdown
+ * lists nothing, lists in the wrong order, colours the wrong rows or opens the wrong note - so the decisions the moved
+ * code makes are pinned here as DATA, and the shape of the move from the source text.
  *
- * `useSearch.ts` is an extraction: the search box's value, the local tree/title filter, the backend FTS
- * request, the merged suggestion list, its glyphs and the pick handler moved out of `Browse.vue`. A move
- * like this is invisible to every gate - typecheck, lint, build, format and the backend capture pair all
- * stay green while the dropdown stops listing anything, lists it in the wrong order, colours the wrong
- * rows or opens the wrong note. So the decisions the moved code makes are pinned here as DATA, and the
- * shape of the move is pinned from the source text.
+ * The pure functions are exported for exactly that reason (no DOM: `vitest.config.ts` runs in a `node` environment);
+ * the composable is testable too, since it takes its tree, notes, editor and Quasar handles as `deps` - the fakes
+ * below drive "load the parent node, then open the note" with no browser and no network.
  *
- * The pure functions are exported for exactly that reason (the harness has no DOM: `vitest.config.ts`
- * runs in a `node` environment). The composable itself is testable too, because it takes its tree, notes,
- * editor and Quasar handles as `deps` - the fakes below drive the whole "load the parent node, then open
- * the note" flow with no browser and no network.
- *
- * Two quirks were pinned as they are, not as they should be. Both were pre-existing in `Browse.vue`, and P4
- * is a behaviour-preserving phase (docs/P4-PLAN.md §C):
- *  - a node row is matched by `label`, and a match STOPS the descent, so a match nested under a matching
- *    ancestor is never suggested — still pinned below, still not fixed;
- *  - `toTreeNode()` (src/mappers/nodeMapper.ts) gives a tree node `key`, `label`, `data`, `parentId`,
- *    `children` and no top-level `id`, while the tree branch of `onAutocompleteSelect` asked for
- *    `item.id` — defect **D-7**. That one is CLOSED by P4.4a: a tree handle is `key` and nothing else, so the
- *    pick now calls the load with the real key and `onNodeSelect(undefined)` is unrepresentable. The test
- *    below is the post-fix shape, and `src/models/TreeNode.ts` + `treeOps.test.ts` are where the model
- *    decision itself is pinned.
+ * Two pre-existing `Browse.vue` quirks are pinned as they are, not as they should be, because P4 is a
+ * behaviour-preserving phase (docs/P4-PLAN.md §C):
+ *  - a node row is matched by `label` and a match STOPS the descent, so a match nested under a matching ancestor is
+ *    never suggested - pinned below, not fixed;
+ *  - **D-7**: `toTreeNode()` (src/mappers/nodeMapper.ts) gives `key`, `label`, `data`, `parentId`, `children` and no
+ *    top-level `id`, while the tree branch of `onAutocompleteSelect` asked for `item.id`. CLOSED by P4.4a - a tree
+ *    handle is `key` and nothing else, so `onNodeSelect(undefined)` is unrepresentable; the pick below is the
+ *    post-fix shape and the model decision stands in `src/models/TreeNode.ts` + `treeOps.test.ts`.
  */
 
-/* ------------------------------------------------------------------ *
- * Fixtures
- * ------------------------------------------------------------------ */
+// Fixtures
 
 /** A tree node of the app's own model (`src/models/TreeNode.ts`): `data` is the full backend row it came
  *  from, because `AppTreeNode.data` is a `NoteNode` and `data.name` is the second half of a rename. */
@@ -114,9 +102,7 @@ const treeRow: SuggestionItem = { label: 'Documentation', type: 'tree', item: ro
 const loadedRow: SuggestionItem = { label: loadedNote.title, type: 'note', item: loadedNote, loaded: true };
 const ftsRow: SuggestionItem = { label: ftsNote.title, type: 'note', item: ftsNote, loaded: false };
 
-/* ------------------------------------------------------------------ *
- * The fake deps the composable is driven with.
- * ------------------------------------------------------------------ */
+// The fake deps the composable is driven with.
 
 interface DialogOptions {
   title?: string;
@@ -139,9 +125,8 @@ const makeDeps = (
     dirty?: boolean;
     tree?: AppTreeNode[];
     notes?: Note[];
-    /** Reproduce what Browse.vue's real `onNodeSelect` actually is: async, and its tail writes the node's
-     *  notes into `notesData` AND clears `selectedNote`. With this on, the load lands a microtask LATE -
-     *  which is the race D-8 was. */
+    /** What Browse.vue's real `onNodeSelect` is: async, its tail writing the node's notes into `notesData` AND
+     *  clearing `selectedNote`. With this on the load lands a microtask LATE - the race D-8 was. */
     lateNodeLoad?: boolean;
     nodeNotes?: Note[];
   } = {},
@@ -154,11 +139,9 @@ const makeDeps = (
   const notesData = ref<Note[]>(options.notes ?? [loadedNote]);
   const selectedNote = ref<Note[]>([]);
 
-  // Quasar's `$q` is used by the moved code for exactly one thing: the unsaved-changes dialog. The fake
-  // reproduces the shape the guard depends on - `$q.dialog(options).onOk(fn).onCancel(fn)`, one chained
-  // statement in which Discard is registered first and Cancel second - and dispatches the recorded choice
-  // once both handlers exist, i.e. at the `onCancel` registration. The real dialog dispatches on a click;
-  // this one has no user, and the moved code awaits nothing either way.
+  // Quasar's `$q` is used by the moved code for exactly one thing: the unsaved-changes dialog. The fake keeps the
+  // shape the guard depends on - `$q.dialog(options).onOk(fn).onCancel(fn)`, Discard registered first and Cancel
+  // second - and dispatches the recorded choice at the `onCancel` registration (no user, no await either way).
   const $q = {
     dialog: (dialogOptions: DialogOptions) => {
       dialogs.push(dialogOptions);
@@ -232,15 +215,13 @@ const makeDeps = (
   };
 };
 
-/* ------------------------------------------------------------------ *
- * The FTS endpoint, stubbed.
+/* The FTS endpoint, stubbed.
  *
- * `vi.mock` here rather than the recording-adapter trick `src/api/client.test.ts` uses: the Stage-6 axios
- * gate greps `src` for the axios import and has to find it in `src/api/**` only, so this file must not
- * import axios at all - not even for types. What the request looks like on the wire is proven there (the
- * client composes `/api/notes/search?query=documentation` from a prefix-free path); what this file proves
- * is what the feature does with the answer.
- * ------------------------------------------------------------------ */
+ * `vi.mock` here rather than the recording-adapter trick `src/api/client.test.ts` uses: the Stage-6 axios gate greps
+ * `src` for the axios import and has to find it in `src/api/**` only, so this file must not import axios at all - not
+ * even for types. The wire shape is proven there (the client composes `/api/notes/search?query=documentation` from a
+ * prefix-free path); what this file proves is what the feature does with the answer.
+ */
 
 const ftsCalls: string[] = [];
 /** P5.10 (2026-10-29): which page and which size the dropdown asked for, on every call. */
@@ -264,9 +245,8 @@ function ftsPage(rows: Note[]): Page<NoteSearchResult> {
   };
 }
 
-/** Built from pieces on purpose (G36): the Stage-6 axios gate greps `src` for the axios import statement
- *  and has to find it in `src/api/**` only. An assertion that spells the whole literal out matches its own
- *  test file, which sits outside `src/api`, and would make that gate lie in both directions. */
+/** Built from pieces on purpose (G36): the Stage-6 axios gate greps `src` for the axios import and has to find it in
+ *  `src/api/**` only, so an assertion spelling the whole literal out would match this file, outside `src/api`. */
 const AXIOS_IMPORT_TEXT = 'import axios from ' + "'axios';";
 
 vi.mock('../../api/endpoints/noteService', () => ({
@@ -286,9 +266,7 @@ beforeEach(() => {
   ftsPayload = [];
 });
 
-/* ------------------------------------------------------------------ *
- * The pure decision logic.
- * ------------------------------------------------------------------ */
+// The pure decision logic.
 
 describe('findMatchingNodes (the tree half of the filter, moved unchanged)', () => {
   it('matches a node whose label contains the query, case-insensitively', () => {
@@ -313,8 +291,8 @@ describe('findMatchingNodes (the tree half of the filter, moved unchanged)', () 
     const tree = treeFixture();
 
     expect(findMatchingNodes(tree, 'zzz')).toEqual([]);
-    // `''` is contained in every label, and a label-less node falls back to `''` too, so clearing the
-    // search box lists the whole tree. Pinned because no gate would see that being changed by accident.
+    // `''` is contained in every label, and a label-less node falls back to `''` too, so clearing the search box
+    // lists the whole tree - pinned because no gate would see that being changed by accident.
     expect(findMatchingNodes(tree, '').map((node) => node.key)).toEqual(['root-1', 'root-2']);
     expect(findMatchingNodes([{} as AppTreeNode], '').length).toBe(1);
   });
@@ -328,10 +306,9 @@ describe('the tree lookup has ONE owner now (the D-7 wiring, closed by P4.4a)', 
   });
 
   it('and the feature never reaches into a tree node for anything but its key', () => {
-    // The `id` member is what D-7 was: a field no tree node ever had, readable only because Quasar's
-    // QTreeNode ends in Record<string, any>. The literal below is built from pieces so this assertion cannot
-    // match its own file, and so a comment elsewhere in useSearch.ts that NAMES the old shape in prose does
-    // not make this pin fail (gotcha G36: an acceptance grep must not match the text written to explain it).
+    // The `id` member is what D-7 was: a field no tree node ever had, readable only because Quasar's QTreeNode ends
+    // in Record<string, any>. Built from pieces so this assertion matches neither its own file nor a comment naming
+    // the old shape (G36: an acceptance grep must not match the text written to explain it).
     expect(useSearchSource).not.toContain('node' + '.' + 'id');
     expect(useSearchSource).toContain('deps.onNodeSelect(node.key)');
     expect(useSearchSource).toContain('deps.selectNodeKey(node.key)');
@@ -372,8 +349,8 @@ describe('buildSuggestions (the mapping the dropdown renders)', () => {
 
   /**
    * P5.5 (2026-10-29, docs/P5-PLAN.md section 6 row 2): the search window travels with the rows the search endpoint
-   * answered, and with no other row. `snippet` is left UNSET - not an empty string - on a tree row and on a note that
-   * is already on screen, so the renderer can tell "not a search hit" from "a search hit with nothing to show".
+   * answered and with no other row. `snippet` is left UNSET - not an empty string - on a tree row and on a note
+   * already on screen, so the renderer can tell "not a search hit" from "a hit with nothing to show".
    */
   it('carries the search window on the FTS rows and on no other row', () => {
     const withWindow = { ...ftsNote, snippet: '<b>Deep</b> documentation' };
@@ -391,10 +368,9 @@ describe('buildSuggestions (the mapping the dropdown renders)', () => {
   });
 
   it('labels a tree row with the node label, and a note row with the note title', () => {
-    // The cast is the finding: `AppTreeNode.label` is a required string, so a label-less node is not
-    // representable in the app model any more - which is exactly what the typed model is for (D-7/D-12 are
-    // both members Quasar's Record<string, any> used to allow). The `label ?? ''` fallback is the moved
-    // behaviour and stays, so the pin stays too, via `unknown`.
+    // The cast is the finding: `AppTreeNode.label` is a required string, so a label-less node is not representable
+    // in the app model any more (D-7/D-12 are both members Quasar's Record<string, any> used to allow). The moved
+    // `label ?? ''` fallback stays, so the pin stays too, via `unknown`.
     const labelless = { key: 'no-label', children: [] } as unknown as AppTreeNode;
     const suggestions = buildSuggestions({ tree: [labelless], notes: [], fts: [] });
 
@@ -405,9 +381,8 @@ describe('buildSuggestions (the mapping the dropdown renders)', () => {
 
 describe('iconForSuggestion (getIcon): the glyphs the dropdown shows', () => {
   it('names a folder for a node row and a document for a note row', () => {
-    // Quasar / Material-Icons ligature names - the same ones the menu model uses (P3.1 replaced the old
-    // PrimeVue ligature names with them). The PrimeIcons-ligature acceptance grep of P4-PLAN.md §E.2 finds
-    // none of them in `src`, here included.
+    // Quasar / Material-Icons ligature names, the same the menu model uses (P3.1 replaced the old PrimeVue
+    // ligatures). The PrimeIcons-ligature acceptance grep of P4-PLAN.md §E.2 finds none of them in `src`.
     expect(iconForSuggestion(treeRow)).toBe('folder');
     expect(iconForSuggestion(loadedRow)).toBe('description');
     expect(iconForSuggestion(ftsRow)).toBe('description');
@@ -420,9 +395,7 @@ describe('iconForSuggestion (getIcon): the glyphs the dropdown shows', () => {
   });
 });
 
-/* ------------------------------------------------------------------ *
- * The composable, driven end to end.
- * ------------------------------------------------------------------ */
+// The composable, driven end to end.
 
 describe('useSearch: the search that filters the tree and the notes table live', () => {
   it('asks the endpoint service for the query and merges its answer last', async () => {
@@ -489,10 +462,9 @@ describe('useSearch: onAutocompleteSelect - ONE function, three branches', () =>
 
     await search.onAutocompleteSelect(treeRow);
 
-    // D-7 CLOSED by P4.4a. The pin used to read ['onNodeSelect:undefined', 'selectNodeKey:root-1'] because
-    // the tree branch asked for `item.id`, which no tree node has: the load emptied the notes table and only
-    // the selection got the real key. Both calls now get `key`, and the ORDER - load first, select second -
-    // is the pre-existing behaviour this step was not allowed to change.
+    // D-7 CLOSED by P4.4a: the tree branch asked for `item.id`, which no tree node has, so the load emptied the notes
+    // table while only the selection got the real key. Both calls get `key` now, and the ORDER (load first, select
+    // second) is the pre-existing behaviour this step was not allowed to change.
     expect(calls).toEqual(['onNodeSelect:root-1', 'selectNodeKey:root-1']);
     expect(selectedNote.value).toEqual([]);
   });
@@ -528,9 +500,8 @@ describe('useSearch: onAutocompleteSelect - ONE function, three branches', () =>
 
   it('awaits the owning-node load, so that load cannot wipe the selection (the D-8 fix)', async () => {
     // Browse.vue's real `onNodeSelect` is async and ENDS with `notesData.value = notes;` and
-    // `selectedNote.value = []`. Fired without waiting - the way this flow was written before the split -
-    // the selection below landed first and was cleared a microtask later: the note opened, the tree moved,
-    // and the notes-table checkbox stayed empty. This fake reproduces that late tail.
+    // `selectedNote.value = []`. Fired without waiting - as this flow was written before the split - the selection
+    // landed first and was cleared a microtask later: note opened, tree moved, checkbox stayed empty.
     const {
       deps,
       calls,
@@ -547,8 +518,8 @@ describe('useSearch: onAutocompleteSelect - ONE function, three branches', () =>
       'loadRowContent:note-fts',
     ]);
 
-    // the node's own notes are in the table (that is what makes a checkbox exist to tick), and the note
-    // picked from the dropdown is still the selected row AFTER the load cleared the selection
+    // the node's own notes are in the table (that is what makes a checkbox exist to tick) and the picked note is
+    // still the selected row AFTER the load cleared the selection
     expect(notesData.value.map((note) => note.id)).toEqual(['note-fts-table-row']);
     expect(selectedNote.value.map((note) => note.id)).toEqual(['note-fts']);
   });
@@ -569,10 +540,9 @@ describe('useSearch: onAutocompleteSelect - ONE function, three branches', () =>
   });
 
   it('a note row with no parent id at all behaves the same way (the lookup simply finds nothing)', async () => {
-    // The fixture is built by DROPPING the key, not by writing `undefined`: `ftsNote` HAS a parent ('child-1'), so a
-    // spread alone would carry it, and exactOptionalPropertyTypes leaves `Note.parentNotenodeId?: string` no room for
-    // an explicit undefined. The rest-destructure names the drop; `_noParent` is this repo's own "intentionally
-    // unused" spelling (eslint.config.mjs varsIgnorePattern, and tsconfig's noUnusedLocals accepting TS6133 ^_).
+    // Built by DROPPING the key, not by writing `undefined`: `ftsNote` HAS a parent ('child-1'), so a spread would
+    // carry it, and exactOptionalPropertyTypes leaves `Note.parentNotenodeId?: string` no room for an explicit
+    // undefined. `_noParent` is this repo's "intentionally unused" spelling (eslint varsIgnorePattern, TS6133 ^_).
     const { parentNotenodeId: _noParent, ...ftsNoteWithoutParent } = ftsNote;
 
     const noParent: SuggestionItem = {
@@ -590,10 +560,9 @@ describe('useSearch: onAutocompleteSelect - ONE function, three branches', () =>
   });
 
   it('an empty parent id marks NOTHING on the tree, and the note still opens (D-11, decided D21: silent)', async () => {
-    // The real row this models is `RootNote`, which /notes/search answers with parentNotenodeId null while
-    // the tree holds only active nodes. D-21 decided there is no Notify, no dialog and no copy; what P4.4 had
-    // to make coherent is the path: the note is opened, the tree is untouched, and no handler is called with
-    // the empty key. So this pins an EMPTY call list for the tree half - not a `selectNodeKey:` entry.
+    // The row this models is `RootNote`: /notes/search answers it with parentNotenodeId null while the tree holds
+    // only active nodes. D21 decided silent (no Notify, no dialog, no copy); what P4.4 made coherent is the path -
+    // note opened, tree untouched, no handler called with the empty key - hence the EMPTY tree-half call list.
     const emptyParent: SuggestionItem = {
       label: 'Empty parent',
       type: 'note',
@@ -689,29 +658,23 @@ describe('useSearch: the unsaved-changes guard in front of opening a note', () =
   });
 });
 
-/* ------------------------------------------------------------------ *
- * A count helper for the two source-text blocks below. G50, learned on `P4.7a` and biting again here: every
- * needle is TAG-, IMPORT- or CALL-shaped. A bare `q-menu`, `q-input`, `no-focus` or `searchInput` would count
- * the header comment in `SearchBar.vue` that names what `P4.search-1` removed — and `SearchBar.vue` does carry
- * such a comment on purpose.
- * ------------------------------------------------------------------ */
+/* The count helper for the source-text blocks below. G50 (`P4.7a`, biting again here): every needle is TAG-, IMPORT-
+ * or CALL-shaped - a bare `q-menu`, `q-input`, `no-focus` or `searchInput` would count the header comment
+ * `SearchBar.vue` carries on purpose, naming what `P4.search-1` removed.
+ */
 const countIn = (source: string, needle: string) => source.split(needle).length - 1;
 
-/* ------------------------------------------------------------------ *
- * D-6, found by the user during the P4.3 browser check: the dropdown stayed open after a pick.
- * Source-text proof only (the pattern useLayoutPanels.test.ts uses for template bindings): what actually
- * closes the dropdown is the browser check, this only pins the shape of the thing that does it.
- *
- * RE-POINTED by `P4.search-1` (2026-10-20), the FACT unchanged. The pin used to read "our q-menu has a model,
- * so a pick can close it". `P4.search-1` replaced the `q-input` + `q-menu` pair with `q-select`, so this
- * component owns no popup at all and the fact splits in two, both halves named rather than assumed:
- *   (a) the parent still owns the OPTIONS and the FILTER — pinned below, from this component's source;
- *   (b) a pick closes the dropdown — that is Quasar's own now, measured on quasar 2.35.1
- *       `QSelect.js:627-634` (`toggleOption`: `updateInputValue(props.fillInput ? label : '', true, true)` then
- *       `hidePopup()`) and it is a CITATION, not a pin: no Vitest test of ours drives a click, and component
- *       tests are P6.5's (Playwright). The rung this fact now closes on is the browser pass.
- * `suggestionsOpen` is retired with a record in docs/P4-LOG.md §4 — not deleted.
- * ------------------------------------------------------------------ */
+/* D-6 (found by the user in the P4.3 browser check): the dropdown stayed open after a pick. Source-text proof only
+ * (the pattern useLayoutPanels.test.ts uses for template bindings): the browser check is what closes the dropdown,
+ * this pins the shape of the thing that does it. RE-POINTED by `P4.search-1` (2026-10-20), the FACT unchanged -
+ * `q-input` + `q-menu` became `q-select`, so this component owns no popup and the fact splits in two:
+ *   (a) the parent still owns the OPTIONS and the FILTER - pinned below, from this component's source;
+ *   (b) a pick closes the dropdown - Quasar's own, measured on quasar 2.35.1 `QSelect.js:627-634` (`toggleOption`:
+ *       `updateInputValue(props.fillInput ? label : '', true, true)`, then `hidePopup()`). (b) is a CITATION, not a
+ *       pin: no Vitest test of ours drives a click and component tests are P6.5's (Playwright), so its rung is the
+ *       browser pass.
+ * `suggestionsOpen` is retired with a record in docs/P4-LOG.md §4 - not deleted.
+ */
 describe('D-6: SearchBar owns no popup, and the parent still owns the options', () => {
   it('the q-input + q-menu pair D-6 fixed is gone, and with it the model that made the menu controlled', () => {
     expect(countIn(searchBarSource, '<q-input')).toBe(0);
@@ -720,11 +683,10 @@ describe('D-6: SearchBar owns no popup, and the parent still owns the options', 
   });
 
   it('the list the dropdown renders is still the parent array, filtered by the parent and not by Quasar', () => {
-    // `on-filter` present is what makes Quasar render `options` verbatim (QSelect.js:1275-1279, :1724-1726),
-    // and it is attached in the EVENT form, which is measured, not stylistic: Vue's emit() looks handlers up
-    // in the RAW vnode props (@vue/runtime-core :4570-4572), so the kebab prop form compiles to a key that
-    // QSelect's own emit('filter', value, done, abort) would never find (QSelect.js:1295-1343) -- seen in
-    // the browser on 2026-10-20: no request, no popup, this handler never called.
+    // `on-filter` present is what makes Quasar render `options` verbatim (QSelect.js:1275-1279, :1724-1726), in the
+    // EVENT form - measured, not stylistic: Vue's emit() looks handlers up in the RAW vnode props
+    // (@vue/runtime-core :4570-4572), so the kebab prop form compiles to a key QSelect's own emit('filter', value,
+    // done, abort) (QSelect.js:1295-1343) never finds. Browser 2026-10-20: no request, no popup, no call.
     expect(countIn(searchBarSource, ':options="filteredSuggestions"')).toBe(1);
     expect(countIn(searchBarSource, '@filter="onFilter"')).toBe(1);
   });
@@ -740,24 +702,21 @@ describe('D-6: SearchBar owns no popup, and the parent still owns the options', 
   });
 
   it('and the parent is asked for a search only when the text really changed (a click opens the popup too)', () => {
-    // showPopup() calls filter() as well (QSelect.js:1724-1726) and a click in the control opens it
-    // (:1926-1955); without this guard a click in an empty box would issue a FTS request the q-input never made.
+    // showPopup() calls filter() too (QSelect.js:1724-1726) and a click in the control opens it (:1926-1955);
+    // without this guard a click in an empty box would issue a FTS request the q-input never made.
     expect(countIn(searchBarSource, 'if (val !== props.modelValue) {')).toBe(1);
   });
 });
 
-/* ------------------------------------------------------------------ *
- * D-15, found by the user during the P4.collapse-2 pre-check (2026-10-20): typing in the search field lost the
- * caret as soon as the suggestion list appeared, without Enter being pressed. `P4.fix-5` (0d0ddf8) fixed it on
- * the `q-menu` and on this file's own refocus call; `P4.search-1` removed the `q-menu` the fix was written for.
+/* D-15 (found in the P4.collapse-2 pre-check, 2026-10-20): typing in the search field lost the caret as soon as the suggestion
+ * list appeared, without Enter. `P4.fix-5` (0d0ddf8) fixed it on the `q-menu` and on this file's own refocus call;
+ * `P4.search-1` removed the `q-menu` the fix was written for.
  *
- * RETIRED, with the record in docs/P4-LOG.md §4 (the repo rule is re-point or retire-with-a-record, never
- * delete). The guarantee is NOT dropped — it moved into Quasar, and the two lines that hold it are measured
- * rather than assumed, on quasar 2.35.1 `QSelect.js`: the menu QSelect builds for itself carries
- * `noRefocus: true` + `noFocus: true` (:1399-1400), and a pick puts the caret back on the field at :641
- * (`if (!closesDialog) targetRef.value?.focus()`). The option rows carry `tabindex: -1` (:413), so the
- * focusable-row half of the defect cannot reappear either.
- * ------------------------------------------------------------------ */
+ * RETIRED with the record in docs/P4-LOG.md §4 (re-point or retire-with-a-record, never delete), the guarantee NOT
+ * dropped - it moved into Quasar, measured on quasar 2.35.1 `QSelect.js`: the menu QSelect builds for itself carries
+ * `noRefocus: true` + `noFocus: true` (:1399-1400), a pick refocuses the field at :641
+ * (`if (!closesDialog) targetRef.value?.focus()`), and the option rows carry `tabindex: -1` (:413).
+ */
 describe('D-15: the two halves of the fix are retired with the popup they guarded', () => {
   it('no q-menu tag, no no-focus attribute, no searchInput ref, no manual focus — all four answer 0', () => {
     expect(countIn(searchBarSource, '<q-menu')).toBe(0);
@@ -767,18 +726,17 @@ describe('D-15: the two halves of the fix are retired with the popup they guarde
   });
 
   it('what this file still has to do itself is put the display text back (Quasar clears it on a pick and on a blur)', () => {
-    // :627-631 clears the text on the pick, :1921-1925 + :1742-1751 clear it on focusout. The `true` second
-    // argument is load-bearing: `if (!noFiltering) filter(val)` (:1271) would re-fire the filter, fire a second
-    // search and re-open the popup the pick has just closed (:1317-1338).
+    // :627-631 clears the text on the pick, :1921-1925 + :1742-1751 on focusout. The `true` second argument is
+    // load-bearing: `if (!noFiltering) filter(val)` (:1271) would re-fire the filter, fire a second search and
+    // re-open the popup the pick has just closed (:1317-1338).
     expect(countIn(searchBarSource, 'updateInputValue(props.modelValue, true)')).toBe(1);
     expect(countIn(searchBarSource, '@blur="onBlur"')).toBe(1);
   });
 });
 
-/* ------------------------------------------------------------------ *
- * D-8, found by the user during the same pass: the notes-table checkbox was not ticked after a pick.
- * Pinned as behaviour, not as source text - see the lateNodeLoad fake above.
- * ------------------------------------------------------------------ */
+/* D-8, found by the user during the same pass: the notes-table checkbox was not ticked after a pick. Pinned as
+ * behaviour, not as source text - see the `lateNodeLoad` fake above.
+ */
 
 describe('what D-8 was: the node load an FTS pick starts really does clear the selection', () => {
   it("onNodeSelect's tail empties selectedNote - which is why the pick has to wait for it", async () => {
@@ -787,8 +745,8 @@ describe('what D-8 was: the node load an FTS pick starts really does clear the s
       deps: { selectedNote },
     } = makeDeps({ lateNodeLoad: true });
 
-    // The same handler the pick calls, fired on its own: the guard in the ordering test above is a real
-    // guard, not a tautology - a late load does wipe a selection that was made before it finished.
+    // The same handler the pick calls, fired on its own: the guard in the ordering test above is a real guard,
+    // not a tautology - a late load does wipe a selection made before it finished.
     selectedNote.value = [ftsNote];
     const load = deps.onNodeSelect('child-1');
 
@@ -827,13 +785,12 @@ describe('what P4.3 moved is gone from the caller files, and what the template b
 
     // P4.4 changed the tree half of this wiring: `Browse.vue`'s local `selectNodeByKey` is gone and the key
     // lands on the tree store (`treeStore.selectNodeKey`), the one writer of the single QTree key (D-9).
-    /* Re-pointed by `P4.7` (never softened): the comment used to say the raw-axios sites P4.4-P4.7 own are
-       still here. `P4.4` / `P4.5` / `P4.6` each removed the ones they owned and `P4.7` removed the last one
-       (`HistoryDialog`'s history read, now `NoteService.notesHistory`), so the same pin reads the other way -
-       the axios import is GONE from the view, and `client.test.ts` counts what is left outside `src/api`: 0.
-       Re-pointed a third time by `P4.collapse-2h`: the store-key write the caller supplies is now the composition's
-       thunk (`selectNodeKey: (nodeKey) => treeStore.selectNodeKey(nodeKey),`), exactly 1 there, 0 in the view and 0
-       in the dialog half - the call-shaped spelling `treeStore.selectNodeKey(` is what answers, not a bare name. */
+    /* P4.7 (re-pointed, never softened): the axios import is GONE from the view - P4.4 / P4.5 / P4.6 each removed
+       the raw-axios sites they owned and P4.7 the last (`HistoryDialog`'s history read, now
+       `NoteService.notesHistory`); `client.test.ts` counts what is left outside `src/api`: 0. The store-key write
+       the caller supplies is the composition's thunk
+       (`selectNodeKey: (nodeKey) => treeStore.selectNodeKey(nodeKey),`): exactly 1 there, 0 in the view and 0 in
+       the dialog half - counted by the call-shaped spelling `treeStore.selectNodeKey(`, not a bare name. */
     for (const source of [browseSource, compositionSource, dialogViewsSource]) {
       expect(source).not.toContain('const selectNodeByKey = (nodeKey: string) => {');
       expect(source).not.toContain(AXIOS_IMPORT_TEXT);
@@ -845,10 +802,8 @@ describe('what P4.3 moved is gone from the caller files, and what the template b
 
   it('the five SearchBar bindings in the template are the same five', () => {
     // P4.collapse-2c re-pointed WHERE these five are read, not WHAT they are: the box moved into the chrome
-    // component with its five bindings intact, each one now spelled through the single model prop. Still FIVE,
-    // still the same five names, and `SearchBar.vue`'s own props/emits (pinned in the next test) are untouched.
-    // G50, said out loud: `BrowseChrome.vue`'s own script comment QUOTES these bindings, so they are counted in
-    // its template block only - markup, not prose about the markup.
+    // component with its five bindings intact, each spelled through the single model prop. G50: that component's
+    // script comment QUOTES them, so the count runs on its template block only - markup, not prose about markup.
     const chromeTemplate = chromeSource.slice(chromeSource.indexOf('<template>'), chromeSource.indexOf('</template>'));
 
     for (const binding of [
@@ -880,12 +835,11 @@ describe('what P4.3 moved is gone from the caller files, and what the template b
     expect(searchBarSource).not.toContain('PropType<any[]>');
     expect(searchBarSource).not.toContain('(item: any)');
 
-    /* The third needle this file owned — the q-menu row markup — is the one P4-PLAN §B's "still open" row did
-       NOT list, and `P4.search-1` broke it: the dropdown is q-select's, so Quasar renders the rows and there is
-       no v-for left here. RETIRED with the record in docs/P4-LOG.md §4 (re-point or retire, never delete). What
-       the pin is really for survives, re-pointed: the row keeps Quasar's own row contract (QSelect.js:406-439:
-       clickable / active / focused / role="option" / tabindex -1 / the onClick that reaches toggleOption), the
-       same glyph function and the same colour-by-state. */
+    /* The q-menu row markup, the third needle this file owned, is what `P4.search-1` broke (P4-PLAN §B's "still
+       open" row did not list it): the dropdown is q-select's, Quasar renders the rows, no v-for is left. RETIRED with
+       the record in docs/P4-LOG.md §4. What the pin is for survives, re-pointed: the row keeps Quasar's own row
+       contract (QSelect.js:406-439: clickable / active / focused / role="option" / tabindex -1 / the onClick reaching
+       toggleOption), the same glyph function and the same colour-by-state. */
     expect(countIn(searchBarSource, '<q-item v-for=')).toBe(0);
     expect(countIn(searchBarSource, '<q-item v-bind="scope.itemProps">')).toBe(1);
     expect(countIn(searchBarSource, ':name="getIcon(asSuggestion(scope.opt))"')).toBe(1);

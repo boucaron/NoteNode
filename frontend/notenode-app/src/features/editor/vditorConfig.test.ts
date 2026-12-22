@@ -23,24 +23,24 @@ import {
   type UploadResult,
   type VditorToolbarHandlers,
 } from './vditorConfig';
-// Vite `?raw` imports (the `src/api/client.test.ts` pattern, no `node:fs` — this project has no @types/node):
-// "the two duplicated toolbar arrays became ONE file" is a claim about source text, so the text IS the evidence.
+// Vite `?raw` imports (the `src/api/client.test.ts` pattern; no `node:fs` — no @types/node): "the two
+// duplicated toolbar arrays became ONE file" is a claim about source text, so the text IS the evidence.
 import vditorConfigSource from './vditorConfig?raw';
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 
 /*
  * P4.6 — why this test exists.
  *
- * `MASTER_PLAN.md` §8.1 names the defect this file closes: the toolbar arrays appear TWICE in `Browse.vue`,
- * ~120 lines of inline SVG each, each carrying its own copy of the same two glyphs. `P4.6` put both lists here
- * and made the handlers PARAMETERS instead of closures over a view (`docs/P4-PLAN.md` §E.1's `P4.6` row, and the
- * "(tests)" row of §B: "each PR adds a unit test for whatever became pure").
+ * The defect (`MASTER_PLAN.md` §8.1): the two toolbar arrays existed TWICE in `Browse.vue`, ~120 lines of
+ * inline SVG each, each carrying its own copy of the same two glyphs. `P4.6` put both lists here and made the
+ * handlers PARAMETERS instead of closures over a view (docs/P4-PLAN.md §E.1 `P4.6` row; §B "tests" row: "each
+ * PR adds a unit test for whatever became pure").
  *
- * Nothing in the gate block can see this move. Typecheck, lint, build, format:check and the backend capture pair
- * all stay green if the `save` button loses its glyph, if a `'|'` separator is dropped, if the mobile groups are
- * cut in the wrong place, if a `tip` changes wording or if `click()` stops reaching the view — and a toolbar that
- * renders differently is exactly the class of change §C of the plan forbids silently. So both lists are pinned
- * here AS DATA, in order, with their separators, their sub-toolbars and their SVG strings measured.
+ * No gate sees this move: typecheck, lint, build, format:check and the backend capture pair all stay green if
+ * the `save` button loses its glyph, a `'|'` separator is dropped, the mobile groups are cut in the wrong
+ * place, a `tip` changes wording or `click()` stops reaching the view — §C of the plan forbids exactly that
+ * silent change. So both lists are pinned here AS DATA, in order, with their separators, their sub-toolbars
+ * and their SVG strings measured.
  *
  * The rung (gotcha **G46**): this file proves what the two toolbars CONTAIN and that a `click()` reaches the
  * handler it was handed. It does not prove what Vditor RENDERS from them — that rung is the browser check, which
@@ -48,8 +48,8 @@ import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24):
  */
 
 /** `Notify.create` is NOT a function in the build `quasar` resolves to from a node test — the named export
- *  exists, its methods do not (that is what killed the first attempt at this file). `uploadSuccess` calls it,
- *  so the module is mocked and the two Notify calls become observable data. */
+ *  exists, its methods do not. `uploadSuccess` calls it, so the module is mocked and the two Notify calls
+ *  become observable data. */
 const notifyCreate = vi.hoisted(() => vi.fn());
 
 vi.mock('quasar', () => ({ Notify: { create: notifyCreate } }));
@@ -65,7 +65,7 @@ interface ToolbarEntry {
   click?: () => void;
 }
 
-/** The two handlers the view hands in (the same pair `useMarkdownEditor.ts` builds from its own refs). */
+/** The handlers the view hands in (the same set `useMarkdownEditor.ts` builds from its own refs). */
 const makeHandlers = () => {
   const calls: string[] = [];
 
@@ -173,12 +173,11 @@ describe('the desktop toolbar (Browse.vue built it inside onMounted, P4.6 moved 
     expect(calls).toEqual(['save']);
   });
 
-  /* 2026-12-19 (the transfer toolbar-button act, the owner ordered a SMALL BUTTON IN THE EDITOR TOOLBAR so the
-     editor -> assistant transfer can be checked visibly): the THIRD custom entry, pinned as data on the same rung
-     this file pins `save` and `sponsor`. The NAME is the one Vditor hands to its `Custom` renderer (every name that
-     is not a vendor name goes to `Custom`, `ts/toolbar/index.ts:175-177`, which binds `click`); the CLICK goes to
-     `handlers.onTransferToAssistant`, and the transfer BODY behind it is one function in `./useMarkdownEditor.ts`
-     shared with the `Ctrl+Shift+K` chord -- pinned in `./useMarkdownEditor.test.ts`. */
+  /* 2026-12-19 (the transfer toolbar-button act): the THIRD custom entry, pinned as data on the same rung as
+     `save` and `sponsor`. A name Vditor does not know goes to its `Custom` renderer
+     (`ts/toolbar/index.ts:175-177`, which binds `click`); the CLICK goes to `handlers.onTransferToAssistant`,
+     whose body — one function in `./useMarkdownEditor.ts`, shared with the `Ctrl+Shift+K` chord — is pinned in
+     `./useMarkdownEditor.test.ts`. */
   it('the transfer entry is the third custom button: name, tip, `right`, plain-ASCII glyph, and a click that reaches the handler', () => {
     const transfer = entryNamed(toolbar, 'transfer-to-assistant');
 
@@ -190,7 +189,7 @@ describe('the desktop toolbar (Browse.vue built it inside onMounted, P4.6 moved 
       tip: 'Send selection to assistant',
       className: 'right',
     });
-    // the glyph: one small inline `AI` text glyph, not a Browse.vue SVG (its lengths belong to the four above)
+    // the glyph: a small inline `AI` text glyph, not one of the four Browse.vue glyphs whose lengths are measured below
     expect(transfer[0]!.icon!.startsWith('<svg')).toBe(true);
     expect(transfer[0]!.icon!.endsWith('</svg>')).toBe(true);
     expect(transfer[0]!.icon!.includes('>AI</text>')).toBe(true);
@@ -210,16 +209,13 @@ describe('the desktop toolbar (Browse.vue built it inside onMounted, P4.6 moved 
     expect(calls).toEqual(['attachments']);
   });
 
-  /* ASK 56 "(a)" (2026-11-05): `info` is dropped from BOTH note-editor bars in `vditorConfig.ts`. The reason is
-     measured, not assumed -- Vditor's own Info dialog bakes `<img src="https://unpkg.com/vditor/dist/images/logo.png">`
-     (`node_modules/vditor/src/ts/toolbar/Info.ts:15`) and that literal is NOT reachable through the `cdn` option, so
-     it is the one vendored asset `scripts/cdn-audit.py` counts as still fetched from an outside host while the same
-     2,050 B file is served by this app. Dropping the item removes every click path this app offers to it. The history
-     panel's own bar (`useHistoryPreview.ts:71`) still carries `info`; it is named in docs/P7-PLAN.md section 28 and is
-     NOT touched by this ruling.
-     CORRECTION ADDED 2026-11-05 BY ASK 57 "(a)", in new text rather than by rewriting the line above: that third bar
-     was then put to the owner, ruled "(a)", and `info` was dropped from it too -- so the sentence above records what
-     ASK 56 did, not the state of the tree today. */
+  /* ASK 56 "(a)" (2026-11-05): `info` is dropped from BOTH note-editor bars in `vditorConfig.ts`; ASK 57 "(a)",
+     ruled the same day, dropped it from the third bar — the history panel's (`useHistoryPreview.ts`, named in
+     docs/P7-PLAN.md section 28) — so today no bar carries it. The reason is measured, not assumed: Vditor's own
+     Info dialog bakes `<img src="https://unpkg.com/vditor/dist/images/logo.png">`
+     (`node_modules/vditor/src/ts/toolbar/Info.ts:15`) and that literal is NOT reachable through the `cdn` option,
+     so it is the one vendored asset `scripts/cdn-audit.py` counts as still fetched from an outside host while
+     this app serves the same 2,050 B file. Dropping the item removes every click path this app offers to it. */
   it('the `more` group holds the eight items it holds since `ASK 56` drops `info`, and no custom glyph of its own', () => {
     const more = entryNamed(toolbar, 'more')[0]!;
 
@@ -301,10 +297,10 @@ describe('THE NARROW-COLUMN DESKTOP BAR (2026-12-20, the owner-ordered iPad fix,
   const full: unknown[] = desktopToolbar(handlers);
 
   /* WHAT THIS BLOCK CAN PROVE IN A `node` RUN and what it cannot: the LISTS are data, so their shape, their order and
-     their coverage are pinned here; the ROWS they draw are pixels, and the pixels were read live
-     (`/c/msys64/Downloads/nn_ipadfix_20261220/`, beside this commit): a 25 px vendor icon and a 1 px separator under the
-     vendor's own float rule (`node_modules/vditor/dist/index.css:388-390`), 8 items per line in a 260 px box, 15 in a
-     416 px box, 16 in 456, 17 in 516 -- which is where the 460 below comes from. */
+     their coverage are pinned here; the ROWS they draw are pixels, read live
+     (`/c/msys64/Downloads/nn_ipadfix_20261220/`): a 25 px vendor icon and a 1 px separator under the vendor's own
+     float rule (`node_modules/vditor/dist/index.css:388-390`), 8 items per line in a 260 px box, 15 in a 416 px
+     box, 16 in 456, 17 in 516 -- which is where the 460 below comes from. */
   it('the threshold is one named number, and the decision is that number read once', () => {
     expect(TOOLBAR_FULL_MIN_CONTAINER_WIDTH).toBe(460);
     // 0 measured, a hidden container, a `node` run: the NARROW bar is the safe answer.
@@ -397,8 +393,7 @@ describe('THE NARROW-COLUMN DESKTOP BAR (2026-12-20, the owner-ordered iPad fix,
     const narrowNames = [...itemSet(narrow)];
     const fullNames = [...itemSet(full)];
     expect(narrowNames.sort()).toEqual(fullNames.sort());
-    // ...and the narrow bar holds 0 duplicate of its own: 34 names on the full bar (33 items + the eight folded under
-    // `more` are the same names), counted once each.
+    // ...and the narrow bar holds 0 duplicate of its own: the full bar's 34 names, each counted once.
     expect(narrowNames.length).toBe(new Set(narrowNames).size);
   });
 
@@ -431,12 +426,10 @@ describe('the inline SVG glyphs (§8.1: the two arrays each carried their own co
       entryNamed(mobile, 'more')[1]!.icon!,
     ];
 
-    /* The numbers are MEASURED, not typed in: the scratch splice proof (logs/p46_verify_glyphs.mjs, deleted when
-       this step is committed) compares these four strings byte-for-byte against `Browse.vue` as it was before
-       the cut and finds each of them verbatim there — the save glyph twice (the duplication §8.1 counts), the
-       attachments glyph twice, the two mobile glyphs once each. The lengths are CONTENT lengths; the quoted
-       literals in the source are 2 chars longer (368 / 2267 / 631 / 634), which is what the splice scripts
-       reported. */
+    /* MEASURED, not typed in: the splice proof (logs/p46_verify_glyphs.mjs) compares these four strings
+       byte-for-byte against `Browse.vue` as it was before the cut and finds each verbatim there — the save
+       glyph twice, the attachments glyph twice (the duplication §8.1 counts), the two mobile glyphs once each.
+       These are CONTENT lengths; the quoted source literals are 2 chars longer (368 / 2267 / 631 / 634). */
     expect(glyphs.map((glyph) => glyph.length)).toEqual([366, 2265, 629, 632]);
     for (const glyph of glyphs) {
       expect(glyph.startsWith('<svg')).toBe(true);
@@ -500,7 +493,7 @@ describe('the upload hooks (the `success` callback §E.1 names)', () => {
 
     expect(parseUploadResponse(JSON.stringify(parsed))).toEqual(parsed);
 
-    // the `Browse.vue` fallback, kept: it read `JSON.parse(res)`, then handled an object it did not have to parse
+    // the `Browse.vue` fallback, kept: an object answer is used without parsing
     expect(parseUploadResponse(parsed)).toBe(parsed);
 
     expect(() => parseUploadResponse('not a body')).toThrow();

@@ -3,24 +3,20 @@ import { describe, expect, it } from 'vitest';
 import routerSource from './index?raw';
 
 /*
- * 2026-10-25 - the router guard's two ways out of a failed auth check, pinned from source text. This line read
- * 2026-10-26 when the file was committed on 2026-10-25; the label is corrected against this machine's clock, which
- * reads 2026-10-25, and every commit of that working day is stamped 2026-10-25.
+ * 2026-10-25 - the router guard's two ways out of a failed auth check, pinned from source text.
  *
- * YOUR RULING THIS FILE EXISTS FOR (docs/P5-PLAN.md item 19, your answer "(a)" on 2026-10-25): the permission gate's
- * refusal is no longer bounced to the login page. The ruling came out of a live reading you took and a log line this
- * backend wrote - a session that is signed in and holds no role was answered 403 at `/check-auth`, which is the hop
- * that carries a completed login back into the app - so the bounce ended on the backend's own JSON body, outside the
- * SPA, and the dialog ruled for that refusal could not exist in the same breath as the bounce.
+ * THE RULING THIS FILE EXISTS FOR (docs/P5-PLAN.md item 19, your answer "(a)"): a permission gate refusal is no
+ * longer bounced to the login page. Measured live - a session signed in and holding no role answered 403 at
+ * `/check-auth`, the hop that carries a completed login back into the app - so the bounce ended on the backend's own
+ * JSON body outside the SPA, where the dialog ruled for that refusal could never be seen.
  *
- * WHAT THIS HARNESS CAN AND CANNOT PROVE, said the way every other component pin in this project says it: nothing is
- * mounted (`vitest.config.ts` runs `environment: 'node'`, no `@vue/test-utils`), so this file proves WHICH BRANCHES
- * EXIST AND WHAT EACH ONE CALLS. That the refused caller really lands on the Welcome page with the dialog over it, and
- * that an ordinary auth failure still lands on Keycloak, is your browser reading, not this file's claim.
+ * WHAT THIS HARNESS CAN AND CANNOT PROVE: nothing is mounted (`vitest.config.ts` runs `environment: 'node'`, no
+ * `@vue/test-utils`), so this file proves WHICH BRANCHES EXIST AND WHAT EACH ONE CALLS. That the refused caller
+ * lands on the Welcome page with the dialog over it, and that an ordinary auth failure lands on Keycloak, is a
+ * browser reading, not this file's claim.
  *
- * Needles are statement-shaped (`return next('/');`), so a comment in the guard that DISCUSSES the branch cannot feed
- * the count it describes (gotcha G50 - the guard's own comment spells `next(false)` and `next('/')` in prose and this
- * file deliberately does not count either spelling on its own).
+ * Needles are statement-shaped (`return next('/');`): the guard's own comment spells `next(false)` and `next('/')`
+ * in prose (G50), so neither spelling is counted on its own here.
  */
 
 const count = (source: string, needle: string) => source.split(needle).length - 1;
@@ -36,8 +32,7 @@ describe('the guard: a permission refusal stays in the app', () => {
     expect(count(routerSource, 'isPermissionRefusalError(err)')).toBe(1);
     expect(count(routerSource, "return next('/');")).toBe(1);
 
-    // The order is the ruling: the refusal branch is asked before the bounce, so a refusal can never fall through to
-    // a login navigation.
+    // The order IS the ruling: asked before the bounce, a refusal cannot fall through to a login navigation.
     expect(routerSource.indexOf('isPermissionRefusalError(err)')).toBeLessThan(
       routerSource.indexOf('sessionStore.redirectToLogin('),
     );
@@ -45,8 +40,8 @@ describe('the guard: a permission refusal stays in the app', () => {
 
   it('reads the refusal out of the error its own call failed on, not out of a shared flag', () => {
     expect(routerSource).toContain("import { isPermissionRefusalError } from '../api/permissionRefusal';");
-    // The flag is what the DIALOG reads (App.vue); the guard is not allowed to depend on it, because another
-    // in-flight request could have raised it.
+    // The flag is the DIALOG's read (App.vue); the guard must not depend on it - another in-flight request could
+    // have raised it.
     expect(routerSource.includes('permissionRefusalVisible')).toBe(false);
   });
 
@@ -59,11 +54,10 @@ describe('the guard: a permission refusal stays in the app', () => {
     const axiosFrom = ['from', "'axios'"].join(' ');
     expect(routerSource.includes(axiosFrom)).toBe(false);
     expect(routerSource).toContain("import { apiClient } from '../api/client';");
-    // The session store was already the guard's, before this ruling; it stays the one thing the bounce hands over.
+    // The session store was the guard's before the ruling too: the one thing the bounce hands over.
     expect(routerSource).toContain("import { useSessionStore } from '../stores/session';");
-    // RE-POINTED 2026-10-25 (title too): this pin used to read "nor a store import it did not have". The identity
-    // piece (docs/P5-PLAN.md section 0) gave the guard a SECOND store on purpose - the one the About user line reads
-    // - so the claim is now the honest one: two stores, both named here, and still no request library.
+    // RE-POINTED 2026-10-25 (title too): the identity piece (docs/P5-PLAN.md section 0) gave the guard a SECOND
+    // store on purpose - the one the About user line reads. Two stores, both named, still no request library.
     expect(routerSource).toContain("import { useUserStore } from '../stores/userStore';");
   });
 });
@@ -71,9 +65,9 @@ describe('the guard: a permission refusal stays in the app', () => {
 /* ------------------------------------------------------------------ *
  * 2026-10-25 - the identity piece (docs/P5-PLAN.md section 0): the About dialog's user line has a writer now.
  *
- * Same harness, same limits as the block above: nothing is mounted (vitest.config.ts runs environment: 'node'), so
- * what this file proves is WHICH CALLS THE GUARD MAKES, IN WHICH ORDER, AND WHICH OF ITS OWN FAILURES IT KEEPS TO
- * ITSELF. That the About dialog then shows a name is a browser reading, and it belongs to the user.
+ * Same harness, same limits as the block above: nothing is mounted (vitest.config.ts runs environment: 'node'),
+ * so this block proves WHICH CALLS THE GUARD MAKES, IN WHICH ORDER, AND WHICH OF ITS OWN FAILURES IT KEEPS TO
+ * ITSELF. That the About dialog then shows a name is a browser reading.
  * ------------------------------------------------------------------ */
 describe('the guard writes the user store the About line reads (identity piece, 2026-10-25)', () => {
   it('issues the identity request through the endpoint module, never by spelling the address here', () => {
@@ -103,15 +97,14 @@ describe('the guard writes the user store the About line reads (identity piece, 
     const writer = writerSlice(routerSource);
     expect(count(writer, 'catch (identityErr)')).toBe(1);
     expect(count(writer, 'console.warn')).toBe(1);
-    // It calls no navigation, reads no session store and hands nothing back out: a failed read changes neither the
-    // refusal branch nor the login bounce nor the pass-through, and nothing here can travel out unhandled.
+    // A failed read changes no way out and hands nothing back: no navigation, no session store, no unhandled value.
     expect(count(writer, 'next(')).toBe(0);
     expect(count(writer, 'sessionStore')).toBe(0);
     expect(count(routerSource, 'throw')).toBe(0);
   });
 
   it('leaves the two ways out of a failed session check exactly as the ruling of 2026-10-25 left them', () => {
-    // Restated here, not trusted from the block above: the identity writer must not have moved either of them.
+    // Restated here, not trusted from the block above: the identity writer moved neither way out.
     expect(count(routerSource, 'isPermissionRefusalError(err)')).toBe(1);
     expect(count(routerSource, "return next('/');")).toBe(1);
     expect(count(routerSource, 'sessionStore.redirectToLogin(')).toBe(1);

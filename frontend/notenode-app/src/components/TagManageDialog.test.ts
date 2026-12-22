@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest';
 
 // Vite `?raw` (the `src/api/client.test.ts` pattern). `TagManageDialog.vue` CANNOT be mounted: `vitest.config.ts` runs
-// `environment: 'node'` and this project installs no mount harness (no `@vue/test-utils`) - the honest line
-// `TagPickerBar.test.ts`, `BrowseChrome.test.ts`, `RestoreRefusalDialog.test.ts` and `PropertiesDialog.test.ts` each write
-// about themselves. So every claim below is a SOURCE-SHAPE claim (G50), and it is the claim this component can answer: what
-// it draws, what it reads, what it never asks, and where the one boolean that opens it lives.
+// `environment: 'node'` and this project installs no mount harness (no `@vue/test-utils`). So every claim below is a
+// SOURCE-SHAPE claim (G50): what this component draws, what it reads, what it never asks, and where the one boolean that
+// opens it lives.
 import tagManageSource from './TagManageDialog.vue?raw';
 import tagPickerSource from './TagPickerBar.vue?raw';
 import browseViewSource from '../views/BrowseView.vue?raw';
@@ -13,37 +12,32 @@ import tagPanelSource from '../features/tags/useTagPanel?raw';
 import tagsStoreSource from '../stores/tagsStore?raw';
 
 /*
- * P8 line 899 (2026-11-09, `P8` working session 35): THE TAG MANAGER - the one surface that renames a tag, chooses its
- * day/night pair from the eight, and marks it inactive. It exists because the owner reported, verbatim, "There is nothing
- * to edit a tag, or set the colors of tag", and it was built on his word on this hand's proposal, verbatim "ok implement
- * it". The three addresses it reaches (`PATCH /tags/{tagId}/name`, `PATCH /tags/{tagId}/colour`, `DELETE /tags/{id}`) were
- * built, tested and gated at `9674fac` and carried no control until this file.
+ * THE TAG MANAGER, P8 line 899, 9 Nov: the one surface that renames a tag, picks its day/night pair from the eight and
+ * marks it inactive. Built on the owner's report ("There is nothing to edit a tag, or set the colors of tag") and his
+ * "ok implement it". Its three addresses (`PATCH /tags/{tagId}/name`, `PATCH /tags/{tagId}/colour`,
+ * `DELETE /tags/{id}`) existed since P8 stage 2 with no control on any screen until this file.
  *
- * THE FOUR CLAIMS THIS FILE EXISTS TO KEEP.
- *  1. IT ISSUES NOTHING ITSELF. It reaches every write through `../features/tags/useTagPanel.ts` and no other route: no
- *     request module, no URL, no axios, no `fetch`. Pinned as absences, because "it goes through the panel" is otherwise a
- *     sentence and not a measurement.
- *  2. THE OPEN BOOLEAN HAS ONE OWNER. `../stores/tagsStore.ts` holds it, `../features/tags/useTagPanel.ts` is the only
- *     writer, and this file reads it and asks for the close - which is the rule `PropertiesDialog.vue` writes at length
- *     about its own visibility: a store boolean beside a component boolean is two names for one fact.
- *  3. IT IS MOUNTED ONCE. `BrowseView.vue` mounts `BrowseChrome` ONCE and `DesktopLayout` AND `MobileLayout`, each of which
- *     mounts its own tree panel and notes panel, while Quasar teleports a dialog beside `body` where a hidden ancestor
- *     cannot hide it (`quasar/src/composables/private.use-portal/use-portal.js:129,197`, the finding
- *     `RestoreRefusalDialog.vue` and `PropertiesDialog.vue` record). This dialog's host is the chrome, so one click answers
- *     one dialog - and that is pinned from the mount sites rather than asserted.
- *  4. A COLOUR IS OFFERED AS A SWATCH AND NOT AS A WORD. `docs/P8-PLAN.md` section 40's ruling, honoured exactly: the eight
- *     pairs are drawn from `../features/tags/tagColourPairs.ts` and each swatch's accessible name is the pair's two stored
- *     spellings, which are data the backend wrote. The ninth control is the ABSENCE of a pair, and it does carry a word.
+ * THE FOUR CLAIMS THIS FILE KEEPS.
+ *  1. IT ISSUES NOTHING ITSELF: every write goes through `../features/tags/useTagPanel.ts` and no other route (no request
+ *     module, no URL, no axios, no `fetch`) - pinned as absences, since "through the panel" is otherwise a sentence.
+ *  2. THE OPEN BOOLEAN HAS ONE OWNER: `../stores/tagsStore.ts` holds it, `useTagPanel.ts` is the only writer, this file
+ *     reads it and asks for the close - a store boolean beside a component boolean is two names for one fact (the rule
+ *     `PropertiesDialog.vue` states for its own visibility).
+ *  3. IT IS MOUNTED ONCE: `BrowseView.vue` mounts `BrowseChrome` once plus both layout halves, each with its own tree
+ *     and notes panel, and Quasar teleports a dialog beside `body` where a hidden ancestor cannot hide it
+ *     (`use-portal.js:129,197`, the finding `RestoreRefusalDialog.vue` and `PropertiesDialog.vue` record). The chrome is
+ *     the host, so one click answers one dialog - pinned from the mount sites, not asserted.
+ *  4. A COLOUR IS A SWATCH, NOT A WORD (P8 section 40): the eight pairs come from `../features/tags/tagColourPairs.ts`
+ *     and a swatch's accessible name is its pair's two stored spellings - data the backend wrote, not a translation.
+ *     The ninth control is the ABSENCE of a pair, and it does carry a word.
  *
- * WHAT THIS FILE CANNOT PROVE, said in its own words: what a split swatch looks like, whether these eight pairs READ on the
- * day panel and on the night one, whether a rename and its filter-follow feel right to a person, and what the dialog does
- * at a narrow width inside the mobile drawer (docs/P8-PLAN.md section 40's open item 3, still unmeasured at a real width).
- * Only a mounted component answers those and this project has no harness that mounts one.
+ * NOT PROVABLE HERE: what a split swatch looks like, whether the eight pairs READ on the day panel and the night one,
+ * whether a rename and its filter-follow feel right, and what the dialog does at a narrow width in the mobile drawer
+ * (P8 section 40's open item 3). Only a mounted component answers those and this project mounts nothing.
  *
- * HOW THE MARKUP IS CUT, and why the two numbers under some needles differ (the same G50 split `TagPickerBar.test.ts`
- * spells out): `templateBlock` is the `<template>` slice with comments KEPT, and this component's own template comment
- * spells `v-close-popup` once, which is why that needle answers 2 across the file and 1 in the markup. `markupOf` cuts the
- * comments out of that slice, and every markup pin below uses it.
+ * HOW THE MARKUP IS CUT (the G50 split `TagPickerBar.test.ts` spells out): `templateBlock` keeps the `<template>`
+ * comments - this component's own template comment spells `v-close-popup` once, so that needle answers 2 across the
+ * file and 1 in the markup. `markupOf` cuts them out, and every markup pin below uses it.
  */
 
 const count = (source: string, needle: string): number => source.split(needle).length - 1;
@@ -75,14 +69,10 @@ describe('src/components/TagManageDialog.vue (P8 line 899, 2026-11-09, the tag m
     // The close goes through the panel, which is the only writer of the store's field.
     expect(count(tagManageSource, 'tagPanel.closeTagManager')).toBe(1);
     expect(count(tagManageSource, 'setManageOpen')).toBe(0);
-    // `manageOpen` answers ONCE across the whole file and it is the header paragraph naming who owns the flag - a record,
-    // not a read. The markup answers 0, and both numbers are named here rather than one of them chosen.
-    /* 2026-12-18 (review row 6, the prose-pin sweep): the whole-file count of 'manageOpen' (1) is OUT. Its only match
-       in `TagManageDialog.vue` is the header paragraph at `:174` naming who owns the flag, so the assertion tested
-       wording. The behavior half stands on the line below it -- `count(markup, 'manageOpen')` answering 0 on the
-       component's own markup -- beside `count(tagManageSource, 'setManageOpen')` at 0 and
-       `count(tagManageSource, 'tagPanel.closeTagManager')` at 1, which pin the single writer. The header paragraph
-       stands untouched; 0 behavior changed. */
+    /* 18 Dec (review row 6, the prose-pin sweep): the whole-file count of 'manageOpen' (1) is OUT - its only match is
+       this component's header paragraph naming who owns the flag, so it measured wording. The behavior pins stand: the
+       line below (`manageOpen` 0 in the markup) beside `setManageOpen` 0 and `tagPanel.closeTagManager` 1, which name the
+       single writer. The header paragraph stands untouched; 0 behavior changed. */
     expect(count(markup, 'manageOpen')).toBe(0);
   });
 
@@ -92,8 +82,8 @@ describe('src/components/TagManageDialog.vue (P8 line 899, 2026-11-09, the tag m
     expect(count(markup, '<q-card style="width: 600px; max-width: 95vw"')).toBe(1);
     expect(count(markup, '<q-card-actions align="right"')).toBe(1);
     expect(count(markup, "msg('common.button.close.label')")).toBe(1);
-    // The two readings of the directive, named as two measurements (G50): once in what this component renders, once in the
-    // file's prose about it.
+    // Both readings of the directive named rather than chosen between (G50): 1 rendered, 1 in the template's own comment,
+    // 2 across the file.
     expect(count(markup, 'v-close-popup')).toBe(1);
     expect(count(templateBlock(tagManageSource), 'v-close-popup')).toBe(1);
     expect(count(tagManageSource, 'v-close-popup')).toBe(2);
@@ -103,12 +93,11 @@ describe('src/components/TagManageDialog.vue (P8 line 899, 2026-11-09, the tag m
     expect(count(markup, 'v-if="tags.length === 0"')).toBe(1);
     expect(count(markup, "msg('tags.manage.empty.copy')")).toBe(1);
     expect(count(markup, 'v-for="tag in tags"')).toBe(1);
-    /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags, docs/P8-PLAN.md section 63; the owner's ask, verbatim:
-       "I want to see only the active tags and have a checkbox to hide/show the 'deleted' ones"): 1 -> 2. The second block is the
-       MARKED list drawn beneath the live one, `v-for="tag in inactiveTags"` - a SECOND LIST from a SECOND address
-       (`GET /tags/inactive`), not the first list with a predicate on it, because `findActiveTagsOfCaller` answers `active =
-       TRUE` and `findInactiveTagsOfCaller` answers `active = FALSE` and neither page can be filtered locally into the other.
-       THE LIVE HALF IS UNMOVED: one `v-for` over `tags`, and the marked half is a `v-if` of its own beside the empty-list half. */
+    /* RE-POINTED 10 Nov (P8 STAGE C, P8 section 63; the owner: "I want to see only the active tags and have a checkbox to
+       hide/show the 'deleted' ones"): 1 -> 2. The second block is the MARKED list - a SECOND list from a SECOND address
+       (`GET /tags/inactive`), not the first one with a predicate on it: `findActiveTagsOfCaller` answers `active = TRUE`
+       and `findInactiveTagsOfCaller` `active = FALSE`, and neither page filters locally into the other. The live half is
+       unmoved: one `v-for` over `tags`, the marked half its own `v-if`. */
     expect(count(markup, ':key="tag.id"')).toBe(2);
     expect(count(markup, 'v-for="tag in inactiveTags"')).toBe(1);
     expect(count(markup, 'v-if="showDeletedTags && inactiveTags.length > 0"')).toBe(1);
@@ -146,34 +135,28 @@ describe('src/components/TagManageDialog.vue (P8 line 899, 2026-11-09, the tag m
   it('THE COLOUR HALF: the eight swatches drawn from the one list, plus the control that is the ABSENCE of a pair', () => {
     expect(count(markup, 'v-for="pair in TAG_COLOUR_PAIRS"')).toBe(1);
     expect(count(markup, ':key="pair.day"')).toBe(1);
-    /* RE-POINTED 2026-11-10 (`P8` STAGE C, the swatch wear mark, the owner's word on this hand's finding verbatim: "Fix it"):
-       the needle moved and the OLD ONE IS PINNED ABSENT. `swatchOf` now takes the pair AND whether the row wears it, because the
-       mark of the worn pair had to move onto the swatch itself: Quasar's own sheet makes an outlined button's background
-       transparent with an `!important` (`node_modules/quasar/dist/quasar.css:433-435`), and that was beating this file's inline
-       gradient on the worn swatch -- the defect section 58 found on the live screen and section 63 carries. The two needles
-       below are the two halves of the fix, pinned as what a call and what a removal leave. */
+    /* RE-POINTED 10 Nov (P8 STAGE C, the swatch wear mark; the owner: "Fix it"): the needle moved and the OLD ONE STAYS
+       PINNED ABSENT. `swatchOf` takes the pair AND whether the row wears it so the mark sits on the swatch itself -
+       Quasar's `!important` transparent background for an outlined button (`quasar.css:433-435`) beat this file's inline
+       gradient on the worn swatch (the defect P8 section 58 found live, section 63 carries). */
     expect(count(markup, ':style="swatchOf(pair)"')).toBe(0);
     expect(count(markup, ':style="swatchOf(pair, wears(tag, pair))"')).toBe(1);
     // Both faces on one swatch, inline, so the control shows the pair as the row stores it and adds no stylesheet rule.
     expect(count(tagManageSource, 'linear-gradient')).toBe(1);
-    /* THE EIGHT ARE OFF QUASAR'S OUTLINE, pinned as an ABSENCE (the mark is inline on the swatch now: a two-pixel `outline` in
-       `currentColor`, offset two pixels, and `currentColor` is the word the panel already paints in - no ninth colour value is
-       introduced, which is section 40's eight-pair ruling kept). */
+    // THE EIGHT STAY OFF QUASAR'S OUTLINE VARIANT, pinned as an absence: the wear mark is inline on the swatch, so no
+    // ninth colour value joins P8 section 40's eight.
     expect(count(markup, ':outline="wears(tag, pair)"')).toBe(0);
     expect(count(markup, 'currentColor'), 'the ring is inline in the helper, so it answers 0 IN THE MARKUP').toBe(0);
     expect(count(tagManageSource, 'currentColor')).toBe(3);
-    /* RE-POINTED AGAIN 2026-11-10, ON HIS WORD VERBATIM "Yes fix it and recheck" (the live re-reading of this row's own fix,
-       docs/P8-PLAN.md section 66). WHAT THE READING MEASURED, ON THE WORN SWATCH ITSELF: every inline declaration of the ring
-       above WAS present (`outline-width 2px`, `outline-style solid`, `outline-color` the panel's own text colour, `outline-offset
-       2px`) and the COMPUTED answer was `0px none`. THE MECHANISM: Quasar puts the class `no-outline` on every `q-btn` it draws
-       (measured live: 144 controls in this card, 144 carrying it) and `quasar.css:11953-11955` is `.no-outline { outline: 0
-       !important }` -- an `!important` of the framework's own, which beats a plain inline declaration on the same element. The
-       colour half of the committed fix measured as PAINTING; the mark measured as absent, `boxShadow` answered `none` and the
-       `::before` answered `0px none`, which is how four green frontend runs and the 111th gate passed over a swatch with no mark
-       on it: this suite pins markup strings and cannot read a computed style. WHAT MOVES HERE: the ring goes to the property no
-       rule of this framework zeroes on these controls, the refused spelling is pinned ABSENT, and `currentColor` above stands
-       UNMOVED at 3 -- twice in the committed paragraph of this component and once in its helper, because the new text of both
-       files names that colour without spelling it. */
+    /* RE-POINTED AGAIN 10 Nov, on his word "Yes fix it and recheck" (the live re-reading of this row's own fix, P8
+       section 66). WHAT THE READING MEASURED: every inline declaration of the ring above was present and the COMPUTED
+       answer was `0px none` - Quasar gives every `q-btn` it draws the class `no-outline` (`quasar.css:11953-11955`,
+       `outline: 0 !important`), and a framework `!important` beats a plain inline declaration on the same element. The
+       colour half painted, the mark did not, and four green runs plus the 111th gate passed over an unmarked swatch:
+       this suite pins markup strings and cannot read a computed style. WHAT MOVES: the ring goes to the property no rule
+       of this framework zeroes on these controls - 2 px of `boxShadow` in `currentColor`, the word the panel already
+       paints its text in - the refused `outline` spelling stays pinned ABSENT, and `currentColor` stands UNMOVED at 3
+       (twice in this component's prose, once in its helper: both name that colour without spelling it). */
     expect(count(tagManageSource, "boxShadow: '0 0 0 2px currentColor'")).toBe(1);
     expect(
       count(tagManageSource, "outline: '2px solid currentColor'"),
@@ -192,11 +175,9 @@ describe('src/components/TagManageDialog.vue (P8 line 899, 2026-11-09, the tag m
   });
 
   it("the preview chip wears the SAME two custom properties the notes table's chips wear, so one pair of CSS rules paints both", () => {
-    /* RE-POINTED 2026-11-10 (`P8` STAGE C, docs/P8-PLAN.md section 63): 1 -> 2 for each of the three needles, and 4 -> 5 for
-       the `style="` count. WHAT JOINED is the MARKED ROW'S chip, drawn with the SAME `tag-chip` class and the SAME `facesOf`
-       hand-out as the live row's - a deleted tag still wears its pair, and this file adds no second painting rule and no second
-       helper. WHAT DID NOT JOIN: a second `swatchOf`, a second stylesheet rule, or any question the JS side could ask about
-       which mode the screen is on. */
+    /* RE-POINTED 10 Nov (P8 STAGE C, P8 section 63): 1 -> 2 on each of the three needles, 4 -> 5 on `style="`. WHAT
+       JOINED: the MARKED ROW'S chip, same `tag-chip` class and same `facesOf` hand-out as the live row's - a marked tag
+       still wears its pair, so no second painting rule and no second helper joined. */
     expect(count(markup, '<q-chip')).toBe(2);
     expect(count(markup, 'class="tag-chip"')).toBe(2);
     expect(count(markup, ':style="facesOf(tag)"')).toBe(2);
@@ -207,36 +188,29 @@ describe('src/components/TagManageDialog.vue (P8 line 899, 2026-11-09, the tag m
   });
 
   it('mark-inactive is the only tag removal this surface offers, and there is NO bring-back control', () => {
-    /* RE-POINTED 2026-11-10 (`P8` STAGE C, docs/P8-PLAN.md section 63). THE WORD THIS CONTROL CARRIES CHANGED AND THE KEY DID
-       NOT: `tags.manage.markInactive.copy` keeps its key, its address (`DELETE /tags/{id}`) and the fact behind it (a MARK, and
-       not a purge this application cannot perform), and its NINE VALUES moved to the word the notes table and the tree already
-       use for the same act - "Delete" / `Supprimer` / `Löschen` / `Eliminar` / `Excluir` / 删除 / `Удалить` / 削除 / 삭제. That is
-       the owner's word of 2026-11-10, verbatim: "Let's use the same terminology 'inactive' is 'deleted' so we don't change
-       it". This row pins the KEY and not the word, which is why a re-word moves no other pin of this file.
-       THE ROW'S OWN NAME NO LONGER STATES WHAT THE FILE DOES, and the reason is his word rather than this hand's: a Restore
-       control JOINED the marked list on 2026-11-10 (verbatim: "Restore yes, using the revision scheme too, uniform
-       technique"), which supersedes the "NO BRING-BACK CONTROL" paragraph of this component's committed header while that
-       paragraph stands as written. WHAT STILL HOLDS of the name: the mark is the only tag REMOVAL this surface offers - no
-       purge, no `git rm` of a tag row, and no second delete control beside it - and the Restore that joined is a control on a
-       MARKED row only, carrying no rename input, no swatch and no mark control. */
+    /* RE-POINTED 10 Nov (P8 STAGE C, P8 section 63). THE WORD CHANGED, THE KEY DID NOT: `tags.manage.markInactive.copy`
+       keeps its key, its address (`DELETE /tags/{id}`) and the fact behind it (a MARK, not a purge this application
+       cannot perform); only its nine values moved to the word the notes table and the tree already use for the same act
+       ("Delete"), on his word of 10 Nov: "Let's use the same terminology 'inactive' is 'deleted' so we don't change it".
+       The pin is on the KEY, which is why a re-word moves no other pin of this file. THE ROW'S NAME IS STALE ON PURPOSE:
+       a Restore joined the marked list the same day ("Restore yes, using the revision scheme too, uniform technique"),
+       superseding this component's committed "NO BRING-BACK CONTROL" paragraph, which stands as written. WHAT THE NAME
+       STILL STATES: the mark is the only tag REMOVAL this surface offers - no purge, no second delete control - and the
+       Restore belongs to a MARKED row only, with no rename input, no swatch and no mark control. */
     expect(count(markup, "msg('tags.manage.markInactive.copy')")).toBe(1);
     expect(count(tagManageSource, 'tagPanel.markTagInactive(')).toBe(1);
     // The bring-back is typing the same word into the attach again - `TagService` answers the revived row and
     // `applyTagWrite` puts it back. A second route to the same write is the shape this app's rulings keep declining.
-    /* RE-POINTED A SECOND TIME in the same act: 0 -> 2. What the markup now renders is the Restore control of the marked list
-       - the shared word `common.button.restore.label` and the handler named `restore`, which ONE reading of the needle counts
-       as TWO occurrences of the same six letters. The ABSENCE the original row pinned is now the absence of a restore on a
-       LIVE row, and that half is pinned in the block below the swatches. */
+    /* RE-POINTED the same act: 0 -> 2 - the Restore of the marked list (label ask + handler), which ONE reading of the
+       needle counts as two of the same six letters. The absence this row first pinned is now the absence of a restore on
+       a LIVE row, pinned below the swatches. */
     expect(
       count(markup, 'restore'),
       'the Restore control of the marked list: its shared label ask and its handler',
     ).toBe(2);
-    /* RE-POINTED A THIRD TIME in the same act: 1 -> 9, across the WHOLE file (markup plus prose). The nine are named and not
-       counted blind: the committed header paragraph that declined a bring-back control (1), this act's new header paragraph
-       naming his word and this ruling (2 in that paragraph's sentences), the marked-list template comment naming the shared row
-       (1), the control's label ask and its handler (2, the markup reading above), the `restoreTag` call (1), this function's
-       own name and its doc paragraph (2). A comment is not a rendering (G50), which is why the markup answers 2 and the file
-       answers 9 rather than one number being chosen between them. */
+    /* THE SAME NEEDLE WHOLE-FILE: 11 - 2 in the markup (label ask + handler) and 9 in this component's prose and script
+       (the header paragraphs naming the ruling, the marked-list template comment, the `restoreTag` call, the handler's
+       name and its doc paragraph). A comment is not a rendering (G50): markup 2 and file 11, both named. */
     expect(count(tagManageSource, 'restore'), 'the word, in markup AND in the prose that records the ruling').toBe(11);
     expect(count(tagManageSource, 'reactivate')).toBe(0);
     /* THE MARKED ROW IS NOT EDITABLE, pinned as the absence of every control a live row carries - the same ruling the two trash

@@ -1,19 +1,19 @@
-/* ------------------------------------------------------------------ *
+/*
  * P8 ROW `R8.2` HALF 1 (2026-11-06): the single-note Markdown export, pinned as data.
  *
  * WHAT THIS FILE IS FOR. `./markdownExport.ts` turns the note on screen into one downloaded `.md`, and three things
- * about it are invisible to typecheck, lint and build: WHICH TEXT it takes (the stored content, not the editor's
- * baseline - the ruling written in that file's header), WHAT IT REFUSES (no note on screen, and it says so), and
- * WHETHER THE BROWSER HALF RELEASES WHAT IT ALLOCATES (an object URL is held until the page is reloaded if nothing
- * revokes it). Each is pinned below as a number or an exact string.
+ * about it are invisible to typecheck, lint or build - WHICH TEXT it takes (the stored content, not the editor's
+ * baseline: the ruling in that file's header), WHAT IT REFUSES (no note on screen, said out loud), WHETHER the
+ * object URL the browser half allocates is released (an unreleased one lives until the page reloads) - so each is
+ * pinned below as a number or an exact string.
  *
- * THE HARNESS, named as one. `vitest.config.ts` runs `environment: 'node'`: there is no `document` here, and Quasar's
- * `Notify.create` is undefined in the node build (gotcha G49) - the same reason `../features/browse/useBrowseTreeWiring.test.ts`
- * mocks `quasar`. So `document` is replaced by a hand-written stub object that RECORDS what it was asked for, `URL`'s
- * two object-URL methods are replaced by fakes that record their arguments, and both are put back after every test.
- * It is a stub, not a browser: nothing is downloaded here, no file lands on disk, no browser evidence is claimed, and
- * the visible result of pressing `Edit` / `Export Note` is the owner's browser reading, which has not been taken.
- * ------------------------------------------------------------------ */
+ * THE HARNESS, named as one (the other half is `./treeZipExport.test.ts`, not a copy of it). `vitest.config.ts`
+ * runs `environment: 'node'`: no `document`, and Quasar's `Notify.create` is undefined in the node build (G49).
+ * So `document` is a hand-written stub RECORDING what it was asked for, `URL`'s two object-URL methods are fakes
+ * recording their arguments, and both are put back after every test. A stub, not a browser: nothing is downloaded,
+ * no file lands on disk, no browser evidence is claimed - what `Export Note` looks like is the owner's browser
+ * reading, not taken.
+ */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -36,8 +36,8 @@ import markdownExportSource from './markdownExport?raw';
 /** G48: `?raw` text is counted with `split`, never with `new RegExp`. */
 const count = (source: string, needle: string): number => source.split(needle).length - 1;
 
-// `vi.mock` is hoisted above the imports by vitest, so this reads in the order it is written and the mock is still in
-// place when `./markdownExport` is first loaded (G49: `Notify.create` is undefined in the node build).
+// `vi.mock` is hoisted above the imports by vitest, so the mock is in place when `./markdownExport` is first
+// loaded (G49: `Notify.create` is undefined in the node build).
 const notifyCreate = vi.hoisted(() => vi.fn());
 
 vi.mock('quasar', () => ({ Notify: { create: notifyCreate } }));
@@ -51,11 +51,9 @@ const noteWith = (title: string, content: string): Note => ({
   revision: 0,
 });
 
-/* ------------------------------------------------------------------ *
- * THE STUB. A `document` whose `createElement` hands back a recorded anchor, and a `URL` pair that hands back a
- * made-up address and records every revoke. `events` is the ORDER, which is what makes "mounted before the click,
- * taken out after it, revoked whichever half throws" a pinned fact instead of a claim.
- * ------------------------------------------------------------------ */
+// THE STUB. `createElement` hands back a recorded anchor; the `URL` pair hands back a made-up address and records
+// every revoke. `events` is the ORDER, which is what makes "mounted before the click, taken out after it, revoked
+// whichever half throws" a pinned order instead of a claim.
 
 interface StubAnchor {
   href: string;
@@ -111,8 +109,8 @@ const installDownloadHarness = (opts: { clickThrows?: boolean } = {}): DownloadH
     body: {
       appendChild: (mounted: StubAnchor) => {
         harness.events.push('append');
-        // The href and the name are read HERE rather than at the end, because this is the moment the browser half
-        // has committed to a file name and an address, which is the pair the two download tests compare.
+        // Read HERE, not at the end: the mount is when the name and the address are committed, and it is the pair
+        // the two download tests compare.
         harness.names.push(mounted.download);
         harness.urls.push(mounted.href);
       },
@@ -134,8 +132,7 @@ const installDownloadHarness = (opts: { clickThrows?: boolean } = {}): DownloadH
 
   const docHolder = globalThis as unknown as { document: StubDocument };
   docHolder.document = stubDocument;
-  // Patched on the real `URL` object, which is the one `./markdownExport.ts` reads - the two methods it calls, not
-  // the class, so nothing else about `URL` is touched while a test is running.
+  // Patched on the real `URL` object - the one `./markdownExport.ts` reads - and only its two methods.
   URL.createObjectURL = stubURL.createObjectURL;
   URL.revokeObjectURL = stubURL.revokeObjectURL;
 
@@ -184,8 +181,8 @@ describe('the file name `Export Note` gives a note (P8 R8.2 half 1, 2026-11-06)'
   });
 
   it('the cap is MEASURED against the column: a 250-character title gives 203 characters, 200 of name plus `.md`', () => {
-    // `note.title` is `character varying(255)` (`setup/sql/createSchema.SQL:327`), a name cap is commonly 255 BYTES,
-    // and a browser appends its own ` (1)` when the name is already taken - so the title is capped below the column.
+    // Why the cap sits below the column: `note.title` is `character varying(255)` (`setup/sql/createSchema.SQL:327`),
+    // a name cap is commonly 255 BYTES, and the browser appends its own ` (1)` to a name already taken.
     expect(EXPORT_TITLE_MAX_CHARS).toBe(200);
     expect(exportFileNameFor(noteWith('a'.repeat(250), 'body'))).toBe(`${'a'.repeat(200)}.md`);
     expect(exportFileNameFor(noteWith('a'.repeat(250), 'body')).length).toBe(EXPORT_TITLE_MAX_CHARS + 3);
@@ -211,9 +208,9 @@ describe('what the exported body is (P8 R8.2 half 1: the ruling, not a side effe
   });
 
   it('a note whose content is EMPTY exports an empty body - the title is in the NAME, and it is pinned rather than discovered', () => {
-    // A note this app creates starts `content: ''` (`../note/useNoteConfirmHandlers.ts:107`) with its title in its own
-    // column. Inventing a `# Title` line here would write bytes the row does not hold, and half 2's backend ZIP reads
-    // the row - the two halves of one row must agree.
+    // A new note starts `content: ''` (`../note/useNoteConfirmHandlers.ts:107`) with its title in its own column: a
+    // `# Title` line would write bytes the row does not hold, and half 2's backend ZIP reads the same row - the two
+    // halves of one row must agree.
     expect(markdownBodyFor(noteWith('Fresh note', ''))).toBe('');
   });
 });
@@ -297,18 +294,16 @@ describe('the whole action, the way the menu entry calls it', () => {
   });
 
   it('the refusal sentence is ONE sentence - a dictionary ROW asked at call time (D-26, `R8.3` GROUP E)', () => {
-    /* RE-POINTED 2026-11-07 (`R8.3`, GROUP E -- the owner's word naming the last whole group of this row's string job,
-       and the one recommendation he accepted). This row pinned an exported const; that const is GONE, because a const
-       read at import time is a word no language press can move. Three facts survive the move and all three are pinned:
-       the refusal is still spelled ONCE in this application (it is a row of `src/i18n/messages.ts`, `export.note.none.copy`,
-       and this file asks it exactly once), the file now holds NO literal of its own copy, and the ENGLISH answer is
-       word-for-word what `NO_NOTE_EXPORT_COPY` was -- pinned here as a VALUE, in the locale the suite runs in (`en`).
-       The German and French values of the same row are pinned in `src/i18n/messages.test.ts`, not here: this file pins
-       the refusal's behaviour, not the dictionary's contents. */
+    /* RE-POINTED 2026-11-07 (`R8.3`, GROUP E): the exported const this row pinned is GONE - a const read at import
+       time is a word no language press can move - and the row `export.note.none.copy` of `src/i18n/messages.ts`
+       took its place. Three facts survive, all pinned below: the refusal is spelled ONCE in the application (this
+       file asks it exactly once), this file holds NO literal of its own copy, and the English answer is
+       word-for-word what `NO_NOTE_EXPORT_COPY` was. German and French are pinned in `src/i18n/messages.test.ts`:
+       this file pins the refusal's behaviour, not the dictionary's contents. */
     expect(msg('export.note.none.copy')).toBe('There is no note on screen - nothing was exported.');
     expect(count(markdownExportSource, "msg('export.note.none.copy')"), 'the ONE ask').toBe(1);
     expect(count(markdownExportSource, "import { msg } from '../../i18n/messages';"), 'the ONE import').toBe(1);
-    // The const and the sentence it spelled, counted GONE from the file that carried them.
+    // The const and its sentence, counted GONE from the source that carried them.
     expect(count(markdownExportSource, 'NO_NOTE_EXPORT_COPY'), 'the dead const').toBe(0);
     expect(
       count(markdownExportSource, "'There is no note on screen - nothing was exported.'"),

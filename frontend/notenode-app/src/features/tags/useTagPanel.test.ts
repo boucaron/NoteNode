@@ -9,37 +9,31 @@ import { MAX_PAGE_SIZE, TABLE_PAGE_SIZE } from '../../api/paging';
 import { UNSORTED, type Page } from '../../models/Page';
 import type { Note } from '../../models/Note';
 import type { Tag } from '../../models/Tag';
-// Vite `?raw` (the `src/api/client.test.ts` pattern): "the ONE flag read lives here" is a claim about source text, and it is
-// counted here from the file it names as well as from the files that must hold none of it (`flags.test.ts` asks the other side).
+// Vite `?raw` (the `src/api/client.test.ts` pattern): the ONE flag read is counted from source text - from the file it names
+// and from the files that must hold none of it (`flags.test.ts` asks the other side).
 import tagPanelSource from './useTagPanel?raw';
 
 /*
- * P8 LINE 899 STAGE 2 (2026-11-09, the tags, the owner's word "start the job") - THE TAG PANEL'S ASKING, driven.
+ * P8 LINE 899 STAGE 2 (2026-11-09, docs/P8-PLAN.md section 48) - THE TAG PANEL'S ASKING and the REFUSAL, driven: the ONE read
+ * of `VITE_FEATURE_TAGS`, the two reads a mounted screen issues on its own, every tag write the picker and the manager make, and
+ * the reading of a refusal's `detail`. The state (`src/stores/tagsStore.ts`) and the control (`src/components/TagPickerBar.vue`)
+ * are pinned in their own files; the ASKING and the REFUSAL are what no other file can answer.
  *
- * `src/features/tags/useTagPanel.ts` is the file the tag screen is built through: the ONE read of `VITE_FEATURE_TAGS`, the two
- * reads the picker and the notes table issue, the two writes a chip needs, and the reading of a refusal's `detail`. The store
- * (`src/stores/tagsStore.ts`) owns the state and is pinned in its own file; the control (`src/components/TagPickerBar.vue`)
- * owns no state and is pinned as source shape in its own file. What is pinned here is the ASKING and the REFUSAL - the two
- * things no other file can answer.
+ * THE THREE CLAIMS.
+ *  - OFF issues NOTHING on its own: `loadTags` (the picker's list at build time) and `loadChipsFor` (the chip read at the tail
+ *    of every notes load) return before they reach `TagService` when the flag is off. THE LIMIT, said rather than padded:
+ *    `createTag` and `attachToSelectedNote` hold no flag read - only the picker row reaches them, and it renders under
+ *    `v-if="tagsScreenEnabled"` (`TagPickerBar.test.ts` pins that from the other file's text). A flag read at every function is
+ *    `ASK 112` option (B), which the owner did not choose.
+ *  - A REFUSAL IS PRINTED, NOT REWORDED: the cap and clash sentences are `TagService`'s and the applied `p8_31` guards', and
+ *    the answer's own `detail` is printed VERBATIM (as `../features/trash/useTrashPanel.ts`'s `readRefusalDetail` already
+ *    does). `tags.refusal.copy` is asked ONLY when an arrival carries no `detail` at all.
+ *  - AN ATTACH WITH NO PICKED ROW WRITES NOTHING - the rule the trash openers follow (a restore with no picked row is refused
+ *    rather than invented), pinned as an ABSENCE of a call.
  *
- * THE THREE CLAIMS THAT MATTER.
- *  - OFF issues NOTHING on its own. `loadTags` and `loadChipsFor` are the two paths a mounted screen asks without being asked
- *    to - the picker's list at build time, and the chip read at the tail of every notes load - and both return before they
- *    reach `TagService` when the flag is off. THE HONEST LIMIT OF THAT CLAIM, said rather than padded: `createTag` and
- *    `attachToSelectedNote` hold no flag read of their own, because the only way to reach them is the picker row, and the
- *    picker row is rendered under `v-if="tagsScreenEnabled"` - a claim `TagPickerBar.test.ts` pins from the other file's text.
- *    A flag that had to guard every function would be a flag read at four places, which is the shape `ASK 112` option (B) was
- *    and the owner did not choose.
- *  - A REFUSAL IS PRINTED, NOT REWORDED. The cap sentences and the clash sentence are `TagService`'s and the applied `p8_31`
- *    guards', and this file prints the answer's own `detail` VERBATIM - the reading `../features/trash/useTrashPanel.ts`'s
- *    `readRefusalDetail` already is. `tags.refusal.copy` is asked ONLY when an arrival carries no `detail` at all, and the row
- *    below pins both halves.
- *  - AN ATTACH WITH NO PICKED ROW WRITES NOTHING. The same rule the trash openers follow (`../features/trash/useTrashPanel.ts`
- *    refuses a restore with no picked row rather than inventing one), and it is pinned as an ABSENCE of a call.
- *
- * WHAT THIS FILE DOES NOT DO: no axios, no backend, no browser, no login, no cookie, no SQL, nothing launched or restarted
- * (docs/P8-PLAN.md section 5). `quasar`'s `Notify` is faked (gotcha G49 - `Notify.create` is undefined in the node build), and
- * `TagService` is replaced wholesale, which is what lets "no request" be pinned as a count of 0 instead of asserted.
+ * NOT HERE: no axios, backend, browser, login, cookie or SQL, nothing launched or restarted (docs/P8-PLAN.md section 5).
+ * `quasar`'s `Notify` is faked (gotcha G49 - `Notify.create` is undefined in the node build) and `TagService` is replaced
+ * wholesale, which is what lets "no request" be pinned as a count of 0 instead of asserted.
  */
 
 const tagServiceMock = vi.hoisted(() => ({
@@ -54,7 +48,7 @@ const tagServiceMock = vi.hoisted(() => ({
   removeTagFromNote: vi.fn(),
   /* ADDED 2026-11-10 (`P8` STAGE C, docs/P8-PLAN.md section 63): the two methods `GET /tags/inactive` and `PATCH
      /tags/{id}/restore` reach through this mock, so "the marked read asks nothing when the flag is off" and "a restore refusal
-     is a dialog name and not a Notify" are pin-able as counts and not as sentences. */
+     is a dialog name, not a Notify" are pinned as counts and not as sentences. */
   listInactiveTags: vi.fn(),
   restoreTag: vi.fn(),
 }));
@@ -99,10 +93,9 @@ const tagRow = (id = 'tag-1', name = 'URGENT', over: Partial<Tag> = {}): Tag => 
   active: true,
   createDate: '2026-11-09T08:00:00.000Z',
   /* ADDED 2026-11-10 (`P8` STAGE C): `Tag.revision`, required in `models/Tag.ts` since `p8_32` gave `public.tag` its column.
-     Every guarded write of this panel names the counter the STORED row carries, so a fixture without one is a fixture the
-     panel cannot write - and a fixture stamped at a number the store never read would let a test pass by naming a counter this
-     file invented. It starts at 0 because that is where every row of this database starts (the owner's pasted `p8_32` answer:
-     13 tags, 13 at zero). */
+     Every guarded write of this panel names the counter the STORED row carries, so a fixture without one is a fixture the panel
+     cannot write. 0 because that is where every row of this database starts (the owner's pasted `p8_32` answer: 13 tags, 13 at
+     zero). */
   revision: 0,
   ...over,
 });
@@ -145,9 +138,9 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     expect(tagPanelSource.split('import.meta.env').length - 1).toBe(0);
   });
 
-  /* OFF, pinned as an ABSENCE of a request rather than as a quieter one. `vi.stubEnv` is the only way a test reaches the OFF
-     state of a flag this application reads from `import.meta.env` (the same mechanism `src/flags.test.ts` uses), and the flag
-     is read when the composable is BUILT - which is the moment a surface is drawn. */
+  /* OFF, pinned as an ABSENCE of a request rather than a quieter one. `vi.stubEnv` is the only way a test reaches the OFF state
+     of a flag read from `import.meta.env` (`src/flags.test.ts` uses it too); the flag is read when the composable is BUILT - the
+     moment a surface is drawn. */
   it('OFF: the two reads a mounted screen asks on its own ask NOTHING', () => {
     vi.stubEnv('VITE_FEATURE_TAGS', 'false');
 
@@ -209,8 +202,8 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     expect(tagsStore.chipsFor('note-2')).toEqual([]);
   });
 
-  /* THE CHIP READ THAT FAILS, pinned two ways at once: it draws NO chip (the store is told these rows carry nothing it
-     knows of) AND it says what happened. A silent failure would leave a table that looks certain about rows it cannot read. */
+  /* THE CHIP READ THAT FAILS, pinned two ways at once: it draws NO chip AND it says what happened - a silent failure would
+     leave a table looking certain about rows it cannot read. */
   it('a chip read that fails draws no chip AND prints the refusal', async () => {
     const { panel, tagsStore } = build();
 
@@ -227,9 +220,8 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     expect(notifyCreate.mock.calls[0]?.[0]).toMatchObject({ type: 'negative', message: 'The chip read failed.' });
   });
 
-  /* THE REFUSAL SENTENCE, printed VERBATIM. These are the sentences `TagService` and the applied `p8_31` guards raise, and
-     this file is the mouth that says them - unchanged, in every locale, because a refusal the screen rewords is a refusal the
-     application disagrees with. */
+  /* THE REFUSAL SENTENCE, printed VERBATIM: the sentences `TagService` and the applied `p8_31` guards raise, said unchanged in
+     every locale - a refusal the screen rewords is a refusal the application disagrees with. */
   it("a 409 cap refusal prints the backend's own sentence, unchanged", async () => {
     const { panel } = build();
 
@@ -266,9 +258,8 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     });
   });
 
-  /* THE FALLBACK ROW, and the only case that reads it. The English the user sees here is the row of `src/i18n/messages.ts`,
-     NOT a sentence of this file - and the sentence a refusal actually carried is NEVER replaced by it, which is what the two
-     rows above pin. */
+  /* THE FALLBACK ROW, and the only case that reads it: the English is the row of `src/i18n/messages.ts`, NOT a sentence of this
+     file, and it NEVER replaces a sentence a refusal actually carried (the two rows above pin that half). */
   it('an arrival with no `detail` at all falls back to the dictionary row, and nothing else reads that row', async () => {
     const { panel } = build();
 
@@ -303,8 +294,8 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
   });
 
   /* THE ATTACH WITH NO PICKED ROW, pinned as an ABSENCE: `TagService` is not asked, no chip lands, no tag row lands, and the
-     screen is told why in the SAME words the disabled control says beside it (`tags.attach.noSelection.copy`, asked twice on
-     purpose - once as the control's hint, once here). */
+     reason is the SAME dictionary row the disabled control says beside it (`tags.attach.noSelection.copy`, asked twice on purpose
+     - once as the control's hint, once here). */
   it('an attach with no picked note row writes NOTHING and says why', async () => {
     const { panel, tagsStore } = build();
 
@@ -321,19 +312,18 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     });
   });
 
-  /* THE ATTACH THAT LANDS, and the two store writes it makes in one go: the TAG (open creation may have just made that row, so
-     the picker has to learn it) and the CHIP (the row on screen now wears it, without waiting for the next page read). */
+  /* THE ATTACH THAT LANDS makes its two store writes in one go: the TAG (open creation may have just made that row, so the
+     picker has to learn it) and the CHIP (the row on screen wears it without waiting for the next page read). */
   it('an attach on the picked row puts the tag in the picker AND its chip on the row', async () => {
     const { panel, tagsStore, notesStore } = build();
 
     notesStore.selectRow(noteRow('note-1'));
     tagServiceMock.addTagToNote.mockResolvedValue(tagRow('tag-1', 'URGENT'));
-    /* RE-POINTED 2026-11-10 (`P8` working session 46, the owner's report verbatim: "I take a note and select it, add a tag
-       [OK], then I remove the tag and an error is shown" and his word on the shape, verbatim: "A"): the attach now READS the
-       chip it just made, through the address `loadChipsFor` already owns. The mock had to answer, because an unanswered
-       `vi.fn()` answers `undefined` and a chip read that cannot answer draws no chip -- so the chip this row now carries is
-       the one the read answered, at a counter of `4`, and not the `0` the write path used to invent for a link it had never
-       seen. THE OLD SHAPE put 0 here and it is what made his X refuse. */
+    /* RE-POINTED 2026-11-10 (`P8` working session 46, the owner's report "add a tag [OK], then I remove the tag and an error is
+       shown", his word on the shape "A"): the attach now READS the chip it just made, through the address `loadChipsFor` already
+       owns. The mock has to answer - an unanswered `vi.fn()` answers `undefined`, and a chip read that cannot answer draws no
+       chip - so the chip this row carries is the one the read answered, at counter `4`, not the `0` the write path used to invent
+       for a link it had never seen. The old shape put 0 here, and that is what made his X refuse. */
     tagServiceMock.getChipsOfNotes.mockResolvedValue([
       { noteId: 'note-1', tagId: 'tag-1', name: 'URGENT', colorDay: '#1F6FEB', colorNight: '#79AFFF', revision: 4 },
     ]);
@@ -352,10 +342,9 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
   });
 
   /* THE CASE HIS ERROR IS, pinned end to end: attach a word that REVIVES a marked link, then take it off again. The row of
-     `public.note_tag` is ONE row whose counter his own log moved `2 -> 3` at 14:24:47 and his own attach moved on at 15:41:04
-     (a revive moves the counter one step, measured live in ledger block `p6_r851`: `1 -> 2`), so the number the X must name is
-     4 and the number the old code handed it was 0 -- which is the 409 and the sentence he saw. THE GUARD STANDS UNTOUCHED: this
-     row does not relax `p8_34`, it stops lying to it. */
+     `public.note_tag` is ONE row, and a revive moves its counter one step (measured live in ledger block `p6_r851`: `1 -> 2`),
+     so his log's `2 -> 3` plus his own attach put the link at 4 - the number the X must name, where the old code handed 0 and got
+     the 409 he saw. `p8_34` STANDS UNTOUCHED: this row does not relax the guard, it stops lying to it. */
   it('an attach that revives a link READS the chip, so the X names 4 and not an invented 0', async () => {
     const { panel, notesStore } = build();
 
@@ -376,9 +365,9 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     expect(notifyCreate).not.toHaveBeenCalled();
   });
 
-  /* THE HONEST HALF OF THE SAME FIX: a chip read that FAILS after a write that LANDED draws NO chip for that row and prints
-     the backend's own sentence -- the rule `loadChipsFor` already carries, one screen over. It is pinned because the
-     alternative is the lie this act exists to close: a row wearing a chip whose number nobody read. */
+  /* THE HONEST HALF OF THE SAME FIX: a chip read that FAILS after a write that LANDED draws NO chip and prints the backend's own
+     sentence - the rule `loadChipsFor` already carries. The alternative is the lie this act exists to close: a row wearing a
+     chip whose number nobody read. */
   it('a chip read that fails after a landed attach leaves NO chip and prints the read refusal', async () => {
     const { panel, tagsStore, notesStore } = build();
 
@@ -426,19 +415,18 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     await panel.detachFromNote('note-1', 'tag-1', 'URGENT', 5);
 
     /* RE-POINTED 2026-11-10 (`P8` STAGE C, the owner's word "Follow recommendation" on this hand's named shape): the call gained
-       its FOURTH argument and it is the CHIP's number, handed over as the caller's copy of the chip carries it. `5` and not `0`
-       is the point: the detach names the counter the chip read answered, not a number this file invented, and a `0` here would
-       be indistinguishable from the counter of a link this screen never saw. 204, no body: the caller already knows which link
-       it meant, and `removeTagFromNote` answers nothing. */
+       its FOURTH argument, and it is the CHIP's counter, handed over as the caller's copy of the chip carries it. `5` and not
+       `0` is the point: the detach names the counter the chip read answered, and a `0` here would be indistinguishable from the
+       counter of a link this screen never saw. 204, no body: the caller already knows which link it meant. */
     expect(tagServiceMock.removeTagFromNote).toHaveBeenCalledWith('note-1', 'URGENT', 5);
     expect(tagsStore.chipsFor('note-1')).toEqual([]);
     expect(tagsStore.tags.map((row) => row.name)).toEqual(['URGENT']);
     expect(notifyCreate).not.toHaveBeenCalled();
   });
 
-  /* A DETACH THAT REFUSES BECAUSE THE LINK MOVED, pinned beside the two refusals this file already keeps. The sentence is the
-     backend's own (`RevisionGuard` in `backend/.../service/TagService.java`), and the half that belongs to THIS file is what a
-     409 leaves on the screen: the chip is still there, because the screen cannot prove the link it drew is the link it removed. */
+  /* A DETACH THAT REFUSES BECAUSE THE LINK MOVED. The sentence is the backend's own (`RevisionGuard` in
+     `backend/.../service/TagService.java`); the half that belongs to THIS file is what a 409 leaves on the screen - the chip is
+     still there, because the screen cannot prove the link it drew is the link it removed. */
   it('a detach the counter loses prints the staleness sentence and keeps the chip', async () => {
     const { panel, tagsStore } = build();
 
@@ -487,14 +475,13 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     expect(panel.tagOptions.value.map((option) => option.value)).toEqual(['URGENT', 'AUFWÄRTS']);
   });
   /* --------------------------------------------------------------------------------------------- THE TAG MANAGER, 2026-11-09
-     (`P8` working session 35, the owner's report "There is nothing to edit a tag, or set the colors of tag" and his word on
-     this hand's proposal, verbatim "ok implement it"). THE THREE WRITES `9674fac` built, tested and gated with NO CONTROL on
-     any screen now have a surface - `../components/TagManageDialog.vue` - and the eight day/night pairs that blocked a colour
-     control are ruled, in `./tagColourPairs.ts`. What is pinned below is the half only this file can answer: which address
-     each control asks, what the store looks like after the answer lands, and what a refusal leaves untouched. THE FILTER
-     HALFS ARE THE REASON THIS BLOCK EXISTS AT ALL: `filterTag` holds a NAME, so a rename or a mark that changes what a name
-     means changes what the notes table is asking for, and a screen that let the name stand would answer an empty page while
-     telling the user their tag still exists. */
+     (`P8` working session 35, the owner's report "There is nothing to edit a tag, or set the colors of tag", his word "ok
+     implement it"): the three writes that had no control on any screen now have a surface (`../components/TagManageDialog.vue`),
+     and the eight day/night pairs that blocked a colour control are ruled in `./tagColourPairs.ts`. Pinned below is the half only
+     this file can answer: which address each control asks, what the store looks like after the answer lands, what a refusal
+     leaves untouched. THE FILTER HALFS ARE WHY THIS BLOCK EXISTS: `filterTag` holds a NAME, so a rename or a mark changes what the
+     notes table is asking for, and a screen that let the old name stand would answer an empty page while telling the user their
+     tag still exists. */
   it('the manager is one store boolean: OFF cannot open it, ON opens it, closing it issues nothing', () => {
     const { panel, tagsStore } = build();
 
@@ -554,8 +541,8 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
 
     await panel.renameTag('tag-1', 'ASAP');
 
-    // The filter follows the row it names, and `../browse/useBrowseTreeWiring.ts`'s watch on `filterTag` is what re-asks page
-    // 0. That re-read is the cost, and it is the price of a filter that keeps working instead of one that answers nothing.
+    // The filter follows the row it names; `../browse/useBrowseTreeWiring.ts`'s watch on `filterTag` is what re-asks page 0.
+    // That re-read is the cost, and the price of a filter that keeps working instead of one that answers nothing.
     expect(tagsStore.filterTag).toBe('ASAP');
   });
 
@@ -617,13 +604,10 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     expect(tagsStore.tags[0]?.colorNight).toBe(null);
   });
 
-  /* THE BUG THE OWNER REPORTED, IN HIS OWN WORDS, VERBATIM: "when the user change the colors of a given tag, it does not
-     update the ui for the notes", and his word on the shape of the fix, verbatim: "Do A" (2026-11-10). THE SENTENCE THE
-     RENAME ROW ABOVE THIS ONE CARRIES IN ITS COMMENT -- "every chip already drawn on a note move on the same store write" --
-     is the CLAIM this row exists to answer, because no row of this suite had answered it: the recolour rows beside this one
-     pin `tagsStore.tags` and nothing else, and the notes table paints from the CHIP's own copy of the pair. WHAT THIS ROW
-     ASKS IS THE WHOLE PATH, from this panel's asking into the store's chip map and back out to the two fields
-     `NotesPanel.vue` hands CSS as `--tag-day` / `--tag-night`. */
+  /* THE BUG THE OWNER REPORTED, 2026-11-10 ("the colors of a given tag ... does not update the ui for the notes", his word on
+     the fix "Do A"). The recolour rows beside this one pin `tagsStore.tags` only, while the notes table paints from the CHIP's own
+     copy of the pair, so this row asks the CLAIM the rename row above names, end to end: this panel's asking, the store's chip
+     map, the two fields `NotesPanel.vue` hands CSS as `--tag-day` / `--tag-night`. */
   it("a recolour through the panel re-paints the chip on the note row and leaves that chip's link counter alone", async () => {
     const { panel, tagsStore } = build();
 
@@ -706,15 +690,13 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
   });
 
   /* --------------------------------------------------------------------------------------------- THE COUNTER, THE TICK AND
-     THE RESTORE, 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags; the owner's words, verbatim and in order: "I want to see
-     only the active tags and have a checkbox to hide/show the 'deleted' ones" -- "1 Yes 2 one new word row 3 Restore yes,
-     using the revision scheme too, uniform technique" -- and, on this hand's named shape, "Follow recommendation"). WHAT THIS
-     BLOCK PINS IS THE ASKING, which is this file's whole job (decision D26 rule 2, the split `useTrashPanel.ts` and
-     `useBrowseTreeWiring.ts` follow): WHICH number each write names, what happens when this screen holds no row to take a
-     number from, when the marked read is asked and when it is not, and where a refused restore's sentence goes. THE COUNTER OF
-     EVERY WRITE BELOW IS READ OFF THE ROW THE STORE HOLDS, so a test that wanted a different number had to put that number in
-     the row first - which is the shape of the staleness row, and the reason no test of this file hands the panel a counter of
-     its own. */
+     THE RESTORE, 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags, docs/P8-PLAN.md section 63; the owner's ruling, in order:
+     hide/show the marked tags, one new word row, a restore "using the revision scheme too, uniform technique"; on this hand's
+     named shape, "Follow recommendation"). THE BLOCK PINS THE ASKING, this file's whole job (decision D26 rule 2, as
+     `useTrashPanel.ts` and `useBrowseTreeWiring.ts` follow it): WHICH number each write names, what happens when this screen
+     holds no row to take one from, when the marked read is asked and when it is not, and where a refused restore's sentence
+     goes. THE COUNTER OF EVERY WRITE BELOW IS READ OFF THE ROW THE STORE HOLDS, so a test wanting a different number had to put
+     it in the row first - the shape of the staleness row, and why no test here hands the panel a counter of its own. */
   it("EVERY TAG-ROW WRITE NAMES THE COUNTER THE STORED ROW CARRIES, and the chip detach names the LINK'S", async () => {
     const { panel, tagsStore } = build();
 
@@ -733,22 +715,20 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     await panel.markTagInactive('tag-1');
     await panel.detachFromNote('note-1', 'tag-1', 'ASAP', 2);
 
-    // 7, then 8, then 9: each write names the counter the row carried WHEN THE WRITE WAS ASKED, and `applyTagWrite` put the
-    // ANSWERED row (with its moved counter) back into the store each time - 7 became 8 became 9 across the three. A panel that
-    // held its own copy of a counter would be the failure mode `src/api/revisionAdoption.ts` exists to prevent, seen from the
-    // other side of the wire.
+    // 7, then 8, then 9: each write names the counter the row carried WHEN IT WAS ASKED, and `applyTagWrite` put the ANSWERED
+    // row back with its moved counter. A panel holding its own copy of a counter is the failure mode
+    // `src/api/revisionAdoption.ts` exists to prevent.
     expect(tagServiceMock.renameTag).toHaveBeenCalledWith('tag-1', 'ASAP', 7);
     expect(tagServiceMock.recolourTag).toHaveBeenCalledWith('tag-1', '#B02A24', '#FF6B61', 8);
     expect(tagServiceMock.markTagInactive).toHaveBeenCalledWith('tag-1', 9);
-    // And the detach named 2 - the LINK's counter, unchanged by all three writes above, because a tag row is shared by every
-    // note of its owner and removing one link moves none of the tag's own number.
+    // The detach named 2 - the LINK's counter, unchanged by the three writes above: a tag row is shared by every note of its
+    // owner, and removing one link moves none of the tag's own number.
     expect(tagServiceMock.removeTagFromNote).toHaveBeenCalledWith('note-1', 'ASAP', 2);
   });
 
-  /* THE HONEST FAILURE OF A GUARD THAT CANNOT BE NAMED. A write whose row this screen does not hold asks for NOTHING: no
-     request, no write, no invented number. `RevisionGuard#required` refuses a body that names no counter with a 400 BEFORE the
-     backend looks at the row, so a 0 sent on behalf of an unseen row would not be a safe default - it would be this file naming
-     a number it never read, which is exactly the shape `api/revisionAdoption.ts` refuses on the client side of the note table. */
+  /* THE HONEST FAILURE OF A GUARD THAT CANNOT BE NAMED: a write whose row this screen does not hold asks for NOTHING. The
+     backend's `RevisionGuard#required` answers a body that names no counter with a 400 BEFORE it looks at the row, so a 0 for an
+     unseen row is no safe default - it is this file naming a number it never read, the shape `api/revisionAdoption.ts` refuses. */
   it('a write for a row this screen does not hold asks NOTHING - no request, no write, no invented 0', async () => {
     const { panel, tagsStore } = build();
 
@@ -785,7 +765,7 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     expect(tagServiceMock.restoreTag).toHaveBeenCalledWith('tag-1', 4);
     expect(answer?.revision).toBe(5);
     // 200 WITH the row: the write happened, so the row leaves the marked list and `applyTagWrite` puts it back in the picker's -
-    // which is also what brings every chip of every note that kept its link back onto the screen.
+    // which brings every chip of every note that kept its link back onto the screen.
     expect(tagsStore.inactiveTags).toEqual([]);
     expect(tagsStore.tags.map((row) => row.name)).toEqual(['GONE']);
     expect(tagsStore.tagTotal).toBe(1);
@@ -802,8 +782,8 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     panel.setShowDeletedTags(true);
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    // 200 and not the 50 a page default would give: the manager draws ONE scroll of both lists, and the 50-name cap means a
-    // page of 200 covers every name an account can legally hold - the same arithmetic `loadTags` names for the picker.
+    // 200 and not the 50 a page default would give: the manager draws ONE scroll of both lists, and the 50-name cap means a page
+    // of 200 covers every name an account can legally hold - the arithmetic `loadTags` uses for the picker.
     expect(tagServiceMock.listInactiveTags).toHaveBeenCalledWith(0, 200);
     expect(tagsStore.showDeletedTags).toBe(true);
     expect(tagsStore.inactiveTags.map((row) => row.name)).toEqual(['GONE']);
@@ -837,16 +817,16 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
 
     await panel.loadInactiveTags();
 
-    // EMPTY and not half-filled, the same rule `loadChipsFor` follows one screen over: a manager offering a Restore for a row
-    // it cannot read is a manager offering a write it cannot prove.
+    // EMPTY and not half-filled, the rule `loadChipsFor` follows one screen over: a manager offering a Restore for a row it
+    // cannot read is a manager offering a write it cannot prove.
     expect(tagsStore.inactiveTags).toEqual([]);
     expect(notifyCreate).toHaveBeenCalledTimes(1);
     expect(notifyCreate.mock.calls[0]?.[0]).toMatchObject({ type: 'negative', message: 'The marked tag read failed.' });
   });
 
-  /* THE TWO SUCCESS ANSWERS OF A RESTORE, told apart because they are two different facts and the marked list has to end up
-     right in both. THE 204 IS NOT A FAILURE: nothing was written, so no counter moved and no row arrived - what stops is the
-     screen showing a row the backend says is not marked. */
+  /* THE TWO SUCCESS ANSWERS OF A RESTORE, told apart because the marked list has to end up right in both. THE 204 IS NOT A
+     FAILURE: nothing was written, no counter moved and no row arrived; what stops is the screen showing a row the backend says is
+     not marked. */
   it('a restore answered 204 (already active) takes the row out of the marked list and adds NOTHING to the picker list', async () => {
     const { panel, tagsStore } = build();
 
@@ -859,19 +839,18 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     expect(tagServiceMock.restoreTag).toHaveBeenCalledWith('tag-1', 1);
     expect(answer).toBeNull();
     expect(tagsStore.inactiveTags).toEqual([]);
-    // The picker list stays untouched, because a `null` is an answer that carried no row and this file does not invent one out
-    // of it - the same reason `tagService.ts` types the method `Tag | null`.
+    // The picker list stays untouched: a `null` carried no row and this file does not invent one out of it - the same reason
+    // `tagService.ts` types the method `Tag | null`.
     expect(tagsStore.tags).toEqual([]);
     expect(tagsStore.tagTotal).toBe(0);
     expect(notifyCreate).not.toHaveBeenCalled();
     expect(tagsStore.tagRestoreRefusal).toBe('');
   });
 
-  /* WHY A REFUSAL HERE IS NOT A `Notify`. The owner's word of 2026-10-28 (docs/P5-PLAN.md section 0 item 27, "I want a dialog
-     with the message, I want that under the history") made a refused RESTORE a dialog on both other tables of this
-     application, and the tag half follows that ruling instead of inventing a third voice for the same fact. Every other tag
-     refusal of this file stays the `Notify` sentence it was: a cap, a clash, a half pair and an unowned tag are not restores,
-     and no ruling moved them. */
+  /* WHY A REFUSAL HERE IS NOT A `Notify`: the owner's ruling of 2026-10-28 (docs/P5-PLAN.md section 0 item 27, "I want a dialog
+     with the message") made a refused RESTORE a dialog on both other tables of this application, and the tag half follows it
+     rather than invent a third voice for the same fact. The other tag refusals here stay `Notify` - a cap, a clash, a half pair
+     and an unowned tag are not restores. */
   it('a refused restore writes the sentence into the store for the dialog, changes NOTHING else, and is not a Notify', async () => {
     const { panel, tagsStore } = build();
 
@@ -887,8 +866,8 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     expect(tagsStore.tagRestoreRefusal).toBe(
       'This tag has been changed by someone else since it was last seen: the restore was refused.',
     );
-    // NOTHING else moved: the marked row is still marked and still carries the counter this screen read, the picker list did
-    // not gain a row the backend refused, and no filter moved.
+    // NOTHING else moved: the marked row is still marked and still carries the counter this screen read, the picker list gained
+    // no row the backend refused, and no filter moved.
     expect(tagsStore.inactiveTags.map((row) => row.revision)).toEqual([3]);
     expect(tagsStore.tags).toEqual([]);
     expect(notifyCreate).not.toHaveBeenCalled();
@@ -903,12 +882,10 @@ describe('src/features/tags/useTagPanel.ts (P8 line 899 STAGE 2, 2026-11-09)', (
     expect(tagPanelSource.split('tagsStore.manageOpen').length - 1).toBe(1);
     expect(tagPanelSource.split("featureEnabled('VITE_FEATURE_TAGS')").length - 1).toBe(1);
 
-    /* ADDED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags, docs/P8-PLAN.md section 63; the owner's word, verbatim: "Restore
-       yes, using the revision scheme too, uniform technique"). THE SAME CLAIM, EXTENDED TO THE TWO TAG WRITES AND THE ONE TAG
-       READ THIS ACT ADDED: this file is the ONLY route to the marked read and to the tag restore, and it is the only writer of
-       the tick and of the tag restore refusal. Pinned as ONE call each, in the same shape as the three above, because the reason
-       the three had it is the reason the two have it: a second route to a tag write would be a second place a counter could be
-       named differently, and `src/api/revisionAdoption.ts` exists precisely to keep that failure out of the client. */
+    /* ADDED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags, docs/P8-PLAN.md section 63): THE SAME CLAIM FOR THE TWO TAG WRITES
+       AND THE ONE TAG READ THIS ACT ADDED - the only route to the marked read and to the restore, the only writer of the tick and
+       of the restore refusal. Pinned as ONE call each, like the three above: a second route to a tag write is a second place a
+       counter could be named differently, which `src/api/revisionAdoption.ts` exists to keep out of the client. */
     expect(tagPanelSource.split('TagService.listInactiveTags(').length - 1).toBe(1);
     expect(tagPanelSource.split('TagService.restoreTag(').length - 1).toBe(1);
     expect(tagPanelSource.split('TagService.removeTagFromNote(').length - 1).toBe(1);

@@ -24,40 +24,33 @@ import nodeServiceSource from '../../api/endpoints/nodeService?raw';
 
 /*
  * THE TRASH PANEL'S OWN TEST, re-pointed 2026-10-27 (docs/P5-PLAN.md item 22: "THE TRASH STOPS BEING A DIALOG").
- * What it replaces is `useTrash.test.ts`, which tested the dialog era - `useTrash.ts` (the opening half),
- * `trashColumns.ts` (two table shapes for a table that no longer exists) and `TrashDialog.vue` - all three deleted on
- * your word, and every rung below re-pointed to the half that survived them, `useTrashPanel.ts`, plus the labels file
- * that replaced the column builders. Nothing here is dropped: each old rung is answered by a new one, and the four
- * places where the answer MOVED are written where the number is, not left for the next reader to discover.
+ * It replaces the dialog-era `useTrash.test.ts` and the three files it tested - `useTrash.ts`, `trashColumns.ts`,
+ * `TrashDialog.vue`, all deleted on your word - re-pointing every rung to the survivor `useTrashPanel.ts` and the
+ * labels file that replaced the column builders.
  *
- * THE RUNGS (gotcha G46), and what each one can and cannot prove:
- *  - Rung 1 (driven): the two feeds (both addresses, every time, and what the ticks do with the answers), the two
- *    MENU openers (their guards, their log lines, what a guard refuses to write), and the two kinds of failure - a
- *    refusal that DID get an answer against a request that got none. `NoteService` and `NodeService` are MOCKED, so
- *    no axios enters a test outside `src/api` (gotcha G36, which `src/api/client.test.ts` sweeps for), and no
- *    address's URI is claimed here: which URI axios composes out of `baseURL` is `src/api/client.test.ts`'s claim,
- *    and the two inactive addresses themselves were proven live in the plan's item 21 proof.
+ * THE RUNGS (gotcha G46):
+ *  - Rung 1 (driven): the two feeds, the two MENU openers, and the two kinds of failure - a refusal that DID get an
+ *    answer against a request that got none. `NoteService` and `NodeService` are MOCKED: no axios enters a test
+ *    outside `src/api` (gotcha G36, swept by `src/api/client.test.ts`), and no URI is claimed here - the URI axios
+ *    composes out of `baseURL` is `src/api/client.test.ts`'s claim, and the two inactive addresses were proven live
+ *    in the plan's item 21 proof.
  *  - Rung 2 (data): the two labels, read out of the two functions the two panels call.
  *  - Rung 3 (source text): who owns what, counted with `split` (gotcha G48) on the panel, the labels file, the two
  *    wiring files that call the panel and the two endpoint modules that hold the requests.
- *  - What NO rung here reaches: what the two PANELS render. `vitest.config.ts` runs `environment: 'node'` and this
- *    project installs no mount harness, so `src/components/TreePanel.vue` and `src/components/NotesPanel.vue` are
- *    read as text only, and the browser reading of a tick, a struck-through row or a badge is the user's, on the
- *    plan's rule that browser evidence is never mine.
+ *  - What NO rung reaches: what the panels render. `vitest.config.ts` runs `environment: 'node'` with no mount
+ *    harness, and browser evidence is the user's.
  *
- * THE RULINGS THIS FILE IS DRAWN FROM, all the user's word. From 2026-10-26 (item 21): (c)1 the two inactive
- * addresses as twins of the active lists, (e)1 the restore refusal allowed to come back and shown as the backend
- * wrote it, (f) one entry at the end of each menu group. From 2026-10-27 (item 22), which SUPERSEDE parts of those:
- *  - "if I click on a deleted node, it is selected but not restored, only if I click on restore it is restored" and
- *    "same rule for the note, no change on the selection, only if the user click on restore" - so selecting writes
- *    nothing, and the two MENU openers are the only path that restores (rungs C and D).
- *  - "it is not a problem active = true, the note or the node is not deleted, if active = false it is soft deleted
- *    and that's it" - the row's own flag is the whole test, and nothing is inferred from the folder above a row.
- *    Rung E is drawn from this, and it is what retired item 21's ruling (d)1 and its `Under a deleted folder` label.
- *  - "you retrieves all and you just show or hide" - both addresses are asked on every load and the tick decides
- *    what reaches the stores (rungs A and B).
- *  - "in the Notes if there 'show deleted' I should see also the existing entries" - the table is the selected
- *    node's live rows PLUS that node's soft deleted rows, never the whole application's trash (rung B).
+ * THE RULINGS THIS FILE IS DRAWN FROM, all the user's word. Item 21 (2026-10-26): (c)1 the two inactive addresses
+ * as twins of the active lists, (e)1 the restore refusal shown as the backend wrote it, (f) one entry at the end of
+ * each menu group. Item 22 (2026-10-27) SUPERSEDES parts of those:
+ *  - "it is selected but not restored, only if I click on restore it is restored" (the same for the note) -
+ *    selecting writes nothing; the two MENU openers are the only path that restores (rungs C and D).
+ *  - "if active = false it is soft deleted and that's it" - the row's own flag is the whole test, nothing inferred
+ *    from the folder above a row (rung E; this retired item 21's ruling (d)1 and its `Under a deleted folder` label).
+ *  - "you retrieves all and you just show or hide" - both addresses asked on every load, the tick decides what
+ *    reaches the stores (rungs A and B).
+ *  - "I should see also the existing entries" - the table is the selected node's live rows PLUS that node's soft
+ *    deleted rows, never the whole application's trash (rung B).
  */
 
 /* ------------------------------------------------------------------ *
@@ -113,9 +106,8 @@ const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 const panelBody = panelSource.slice(panelSource.indexOf('export function useTrashPanel'));
 
 /* ------------------------------------------------------------------ *
- * P5.10 (2026-10-29): every stubbed list read answers a PAGE now, so the stubs answer the eleven keys the running
- * backend answers (they were re-read live from `GET /notenodes/active` on 2026-10-29 and are written out in
- * `src/models/Page.ts`). `singlePage` builds the shape one page holding everything, which is what these stubs are:
+ * P5.10 (2026-10-29): every stubbed list read answers a PAGE now, with the eleven keys re-read live from
+ * `GET /notenodes/active` and written out in `src/models/Page.ts`. `singlePage` builds one page holding everything:
  * `last: true` and `totalPages: 1`, because every fixture list here fits in one page and the panel's page loop must
  * stop after the first call for the call-count rungs below to mean what they always meant.
  * ------------------------------------------------------------------ */
@@ -213,10 +205,10 @@ const markedNoteOfAnotherNode = (): Note => ({
   revision: 0,
 });
 
-/** A note that is WHOLE (`active: true`) under a folder that is marked. Item 21's ruling (d)1 put this row in the
- *  trash and labelled it; the ruling of 2026-10-27 says it is not deleted. No answer this application makes contains
- *  it - the query behind `GET /notes/inactive` reads `WHERE n.active = FALSE` since 2026-10-27 - so it is asked here
- *  directly, by the label test in Rung F, and it is NOT part of the mocked trash answer below. */
+/** A note that is WHOLE (`active: true`) under a folder that is marked: item 21's ruling (d)1 put it in the trash,
+ *  the 2026-10-27 ruling says it is not deleted. No answer contains it - the query behind `GET /notes/inactive`
+ *  reads `WHERE n.active = FALSE` since 2026-10-27 - so the label test asks it directly, and it is NOT part of the
+ *  mocked trash answer below. */
 const wholeNoteUnderAMarkedFolder = (): Note => ({
   id: 'note-4',
   title: 'Whole, and hidden by a marked folder',
@@ -265,11 +257,10 @@ const answeredWithoutDetail = () => {
 };
 
 /* THE TWO REFUSAL SENTENCES, re-pointed 2026-10-27 (ask 7 answer (b)) and again 2026-10-28 (ask 21, your word "reword
-   it"): the backend used to say the folder "is gone", which is false for the case a person actually meets - a folder
-   the delete MARKED, which restores fine a moment later (logs/backend.log:812 refused a note over 547107a4-... at
-   21:35:12 and 21:35:22 restored that folder). And it used to order the caller to restore that folder first, which no
-   caller can do when the folder is missing rather than marked. These two bodies are what `NoteService` /
-   `NoteNodeService` answer today, byte for byte, so the panel is shown the sentence it will really be shown. */
+   it"): the backend used to say the folder "is gone" and order the caller to restore it first - both false for the
+   case a person actually meets, a folder the delete MARKED, which restores fine a moment later (logs/backend.log:812:
+   a note refused over such a folder at 21:35:12, the folder restored at 21:35:22). These two bodies are what
+   `NoteService` / `NoteNodeService` answer today, byte for byte, so the panel is shown the sentence it really shows. */
 const NOTE_REFUSAL = 'This note cannot be restored: the folder it hung under is deleted or missing (folder ID node-2).';
 const FOLDER_REFUSAL =
   'This folder cannot be restored: the folder it hung under is deleted or missing (folder ID node-0).';
@@ -771,10 +762,9 @@ describe('the restore failure pair (ruling (e)1 of item 21, re-hosted on the pan
   });
 
   it('the panel reads the SENTENCE, never the status code - which is what keeps it out of the 403 gate', () => {
-    /* `src/api/permissionRefusal.ts` opens only for 403 plus the exact words "Not authorized". A restore refused
+    /* `src/api/permissionRefusal.ts` opens only for 403 plus the exact words "Not authorized"; a restore refused
        because the folder above is still marked answers 409 with different words, and ruling (e)1 put that answer in
-       the panel rather than in that gate. The panel's side of that ruling is measured here: nowhere in the file is a
-       status number read. */
+       the panel rather than in that gate. Measured here: no status number is read anywhere in the panel file. */
     expect(panelSource).not.toContain('status');
     expect(panelSource).toContain('.detail');
     // THREE reads of it: the one inside the helper that pulls it out of a caught error without naming a request
@@ -800,13 +790,10 @@ describe('the restore failure pair (ruling (e)1 of item 21, re-hosted on the pan
  * Rung D2 - THE COUNTER AFTER A REFUSAL (P5.2 row 1 pin 4, 2026-11-02, docs/P5.2-PLAN.md section 10 item 4: "a refusal
  * changes nothing, so a counter must not move either").
  *
- * THE HALF OF THIS PIN THAT WAS ALREADY SHIPPED, measured here before a row of it was written and LEFT WHERE IT IS.
- * `useTrashPanel.ts` is the only write site of this application that adopts NOTHING at all: `carriedRevision` appears
- * 0 times in it (counted below), neither restore patches a row, and a refusal `return false`s before the re-read the
- * success path runs -- which Rung D already pins as "a refused restore does NOT re-read". The counter the two restores
- * name is READ off the row each one holds (`:155` for the folder, `:182` for the note), and Rung C already pins that a
- * folder's claim is 6 and not the fallback. What Rung D adds is the SENTENCE and the failure kind; what this rung adds
- * is the NUMBER, which no row of this file said until now.
+ * `useTrashPanel.ts` adopts NOTHING: `carriedRevision` 0 times in it (counted below), no restore patches a row, a
+ * refusal returns before the success path's re-read (Rung D pins that), and the counter each restore names is READ
+ * off the row it holds (`:155` for the folder, `:182` for the note; Rung C pins the folder claim as 6, not the
+ * fallback). Rung D added the SENTENCE and the failure kind; this rung adds the NUMBER.
  * ------------------------------------------------------------------ */
 describe('the counter a restore names, and what a refusal leaves exactly where it was', () => {
   it("a refused folder restore names the counter the tree's own row carries and leaves that row carrying it", async () => {
@@ -869,12 +856,12 @@ describe('the counter a restore names, and what a refusal leaves exactly where i
   });
 
   it('THE NUMBER THIS FILE WOULD SEND FOR A KEY THE TREE DOES NOT HOLD IS 0, and no path reaches it', async () => {
-    /* NAMED rather than quietly kept. `?? 0` is the one invented number in this file, and it is the twin of the claim
-       the ruled rule forbids: a key the index lacks has no counter to name, and 0 is not one. What makes it harmless
-       today is the opener -- Rung C's "a soft deleted folder the tree was never allowed to hold cannot be restored from
+    /* NAMED rather than quietly kept: `?? 0` is the one invented number in this file, the twin of the claim the
+       ruled rule forbids - a key the index lacks has no counter to name, and 0 is not one. It is harmless only
+       through the opener: Rung C's "a soft deleted folder the tree was never allowed to hold cannot be restored from
        the menu" pins that `handleNodeRestore` refuses a key the tree does not hold BEFORE a request exists, so no
-       refusal here can ever be spent on a 0. Re-read at this stop, not inherited: that guard is what carries it, and a
-       change to the guard is what would make the 0 live. */
+       refusal can ever be spent on a 0. Re-read at this stop, not inherited: a change to that guard is what would
+       make the 0 live. */
     const h = makeHarness();
 
     loadTreeWith(h, ...activeFolders());
@@ -905,11 +892,9 @@ describe('the two labels (your word: "active = false it is soft deleted and that
     // that records an absence is the only place the absent thing can appear).
     const labelsBody = labelsSource.slice(labelsSource.indexOf('export function noteStateLabel'));
 
-    /* 2026-12-18 (review row 6, the prose-pin sweep): the whole-file count of 'Under a deleted folder' (1) is OUT. Its
-       only match is the header comment at `trashLabels.ts:16` that records the label's removal, so it tested wording.
-       The behavior half stands on the line below it -- `count(labelsBody, 'Under a deleted folder')` answering 0 on the
-       two functions -- beside the driven reads above (`noteStateLabel(wholeNoteUnderAMarkedFolder())` answering '' and
-       `noteStateLabel(markedNote())` answering 'Deleted'). The header comment stands untouched; 0 behavior changed. */
+    /* 2026-12-18 (review row 6, prose-pin sweep): the whole-file count of 'Under a deleted folder' (1) is OUT -- its
+       only match is the `trashLabels.ts:16` header naming the label's removal, so it tested wording. The behavior
+       half stands: the `count(labelsBody, ...)` line below (0 on the two functions) beside the driven reads above. */
     expect(count(labelsBody, 'Under a deleted folder')).toBe(0);
     /* RE-POINTED 2026-11-07 (`R8.3` GROUP B -- the owner's report "The buttons/checkboxes in the Tree node and list of
        notes are not done", his word "Do the whole thing"): the two words these two functions returned are asked from
@@ -921,11 +906,9 @@ describe('the two labels (your word: "active = false it is soft deleted and that
        this tree gives 'This folder has no saved state to read.' and 'Failed to load attachments'. */
     expect(count(labelsBody, "'Deleted'")).toBe(0); // the words are no longer spelled in the two functions
     expect(count(labelsBody, "msg('common.state.deleted.label')")).toBe(2); // the two asks, one per function
-    /* 2026-12-18 (review row 6, the prose-pin sweep): the whole-file count of the quoted word 'Deleted' (1) is OUT. Its
-       only match is the comment at `trashLabels.ts:23` naming the reuse, so it counted comment wording. The behavior
-       half stands on the two lines above it: `count(labelsBody, "'Deleted'")` answering 0 in the two functions and
-       `count(labelsBody, "msg('common.state.deleted.label')")` answering 2 -- the asks -- plus the driven
-       `noteStateLabel(markedNote())` answering 'Deleted'. The comment stands untouched; 0 behavior changed. */
+    /* 2026-12-18 (review row 6, prose-pin sweep): the whole-file count of the quoted word 'Deleted' (1) is OUT -- its
+       only match is the comment at `trashLabels.ts:23` naming the reuse. The behavior half stands on the two lines
+       above (0 in the two functions, 2 asks) and the driven reads. 0 behavior changed. */
   });
 
   it('the tree label answers `Deleted` for a marked folder and `null` for every other row', () => {
@@ -1051,11 +1034,10 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
   });
 
   it('the note narrowing is ONE filter, and the tree hands both walks (both numbers re-pointed)', () => {
-    /* The old pair of pins read `.filter(` 0 and `listActiveNodes` 0 in this file, which was true while the dialog
-       owned its own two trash lists and the tree wiring asked for the active walk alone. "you retrieves all and you
-     just show or hide" moved both feeds here, so: ONE `listActiveNodes` call (the tree's own walk, asked every time)
-       and ONE `.filter(` (the per-node narrowing of `GET /notes/inactive`, the cost the plan names in the open item
-       about moving that narrowing into `backend/`). */
+    /* Old truth: `.filter(` 0 and `listActiveNodes` 0, true while the dialog owned its own two trash lists and the
+       tree wiring asked for the active walk alone. "you retrieves all and you just show or hide" moved both feeds
+       here: ONE `listActiveNodes` call (the tree's own walk, asked every time) and ONE `.filter(` (the per-node
+       narrowing of `GET /notes/inactive`, the cost the plan names for moving it into `backend/`). */
     /* Call-shaped needles (G50): the panel's own doc comment names `getNotesByParent` and `listTrashNotes` in words
        while explaining what each half answers, so a bare name would count the quotation as well as the call. */
     expect(count(panelBody, 'NodeService.listActiveNodes(')).toBe(1);
@@ -1141,29 +1123,25 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
     }
     // The columns file the labels came out of is named twice in the labels file, both times in the header that says
     // where they came from, and not at all in the panel.
-    /* 2026-12-18 (review row 6, the prose-pin sweep): the two whole-file counts in the labels file are OUT -- 'Columns'
-       at 2 and 'trashColumns' at 1. Every match sits in that file's header comment (`trashLabels.ts:7-8`), so the two
-       numbers counted how often a comment names another file -- 0 runtime meaning. The claim that carries weight is the
-       line that stays: `count(panelSource, 'trashColumns')` answering 0, with `buildNoteTrashColumns` and
-       `buildFolderTrashColumns` answering 0 for both files in the loop above. The header comment stands untouched; 0
-       behavior changed. */
+    /* 2026-12-18 (review row 6, prose-pin sweep): the two whole-file counts in the labels file are OUT -- 'Columns'
+       at 2 and 'trashColumns' at 1, every match in the `trashLabels.ts:7-8` header comment: a comment naming another
+       file, 0 runtime meaning. What carries weight is the line below: `count(panelSource, 'trashColumns')` 0, beside
+       the two `build*TrashColumns` 0s in the loop above. 0 behavior changed. */
     expect(count(panelSource, 'trashColumns')).toBe(0);
-    // The three files the dialog era needed are gone from the feature folder, and this file is the one that replaced
-    // the opening half: the opener names now live in the panel, which is why this test is named for the panel.
+    // The dialog-era trio is gone from the feature folder and the opener names live in the panel - why this test
+    // is named for the panel.
     expect(count(panelBody, 'handleNodeTrash')).toBe(0);
     expect(count(panelBody, 'handleNoteTrash')).toBe(0);
   });
 
   it('GROUP E of `R8.3` moved here (2026-11-07): the two re-read sentences are DICTIONARY ROWS, asked 2 each and spelled 0', () => {
-    /* A count over source text (G48: `split`, never a constructed RegExp), the proof `src/i18n/messages.test.ts` uses for
-       every move of this row. The four sentences are the four rows `trash.reread.folderRestore.copy` /
-       `trash.reread.noteRestore.copy` (this panel) and `trash.reread.folderDelete.copy` / `trash.reread.noteDelete.copy`
-       (the marking half, in `./useReReadAfterMarking.ts`), each asked AT THE CATCH that shows it -- a literal in a catch
-       is a word fixed at import time, so a language press could not move it. THE RULE EACH FILE OWNS IS UNCHANGED: a
-       re-read that fails is REPORTED and not swallowed, and it is named as a re-read and never as a failed delete. THE
-       `console.error` LINES STAY ENGLISH ON PURPOSE, and that is pinned rather than left to be guessed at: they are what
-       a developer reads in a console, not what a user sees on a screen -- the census's own rule reads them the same way
-       (it counts 1 developer-only literal in this feature today). */
+    /* Counted over source text with `split` (G48), as `src/i18n/messages.test.ts` does for every move of this row.
+       The four sentences are the rows `trash.reread.folderRestore.copy` / `trash.reread.noteRestore.copy` (this
+       panel) and `trash.reread.folderDelete.copy` / `trash.reread.noteDelete.copy` (the marking half, in
+       `./useReReadAfterMarking.ts`), each asked AT THE CATCH that shows it - a literal in a catch is fixed at import
+       time. THE RULE EACH FILE OWNS IS UNCHANGED: a re-read that fails is REPORTED and not swallowed, named as a
+       re-read and never as a failed delete. The `console.error` lines STAY ENGLISH on purpose - a developer reads
+       them in a console, not a user on a screen (the census counts 1 developer-only literal in this feature today). */
     for (const [source, name] of [
       [panelSource, 'panel'],
       [reReadSource, 're-read'],
@@ -1180,15 +1158,12 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
       const inBoth = count(panelSource, old) + count(reReadSource, old);
       expect(inBoth, old).toBe(0);
     }
-    // The four sentences still stand in these two files, but ONLY inside committed comments that name them (G50): the
-    // paragraph above `useReReadAfterMarking.ts`'s `reReadAfterFolderMarking` quotes one word for word, and committed
-    // text is not rewritten by this act. The CALL shape is what proves the code stopped spelling them.
-    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of 'Failed to re-read after deleting a folder' in
-       `useReReadAfterMarking.ts` (1) is OUT. Its only match is the header comment at `useReReadAfterMarking.ts:41` that
-       quotes the old copy, so it tested wording. The code side is pinned by the loop above this block -- the four
-       `showNetworkError(...)` spellings answering 0 across both files -- and by the two asks per file
-       (`count(source, "msg('trash.reread.")` at 2). The line that follows, counting the panel at 0, stays. The header
-       comment stands untouched; 0 behavior changed. */
+    // The four sentences still stand in those two files, but ONLY inside committed comments that name them (G50):
+    // committed text is not rewritten by this act. The CALL shape above is what proves the code stopped spelling them.
+    /* 2026-12-18 (review row 6, prose-pin sweep): the count of 'Failed to re-read after deleting a folder' in
+       `useReReadAfterMarking.ts` (1) is OUT -- its only match is the header comment at `useReReadAfterMarking.ts:41`
+       quoting the old copy. The four 0s in the loop above and the 2 asks per file carry the claim; the line below
+       stays. 0 behavior changed. */
     expect(
       count(panelSource, 'Failed to re-read after restoring'),
       'the panel names neither sentence even in comment',

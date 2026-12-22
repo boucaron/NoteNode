@@ -15,9 +15,19 @@ import { describe, it, expect } from 'vitest';
    re-takes the four locale module files at this stop: 0 key joined and 0 key moved by this act. */
 import styleCssSource from '/src/style.css?raw';
 import appI18nSource from '../i18n/app.ts?raw';
+import appKeysI18nSource from '../i18n/appKeys.ts?raw';
 import enUsSource from '../i18n/en_US.ts?raw';
 import deDeSource from '../i18n/de_DE.ts?raw';
 import esEsSource from '../i18n/es_ES.ts?raw';
+
+// THE 2026-12-21 SPLIT of the assistant dictionary (`app.ts` 945 lines -> the facade, `appKeys.ts` and the nine
+// `rows/<locale>.ts` files): the key census below reads those files now, and the row half of it reads them as a
+// glob because its claim is about ALL nine languages, not about three of them.
+const rowSources = import.meta.glob('../i18n/rows/*.ts', { eager: true, query: '?raw', import: 'default' }) as Record<
+  string,
+  string
+>;
+const rowPaths = Object.keys(rowSources).sort();
 
 const count = (source: string, needle: string) => source.split(needle).length - 1;
 
@@ -61,13 +71,27 @@ describe("the night ABC notation paper (2026-12-19, the owner's ordered ai-tab r
   });
 
   it('(d) the assistant i18n stands untouched -- 0 key joined, 0 key moved, 0 notation word anywhere', () => {
-    expect(count(appI18nSource, 'composerPlaceholder'), 'the composer hint key census as found').toBe(10);
+    /* RE-POINTED 2026-12-21 (the assistant dictionary split, the 945-line crossing of the 250-line aim): the NUMBER
+       STANDS at 10 and the file it reads changed. `composerPlaceholder` is spelled ONCE in the key list
+       (`../i18n/appKeys.ts`) and ONCE per locale table (`../i18n/rows/<locale>.ts`, nine files) -- 1 + 9, the same
+       10 this act measured on the 19 Dec tree inside the single `app.ts`. The act this file pins touched 0 row of
+       that dictionary, before the split and after it. */
+    const keyCensus =
+      count(appKeysI18nSource, 'composerPlaceholder') +
+      rowPaths.reduce((total, path) => total + count(rowSources[path]!, 'composerPlaceholder'), 0);
+    expect(keyCensus, 'the composer hint key census as found (1 key + 9 rows)').toBe(10);
+    expect(count(appI18nSource, 'composerPlaceholder'), '0 row of it left in the facade').toBe(0);
     const localeFiles: Array<[string, string]> = [
       ['app', appI18nSource],
+      ['appKeys', appKeysI18nSource],
       ['en_US', enUsSource],
       ['de_DE', deDeSource],
       ['es_ES', esEsSource],
+      ...rowPaths.map((path) => [path, rowSources[path]!] as [string, string]),
     ];
+    expect(localeFiles.length, 'the facade, the key list, the three Vditor mirrors read above and nine row files').toBe(
+      14,
+    );
     for (const [name, source] of localeFiles) {
       expect(count(source, 'notation'), `0 notation word in ${name}`).toBe(0);
     }

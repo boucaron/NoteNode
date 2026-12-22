@@ -1,23 +1,20 @@
-/* ------------------------------------------------------------------ *
+/*
  * P8 ROW `R8.2`, THE BROWSER HALF OF THE FOLDER EXPORT (2026-11-06): `./treeZipExport.ts`, pinned as data.
  *
  * WHAT THIS FILE IS FOR. The file under test is four things and nothing else: an ADDRESS half 2 committed
- * (`/api/notenodes/{id}/export`), an anchor the browser is asked to download it with, and TWO named refusals. Each of
- * those is invisible to typecheck, lint and build - an address can be mistyped, a `download` attribute can be given a
- * name the server already owns, a refusal can quietly become a download of the server's error body - so each one is
- * pinned below as a string, a count or an order.
+ * (`/api/notenodes/{id}/export`), an anchor the browser is asked to download it with, and TWO named refusals - none
+ * of them visible to typecheck, lint or build (a mistyped address, a name the server already owns, a refusal that
+ * quietly downloads the server's error body), so each is pinned below as a string, a count or an order.
  *
- * THE HARNESS, named as one, and it is half of `./markdownExport.test.ts` rather than a copy of it.
- * `vitest.config.ts` runs `environment: 'node'`: there is no `document` here and Quasar's `Notify.create` is undefined
- * in the node build (gotcha G49), so `document` is replaced by a hand-written stub that RECORDS the anchor it was
- * handed - its `href`, its `download`, the ORDER of mount / click / remove - and `Notify` is replaced by a recorder.
- * What is deliberately NOT stubbed is `URL.createObjectURL` / `URL.revokeObjectURL`, because this file never calls them:
- * it builds no Blob and holds no object URL, which is the whole difference between a link and a `fetch` (that claim is
- * counted off this file's own text in the second row below). It is a stub, not a browser: nothing is downloaded here, no
- * file lands on disk, and no browser evidence is claimed. What pressing `Node` / `Export Folder` actually does - the
- * save dialog, the name the browser writes, the ZIP arriving with no `Content-Length` - is the owner's browser reading,
- * and none has been taken for this row.
- * ------------------------------------------------------------------ */
+ * THE HARNESS, named as one (half of `./markdownExport.test.ts`, not a copy of it). `vitest.config.ts` runs
+ * `environment: 'node'`: no `document`, and Quasar's `Notify.create` is undefined in the node build (G49). So
+ * `document` is a hand-written stub RECORDING the anchor it was handed - `href`, `download`, the ORDER mount / click /
+ * remove - and `Notify` is a recorder. `URL.createObjectURL` / `URL.revokeObjectURL` are NOT stubbed: this file builds
+ * no Blob and holds no object URL, the whole difference between a link and a `fetch` (counted off the source text in
+ * the second row below). A stub, not a browser: nothing is downloaded, no file lands on disk, no browser evidence is
+ * claimed - the save dialog, the written name, the ZIP arriving with no `Content-Length` are the owner's browser
+ * reading, not taken for this row.
+ */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -48,20 +45,17 @@ const folderRow = (id: string | null, name: string, active: boolean): NoteNode =
   revision: 0,
 });
 
-/** The two states of the tree this entry can be pressed over, built the way the tree builds every node - through
- *  `src/mappers/nodeMapper.ts`'s `toTreeNode`, so the node under test carries its row in `data` exactly as a node read
- *  out of `treeStore.index` does. */
+/** The two states of the tree this entry can be pressed over, built like every tree node - through
+ *  `src/mappers/nodeMapper.ts`'s `toTreeNode`, so the node under test carries its row in `data`. */
 const liveFolder = (): AppTreeNode =>
   toTreeNode(folderRow('2f6a1c9e-1111-4b0a-9a1a-000000000001', 'Documentation', true), null);
 
 const markedFolder = (): AppTreeNode =>
   toTreeNode(folderRow('2f6a1c9e-1111-4b0a-9a1a-000000000002', 'Old documentation', false), null);
 
-/* ------------------------------------------------------------------ *
- * THE STUB. A `document` whose `createElement` hands back a recorded anchor and whose `appendChild` READS the pair the
- * browser was given at the moment it was mounted - because that moment, not the end of the call, is the one that proves
- * the address was set before the click and the name was left to the server.
- * ------------------------------------------------------------------ */
+// THE STUB. `createElement` hands back a recorded anchor; `appendChild` READS the pair at the moment of mounting,
+// because that moment - not the end of the call - is what proves the address was set before the click and the name
+// left to the server.
 
 interface StubAnchor {
   href: string;
@@ -127,23 +121,24 @@ describe('the address the folder export reaches (P8 R8.2, half 2 committed it at
     expect(treeZipExportUrl('2f6a1c9e-1111-4b0a-9a1a-000000000001')).toBe(
       '/api/notenodes/2f6a1c9e-1111-4b0a-9a1a-000000000001/export',
     );
-    // The `/api` prefix is the dev proxy's (`vite.config.ts`) and the same one `../attachments/useAttachments.ts` :246
-    // and :250 put into its download links: a relative address, resolved by the page that draws the link.
+    // The `/api` prefix is the dev proxy's (`vite.config.ts`), the one `../attachments/useAttachments.ts` gives its two
+    // Markdown download links (`![..](/api/attachments/download/..)`): a relative address, resolved by the page that
+    // draws the link.
     expect(treeZipExportUrl('x').startsWith('/api/')).toBe(true);
   });
 
   it('this file composes NO request: no `fetch`, no `Blob`, no object URL, no `axios`, no shared client - counted off its own text', () => {
-    // The header's claim, asked where the claim can be checked. A `fetch` would hold the whole ZIP in the tab; a client
-    // import would put a second caller on an address this file only needs to NAME for the browser.
+    // The header's claim, asked where it can be checked: a `fetch` would hold the whole ZIP in the tab, and a client
+    // import would put a second caller on an address this file only NAMEs for the browser.
     expect(count(treeZipExportSource, 'fetch(')).toBe(0);
     expect(count(treeZipExportSource, 'new Blob')).toBe(0);
     expect(count(treeZipExportSource, 'createObjectURL')).toBe(0);
     expect(count(treeZipExportSource, 'axios')).toBe(0);
-    // The import form asked for, not the words: this file's own header names the client guard it joins, so the needle has
-    // to be the shape an import of that client would actually take.
+    // The import FORM, not the words: the guard this file joins is named by an import, so the needle is the shape an
+    // import of that client would take.
     expect(count(treeZipExportSource, "from '../../api")).toBe(0);
     expect(count(treeZipExportSource, 'XMLHttpRequest')).toBe(0);
-    // ...and what it DOES hold: one anchor, mounted once, with one address and one attribute.
+    // ...and what it DOES hold: one anchor, mounted once, one address, one attribute.
     expect(count(treeZipExportSource, 'document.createElement')).toBe(1);
     expect(count(treeZipExportSource, 'appendChild')).toBe(1);
     expect(count(treeZipExportSource, 'anchor.click()')).toBe(1);
@@ -182,8 +177,8 @@ describe('the link the browser is asked to download (the shape `../attachments/u
 
     downloadTreeZip('/api/notenodes/x/export');
 
-    // Half 2 owns the name: `NoteExportController.contentDispositionFor` carries `NoteExportService.zipFileNameFor`, and
-    // a client-side name would be a second owner of one fact (D-26) that could only disagree with the one that read the row.
+    // Half 2 owns the name (`NoteExportController.contentDispositionFor` carries `NoteExportNaming.zipFileNameFor`): a
+    // client-side name would be a second owner of one fact (D-26) that can only disagree with the one that read the row.
     expect(harness.names).toEqual(['']);
   });
 });
@@ -224,8 +219,8 @@ describe('the whole action, the way the `Node` / `Export Folder` entry calls it'
   });
 
   it('a folder the delete marked is refused with its OWN copy - half 2 answers it 404, and a link would save that as a .zip', () => {
-    // `NoteExportService.everyPageOfCallersTree` walks the ACTIVE tree only, so a marked folder is not a folder the
-    // export can reach. The refusal is written on this side because the status answer cannot be seen by a link.
+    // `NoteExportService.everyPageOfCallersTree` walks the ACTIVE tree only, so a marked folder is unreachable. The
+    // refusal is written on this side because a link cannot be told 404 from 200.
     const harness = installAnchorHarness();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
@@ -239,15 +234,13 @@ describe('the whole action, the way the `Node` / `Export Folder` entry calls it'
   });
 
   it('the two refusal sentences are TWO dictionary ROWS asked at call time, and they name two DIFFERENT states of the tree (D-26, `R8.3` GROUP E)', () => {
-    /* RE-POINTED 2026-11-07 (`R8.3`, GROUP E -- the owner's word naming the last whole group of this row's string job,
-       and the one recommendation he accepted). This row pinned TWO exported consts; both are GONE, because a const read
-       at import time is a word no language press can move. What survives is pinned the house way -- as a COUNT over
-       source text (`msg('` is the ask) and as a VALUE: the two sentences are still TWO and still different (`R8.2`'s
-       point, unchanged), each is spelled ONCE in the whole application (a row of `src/i18n/messages.ts`), and the ENGLISH
-       answers are word-for-word what the two consts were, read in the locale the suite runs in (`en`). Their French and
-       German values are pinned in `src/i18n/messages.test.ts`. The committed header of `./treeZipExport.ts` still NAMES
-       `NO_NOTE_EXPORT_COPY` in the paragraph that compares this half with half 1 -- committed text, left standing, which
-       is why the needles below are declaration-shaped and count only the names this file carried. */
+    /* RE-POINTED 2026-11-07 (`R8.3`, GROUP E): this row pinned TWO exported consts, both GONE - a const read at import
+       time is a word no language press can move. What survives is pinned the house way, as a COUNT over source text
+       (`msg('` is the ask) and as a VALUE: two sentences still TWO and still different (`R8.2`'s point), each spelled
+       ONCE in the application (a row of `src/i18n/messages.ts`), the ENGLISH answers word-for-word what the consts were
+       in the suite's locale (`en`); French and German are pinned in `src/i18n/messages.test.ts`. The needles are
+       declaration-shaped, counting only the names THIS file carried: the committed header of `./treeZipExport.ts` still
+       NAMES `NO_NOTE_EXPORT_COPY` next to half 1, and it stands. */
     expect(msg('export.folder.none.copy')).toBe('No folder is picked in the tree - nothing was exported.');
     expect(msg('export.folder.marked.copy')).toBe(
       'The picked folder is one the delete marked - the export cannot reach it, and nothing was downloaded.',
@@ -272,8 +265,8 @@ describe('the whole action, the way the `Node` / `Export Folder` entry calls it'
   });
 
   it('a folder with no identifier never reaches this file: the tree mapper refuses it first, so no third guard is written here', () => {
-    // `src/mappers/nodeMapper.ts`'s `toTreeNode` throws on a null id, which is the reason `AppTreeNode.key` is a string
-    // and the reason this file names TWO refusals rather than three. The refusal belongs to the mapper that owns the handle.
+    // `src/mappers/nodeMapper.ts`'s `toTreeNode` throws on a null id - why `AppTreeNode.key` is a string and why this
+    // file names TWO refusals rather than three: the refusal belongs to the mapper that owns the handle.
     expect(() => toTreeNode(folderRow(null, 'No id', true), null)).toThrow('a tree node needs an id');
   });
 });

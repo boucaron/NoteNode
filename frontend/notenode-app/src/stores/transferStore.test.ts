@@ -3,16 +3,15 @@ import { createPinia, setActivePinia } from 'pinia';
 import { nextTick, watch } from 'vue';
 
 import { useTransferStore } from './transferStore';
-/* The 2026-12-18 pins below are SOURCE TEXT, the `editorStore.test.ts` idiom (Vite `?raw`, no `node:fs`, 0 jsdom --
-   `vitest.config.ts` runs `environment: 'node'` and this project installs neither jsdom nor @vue/test-utils): the
-   chord and the composer wiring are claims about what the two features DO with the slot, and the two features are
-   never mounted by this suite. `?raw` on a `.ts` and on a `.vue` already works in this harness, so the scoped
-   stylesheet door in `vitest.config.ts` is UNMOVED by this file -- 0 stylesheet is read here. */
+/* The pins below are SOURCE TEXT, the `editorStore.test.ts` idiom (Vite `?raw`, no `node:fs`, 0 jsdom, 0 mount --
+   `vitest.config.ts` runs `environment: 'node'`, and neither jsdom nor @vue/test-utils is installed): the chord and the
+   composer wiring are claims about what the two features DO with the slot, and this suite mounts neither. `?raw` works
+   on a `.ts` and on a `.vue` here, so the scoped stylesheet door in `vitest.config.ts` is UNMOVED -- 0 stylesheet read. */
 import markdownEditorSource from '../features/editor/useMarkdownEditor?raw';
 /* RE-POINTED 2026-12-21 (the editor split): the editor half of this seam -- the chord, the containment range, the copy
-   trick -- stands in `../features/editor/editorTransfer.ts`, and the older `instance.getValue()` site this file counts
-   is the save's, in `../features/editor/noteSave.ts`. THE COMPOSABLE is still read here: it registers the chord on the
-   window and it owns the instance the transfer's guards ask about. */
+   trick -- stands in `../features/editor/editorTransfer.ts`, the save's `instance.getValue()` site in
+   `../features/editor/noteSave.ts`. The composable is still read here: it registers the chord and owns the instance the
+   transfer's guards ask about. */
 import editorTransferSource from '../features/editor/editorTransfer?raw';
 import noteSaveSource from '../features/editor/noteSave?raw';
 // the `.vue` suffix is load-bearing on a `?raw` import -- `BrowseView.vue?raw` in `editorStore.test.ts` spells it so
@@ -25,23 +24,22 @@ import transferStoreSource from './transferStore?raw';
 import layoutPanelsSource from '../features/navigation/useLayoutPanels?raw';
 
 /*
- * 2026-12-18 -- the transfer store (option A MVP: cross-panel selection transfer, editor -> assistant draft, the
- * owner's ordered word "Implement MVP of option A").
+ * 2026-12-18 -- the transfer store (option A MVP: cross-panel selection transfer, editor -> assistant draft).
  *
- * What the store is: the ONE seam between `src/features/editor/**` and `src/features/assistant/**`, which import 0
- * from each other. The editor composable writes the selected markdown; the assistant composer reads it out into its
- * draft. What this file can pin, because the harness mounts nothing:
+ * The store is the ONE seam between `src/features/editor/**` and `src/features/assistant/**`, which import 0 from
+ * each other: the editor composable writes the selected markdown, the assistant composer reads it out into its draft.
+ * The harness mounts nothing, so what this file can pin is:
  *  - the initial value and the shared instance (the two features ask for the same slot);
  *  - the ONE-SHOT rule: `consumePendingDraft` returns the text and empties the slot in the same act, so a press lands
  *    once -- proved on the watcher the composer actually uses, not on a hand-written second read;
  *  - that an empty selection stores nothing (the silent no-op has two halves: the chord's and this store's);
- *  - that the store issues 0 request and writes 0 storage: state only, like `editorStore.ts` and `notesStore.ts`;
- *  - the two seams as source text -- the chord handler exists and reads Vditor's `getSelection()`, the composer reads
- *    the slot through its own `appendDraft` -- and the cross-feature import property the bridge exists to keep.
+ *  - 0 request and 0 storage from the store: state only, like `editorStore.ts` and `notesStore.ts`;
+ *  - the two seams as source text (the chord handler exists and takes its text from the vendor's copy event; the
+ *    composer reads the slot through its own `appendDraft`) and the cross-feature import property the bridge keeps.
  *
- * What this file is NOT: a proof that a real Ctrl+Shift+K press carries a real selection (that needs a browser and is
- * the owner's reading), and a proof about what the draft looks like after the append -- the newline-join belongs to
- * `Composer.vue`'s `appendDraft`, which the drop/paste act of 17 Dec 2026 already owns.
+ * What this file is NOT: a proof that a real Ctrl+Shift+K press carries a real selection (a browser reading, the
+ * owner's) or of the draft after the append -- the newline-join is `Composer.vue`'s `appendDraft`'s, owned by the
+ * drop/paste act of 17 Dec 2026.
  */
 
 beforeEach(() => {
@@ -49,9 +47,9 @@ beforeEach(() => {
 });
 
 /* The block-comment form and the line-comment form, each replaced by a space -- the comment-stripped-slice idiom this
-   tree already pins with. It exists here because prose is allowed to NAME a folder or a storage API and code is not:
-   the headers above name `../assistant/components/Composer.vue` and the `fcp_*` namespace in prose, and neither name
-   may answer a negative test below. */
+   tree already pins with (`assistantSessionStore.test.ts`, `useLayoutPanels.test.ts`). A negative test reads code,
+   never the prose about it, and prose here and in the files under test names a folder
+   (`../assistant/components/Composer.vue`) and the fork era's `fcp_*` storage namespace that no code line spells. */
 const codeOnly = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
 
 describe('transferStore (the one-shot slot between the two panels)', () => {
@@ -109,9 +107,9 @@ describe('transferStore (the one-shot slot between the two panels)', () => {
   });
 
   it('wake bumps the tick, writes 0 slot, and a watcher of the pair re-runs on the tick alone (2026-12-19)', () => {
-    /* THE WAKE, the owner's ordered fix on his report VERBATIM "in mobile mode it does not work": the mobile
-       Composer declines a transfer while its panel is `v-show`-hidden, and the chip flip that makes it visible
-       changes 0 value in the slot -- so a tick the layout bumps is what re-runs the decline-or-consume. */
+    /* THE WAKE (2026-12-19, the owner's ordered fix "in mobile mode it does not work"): the mobile Composer declines
+       a transfer while its panel is `v-show`-hidden, and the chip flip that makes it visible changes 0 value in the
+       slot -- so a tick the layout bumps is what re-runs the decline-or-consume. */
     const store = useTransferStore();
 
     expect(store.wakeTick).toBe(0);
@@ -142,7 +140,7 @@ describe('transferStore (the one-shot slot between the two panels)', () => {
   it('a watcher of the slot fires for the write and appends nothing for the consume (the composer path)', () => {
     /* The shape `Composer.vue` mounts: a watcher on the state field whose handler does the consume. In the node
        harness `watch` + `nextTick` runs with 0 component, 0 jsdom. The consume's own null write wakes the watcher a
-       SECOND time, and the second wake appends nothing - which is what "it fires once" actually means. */
+       SECOND time and appends nothing -- which is what "it fires once" means. */
     const store = useTransferStore();
     const landed: string[] = [];
 
@@ -174,8 +172,8 @@ describe('transferStore (the one-shot slot between the two panels)', () => {
     expect(transferStoreSource).not.toContain(AXIOS_IMPORT_TEXT);
     expect(transferStoreSource).not.toContain('../api/client');
     expect(transferStoreSource).not.toContain('api/endpoints');
-    // `src/features/assistant/session.ts` keeps the fork era's `fcp_*` localStorage namespace; this bridge writes none
-    // -- and the header above NAMES that namespace in prose, so the needle runs on the comment-stripped text
+    // the fork era's `fcp_*` localStorage namespace belongs to `src/features/assistant/session.ts`; this bridge writes
+    // none, and the needle reads the comment-stripped text so a prose mention of it cannot answer
     expect(codeOnly(transferStoreSource)).not.toContain('localStorage');
     expect(transferStoreSource).toContain("defineStore('transfer'");
     expect(transferStoreSource).toContain('pendingDraft: null');
@@ -192,34 +190,24 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
     expect(editorTransferSource).toContain("const isChordKey = event.key.toLowerCase() === 'k';");
     expect(editorTransferSource).toContain('const ctrlOrCmd = (event.ctrlKey || event.metaKey) && !event.altKey;');
     expect(editorTransferSource).toContain('if (!isChordKey || !event.shiftKey || !ctrlOrCmd) return;');
-    // the scope: the target must sit inside the container the live instance was built into
+    // the scope: the selection's range must sit inside the container the live instance was built into
     expect(editorTransferSource).toContain(
       'const container = document.getElementById(editorContainerId(isMobileLayout.value));',
     );
-    /* RE-POINTED 2026-12-19 (the FENCE act -- the owner's ordered fix, his report VERBATIM "the selection should be
-       taken INSIDE the vditor instance, there is a problem with ```md for instance", closing the tester's finding
-       quoted VERBATIM beside the code: "the chord gates on event.target containment -- a preview-half selection
-       leaves the keydown target outside the editor element so the chord refuses before the fallback runs"). THE
-       NEEDLE THIS ROW USED TO PIN IS GONE -- `if (container === null || !(target instanceof Node) ||
-       !container.contains(target)) return;` answers 0 in that file now -- and the chord accepts on the SELECTION
-       instead: `containedSelectionRange(container)` answers a Range only when BOTH ends sit inside the live
-       container. THE SCOPE CLAIM ABOVE STANDS UNMOVED, asked of the range instead of the target: the container is
-       still `#vditor` / `#vditorMobile`, so the assistant composer (its text lives in its own Vditor,
-       `../assistant/components/Composer.vue` -> `VEditor.vue`), a table cell, a tree field, a rename input and a
-       dialog are still 0 contained node and still refuse. WHAT THE CHORD READS OF THE EVENT NOW: the keys only. */
-    expect(count(editorTransferSource, '!(target instanceof Node) || !container.contains(target)')).toBe(0); // the 2026-12-18 gate line, GONE -- named by its own absence, the idiom this suite uses elsewhere
+    /* RE-POINTED 2026-12-19 (the FENCE act): the target gate is GONE because a preview-half selection leaves the keydown
+       target outside the editor element, so it refused before any fallback could run. The chord accepts on the
+       SELECTION instead: `containedSelectionRange(container)` answers a Range only when BOTH ends sit inside the live
+       container. THE SCOPE CLAIM ABOVE STANDS, asked of the range -- the container is still `#vditor` /
+       `#vditorMobile`, so the composer's own Vditor (`Composer.vue` -> `VEditor.vue`), a table cell, a tree field, a
+       rename input and a dialog are 0 contained node and still refuse. The chord reads the event's KEYS only. */
+    expect(count(editorTransferSource, '!(target instanceof Node) || !container.contains(target)')).toBe(0); // the 2026-12-18 target gate, pinned by its own absence
     expect(editorTransferSource).toContain('if (containedSelectionRange(container) === null) return;');
     expect(count(codeOnly(editorTransferSource), 'event.target')).toBe(0);
     // the read, and both silent refusals it answers
-    /* RE-POINTED 2026-12-19 (preview-half fallback -- the owner's ordered fix, his report on the chord VERBATIM
-       "not working"): `const` -> `let` on the read line. That is the ONE line of the 2026-12-18 handler the fix
-       edits, because the dated fallback must be able to fill `selected`. The refusal line below this one stands
-       UNMOVED -- it is now the FINAL gate, asked after the fallback, and it pins the same text as before.
-       RE-POINTED A FOURTH TIME 2026-12-19, same day (SECOND ACT, the copy trick -- the owner's word VERBATIM "the
-       trick is to ask veditor to do a copy of the selection, grab the clipboard data, and push it"): THE THREE ROWS
-       THIS NOTE RE-POINTED ARE GONE. The body reads 0 selection off the instance and 0 text off the range as
-       PAYLOAD; what it pushes is what the vendor wrote into the copy event. The refusal ORDER stands: no instance,
-       no contained range, no readable text, no clipboard data. */
+    /* THE 2026-12-18 READ AND ITS REFUSAL ARE PINNED 0, both superseded on 2026-12-19 (the preview-half fallback, then
+       the copy trick): the body reads 0 selection off the instance and 0 text off the range as PAYLOAD and pushes what
+       the vendor wrote into the copy event. The refusal ORDER stands -- no instance, no contained range, no readable
+       text, no clipboard data -- and the last of them is asked AFTER the fallback. */
     expect(count(codeOnly(editorTransferSource), 'let selected = instance.getSelection() as string | undefined;')).toBe(
       0,
     );
@@ -229,64 +217,41 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
     expect(editorTransferSource).toContain('if (range === null) return false;');
     expect(editorTransferSource).toContain("if (range.toString().trim() === '') return false;");
     expect(editorTransferSource).toContain('transferStore.sendToAssistant(captured);');
-    /* NEW PINS 2026-12-19 (preview-half fallback): three claims on the new source text -- the fallback reads the
-       WINDOW selection when the instance read answers nothing; the range must be contained at BOTH of its ends in
-       the same editor container (`container.contains` on `startContainer` and on `endContainer` -- the container is
-       `#vditor`, so this covers the preview half); and what the fallback hands on is the TRIMMED range text, a trim
-       to `''` landing on the refusal pinned above. */
+    /* THE FALLBACK PINS (2026-12-19): the fallback reads the WINDOW selection when the instance read answers nothing;
+       the range must be contained at BOTH of its ends in the same editor container (`container.contains` on
+       `startContainer` and on `endContainer` -- the container is `#vditor`, so this covers the preview half); and what
+       it hands on is the TRIMMED range text, a trim to `''` landing on the refusal pinned above. */
     expect(editorTransferSource).toContain('const sel = window.getSelection();');
-    /* RE-POINTED A SECOND TIME 2026-12-19 (the FENCE act): the count is UNMOVED at 2 and the reason moved -- the
-       both-ends pair left the fallback body and became the ONE implementation of `containedSelectionRange`, which
-       the chord gate and the fallback now share. `getSelection()` is read ONCE per transfer, and the SAME range
-       feeds the fallback text and the fence rebuild. */
+    /* 2026-12-19 (the FENCE act): 2 -- the both-ends pair is the ONE implementation of `containedSelectionRange`, shared
+       by the chord gate and the fallback: one `getSelection()` read per transfer, one range feeding both. */
     expect(count(codeOnly(editorTransferSource), 'container.contains(range.')).toBe(2);
-    /* RE-POINTED A THIRD TIME 2026-12-19, same day (the owner's ordered SUPERSESSION of the fence act, his word
-       VERBATIM "It does not make sense, you should get the data by retrieving it directly on the vditor
-       instance!"): the rows above stand UNMOVED -- the chord, the gate on the RANGE, the fallback and its trimmed
-       text all still answer 1. WHAT MOVED: the FENCE read no longer walks DOM from the range's ends -- it
-       line-scans the INSTANCE's own markdown and transfers the fence block VERBATIM. THE NEW SEAM PINS: the
-       transfer asks `fenceBlockHolding(instance.getValue(), selected)` ONCE, and that `instance.getValue()` read
-       answers 2 in the file (this transfer read + the save's `liveValue`); the full set of dead walker needles is
-       pinned, dated, in `../features/editor/useMarkdownEditor.test.ts`.
-       RE-POINTED A FOURTH TIME 2026-12-19, same day (SECOND ACT, the copy trick): the fence read this note named is
-       GONE with its helper -- `fenceBlockHolding` answers 0 in the code and so does the trimmed-text payload line,
-       both pinned dated in `../features/editor/useMarkdownEditor.test.ts`. THE SEAM NOW IS THE COPY EVENT: the
-       transfer asks the vendor for a copy, binds a bubble listener on the container AND on the vendor's own
-       `.vditor-reset` copy nodes (the IR `pre`, `node_modules/vditor/dist/index.js:12172`, and the preview `div`,
-       :12489 -- `IR.prototype.copy` calls `stopPropagation()` at :12189, which is why the container ALONE is deaf
-       for an IR selection), reads `getData('text/plain')` off the event that same handler `setData`'d at :12196,
-       and pushes it. `instance.getValue()` drops back to its ONE older site (the save's `liveValue`), and
-       `getSelection()` to its ONE older site (the containment helper's own window read). */
+    /* THE COPY TRICK (2026-12-19 SECOND ACT, superseding the fence act; its helper and the dead DOM walker needles are
+       pinned, dated, in `../features/editor/useMarkdownEditor.test.ts`): the seam is the vendor's copy event. The
+       transfer asks the vendor for a copy and binds a bubble `copy` listener on the container AND on the vendor's own
+       `.vditor-reset` copy nodes -- the vendor's own handler calls `stopPropagation()` before it `setData`s, so the
+       container ALONE is deaf for an IR selection -- then pushes what `getData('text/plain')` answers on that event. */
     expect(count(codeOnly(editorTransferSource), 'fenceBlockHolding')).toBe(0);
     expect(count(codeOnly(editorTransferSource), "document.execCommand('copy')")).toBe(1);
     expect(count(codeOnly(editorTransferSource), "addEventListener('copy', grabCopy)")).toBe(1);
     expect(count(codeOnly(editorTransferSource), "getData('text/plain')")).toBe(1);
     expect(count(codeOnly(editorTransferSource), "querySelectorAll('.vditor-reset')")).toBe(1);
-    // RE-POINTED 2026-12-20 (the owner's ordered iPad narrow-column toolbar, option 2): 1 -> 2. The second site is the
-    // carry read of the new width-crossing rebuild (`rebuildForToolbarWidth` reads the live text out before it destroys,
-    // exactly as the two rebuild watches do). 0 selection read joined that route: the two rows above it stand.
-    /* RE-POINTED 2026-12-21 (the editor split): 2 became 1 + 1, and 0 of them is in the transfer -- the transfer asks the
-       vendor for a copy and reads 0 value off the editor. The rebuild's carry read stands in the composable; the save's
-       `liveValue` read went to `./noteSave.ts` with the save body. */
+    /* RE-POINTED 2026-12-20 (the iPad narrow-column toolbar, option 2) and 2026-12-21 (the editor split): 1 + 1 + 0 --
+       the composable's width-crossing rebuild reads the live text out before it destroys (as the two rebuild watches
+       do), the save's `liveValue` read moved to `./noteSave.ts` with the save body, and the transfer reads 0 value off
+       the editor. */
     expect(count(codeOnly(markdownEditorSource), 'instance.getValue()')).toBe(1);
     expect(count(codeOnly(noteSaveSource), 'instance.getValue()')).toBe(1);
     expect(count(codeOnly(editorTransferSource), 'instance.getValue()')).toBe(0);
-    /* RE-POINTED 2026-12-19 (preview-half fallback): 1 -> 2. The second `getSelection()` match is the fallback's
-       own `window.getSelection()` read; the Vditor instance read is still exactly 1, and the `setSelection` pin
-       below is UNMOVED at 0. RE-POINTED AGAIN 2026-12-19 (SECOND ACT, the copy trick): 2 -> 1 -- the instance read
-       left the file, and what stands is the containment helper's own `window.getSelection()`.
-       RE-POINTED A SECOND TIME 2026-12-19 (the fence act): the count is UNMOVED at 2 and the reason moved -- the
-       both-ends pair left the fallback body and became the ONE implementation of `containedSelectionRange`, which
-       the chord gate and the fallback now share. `getSelection()` is read ONCE per transfer, and the SAME range
-       feeds the fallback text and the fence rebuild. */
+    /* RE-POINTED 2026-12-19 (the copy trick, SECOND ACT): 1 -- the containment helper's own `window.getSelection()`, the
+       one read per transfer, its range feeding the gate and the fallback text alike. */
     expect(count(codeOnly(editorTransferSource), 'getSelection()')).toBe(1);
     expect(count(codeOnly(editorTransferSource), 'setSelection')).toBe(0);
     // the registration pair, on the useShortcuts.ts idiom: the same function object both ways
     expect(markdownEditorSource).toContain("window.addEventListener('keydown', sendSelectionToAssistant);");
     expect(markdownEditorSource).toContain("window.removeEventListener('keydown', sendSelectionToAssistant);");
-    // and the store write is the ONLY thing the chord does: 0 Notify, 0 dictionary row keyed for it
-    // RE-POINTED 2026-12-21 (the editor split): the write lives in the transfer file; the composable registers the chord
-    // and hands it the transfer, spelling 0 write of its own.
+    // and the store write is the ONLY thing the chord does: 0 Notify, 0 dictionary row keyed for it. RE-POINTED
+    // 2026-12-21 (the editor split): the write lives in the transfer file; the composable registers the chord and hands
+    // it to the transfer, spelling 0 write of its own.
     expect(count(editorTransferSource, 'sendToAssistant(')).toBe(1);
     expect(count(markdownEditorSource, 'sendToAssistant(')).toBe(0);
   });
@@ -305,16 +270,15 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
     expect(composerSource).toContain('{ immediate: true },');
   });
 
-  /* NEW PINS 2026-12-19 (THE VISIBLE-HALF GATE -- the owner's ordered fix on the editor toolbar AI button, his report
-     VERBATIM "the success toast fires ... but the text NEVER appears in the visible Message composer"). THE BREAK, as
-     source text: `BrowseView.vue` mounts BOTH layout halves, so TWO composer footers watch the one slot, and the half
-     mounted FIRST -- the mobile one, mounted from page load behind `v-show` and hidden from 1024 px up by the `lt-md`
-     root class -- took it with its own consume and filled a draft behind a `display:none` ancestor. THE FIX, as source
-     text: a footer whose own element answers 0 client rects declines BEFORE the consume and writes nothing, so the slot
-     stands for the half the owner is looking at. 0 store line moved: the one-shot rule this file owns is UNMOVED. */
+  /* THE VISIBLE-HALF GATE (2026-12-19, the owner's ordered fix on the editor toolbar AI button: the toast fired, the
+     text never reached the visible composer). THE BREAK: `BrowseView.vue` mounts BOTH layout halves, so two composer
+     footers watch the one slot, and the half mounted FIRST -- the mobile one, mounted from page load behind `v-show`,
+     hidden from 1024 px up by the `lt-md` root class -- consumed it into a draft behind a `display:none` ancestor. THE
+     FIX: a footer whose own element answers 0 client rects declines BEFORE the consume and writes nothing, so the slot
+     stands for the visible half. 0 store line moved. */
   it('the visible-half gate: a footer under the hidden layout half declines the slot (2026-12-19)', () => {
     // THE PREMISE, pinned on the files that mount it: one view, two halves, and the mobile assistant panel mounted
-    // (`v-show` at `MobileLayout.vue:119`, never `v-if`) whatever the mode chip answers.
+    // behind a `v-show` (never `v-if`) whatever the mode chip answers.
     expect(browseViewSource).toContain('<DesktopLayout');
     expect(browseViewSource).toContain('<MobileLayout');
     expect(count(browseViewSource, ':show-assistant="showAssistant"')).toBe(2);
@@ -375,24 +339,20 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
     );
   });
 
-  /* THE DEFERRAL, 2026-12-19 (second act of the same mobile wake row, at the owner's ordered word "not working IN
-     MOBILE MODE"). MEASURED LIVE (chromium Pixel 7 emulation 412 x 839, 0 login: every `/api/**` answered by a
-     scratch stub; scratch runners under `~/Downloads/nn_mobile_repro_20261219/`): the chip press called the wake
-     while the mobile assistant wrapper still answered `display: none` -- the composer footer answered 0 client
-     rects, `consumePendingDraft` was asked 0 time and the slot stayed filled at 102 chars; the SAME wake re-run
-     one render later (9 ms later, footer 95 px tall) made the app's own composer consume it, with 0 line of
-     `Composer.vue` touched. So the claim this row pins is not only WHERE the wake is called but WHEN: after the
-     render the mode write queues. */
+  /* THE DEFERRAL (2026-12-19, second act of the mobile wake row, on the owner's word "not working IN MOBILE MODE").
+     MEASURED LIVE (chromium Pixel 7 emulation 412 x 839, 0 login, `/api/**` answered by a scratch stub, runners
+     `~/Downloads/nn_mobile_repro_20261219/`): the chip press called the wake while the mobile assistant wrapper still
+     answered `display: none` -- 0 client rects on the footer, `consumePendingDraft` asked 0 time, the slot still filled;
+     the SAME wake one render later (footer 95 px tall) made the app's own composer consume it, 0 line of `Composer.vue`
+     touched. So this row pins WHEN the wake is called, not only WHERE: after the render the mode write queues. */
   it('the wake runs AFTER the render the mode write queues -- 0 synchronous wake (2026-12-19)', () => {
-    // the one wake call of the whole owner is still ONE, and it now sits inside a named callback
-    // (2026-12-19 THIRD ACT: `useTransferStore().wake();` is still exactly ONE -- the forward wake stands UNMOVED; the
-    // reverse direction added its own action `wakeEditor()`, counted in `transferStoreReverse.test.ts`.)
+    // the one wake call of the whole owner is still ONE, and it sits inside a named callback. 2026-12-19 THIRD ACT:
+    // the forward wake stands UNMOVED -- the reverse direction added its own `wakeEditor()`, counted in
+    // `transferStoreReverse.test.ts`.
     expect(count(codeOnly(layoutPanelsSource), 'useTransferStore().wake();')).toBe(1);
     expect(count(codeOnly(layoutPanelsSource), 'const wakeTheTransfer = () => {')).toBe(1);
-    // that callback is handed to Vue's own render queue: ONE `nextTick` call in the file, and it carries the name
-    // RE-POINTED 2026-12-19 THIRD ACT (the reverse wake, the REMAINS fix of the "Copy to Editor" transfer): ONE became
-    // TWO -- the forward deferral below and the new `nextTick(wakeTheEditorHalf)` of the reverse watcher, in the ratio
-    // 1:1 with the two wake callbacks. The 1 above stands as the measurement of the tree it was written on.
+    // that callback is handed to Vue's own render queue. RE-POINTED 2026-12-19 THIRD ACT (the reverse wake): 1 became
+    // 2, 1:1 with the two wake callbacks -- this deferral and `nextTick(wakeTheEditorHalf)` in the reverse watcher.
     expect(count(codeOnly(layoutPanelsSource), 'nextTick(')).toBe(2);
     expect(codeOnly(layoutPanelsSource)).toContain('nextTick(wakeTheTransfer);');
     // the order the older row pinned stands UNMOVED, now measured against the callback rather than the call
@@ -402,11 +362,8 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
     expect(layoutPanelsSource.indexOf('mobileMode.value = nextMobileMode(mobileMode.value);')).toBeLessThan(
       layoutPanelsSource.indexOf('const wakeTheTransfer = () => {'),
     );
-    // and the deferral was bought with 0 timer, 0 poll, 0 observer and 0 watcher added to that file
-    // RE-POINTED 2026-12-19 THIRD ACT: 0 `watch(` became ONE, the reverse wake watcher that consumes the store's
-    // `editorWakeTick` and lands the mobile mode on the editor half -- the forward deferral above is still bought with
-    // 0 timer, 0 poll and 0 observer, and the reverse one is bought the same way. The 0 above stands as the measurement
-    // of the tree it was written on.
+    // and the deferral was bought with 0 timer, 0 poll and 0 observer. RE-POINTED 2026-12-19 THIRD ACT: the file
+    // gained ONE `watch(`, the reverse wake watcher over the store's `editorWakeTick` -- bought the same way.
     expect(count(codeOnly(layoutPanelsSource), 'setTimeout(')).toBe(0);
     expect(count(codeOnly(layoutPanelsSource), 'setInterval(')).toBe(0);
     expect(count(codeOnly(layoutPanelsSource), 'watch(')).toBe(1);

@@ -7,51 +7,45 @@ import type { NoteEditorPort } from './noteEditorPort';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTreeStore } from '../../stores/treeStore';
 import type { Note } from '../../models/Note';
-// Vite `?raw` (the `src/api/client.test.ts` pattern): "the eleven dialog refs left the view" is a claim
-// about source text, and the text is the evidence. P4.5b moved that text into three files, so the claim is
-// now read out of all three.
+// Vite `?raw` (the `src/api/client.test.ts` pattern): these are claims about source text, and the text IS the
+// evidence (rung G46). `P4.5b` split the area into three files, so each claim reads out of all three.
 import noteDialogsSource from './useNoteDialogs?raw';
 import noteEditHalfSource from './useNoteRenameAndMoveDialogs?raw';
 import noteRowSetHalfSource from './useNoteNewAndDeleteDialogs?raw';
 import noteConfirmHandlersSource from './useNoteConfirmHandlers?raw';
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
-// Re-pointed by P4.collapse-2d (docs/P4-PLAN.md sec E.1, decision D-17): the four NOTE dialogs' markup left
-// BrowseView.vue for src/components/BrowseNoteDialogs.vue, which is fed ONE prop typed to the 15 names its own
-// markup reads. The title binding this file pins moved there, and it is counted on that file's `<template>` slice:
-// its header QUOTES the old `:title="renameInput"` spelling it replaced, so a whole-file count reads 2 (G50).
+// The four NOTE dialogs' markup left BrowseView.vue for src/components/BrowseNoteDialogs.vue (`P4.collapse-2d`,
+// D-17), fed ONE prop typed to the 15 names its own markup reads. The title binding pinned here lives there, counted
+// on that file's `<template>` slice: its header QUOTES the old `:title="renameInput"` spelling it replaced, so a
+// whole-file count reads 2 (G50).
 import browseNoteDialogsSource from '../../components/BrowseNoteDialogs.vue?raw';
-// Re-pointed by `P4.collapse-2h` (docs/P4-PLAN.md sec E.1): the CONSUMER of this composer left BrowseView.vue's
-// setup body for src/features/browse/useBrowseDialogViews.ts (the dialog half), reached through
-// src/features/browse/useBrowseComposition.ts. `destructuresFrom` reads the consumer side - the side a dropped name
-// would break - so it reads the dialog half now, and the composition + the view are pinned by what they do NOT
-// contain. RE-POINTED, never dropped, never softened.
+// The CONSUMER of this composer left BrowseView.vue's setup body for src/features/browse/useBrowseDialogViews.ts (the
+// dialog half), reached through src/features/browse/useBrowseComposition.ts (`P4.collapse-2h`). `destructuresFrom`
+// reads the consumer side - the side a dropped name would break - so it reads the dialog half; the composition and the
+// view are pinned by what they do NOT contain.
 import compositionSource from '../browse/useBrowseComposition?raw';
 import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 
 /*
  * P4.5b — what this file pins now that the dialogs live in two halves.
  *
- * `P4.5` wrote this file as one 706-line unit: the four note dialogs' decisions, plus the source-text proof
- * that the area had left `Browse.vue`. `D23` (docs/P4-PLAN.md §B) answered the line-budget question with
- * SPLIT, so the four dialogs and their twelve handlers now live in `./useNoteRenameAndMoveDialogs.ts` (Rename
- * + Move) and `./useNoteNewAndDeleteDialogs.ts` (New + Delete), and the `describe` blocks that pinned their
- * decisions moved with them — verbatim, same `it` names, same assertions, same fixtures, in
- * `useNoteRenameAndMoveDialogs.test.ts` and `useNoteNewAndDeleteDialogs.test.ts`. Nothing was renamed,
- * softened or dropped: `npm test` on the `P4.5a` tree and on this one drives the same 20 note-dialog tests.
+ * `D23` (docs/P4-PLAN.md §B) answered `P4.5`'s 706-line file with SPLIT: the four note dialogs and their twelve
+ * handlers live in `./useNoteRenameAndMoveDialogs.ts` (Rename + Move) and `./useNoteNewAndDeleteDialogs.ts` (New +
+ * Delete), and the `describe` blocks that pinned their decisions moved with them, same `it` names, same assertions,
+ * same fixtures, in those two files' tests — the same 20 note-dialog tests before and after.
  *
- * What stays here is the proof the split did not lose anything:
- *  - the source-text pins, re-pointed from one file to the three that now hold the area. Their `it` titles are
- *    kept exactly as `P4.5` wrote them; only what they read changed, and each body gained the assertions the
- *    split needs (the composer declares none of the refs and makes no request; each half's deps are exactly
- *    what its handlers read).
- *  - a new one, because a composer that merges two halves is exactly the place a name can vanish: every name
- *    `Browse.vue` destructures from `useNoteDialogs` has to be a key of what this composable returns, or the
- *    view stops compiling (gotcha **G39**'s `TS18004`). It is pinned by reading `Browse.vue`'s own destructure
- *    block out of `browseSource` — the claim is checked against the consumer, not against this file's wish.
+ * What stays here is the proof the split lost nothing:
+ *  - the source-text pins, re-pointed from one file to the three now holding the area, each `it` title exactly as
+ *    `P4.5` wrote it, each body carrying the assertions the split needs (the composer declares none of the refs and
+ *    makes no request; each half's deps are exactly what its handlers read).
+ *  - one new pin: a composer that merges two halves is exactly where a name vanishes, so every name the consumer
+ *    destructures from `useNoteDialogs` must be a key of what this composable returns or the view stops compiling
+ *    (gotcha **G39**'s `TS18004`). It is read out of the consumer's own destructure block — checked against the
+ *    consumer, not against this file's wish.
  *
- * The rung (gotcha **G46**): these are source-text claims, so the source text IS the evidence; the behavioural
- * claims behind the moved handlers are pinned in the two half files, which compose the real `treeStore` and the
- * real `notesStore` and fake only the request and the editor.
+ * The rung (gotcha **G46**): these are source-text claims, so the source text IS the evidence; the behavioural claims
+ * behind the moved handlers are pinned in the two half files, which compose the real `treeStore` and `notesStore` and
+ * fake only the request and the editor.
  */
 
 /* ------------------------------------------------------------------ *
@@ -156,7 +150,7 @@ describe('the note dialogs live in two halves, and the composer is still their o
     expect(rowSetHalf.visible).toEqual(['newNoteDialogVisible', 'deleteNoteDialogVisible']);
     expect(rowSetHalf.inputs).toEqual(['newNoteInput']);
 
-    // The union is still the same set `P4.5` recorded — four visibility refs and two inputs, no more, no less.
+    // The union is still `P4.5`'s set: four visibility refs and two inputs, no more, no less.
     expect([...editHalf.visible, ...rowSetHalf.visible].sort()).toEqual([
       'deleteNoteDialogVisible',
       'moveNoteDialogVisible',
@@ -167,8 +161,8 @@ describe('the note dialogs live in two halves, and the composer is still their o
   });
 
   it('no caller file declares any of the eleven refs that moved - view, composition, dialog half', () => {
-    /* `P4.collapse-2h` extends the set to the two files the view's setup body moved into: a pin that only checks
-       the old folder cannot tell an empty file from a declaration that simply moved one file down. */
+    /* The set covers the two files `P4.collapse-2h` moved the view's setup body into: a pin that only checks the old
+       folder cannot tell an empty file from a declaration that moved one file down. */
     for (const name of [
       'renameNoteDialogVisible',
       'renameNoteInput',
@@ -188,12 +182,12 @@ describe('the note dialogs live in two halves, and the composer is still their o
     }
   });
 
-  /* RE-POINTED 2026-11-03 (docs/P6-PLAN.md section 19, P6 row 5, ASK 24 ruled "(b)"): the New / Delete half split in
-     two. Its two CONFIRM handlers - the only places in that half that issue a request - moved VERBATIM (124 lines + 50,
-     124 of 124 and 50 of 50 identical against `git show HEAD`) into ./useNoteConfirmHandlers.ts, which is handed the
-     refs and the stores rather than holding them. So the three claims below moved with the text they count, and they
-     come out STRONGER: the dialog half now answers 0 for the endpoint import and 0 for every write, and the ONE file
-     that holds both note writes is named by path. The composer and the Rename / Move half are untouched. */
+  /* RE-POINTED 2026-11-03 (docs/P6-PLAN.md section 19, P6 row 5, ASK 24 "(b)"): that half's two CONFIRM handlers - the
+     only places in it that issue a request - moved VERBATIM (124 + 50 lines, line by line against `git show HEAD`) to
+     ./useNoteConfirmHandlers.ts, which is handed the refs and the stores rather than holding them. The three claims
+     below moved with the text they count and come out STRONGER: the dialog half answers 0 for the endpoint import and
+     for every write, and the ONE file holding both note writes is named by path. The composer and the Rename / Move
+     half are untouched. */
   it('the three note writes are NoteService calls on the shared client — this file never reaches axios', () => {
     for (const [name, source] of [
       ['useNoteDialogs.ts', noteDialogsSource],
@@ -216,12 +210,11 @@ describe('the note dialogs live in two halves, and the composer is still their o
         .filter((call) => source.includes(call))
         .map((call) => call.replace('NoteService.', '').replace('(', ''));
 
-    // P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): `saveNote` is `createNote` in this half and
-    // `updateNote` in the editor half. This half is the New / Delete pair, so it creates and deletes and nothing else.
-    /* RE-POINTED 2026-11-03 (P6 row 5, ASK 24 "(b)"): the pair still creates and deletes and nothing else - it no
-       longer does either INSIDE the file that holds its dialogs. The two calls travelled with the two confirms to
-       ./useNoteConfirmHandlers.ts, unchanged. Re-taken: 0 in the dialog half, `['createNote','deleteNote']` in the file
-       they moved into, 0 in the composer, exactly as the row above says. */
+    // P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): `saveNote` is `createNote` in this pair and
+    // `updateNote` in the editor half, so the New / Delete pair creates and deletes and nothing else.
+    /* RE-POINTED 2026-11-03 (P6 row 5, ASK 24 "(b)"): still nothing else, no longer INSIDE the file holding its
+       dialogs - the two calls travelled with the two confirms. Re-taken here: 0 in the dialog half,
+       `['createNote','deleteNote']` in ./useNoteConfirmHandlers.ts, 0 in the composer. */
     expect(callsIn(noteEditHalfSource)).toEqual(['renameNote', 'moveNote']);
     expect(callsIn(noteRowSetHalfSource)).toEqual([]);
     expect(callsIn(noteConfirmHandlersSource)).toEqual(['createNote', 'deleteNote']);
@@ -270,9 +263,8 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
   it('the composer still hands Browse.vue every name it destructures - 18 destructured of 20 answered (re-pointed by P4.collapse-2g + 2d + 2h, and by D3 on 2026-11-02)', () => {
     const names = destructuresFrom(dialogViewsSource, 'useNoteDialogs');
     const { dialogs } = makeComposerHarness();
-    /* Default source is the CONSUMER (the dialog half) since `2h`: every count below is about what the file that
-       calls this composer does and does not hold. The view is named explicitly wherever the point is "the view is
-       empty of it". */
+    /* Default source is the CONSUMER (the dialog half) since `2h`: every count below is about what the calling file
+       holds and does not hold; the view is named wherever the point is "the view is empty of it". */
     const occurrences = (needle: string, source: string = dialogViewsSource) => source.split(needle).length - 1;
 
     // The CALL itself: 1 in the dialog half, 0 wherever it used to be.
@@ -289,9 +281,8 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
       'cancelNoteRename',
       'newNoteDialogVisible',
       'newNoteInput',
-      // D3 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES"): the New note dialog's own picked parent and
-      // the route its picker writes it through, both declared by `./useNoteNewAndDeleteDialogs.ts` in the order that file
-      // returns them.
+      // D3 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES"): the New note dialog's picked parent and the
+      // route its picker writes it through, declared by `./useNoteNewAndDeleteDialogs.ts` in its return order.
       'newNoteParentKey',
       'onNewNoteParentSelect',
       'handleNewNote',
@@ -307,25 +298,19 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
       'cancelMoveNote',
     ];
 
-    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened: 18 -> 16 on the VIEW side only. `2g` deleted the
-       setup return block, and with it the two entries no binding in this template ever reached - `newNoteInput`
-       (the New-note dialog renders no title binding) and `cancelNewNote` (it renders no cancel binding, the shipped
-       quirk `useNoteNewAndDeleteDialogs.test.ts` pins as shipped). Both stay keys of the composer, which is the
-       half that must not move: the composer answers 18, the consumer destructures 16, and the two left over are
-       pinned as the block's dead half (dead code left, nothing fixed, D18), not as names wiped from the app.
-       One entry USED to be an ALIAS, spelled `renameNoteInput: renameInput`: the shipped binding was
-       `:title="renameInput"` and the owner's name is `renameNoteInput`, which the old block carried as
-       `renameInput: renameNoteInput`. `<script setup>` can only alias in the destructuring, so `2g` moved the alias
-       there and the markup did not. `P4.collapse-2d` ends the alias by MOVING, not by renaming - the alias existed
-       for that one title binding, the binding left the view for src/components/BrowseNoteDialogs.vue, and an alias
-       whose markup has left is an unused local, so it leaves in the SAME commit the markup left in (a move
-       consequence, never a rename ride, D18). The owner's name is untouched and is still the name handed down -
-       `renameNoteInput`, read there as `model.renameNoteInput` - and 16 names are still 16, alias or no alias.
-       RE-POINTED 2026-11-02 by D3 (docs/P5.1-PLAN.md section 29's queue, your word "YES"): 16 became 18 HERE, on the caller
-       side, because the New note dialog's folder picker is drawn from two names this file must hand down -
-       `newNoteParentKey` and `onNewNoteParentSelect`. The composer answers 20, the caller destructures 18, and the two left
-       over are STILL the same dead half `2g` recorded (`newNoteInput`, `cancelNewNote`): D3 added nothing to that pair and
-       the picker did not make either name live. Both counts are re-taken from this tree, not inherited. */
+    /* Pinned pair, both counts re-taken on this tree: the composer answers 20 keys, the caller destructures 18.
+       - The 2 left over are the setup return block's DEAD half (`newNoteInput`, `cancelNewNote`): the New-note dialog
+         renders no title binding and no cancel binding, the latter the shipped quirk
+         `useNoteNewAndDeleteDialogs.test.ts` pins as shipped. `P4.collapse-2g` deleted that block (18 -> 16 on the
+         view side) and D3 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES") added the two picker
+         names on the caller side; neither touched the pair, so both stay keys of the composer - dead code left,
+         nothing fixed (D18), not names wiped from the app.
+       - `renameNoteInput` stood in that block ALIASED as `renameInput: renameNoteInput`, for the one shipped binding
+         `:title="renameInput"` (`<script setup>` can only alias in the destructuring). `P4.collapse-2d` moved that
+         markup to src/components/BrowseNoteDialogs.vue, which made the alias an unused local, and it left in the
+         SAME commit (a move consequence, never a rename ride, D18). The owner's name is untouched and is still the
+         name handed down - `renameNoteInput`, read there as `model.renameNoteInput` - and 18 names are 18 with or
+         without the alias. */
     expect(names).toHaveLength(18);
     expect(names).toEqual([
       'renameNoteDialogVisible',
@@ -358,10 +343,9 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
 
     // The two names the view stopped destructuring: still the composer's, no longer the view's.
     for (const dropped of ['newNoteInput', 'cancelNewNote']) {
-      /* FOUR-space and NEWLINE-ANCHORED (gotcha G54, the third trap `2d`-`2f` tripped): the destructure sits inside a
-         function body now, so prettier indents its members with four spaces and a bare two-space needle is a
-         SUBSTRING of a four-space line - a count that would pass on the wrong indentation or the wrong number of
-         hits. Both files are pinned with the spelling each one really has. */
+      /* FOUR-space and NEWLINE-ANCHORED (gotcha G54): the destructure sits in a function body, so prettier indents its
+         members with four spaces and a bare two-space needle is a SUBSTRING of a four-space line - a count that would
+         pass on the wrong indentation. Each file is pinned with the spelling it really has. */
       expect(occurrences(`\n    ${dropped},`), dropped).toBe(0);
       expect(occurrences(`\n  ${dropped},`, browseSource), dropped).toBe(0);
       expect(occurrences(`const ${dropped} = `), dropped).toBe(0);
@@ -369,10 +353,9 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
       expect(composerKeys).toContain(dropped);
     }
 
-    /* ...and the alias is gone from BOTH sides in the same commit the markup left in: 1 -> 0 here, re-pointed and
-       not softened, and the title binding it served is pinned in the component that renders it now. The count is on
-       that file's `<template>` slice because its own header quotes the old spelling (G50) - the old spelling is
-       spelled here as the reason for the pin, never as a needle this file counts in a file it counts. */
+    /* The alias is gone from BOTH sides (1 -> 0), and the title binding it served is pinned in the component that
+       renders it now, counted on that file's `<template>` slice because its own header quotes the old spelling (G50).
+       The old spelling stands here as the reason for the pin, never as a needle this file counts. */
     expect(occurrences('renameNoteInput: renameInput,'), 'the destructured alias').toBe(0);
     expect(occurrences('renameNoteInput: renameInput,', browseSource), 'the alias, in the view too').toBe(0);
     expect(occurrences(':title="renameInput"'), 'the markup that alias served').toBe(0);
@@ -384,14 +367,13 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
   });
 
   it('the two halves between them declare exactly the 18 handlers and refs the composer merges', () => {
-    /* RE-POINTED 2026-11-03 (docs/P6-PLAN.md section 19, P6 row 5, ASK 24 ruled "(b)"): the scan below read "a name alone
-       on a line at four-space indentation" as "a name a half returns", and the 2026-11-03 cut broke the PROXY rather than
-       the claim. `useNoteNewAndDeleteDialogs.ts` now also spells the six names it HANDS IN to
-       ./useNoteConfirmHandlers.ts in exactly that shape (`newNoteInput,` through `reRead,`), so the old scan answered 26
-       for a half that still returns 11. What this row claims is what a half RETURNS, so the scan now reads each half's
-       own `return { ... };` block. Measured on this tree: 9 names in the Rename / Move half, 11 in the New / Delete half
-       (unchanged by the cut), 20 keys on the harness - the 18 this title names plus the two D3 names
-       (`newNoteParentKey`, `onNewNoteParentSelect`) that the composer-key rows above already count. */
+    /* RE-POINTED 2026-11-03 (docs/P6-PLAN.md section 19, P6 row 5, ASK 24 "(b)"): the cut broke the PROXY, not the claim.
+       The scan read "a name alone on a line at four-space indentation" as "a name a half returns", and
+       `useNoteNewAndDeleteDialogs.ts` now spells the six names it HANDS IN to ./useNoteConfirmHandlers.ts in exactly
+       that shape, so it answered 26 for a half that still returns 11. What this row claims is what a half RETURNS, so
+       the scan reads each half's own `return { ... };` block. Measured on this tree: 9 names in the Rename / Move half,
+       11 in the New / Delete half, 20 keys on the harness - the 18 this title names plus the two D3 names
+       (`newNoteParentKey`, `onNewNoteParentSelect`) the composer-key rows above count. */
     const exported = (source: string) => {
       const returned = source.slice(source.lastIndexOf('\n  return {'));
       return [...returned.matchAll(/^ {4}(\w+),$/gm)].map((match) => match[1]!);

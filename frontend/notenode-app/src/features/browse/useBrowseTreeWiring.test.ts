@@ -9,8 +9,8 @@ import { useTrashStore } from '../../stores/trashStore';
 import type { AppTreeNode } from '../../models/TreeNode';
 import type { Note } from '../../models/Note';
 import type { NoteNode } from '../../models/NoteNode';
-/* P5.10 (2026-10-29): the two page sizes the shipped wiring asks its lists with, and the `Page` shape its stubs now
-   answer. The numbers are imported rather than written here so a change to `src/api/paging.ts` moves the pins too. */
+/* P5.10 (2026-10-29): the two page sizes the shipped wiring asks its lists with, and the `Page` shape its stubs
+   answer. Imported rather than written here, so a change to `src/api/paging.ts` moves the pins too. */
 import { MAX_PAGE_SIZE, TABLE_PAGE_SIZE } from '../../api/paging';
 import { UNSORTED, type Page } from '../../models/Page';
 // Vite `?raw` imports (the pattern src/api/client.test.ts set in P4.0e): the SHAPE of this move - which file
@@ -19,51 +19,44 @@ import { UNSORTED, type Page } from '../../models/Page';
 import browseSource from '../../views/BrowseView.vue?raw';
 import wiringSource from './useBrowseTreeWiring?raw';
 /* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the CALL of this composable, its deps and its destructuring left the
-   view with the rest of the setup body - they are in the composition now, so every call-shaped slice below is cut
-   from it. RE-POINTED, never dropped, never softened; the view-side 0-pins stay where the claim is "the view is empty
-   of it". G52 is why these slices now refuse to build one from a -1 index. P5.10 (2026-10-29) added two names to
-   that destructure - `notesPage` and `onNotesPagination`, the notes table's server-driven pager. */
+   view with the rest of the setup body, so every call-shaped slice below is cut from the composition - and the
+   view-side 0-pins stay where the claim is "the view is empty of it". G52: these slices refuse to build one from a
+   -1 index. P5.10 (2026-10-29) added `notesPage` and `onNotesPagination`, the notes table's server-driven pager. */
 import compositionSource from './useBrowseComposition?raw';
 import dialogViewsSource from './useBrowseDialogViews?raw';
 
 /*
  * P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+") — the tree/notes JOIN, driven.
  *
- * Why this file exists: a move of this shape is invisible to every gate. Typecheck, lint, build, format:check and
- * the backend capture pair all stay green if the load order, the reveal or the dialog copy breaks on the way -
- * the pair cannot see a tree being built, and none of it is a request-shape change it could notice. So the
- * behaviour is pinned HERE, over the REAL `treeStore` / `notesStore` with the request modules stubbed (`vi.mock`,
- * gotcha G36: no axios enters a test outside src/api), and the shape of the move is pinned from the source text.
+ * Why this file exists: a move of this shape is invisible to every gate - typecheck, lint, build, format:check and
+ * the backend capture pair stay green if the load order, the reveal or the dialog copy breaks. So the behaviour is
+ * pinned HERE, over the REAL `treeStore` / `notesStore` with the request modules stubbed (`vi.mock`; gotcha G36: no
+ * axios enters a test outside src/api), and the shape of the move from the source text.
  *
- * What the five handlers are, in the order the shipped view ran them: `handleRefresh` (the menu's Refresh, only a
- * log line over `loadNodeNodes`), `loadNodeNodes` (ONE request feeding ONE model - the shape that closed D-1),
- * `onNodeSelect` (a key becomes a tree selection, a reveal of its ANCESTORS only (D-10) and a notes request whose
- * tail CLEARS the row selection - the clearing `P4.3b` had to await for D-8), `onMoveNoteSelect` (the Move dialog's
- * pick, a key on the same index (D-1)) and `findAndSelectNode` (open a note that belongs to a node: load, look the
- * row up in the store, hand the STORE's row to the row path).
+ * The five handlers, in the shipped order: `handleRefresh` (menu Refresh, a log line over `loadNodeNodes`),
+ * `loadNodeNodes` (ONE request feeding ONE model, D-1), `onNodeSelect` (selection + a reveal of ANCESTORS only
+ * (D-10) + a notes request whose tail CLEARS the row selection, the clearing `P4.3b` had to await for D-8),
+ * `onMoveNoteSelect` (a key on the same index, D-1), `findAndSelectNode` (load, look the row up in the store, hand
+ * the STORE's row to the row path).
  *
- * Two lifecycles are mocked, and each mock is named where it is used:
- *  - `vue`'s `onMounted` is CAPTURED, never run: `vitest.config.ts` runs in a `node` environment and
- *    `renderToString` never runs mounted hooks at all (gotcha G46's other half), so the only honest way to pin
- *    "mounted exactly once, and what the mount does" is to hold the hook and call it from the test.
- *  - `quasar`'s `Notify` needs a fake (`Notify.create` is `undefined` in the node build, gotcha G49) because one
- *    `catch` below raises it.
+ * Two mocked lifecycles: `vue`'s `onMounted` is CAPTURED, never run (`vitest.config.ts` runs `environment: 'node'`,
+ * where mounted hooks never run - G46), so "mounted exactly once, and what the mount does" needs the hook held and
+ * called from the test; `quasar`'s `Notify` is faked (`Notify.create` is `undefined` in the node build, G49) for the
+ * one `catch` below that raises it.
  *
- * GOTCHA **G50** applies to every count below: both files' header comments quote the very lines these tests look
- * for (`onMounted(() => { handleRefresh(); })`, the handler names). Needles are therefore declaration-shaped or
- * call-shaped (`const onNodeSelect = async (key: string | null) => {`, `treeStore.revealNode(key)`), counts are
- * taken with `split` (G48: a literal carrying `$` `(` `)` matches nothing when built into a `RegExp`), and the
- * composable's own body is SLICED off its doc comment before it is counted.
+ * GOTCHA G50 applies to every count below: the header comments of both files quote the lines these tests look for,
+ * so needles are declaration- or call-shaped, counted with `split` (G48: a literal carrying `$` `(` `)` matches
+ * nothing in a `RegExp`), and the composable's body is SLICED off its doc comment first.
  */
 
 /* ------------------------------------------------------------------ *
  * Mocks: the requests (never axios, G36), Notify (G49), vue's mount hook (G46).
  * ------------------------------------------------------------------ */
 
-/* RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22): this file mocked TWO requests because the join asked two. It mocks
-   SIX now, because both feeds ask both addresses on every load - the active walk and `GET /notenodes/inactive` for the
-   tree, the node's own list and `GET /notes/inactive` for the table - and the two restore addresses are mocked too so
-   the "selecting a soft deleted folder writes nothing" ruling can be pinned as ABSENCE rather than asserted. */
+/* TWO mocked requests became SIX (2026-10-27, docs/P5-PLAN.md item 22): both feeds ask both addresses on every load -
+   the active walk + `GET /notenodes/inactive` for the tree, the node's own list + `GET /notes/inactive` for the
+   table. The two restore addresses are mocked too, to pin "selecting a soft deleted folder writes nothing" as
+   ABSENCE rather than assert it. */
 const nodeServiceMock = vi.hoisted(() => ({
   listActiveNodes: vi.fn(),
   listTrashNodes: vi.fn(),
@@ -75,13 +68,11 @@ const noteServiceMock = vi.hoisted(() => ({
   restoreNote: vi.fn(),
 }));
 const notifyCreate = vi.hoisted(() => vi.fn());
-/* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 2): SIX mocked requests became SEVEN, and the
-   new one is `../../api/endpoints/tagService`. `loadNotesFor` now ends in `useTagPanel`'s `loadChipsFor` on EVERY path this
-   file owns (the join, both ticks, the table's pager, the jump, the filter watch), so WITHOUT this mock the chip tail reaches
-   the REAL `TagService` and through it `axios` -- gotcha G36 is exactly this: no axios enters a test outside `src/api`. The
-   three reads the wiring can reach are stubbed (the chip read, the filtered page, the picker's list); the six tag WRITES are
-   not reachable from this file at all and are not stubbed, which is the claim `useTagPanel.test.ts` carries. The same hoisted
-   idiom as the two modules above, and the same `vi.mock` factory shape. */
+/* P8 TAGS, STAGE 2 (2026-11-09, docs/P8-PLAN.md section 48 item 2): SIX mocked requests became SEVEN, the new one
+   `tagService`. `loadNotesFor` ends in `useTagPanel`'s `loadChipsFor` on every path this file owns (the join, both
+   ticks, the table's pager, the jump, the filter watch), so without this mock the chip tail reaches the REAL
+   `TagService` and through it axios - gotcha G36. The three reachable READS are stubbed; the six tag WRITES are
+   unreachable from here and not stubbed, which is the claim `useTagPanel.test.ts` carries. */
 const tagServiceMock = vi.hoisted(() => ({
   getTagsOfCaller: vi.fn(),
   getNotesCarryingTag: vi.fn(),
@@ -150,12 +141,11 @@ const markedRow = (id = 'note-marked', parentNotenodeId = 'root-1'): Note => ({
   revision: 0,
 });
 
-/** P5.10 (2026-10-29) RE-POINTS every stub in this file: the four list addresses it stubs answer a PAGE now - the
- *  eleven keys `src/models/Page.ts` writes out from the live reading of 2026-10-29 - and an array is not one. The
- *  shipped readers (`../../api/paging.ts`'s `readListPage` and `collectAllPages`, through
- *  `../trash/useTrashPanel.ts`) stop at the answer's own word, so `last: true` / `totalPages: 1` is what keeps every
- *  "asked once" count below meaning ONE call rather than an endless walk. Default size is the folder walks' (the
- *  panel asks `MAX_PAGE_SIZE` 200); the notes-table stubs pass the table's own `TABLE_PAGE_SIZE` 50, which is the size
+/** P5.10 (2026-10-29): every stub in this file answers a PAGE - the eleven keys `src/models/Page.ts` writes out -
+ *  and an array is not one. The shipped readers (`../../api/paging.ts`'s `readListPage` and `collectAllPages`,
+ *  through `../trash/useTrashPanel.ts`) stop at the answer's own word, so `last: true` / `totalPages: 1` is what
+ *  keeps every "asked once" count below meaning ONE call rather than an endless walk. Default size is the folder
+ *  walks' (`MAX_PAGE_SIZE` 200); the notes-table stubs pass `TABLE_PAGE_SIZE` 50, the size
  *  `../trash/notesWindow.ts` cuts its window with. */
 function pageOf<T>(rows: T[], pageNumber = 0, pageSize = MAX_PAGE_SIZE): Page<T> {
   return {
@@ -225,8 +215,8 @@ function count(haystack: string, needle: string) {
   return haystack.split(needle).length - 1;
 }
 
-/** `handleRefresh` and the mount hook are NOT async - they call `loadNodeNodes()` and walk away (shipped shape,
- *  not invented here), so a test that wants the load FINISHED needs a macrotask flush (gotcha G48). */
+/** `handleRefresh` and the mount hook are NOT async - they call `loadNodeNodes()` and walk away, so a test that
+ *  wants the load FINISHED needs a macrotask flush (gotcha G48). */
 function settled() {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -234,24 +224,21 @@ function settled() {
 /** The composable's CODE only - its header quotes the mount hook (G50), so the header is sliced off. */
 const wiringBody = wiringSource.slice(wiringSource.indexOf('export function useBrowseTreeWiring'));
 
-/** `P4.collapse-2g` RE-POINTS this pair (re-pointed, never deleted): the view's setup return block - the place
- *  G39's `TS18004` used to fire when a name was dropped - is gone, because `<script setup>` hands every top-level
- *  binding to the template by itself. What is read now is the `<script setup>` body (to pin that the block really
- *  is absent) and the destructuring line the names now have to live on. */
+/** `P4.collapse-2g`: the view's setup return block - where G39's `TS18004` fired when a name was dropped - is gone
+ *  (`<script setup>` hands every top-level binding to the template by itself). What is read now is the
+ *  `<script setup>` body, to pin that block ABSENT, and the destructure line the names now live on. */
 const scriptTagAt = browseSource.indexOf('<script setup lang="ts">');
 const browseScript = browseSource.slice(scriptTagAt, browseSource.indexOf('\n</script>', scriptTagAt));
-/* G52 defense, named because this exact shape is what once passed four assertions against an empty string: a slice
-   built from an index of -1 is silent. `P4.collapse-2h` moves the anchor to the composition, and the anchor now
-   THROWS if it is missing. */
+/* G52 defense: a slice built from an index of -1 is silent, and this exact shape once passed four assertions
+   against an empty string. An anchor that is missing THROWS instead. */
 const at = (source: string, needle: string, from = 0) => {
   const index = source.indexOf(needle, from);
   if (index < 0) throw new Error(`no anchor ${JSON.stringify(needle)}`);
   return index;
 };
-/* RE-POINTED 2026-10-29 (P5.10 paging): the composition's destructure of this composable's result gained two names
-   (`notesPage` and `onNotesPagination`) and Prettier re-broke the statement, so the call now starts on the line AFTER
-   the `} =`. Both anchors are re-taken off the shipped file; the claim - the names are bound here and nowhere else -
-   is the same one `P4.collapse-2h` wrote. */
+/* P5.10 (2026-10-29): the destructure gained `notesPage` and `onNotesPagination` and Prettier re-broke the
+   statement, so the call now starts on the line AFTER the `} =`. Same claim as `P4.collapse-2h`: these names are
+   bound here and nowhere else. */
 const wiringDestructureStart = at(
   compositionSource,
   'const { handleRefresh, onNodeSelect, onNotesPagination, notesPage, onMoveNoteSelect, findAndSelectNode } =',
@@ -275,15 +262,15 @@ beforeEach(() => {
   tagServiceMock.getTagsOfCaller.mockReset();
   tagServiceMock.getNotesCarryingTag.mockReset();
   tagServiceMock.getChipsOfNotes.mockReset();
-  /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2): the chip read has an answer of its own, and it is an EMPTY LIST -- a page of
-     rows whose tags are unknown draws no chip, which is what `useTagPanel`'s own catch applies too. The filtered page has an
-     empty PAGE, the same shape `noteRows` answers, so a test that turns the filter on without naming an answer sees a table
-     with no rows rather than an `undefined` one. Both are reset every test, so a chip count never survives its own test. */
+  /* P8 TAGS, STAGE 2 (2026-11-09): the chip read answers an EMPTY LIST -- a page of rows whose tags are unknown draws
+     no chip, the same answer `useTagPanel`'s own catch applies. The filtered page answers an empty PAGE, the shape
+     `noteRows` answers, so a test that turns the filter on without naming an answer sees an empty table, not an
+     `undefined` one. Both reset every test, so a chip count never survives its own test. */
   tagServiceMock.getChipsOfNotes.mockResolvedValue([]);
   tagServiceMock.getNotesCarryingTag.mockResolvedValue(pageOf<Note>([], 0, TABLE_PAGE_SIZE));
-  // Both walks asked, one of them empty: the shipped tests below keep the tree they had, and the trash cases name
-  // their own second answer where they need one. P5.10: the answers are pages, because that is what the two addresses
-  // send - an empty PAGE, not an empty array.
+  // Both walks asked, one empty: the tests below keep the tree they had, and the trash cases name their own second
+  // answer where they need one. P5.10: the answers are pages - an empty PAGE, not an empty array, because that is
+  // what the two addresses send.
   nodeServiceMock.listTrashNodes.mockResolvedValue(pageOf<NoteNode>([]));
   noteServiceMock.listTrashNotes.mockResolvedValue(pageOf<Note>([]));
   notifyCreate.mockReset();
@@ -446,9 +433,9 @@ describe('the Move dialog pick and the note jump', () => {
     expect(h.treeStore.moveTargetKey).toBe(null);
   });
 
-  /* YOUR WORD OF 2026-10-30 ON THE DESTINATION, AND "YES SAME JOB" OF 2026-10-31 FOR THIS DIALOG TOO: a folder the delete
-   * has marked is not a destination the Move-note dialog takes either. The refusal is the pick and it lands as no pick at
-   * all, which is what keeps the dialog's own tree honest - `q-tree` is driven by `treeStore.moveTargetKey`. */
+  /* YOUR WORD 2026-10-30 on the destination, "YES SAME JOB" 2026-10-31 for this dialog too: a folder the delete has
+   * marked is not a destination the Move-note dialog takes either. The refusal lands as no pick at all, which keeps
+   * the dialog's own tree honest - `q-tree` is driven by `treeStore.moveTargetKey`. */
   it('onMoveNoteSelect refuses a folder the delete has marked as the destination, and drops a pick that was good', () => {
     const h = makeHarness();
     h.treeStore.loadTree([...nodeRecords(), ...markedNodeRecord()]);
@@ -539,11 +526,9 @@ describe('the two ticks and the soft deleted rows (item 22, your word 2026-10-27
 
     nodeServiceMock.listActiveNodes.mockResolvedValue(pageOf(nodeRecords()));
     nodeServiceMock.listTrashNodes.mockResolvedValue(pageOf(markedNodeRecord()));
-    /* P5.10 names why this stub has to be spelled out here when it used to be left unstubbed: the notes reader now
-       READS the answer (`../trash/useTrashPanel.ts` hands `NoteService.getNotesByParent`'s page to
-       `../trash/notesWindow.ts`), so an answer that is not a page is a failure on screen and would open the network
-       dialog for the wrong reason. What the folder's live page HOLDS is not this claim - an empty page is the
-       smallest answer that lets the load finish. */
+    /* P5.10 (2026-10-29) names why this stub is spelled out where it used to be left unstubbed: the notes reader now
+       READS the answer (`useTrashPanel.ts` hands the page to `notesWindow.ts`), so a non-page answer is a failure on
+       screen that would open the network dialog for the wrong reason. What the page HOLDS is not the claim. */
     noteServiceMock.getNotesByParent.mockResolvedValue(pageOf<Note>([], 0, TABLE_PAGE_SIZE));
     trash.setShowDeletedFolders(true);
     await settled();
@@ -571,10 +556,10 @@ describe('the two ticks and the soft deleted rows (item 22, your word 2026-10-27
         [
           markedRow('note-marked', 'root-1'), // the node on screen: kept
           markedRow('note-other', 'child-1'), // another node's trash: dropped
-          // ASK 19 (2026-10-28, your word) took the panel's `!row.active` term out, so this answer is mocked as the
-          // shipped query answers it - `NoteRepository.findTrashNotes` reads `WHERE n.active = FALSE`, and a whole note
-          // hidden by a marked folder is a row `GET /notes/inactive` cannot send. It used to be mocked here, to be
-          // thrown away by that term.
+          // ASK 19 (2026-10-28, your word) took the panel's `!row.active` term out: the answer is mocked as the shipped
+          // query answers it - `NoteRepository.findTrashNotes` reads `WHERE n.active = FALSE`, so a note hidden by a
+          // marked folder is a row `GET /notes/inactive` cannot send. It used to be mocked here only to be thrown
+          // away by that term.
         ],
         0,
         MAX_PAGE_SIZE,
@@ -601,13 +586,12 @@ describe('the two ticks and the soft deleted rows (item 22, your word 2026-10-27
     expect(h.notesStore.rows.map((row) => row.id)).toEqual(['note-1']);
   });
 
-  /* P5.2 ROW 1 PIN 3 (2026-11-02, docs/P5.2-PLAN.md section 10 item 2, carried by item 3's pin): the FOLDER half of
-     "a selection may not survive its own row being hidden or marked - it clears, and the panel says so".
-     docs/P5-ITEM26-STOP-20261031-1640.md finding 3 read the shape live: after a tick-off / tick-on, `deletedchild`
-     came back ALREADY selected without being re-tapped - "a menu can act on a selection that is not on screen" - and
-     `treeStore.loadTree`'s own header promised it ("Selection, expansion and notes are left alone"). The CLEAR itself
-     is written in `../../stores/treeStore.ts`, which owns both keys; what this file can prove is what the JOIN does
-     once the pick has ended, because the join is the only thing that decides which folder the table is showing. */
+  /* P5.2 ROW 1 PIN 3 (2026-11-02, docs/P5.2-PLAN.md section 10 item 2): the FOLDER half of "a selection may not
+     survive its own row being hidden or marked - it clears, and the panel says so". finding 3 of
+     docs/P5-ITEM26-STOP-20261031-1640.md read it live: after a tick-off / tick-on the marked child came back ALREADY
+     selected without being re-tapped - "a menu can act on a selection that is not on screen". The CLEAR is in
+     `../../stores/treeStore.ts`, which owns both keys; what this file proves is what the JOIN does once the pick has
+     ended. */
   it('the folders tick going off ends the pick of the folder it hid, and the notes request that follows names NOTHING', async () => {
     const h = makeHarness();
     const trash = useTrashStore();
@@ -632,10 +616,10 @@ describe('the two ticks and the soft deleted rows (item 22, your word 2026-10-27
     expect(h.treeStore.selectedKey).toBe(null);
     expect(h.treeStore.selectedNode).toBe(null);
     expect(h.treeStore.selectionClearedReason).toBe('hidden');
-    /* The table follows the pick, and the pick names nothing. `useTrashPanel.ts`'s `noteRows(null, page)` answers an
-       empty window and asks no address - the same answer `onNodeSelect(null)` has always given - so the ONE notes
-       request of this walk is still the one made while the folder was on screen. Before pin 3 the watcher asked that
-       address AGAIN, for a folder the tree had just stopped drawing. */
+    /* The table follows the pick, and the pick names nothing: `useTrashPanel.ts`'s `noteRows(null, page)` asks no
+       address - the same answer `onNodeSelect(null)` has always given - so the ONE notes request of this walk is the
+       one made while the folder was on screen (before pin 3 the watcher asked it AGAIN, for a folder the tree had
+       just stopped drawing). */
     expect(noteServiceMock.getNotesByParent).toHaveBeenCalledTimes(1);
     expect(h.notesStore.rows).toEqual([]);
   });
@@ -671,11 +655,11 @@ describe('the two ticks and the soft deleted rows (item 22, your word 2026-10-27
     const watchAt = at(wiringBody, 'watch(');
     const watchBlock = wiringBody.slice(watchAt, at(wiringBody, 'onMounted('));
 
-    /* RE-POINTED 2026-11-09 (P8 TAGS, STAGE 2 -- docs/P8-PLAN.md section 48's item 2): 1 -> 2. The two ticks' watch stands
-       exactly as it was; the SECOND is `tagsStore.filterTag`'s, added by the tag branch of `loadNotesFor` and re-asking PAGE 0
-       through that same function (the ruling `onNodeSelect` carries for a folder the user picks). The slice below is still cut
-       from the FIRST `watch(`, so it now spans BOTH watches -- and the claim it carries is unchanged and still true: neither
-       watch goes through the selection path, and neither restores a key the tree stopped drawing. */
+    /* P8 TAGS, STAGE 2 (2026-11-09, docs/P8-PLAN.md section 48 item 2): `watch(` 1 -> 2. The two ticks' watch stands as
+       it was; the SECOND is `tagsStore.filterTag`'s, added by the tag branch of `loadNotesFor` and re-asking PAGE 0
+       through the same function (the ruling `onNodeSelect` carries for a folder the user picks). The slice is cut from
+       the FIRST `watch(`, so it spans BOTH: neither goes through the selection path, and neither restores a key the
+       tree stopped drawing. */
     expect(count(wiringBody, 'watch(')).toBe(2);
     expect(watchBlock).toContain('trash.showDeletedFolders, trash.showDeletedNotes');
     expect(watchBlock).toContain('await loadNodeNodes();');
@@ -700,10 +684,10 @@ describe('the two ticks and the soft deleted rows (item 22, your word 2026-10-27
 
     await h.wiring.loadNodeNodes();
 
-    // The copy is the shipped one and it names `/notenodes/active` - which is one of the two walks this load asked.
-    // Whether that sentence should name both is the plan's open item 22 "MEASURED AND NOT FIXED" entry, not a fix.
-    // P5.10 names one thing this test has to spell out: the FIRST walk now has to answer (a page, `last: true`, one
-    // page of it), because `collectAllPages` reads that answer to its end before the second walk is ever asked.
+    // The shipped copy names `/notenodes/active`, one of the two walks this load asked; whether it should name both
+    // is the plan's open item 22 "MEASURED AND NOT FIXED" entry, not a fix. P5.10: the FIRST walk now has to answer
+    // (a page, `last: true`, one page of it), because `collectAllPages` reads that answer to its end before the
+    // second walk is ever asked.
     expect(h.networkErrorDialogMessage.value).toBe(
       'URL = /api/notenodes/active, error = Error: no answer from the inactive walk',
     );
@@ -725,8 +709,8 @@ describe('the move, pinned as a move (G39 / G50)', () => {
   ];
 
   it.each(declarations)('no file left standing declares the moved handler: %s', (needle) => {
-    // The view has been empty of them since `2a`; `2h` adds the two files the view's script moved into to the same
-    // claim, so "the handlers live in the wiring composable" cannot be re-hiding one of them there.
+    // Empty of them since `2a`, and in the two files `2h` moved the view's script into: "the handlers live in the
+    // wiring composable" cannot mean one of them re-hidden there.
     expect(count(browseSource, needle)).toBe(0);
     expect(count(compositionSource, needle)).toBe(0);
     expect(count(dialogViewsSource, needle)).toBe(0);
@@ -734,9 +718,8 @@ describe('the move, pinned as a move (G39 / G50)', () => {
   });
 
   it('the composition calls the wiring composable exactly once and hands it the row path it needs', () => {
-    /* RE-POINTED by `P4.collapse-2h`: the call moved one directory down with the setup body, so the import-shaped
-       needle re-spells itself to `./useBrowseTreeWiring` - the claim (one import, one call) is unchanged and the
-       view answers 0 for both spellings. */
+    /* `P4.collapse-2h` moved the call one directory down with the setup body, so the import-shaped needle re-spells
+       itself to `./useBrowseTreeWiring`; the view answers 0 for both spellings. */
     expect(count(compositionSource, 'useBrowseTreeWiring({')).toBe(1);
     expect(count(compositionSource, "from './useBrowseTreeWiring'")).toBe(1);
     for (const source of [browseSource, dialogViewsSource]) {
@@ -751,9 +734,9 @@ describe('the move, pinned as a move (G39 / G50)', () => {
     const wiringCall = compositionSource.slice(callStart, at(compositionSource, '});', callStart));
     expect(count(wiringCall, 'onRowClick,')).toBe(1);
 
-    // the request modules and the Notify import left with the handlers that used them (import-shaped needles:
-    // the view's comments still NAME `NodeService` / `Notify` while explaining what left, G50) - and `2h` extends
-    // the same claim to the two files the script moved into, so no request can hide in the new browse wiring
+    // The request modules and the Notify import left with the handlers that used them (import-shaped needles, G50:
+    // the view's comments still NAME `NodeService` / `Notify` while explaining what left), and `2h` extends the claim
+    // to the two files the script moved into, so no request can hide in the new browse wiring
     for (const source of [browseSource, compositionSource, dialogViewsSource]) {
       expect(count(source, "from '../api/endpoints/"), 'no endpoint import here').toBe(0);
       expect(count(source, "from '../../api/endpoints/"), 'no endpoint import here').toBe(0);
@@ -762,10 +745,9 @@ describe('the move, pinned as a move (G39 / G50)', () => {
   });
 
   it('every name the setup block used to list is still a name the composition destructures, and the block is gone (G39 TS18004)', () => {
-    /* RE-POINTED by `P4.collapse-2g`, then by `P4.collapse-2h`, not deleted and not softened: the four names were
-       counted as ENTRIES of the returned object. There is no returned object, so the same claim is read where a name
-       is actually bound now - the destructuring of `useBrowseTreeWiring`'s result, which `2h` moved to the
-       composition - and the block that used to keep the two halves in step is pinned ABSENT, which is why
+    /* `P4.collapse-2g` then `P4.collapse-2h` re-pointed this: the four names were counted as ENTRIES of the returned
+       object, and there is no returned object. The same claim reads where a name is bound - the destructure of
+       `useBrowseTreeWiring`'s result, in the composition now - and the block is pinned ABSENT, which is why
        `TS18004` can no longer fire here. */
     expect(count(browseScript, 'return {'), 'return {').toBe(0);
     for (const entry of ['handleRefresh,', 'onNodeSelect,', 'onNotesPagination,', 'notesPage,', 'onMoveNoteSelect,']) {
@@ -784,16 +766,15 @@ describe('the move, pinned as a move (G39 / G50)', () => {
     for (const name of ['handleRefresh,', 'onMoveNoteSelect,', 'findAndSelectNode,']) {
       expect(count(browseScript, name), name).toBe(0);
     }
-    // The loader the old block also listed was never a template binding: it left with the block (dead code left,
-    // nothing fixed, D18) while the composable still declares it - so it is pinned as a DECLARATION the view does
-    // not destructure, not as a name wiped from the app.
+    // The loader the old block listed was never a template binding: it left with the block (dead code left, D18)
+    // while the composable still declares it - pinned as a DECLARATION the view does not destructure, not a name
+    // wiped from the app.
     expect(count(browseSource, 'const { handleRefresh, loadNodeNodes')).toBe(0);
     expect(count(compositionSource, 'const { handleRefresh, loadNodeNodes')).toBe(0);
     expect(count(wiringBody, 'const loadNodeNodes = async () => {')).toBe(1);
-    /* RE-POINTED by `P4.collapse-2h`: the ONE comma-ended spelling is the note composers' dep, spelled inside the
-       composition's call to the dialog half. G54 named: the composition's own wiring destructure spells the same
-       name as `findAndSelectNode }` - no comma - which is what keeps this count at 1, and the dialog half spells it
-       twice (its deps destructure + the composers' dep), which is what the 2 names. */
+    /* `P4.collapse-2h`: the ONE comma-ended spelling is the note composers' dep inside the composition's call to the
+       dialog half. G54: the composition's own wiring destructure spells the same name as `findAndSelectNode }` - no
+       comma - keeping this count at 1, while the dialog half spells it twice (deps destructure + composers' dep). */
     expect(count(compositionSource, 'findAndSelectNode,')).toBe(1);
     expect(count(browseSource, 'findAndSelectNode,')).toBe(0);
     expect(count(dialogViewsSource, 'findAndSelectNode,')).toBe(2);
@@ -810,24 +791,23 @@ describe('the move, pinned as a move (G39 / G50)', () => {
 /* ------------------------------------------------------------------ *
  * THE FOLDER CLICK AND THE UNSAVED EDITOR (2026-11-15, `../../../REPO_ANALYSIS.md` section 15).
  *
- * What was found, in plain words: `REPO_ANALYSIS.md:364` says the app loses what you had typed but not saved when you
- * click another folder, and marks that gap CLOSED on `ASK 216`'s 2 h session timeout. Both halves were measured at this
- * stop and both were wrong or wrong-justified, so this block pins the mechanism that actually protects the text.
+ * `REPO_ANALYSIS.md:364` says the app loses what you had typed but not saved when you click another folder, and
+ * marks that gap CLOSED on `ASK 216`'s 2 h session timeout. Both halves were measured at this stop and both were
+ * wrong or wrong-justified, so this block pins the mechanism that actually protects the text.
  *
- *  - The ONE door that puts text into the editor is `../editor/useMarkdownEditor.ts`'s `loadRowContent` (its `setValue`
- *    + `setContentBaseline` + `setCurrentNote`, in that order). It is reached from three places and no more:
- *    `../note/useNoteRowSelection.ts` (its two writes) and `../search/useSearch.ts` (its one pick). All three wrap the
- *    write in the shared `guard(...)` -- pinned in `../note/useNoteRowSelection.test.ts` (the row path, the checkbox
- *    path, the dirty + Discard and dirty + Cancel cases) and in `../search/useSearch.test.ts`.
+ *  - The ONE door that puts text into the editor is `../editor/useMarkdownEditor.ts`'s `loadRowContent` (`setValue`
+ *    + `setContentBaseline` + `setCurrentNote`), reached from `../note/useNoteRowSelection.ts` and
+ *    `../search/useSearch.ts` and nowhere else, each wrapped in the shared `guard(...)` - pinned in those two
+ *    files' tests (the row path, the checkbox path, the dirty + Discard and dirty + Cancel cases).
  *  - A folder click is `onNodeSelect` below. It is handed NEITHER the guard, NOR an editor, NOR `loadRowContent`:
- *    the composition's call of this composable names seven deps and none of them is an editor name. An action that
- *    opens no note has nothing to guard -- which is why the audit's "reuse `hasContentChanged()` in node select"
- *    recommendation is not the fix, and why a dialog here today would ask you to discard text that nothing discards.
- *  - What a folder click DOES take is the table's PICK. That is pinned above ("its tail CLEARS the selection") and in
- *    `../../stores/notesStore.ts`, and it is not text: the editor keeps its note, its content and its baseline.
+ *    the composition's call names seven deps, none of them an editor name. An action that opens no note has nothing
+ *    to guard, which is why the audit's "reuse `hasContentChanged()` in node select" is not the fix - a dialog here
+ *    today would ask you to discard text that nothing discards.
+ *  - What a folder click DOES take is the table's PICK (pinned above, and in `../../stores/notesStore.ts`), not
+ *    text: the editor keeps its note, its content and its baseline.
  *
- * So this block pins the guarantee the audit believed was missing, and it is the pin that fires the day someone gives
- * a folder click the row path -- because on that day the dialog has to arrive with it.
+ * So this is the pin that fires the day someone gives a folder click the row path - on that day the dialog has to
+ * arrive with it.
  * ------------------------------------------------------------------ */
 
 /* Two slices, both off the shipped files, both named so no claim below reads a header comment (G50): the composition's

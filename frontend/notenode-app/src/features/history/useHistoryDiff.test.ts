@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { ref } from 'vue';
 
 import { useHistoryDiff } from './useHistoryDiff';
-// RE-POINTED 2026-11-07 (`R8.3`, the history tranche): `HISTORY_DIFF_SAME_LINE` left this import list -- the const is
-// GONE and the sentence it held is the row `history.diff.same.copy`, pinned in both languages in `messages.test.ts`.
+// RE-POINTED 2026-11-07 (`R8.3`): `HISTORY_DIFF_SAME_LINE` left this list - the const is GONE, its sentence being the
+// row `history.diff.same.copy`, pinned in both languages in `messages.test.ts`.
 import { msg } from '../../i18n/messages';
 import { historyPanelColumns } from './historyPanelColumns';
 import type { NoteHistory } from '../../models/NodeHistory';
-// Vite `?raw` imports, the pattern every source-text pin in this feature already uses (no `node:fs`, no @types/node).
+// Vite `?raw` imports, this feature's pattern for source-text pins (no `node:fs`, no @types/node).
 import historyDialogSource from './HistoryDialog.vue?raw';
 import historyDiffPaneSource from './HistoryDiffPane.vue?raw';
 import historyDiffSource from './historyDiff?raw';
@@ -16,17 +16,17 @@ import useHistoryDiffSource from './useHistoryDiff?raw';
 /*
  * P8 ROW R8.1 (2026-11-06) - the ruled adjacent pair, pinned as behaviour and as source text.
  *
- * WHAT THIS FILE DRIVES: `useHistoryDiff` over a hand-built list of saved versions. It issues no request and needs no
- * service mock (it imports no endpoint module - the pins below prove that as text), because both `content` strings are
- * already in the rows the panel handed in (docs/P8-PLAN.md section 11).
+ * DRIVES: `useHistoryDiff` over a hand-built list of saved versions. 0 request, 0 service mock - no endpoint module
+ * is imported, which the pins below prove as text - because both `content` strings are already in the rows the panel
+ * handed in (docs/P8-PLAN.md section 11).
  *
- * WHAT IT DOES NOT PROVE: what the pane looks like on screen - the split of the dialog's right half, and whether the
- * table's fourth column fits its narrow `col-3`. That is a BROWSER READING THE OWNER OWNS, the same standing rule that
- * rejected this dialog's tooltip family on 2026-10-22 (docs/P4-LOG.md sec 4, D-18), and nothing below claims it.
+ * NOT PROVEN, and nothing below claims it: what the pane looks like on screen (the split of the dialog's right half,
+ * whether the fourth column fits its narrow `col-3`). A BROWSER READING THE OWNER OWNS, the standing rule of D-18
+ * (docs/P4-LOG.md sec 4, 2026-10-22, which rejected this dialog's tooltip family).
  *
- * THE RULE BEING PINNED, in the owner's own ruling of 2026-11-06: hand-roll the differ, and diff the ADJACENT pair -
- * a saved version against the one immediately below it in the list on screen. The list's order is not this file's
- * choice: the shipped native query fixes it newest-first and `backend/.../web/Paging.java` refuses a caller's sort.
+ * THE RULE, the owner's ruling of 2026-11-06: hand-roll the differ, diff the ADJACENT pair - a saved version against
+ * the one immediately below it on screen. That order is not this file's choice: the shipped native query fixes it
+ * newest-first and `backend/.../web/Paging.java` refuses a caller's sort.
  */
 
 const row = (id: string, content: string, createDate = '2026-11-06T10:00:00.000000'): NoteHistory => ({
@@ -54,8 +54,8 @@ describe('the adjacency rule', () => {
 
     expect(canShowHistoryDiff(newest)).toBe(true);
     expect(canShowHistoryDiff(middle)).toBe(true);
-    // the honest dark: its older version is on the NEXT page, which these 50 rows do not hold - asking for it would be
-    // a second request this row never asked for
+    // the honest dark: its older version is on the NEXT page, not in these 50 rows - asking would be a second
+    // request this row never asked for
     expect(canShowHistoryDiff(oldest)).toBe(false);
     expect(canShowHistoryDiff(row('gone', 'not on this page at all'))).toBe(false);
     expect(canShowHistoryDiff(row('only', 'the only saved version on screen'))).toBe(false);
@@ -76,7 +76,7 @@ describe('the adjacency rule', () => {
     expect(pair!.newer.id).toBe('r-1');
     expect(h.historyDiffOpen.value).toBe(true);
 
-    // and the same rule one row down: the pair is whatever sits under the row that was pressed, not always the newest
+    // the same rule one row down: the pair is what sits under the row pressed, not always the newest
     h.openHistoryDiff(middle);
 
     expect(h.historyDiffPair.value!.older.id).toBe('r-3');
@@ -113,9 +113,8 @@ describe('what the pane prints', () => {
 
     h.openHistoryDiff(h.historyEntries.value[0]!);
 
-    // RE-POINTED 2026-11-07 (`R8.3`, the history tranche): `HISTORY_DIFF_SAME_LINE` is gone; the pane now asks
-    // `history.diff.same.copy`, and the two assertions below pin the SAME sentence -- the first against the row this
-    // suite reads in its own locale (`en`), the second against the words this file has always quoted.
+    // RE-POINTED 2026-11-07 (`R8.3`): `HISTORY_DIFF_SAME_LINE` is GONE and the pane asks `history.diff.same.copy`.
+    // The two assertions pin the SAME sentence: the row in this suite's locale (`en`), then the words quoted here.
     expect(h.historyDiffNoticeLine.value).toBe(msg('history.diff.same.copy'));
     expect(msg('history.diff.same.copy')).toBe('Nothing differs: these two saved versions hold the same text.');
     // the lines are still there as context - the pane is not empty, it is unchanged
@@ -146,8 +145,8 @@ describe('a list that moved closes the pane by itself', () => {
     h.openHistoryDiff(newest);
     expect(h.historyDiffOpen.value).toBe(true);
 
-    // any write that lands a new saved version between the two held rows closes the pane, rather than leaving it on
-    // screen claiming a pair this rule would no longer have picked
+    // a write landing a new saved version BETWEEN the two held rows closes the pane rather than leave it claiming a
+    // pair this rule would no longer have picked
     h.historyEntries.value = [newest, row('r-15', 'written between the two'), older];
 
     expect(h.historyDiffOpen.value).toBe(false);
@@ -204,15 +203,12 @@ describe('the source text the ruling depends on, pinned as text (G46)', () => {
 
     expect(diffColumn.field).toBe('id');
     expect(diffColumn.align).toBe('center');
-    /* ADDED 2026-11-06 (P8 row R8.1 SHAPE FIX, the owner's word "a"): this width is a MEASUREMENT, not a taste. The
-       read-only browser reading answered this cell at 68 px against content needing 79 (clipped by 11) once the
-       dialog's table half grew to 4/12, so the column names its own 80px now -- on `style` (the body cells) and
-       `headerStyle` (the header), because Quasar 2.35.2 offers NO `width` on a column (`QTableColumn` carries style /
-       classes / headerStyle / headerClasses / autoWidth). `autoWidth` was tried first and REJECTED on the same door:
-       it is `width: 1px`, it SHRINKS a column to its min-content, and the reading after it answered Diff 42 px while
-       Active grew to 86 and Restore to 103. WHAT THE DOOR ANSWERED AFTER THIS LINE landed: that cell reads 80 client
-       / 80 content / 80 scroll, `clipped: false`, and the row reads selection 44, Created At 137, Active 49, Restore
-       75, Diff 80 inside the 384 px half. */
+    /* ADDED 2026-11-06 (P8 row R8.1 SHAPE FIX, the owner's word "a", ledger blocks `p6_r776`-`p6_r778`): the 80px is
+       a MEASURED value, not taste - the read-only browser door answered this cell at 68 px against content needing 79
+       (11 clipped) once the table half grew to 4/12; the full reading stands in ./historyPanelColumns.ts. It lands on
+       `style` (body cells) AND `headerStyle` (header) because Quasar 2.35.2 offers NO `width` on a column, and
+       `autoWidth` is asserted ABSENT because it was tried here and REJECTED: it is `width: 1px`, shrinking a column
+       to its min-content - the reading after it answered Diff 42 px while Active grew to 86 and Restore to 103. */
     expect(diffColumn.style).toBe('min-width: 80px');
     expect(diffColumn.headerStyle).toBe('min-width: 80px');
     expect(diffColumn.autoWidth).toBeUndefined();
@@ -224,7 +220,7 @@ describe('the source text the ruling depends on, pinned as text (G46)', () => {
     expect(historyDialogSource).toContain('<template v-slot:body-cell-diff="props">');
     expect(historyDialogSource).toContain(':disable="!canShowHistoryDiff(props.row)"');
     expect(historyDialogSource).toContain('@click="openHistoryDiff(props.row)"');
-    // the pane is a component of this dialog now, and it is handed exactly the four things ./useHistoryDiff.ts decided
+    // the pane is a component of the dialog now, handed exactly the four things ./useHistoryDiff.ts decided
     expect(historyDialogSource).toContain('HistoryDiffPane');
     expect(historyDialogSource).toContain(':pair="historyDiffPair"');
     expect(historyDialogSource).toContain(':lines="historyDiffLines"');
@@ -238,13 +234,12 @@ describe('the source text the ruling depends on, pinned as text (G46)', () => {
   it('the pane renders the four marks and prints its pair IN THE OPEN, with no tooltip and no hover attribute', () => {
     expect(historyDiffPaneSource).toContain('{{ historyDiffMarker(line.kind) }}{{ line.text }}');
     expect(historyDiffPaneSource).toContain('@click="$emit(\'close\')"');
-    // the same two names the dialog's own date cell reads, so the pane cannot spell a moment differently
+    // the formatter the dialog's own date cell reads, so the pane cannot spell a moment differently
     expect(historyDiffPaneSource).toContain("import { formatDetailDate } from './formatHistoryDate';");
     expect(historyDiffPaneSource).toContain('formatDetailDate(pair.older.createDate)');
     expect(historyDiffPaneSource).not.toContain('<q-tooltip');
     expect(historyDiffPaneSource).not.toContain(':title=');
-    // a renderer: no service module, no editor package, no timer of its own (the needles are import-shaped, G50 - this
-    // file's own header prose says the same thing in words, and words are not what a count may read)
+    // a renderer: no service module, no editor package, no timer of its own (the needles are import-shaped, G50)
     expect(historyDiffPaneSource).not.toContain('Vditor');
     expect(historyDiffPaneSource).not.toContain('/api/');
     expect(historyDiffPaneSource).not.toContain('setTimeout(');
@@ -252,8 +247,8 @@ describe('the source text the ruling depends on, pinned as text (G46)', () => {
 
   it('the diff pane keeps the preview container it was built beside, and adds no tooltip', () => {
     expect(historyDialogSource).toContain('<div id="vditorHistory"></div>');
-    // D-18 (docs/P4-LOG.md sec 4): this dialog's popup family was rejected by the owner's own browser pass of
-    // 2026-10-22 and the plain hover attribute with it, so the diff pane names its pair IN THE OPEN
+    // D-18 (docs/P4-LOG.md sec 4, 2026-10-22): that browser pass rejected this dialog's popup family and the plain
+    // hover attribute with it, so the pane names its pair IN THE OPEN
     expect(historyDialogSource).not.toContain('<q-tooltip');
     expect(historyDialogSource).not.toContain(':title=');
   });

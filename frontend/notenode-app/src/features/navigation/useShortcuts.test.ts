@@ -1,22 +1,20 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 
 import { useShortcuts, type ShortcutDeps } from './useShortcuts';
-// Vite `?raw` imports (the pattern `src/api/client.test.ts` set in P4.0e): the source text of the view this
-// step emptied and of the composable that now owns the keyboard IS the evidence, and it is the only rung that
-// can pin the SHAPE of the move (which file holds the listener, whether a name was dropped from the view).
+// Vite `?raw` imports (the pattern src/api/client.test.ts set in P4.0e): the source text of the emptied view and of
+// the composable that now owns the keyboard IS the evidence - the only rung that pins the SHAPE of the move (which
+// file holds the listener, whether a name was dropped).
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import shortcutsSource from './useShortcuts?raw';
-// P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+"): the view's OWN mount hook - the one that started
-// the tree load - moved with the handler it calls, to src/features/browse/useBrowseTreeWiring.ts. Two
-// consequences, both pinned below: the view registers NO lifecycle hook any more, and the mount ORDER this
-// file used to prove from the view's own statements is now proved from the order of the composable CALLS.
+// P4.collapse-2a (docs/P4-PLAN.md §E.1): the view's OWN mount hook - the one that started the tree load - moved
+// with the handler it calls, to src/features/browse/useBrowseTreeWiring.ts. Pinned below: the view registers NO
+// lifecycle hook, and the mount ORDER is proved from the order of the composable CALLS.
 import browseWiringSource from '../browse/useBrowseTreeWiring?raw';
-// P4.collapse-2h (docs/P4-PLAN.md sec E.1, the last collapse row): the view's setup BODY left for
-// src/features/browse/useBrowseComposition.ts, so every call this file counts - the three that hold the mount order,
-// the `useShortcuts` call, the four shortcut deps and the three menu thunks that call the stubs - is read from that
-// file now. RE-POINTED, never dropped and never softened: the view keeps a 0 for each of them, because the point of
-// the pin is that the view is empty of it, and src/features/browse/useBrowseDialogViews.ts is added to every 0-pin
-// below so "the view is empty of it" cannot survive by moving a declaration one file down.
+// P4.collapse-2h (docs/P4-PLAN.md sec E.1): the view's setup BODY moved to
+// src/features/browse/useBrowseComposition.ts, so every call this file counts - the three mount-order calls, the
+// `useShortcuts` call, its four deps, the three menu thunks - is read there. RE-POINTED, never dropped and never
+// softened: the view keeps a 0 for each, and every 0-pin covers src/features/browse/useBrowseDialogViews.ts too, so
+// a pin cannot survive by moving a declaration one file down.
 import compositionSource from '../browse/useBrowseComposition?raw';
 import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 // 2026-10-26 (the chrome seam): the composition's single `from 'vue'` line moved with the `reactive` it carried.
@@ -25,29 +23,26 @@ import chromeWiringSource from '../browse/useBrowseChromeWiring?raw';
 /*
  * P4.8 — why this test exists.
  *
- * Moving a keyboard handler is invisible to every gate. Typecheck, lint, build, format:check and the backend
- * capture pair all stay green if the shortcuts move and the Alt-only rule is broken on the way - the pair cannot
- * see a keypress at all, and the app's clipboard is three `console.log` stubs. So the two guards `P3.3` put in
- * (`if (clipboardKey && !event.altKey) return;` and the `!event.ctrlKey` in the `appHotkey` test, gotcha **G37**)
- * are pinned here as BEHAVIOUR - each case drives the real handler with a fake `KeyboardEvent` and counts what
- * each dep receives and whether `preventDefault()` was called - and the shape of the move is pinned from the
- * source text.
+ * Moving a keyboard handler is invisible to every gate: typecheck, lint, build, format:check and the backend capture
+ * pair stay green while the Alt-only rule is broken (the pair cannot see a keypress, and the app's clipboard is three
+ * no-op stubs). So the two guards `P3.3` put in (`if (clipboardKey && !event.altKey) return;` and the `!event.ctrlKey`
+ * in the `appHotkey` test, gotcha **G37**) are pinned as BEHAVIOUR - each case drives the real handler with a fake
+ * `KeyboardEvent` and counts the dep calls and `preventDefault()` - and the shape of the move from the source text.
  *
- * Why the handler is driven rather than dispatched: `vitest.config.ts` runs in a `node` environment (no DOM, no
- * real `window`, no real `KeyboardEvent`), and `renderToString` never runs `onMounted` at all (that is `G46`'s
- * other half). So this file mocks `vue`'s two lifecycle hooks to CAPTURE what the composable registers, then
- * calls the captured hooks against a recording `window` stub. That is the honest rung for "mounted once, and the
- * removal detaches exactly what the attach added" - a browser check is what closes "Alt+W really saves", and
- * that check is asked for before the commit (docs/P4-PLAN.md §D's governing rule).
+ * Driven, not dispatched: `vitest.config.ts` runs in `node` (no DOM, no real `window`, no real `KeyboardEvent`) and
+ * `renderToString` never runs `onMounted` (`G46`'s other half). So `vue`'s two lifecycle hooks are mocked to CAPTURE
+ * what the composable registers, then called against a recording `window` stub - the honest rung for "mounted once,
+ * and the removal detaches exactly what the attach added". A browser check closes "Alt+W really saves", asked for
+ * before the commit (docs/P4-PLAN.md §D).
  *
- * GOTCHA **G50** (learned in `P4.7a`, same family as G36) applies to every source pin below: the shipped header
- * comments in BOTH files quote the very lines these tests look for - `if (clipboardKey && !event.altKey)`, the
- * `appHotkey` line, the `removeEventListener` / `addEventListener` pair, the names `handleCut` / `handleCopy` /
- * `handlePaste`. A bare text needle would count the explanation and read green on a broken file. So: needles are
- * call-shaped or import-shaped (`window.addEventListener(`, `() => handleCut(),`,
- * `from '../features/navigation/useShortcuts'`), the composable's own body is SLICED off its doc comment before
- * it is counted, and the view's `return {…}` block is sliced out before its entries are counted. Counts are taken
- * with `split`, never with `new RegExp` (G48: a needle containing `$` `(` `)` matches nothing).
+ * GOTCHA **G50** (same family as G36) applies to every source pin: the shipped header comments in BOTH files quote
+ * the very lines these tests look for - `if (clipboardKey && !event.altKey)`, the `appHotkey` line, the
+ * `removeEventListener` / `addEventListener` pair, `handleCut` / `handleCopy` / `handlePaste` - so a bare text needle
+ * would count the explanation and read green on a broken file. Needles are therefore call-shaped or import-shaped
+ * (`window.addEventListener(`, `() => handleCut(),`, `from '../features/navigation/useShortcuts'`), the composable's
+ * body is SLICED off its doc comment, and the view's `<script setup>` region is sliced before its entries are counted
+ * (its `return {` block is pinned absent). Counts use `split`, never `new RegExp` (G48: a needle containing `$` `(`
+ * `)` matches nothing).
  */
 
 /** Everything `useShortcuts` registers, per call: the hooks are captured, not run, until a test runs them. */
@@ -109,10 +104,10 @@ const shortcutsBody = shortcutsSource.slice(shortcutsSource.indexOf('export func
  *  (gotcha G50), so the header is sliced off before anything is counted. */
 const wiringBody = browseWiringSource.slice(browseWiringSource.indexOf('export function useBrowseTreeWiring'));
 
-/** `P4.collapse-2g` RE-POINTS this pair (re-pointed, never deleted): the view's setup return block - the place
- *  G39's `TS18004` used to fire when a name the block listed stopped existing - is gone, because `<script setup>`
- *  hands every top-level binding to the template by itself. What is read now is the `<script setup>` body, so the
- *  block can be pinned ABSENT and the three stub names can be pinned where they are really bound. */
+/** `P4.collapse-2g` RE-POINTS this pair (never deleted): the view's setup return block - where G39's `TS18004` fired
+ *  when a listed name stopped existing - is gone, because `<script setup>` hands every top-level binding to the
+ *  template. The `<script setup>` body is read now: the block pinned ABSENT, the three stub names pinned where they
+ *  are bound. */
 const scriptTagAt = browseSource.indexOf('<script setup lang="ts">');
 const browseScript = browseSource.slice(scriptTagAt, browseSource.indexOf('\n</script>', scriptTagAt));
 
@@ -164,10 +159,9 @@ describe('G37 — the clipboard keys are Alt-only (the P3.3 macOS fix, must not 
     }
   });
 
-  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): the stubs no longer log —
-     old truth kept, the three shipped strings were 'Copy action triggered!', 'Paste action triggered!',
-     'Cut action triggered!' and this row watched the log. The observable is now the swallow alone
-     (`preventDefault`), which is what the key stops being handed to the browser. */
+  /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): the stubs no longer log (old truth
+     kept: they logged 'Copy action triggered!', 'Paste action triggered!', 'Cut action triggered!'). The observable
+     is the swallow alone (`preventDefault`): the key is not handed to the browser. */
   it('Alt+C / Alt+V / Alt+X reach the app stubs and swallow the key (old truth: the stubs logged first)', () => {
     const deps = makeDeps();
     const { handleKeyDown } = useShortcuts(deps);
@@ -187,7 +181,7 @@ describe('G37 — the clipboard keys are Alt-only (the P3.3 macOS fix, must not 
     const { event, preventDefault } = keyEvent({ key: 'c', altKey: true, metaKey: true });
     handleKeyDown(event);
     // RE-POINTED 2026-12-19 (REMAINS row 3 item 3, console strip): old truth kept -- this asked the shipped
-    // 'Copy action triggered!' line; the stub no longer logs, the swallow stands as the pin.
+    // 'Copy action triggered!' line; the swallow stands as the pin.
     expect(count(logged(), 'Copy action triggered!')).toBe(0);
     expect(preventDefault).toHaveBeenCalledTimes(1);
   });
@@ -288,10 +282,9 @@ describe('the app hotkey switch (seven cases, unchanged)', () => {
   });
 
   /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, the owner-ordered console strip): old truth kept -- these three
-     handlers WERE console stubs and this row pinned their three shipped strings. The strip removed the three
-     logs; the stubs stay shipped no-ops until P5/P8 owns a real clipboard (dated comment in `./useShortcuts.ts`
-     says where the strings went). A later real clipboard still has to pass this row deliberately: it must keep
-     answering 0 log calls. */
+     handlers WERE console stubs pinned by their three shipped strings; the strip removed the logs. The stubs stay
+     shipped no-ops until P5/P8 owns a real clipboard (`./useShortcuts.ts` carries the dated note). A real clipboard
+     must still answer 0 log calls here. */
   it('the three clipboard stubs ship silent now (old truth: they were console stubs, pinned by their three strings)', () => {
     const deps = makeDeps();
     const { handleCut, handleCopy, handlePaste } = useShortcuts(deps);
@@ -304,8 +297,8 @@ describe('the app hotkey switch (seven cases, unchanged)', () => {
   });
 
   it('the deps interface is what the switch reaches now — no handler is reached by closure', () => {
-    // Called for its dep wiring only — this test drives the SECOND useShortcuts(order) call below, so there is
-    // no handler to destructure here (a `handleKeyDown` here would be dead code, TS6133).
+    // Dep wiring only — this test drives the SECOND useShortcuts(order) call below, so destructuring a handler
+    // here would be dead code (TS6133).
     const deps = makeDeps();
     useShortcuts(deps);
 
@@ -371,9 +364,8 @@ describe('mounted ONCE — the listener, its removal, and the identity between t
     expect(count(shortcutsBody, 'window.removeEventListener(')).toBe(1);
     expect(count(shortcutsBody, 'onMounted(() => {')).toBe(1);
     expect(count(shortcutsBody, 'onUnmounted(() => {')).toBe(1);
-    // RE-POINTED by P4.collapse-2a (never softened, never deleted): the view's own mount hook left with the
-    // handler it called. The view now registers no lifecycle hook at all - every one of them belongs to a
-    // composable - and the mount hook that refreshes is pinned in the file that took it.
+    // RE-POINTED by P4.collapse-2a (never softened, never deleted): the view registers no lifecycle hook at all -
+    // every one belongs to a composable - and the mount hook that refreshes is pinned in the file that took it.
     for (const source of [browseSource, compositionSource, dialogViewsSource]) {
       expect(count(source, 'window.addEventListener('), 'addEventListener').toBe(0);
       expect(count(source, 'window.removeEventListener('), 'removeEventListener').toBe(0);
@@ -381,11 +373,11 @@ describe('mounted ONCE — the listener, its removal, and the identity between t
       expect(count(source, 'onMounted('), 'onMounted').toBe(0);
       expect(count(source, 'handleRefresh();'), 'handleRefresh').toBe(0);
     }
-    /* RE-POINTED 2026-10-26 by the chrome seam on top of the re-point `2h` made: this pin counts where a file NEEDS
-       a Vue primitive, and the composition no longer needs one - its single `reactive` travelled to
-       `./useBrowseChromeWiring.ts` with the facade call it wrapped. The strength is unchanged: at most one such line
-       per file that has one, 0 in the view, 0 in the composition, 1 in the chrome wiring, 1 in the dialog half (its
-       `reactive` plus its two type-only imports are ONE line). No new `from 'vue'` line appeared anywhere else. */
+    /* RE-POINTED 2026-10-26 by the chrome seam, on top of the `2h` re-point: this pin counts where a file NEEDS a
+       Vue primitive, and the composition no longer needs one - its single `reactive` travelled to
+       `./useBrowseChromeWiring.ts` with the facade call it wrapped. Same strength: 0 in the view, 0 in the
+       composition, 1 in the chrome wiring, 1 in the dialog half (its `reactive` plus its two type-only imports are
+       ONE line), and no new `from 'vue'` line anywhere else. */
     expect(count(browseSource, "from 'vue'")).toBe(0);
     expect(count(compositionSource, "from 'vue'")).toBe(0);
     expect(count(chromeWiringSource, "} from 'vue'"), 'the chrome wiring').toBe(1);
@@ -397,12 +389,12 @@ describe('mounted ONCE — the listener, its removal, and the identity between t
   });
 
   it('the mount ORDER survives the move: editor mount, then tree load, then keyboard mount', () => {
-    // Vue runs mounted hooks in registration order, and registration order follows the order the composables
-    // are CALLED in. `P4.8`'s row in docs/P4-LOG.md §1 calls this the load-bearing decision.
-    /* RE-POINTED by `P4.collapse-2h`, not weakened: the three calls left the view for
-       src/features/browse/useBrowseComposition.ts, so the ORDER is read from that file - same three needles, same
-       relative order. Each index is asserted to EXIST first: an `indexOf` that answers -1 turns the slice into
-       garbage and every assertion under it passes vacuously, which is exactly gotcha G52. */
+    // Vue runs mounted hooks in registration order, and registration order follows the order the composables are
+    // CALLED in (`P4.8`, docs/P4-LOG.md §1: the load-bearing decision of this row).
+    /* RE-POINTED by `P4.collapse-2h`, not weakened: the three calls moved to
+       src/features/browse/useBrowseComposition.ts, so the ORDER is read there - same needles, same relative order.
+       Each index is asserted to EXIST first: an `indexOf` answering -1 makes every assertion under it pass
+       vacuously (gotcha G52). */
     const editor = compositionSource.indexOf('useMarkdownEditor({');
     const wiring = compositionSource.indexOf('useBrowseTreeWiring({');
     const shortcuts = compositionSource.indexOf('= useShortcuts({');
@@ -412,8 +404,8 @@ describe('mounted ONCE — the listener, its removal, and the identity between t
     expect(shortcuts).toBeGreaterThan(-1);
     expect(editor < wiring).toBe(true);
     expect(wiring < shortcuts).toBe(true);
-    // ...and the move is a MOVE: the three call-shaped needles answer 0 in the view and 0 in the dialog half,
-    // which owns no lifecycle hook and calls none of these three (its header says so; these numbers prove it).
+    // ...and the move is a MOVE: the three call-shaped needles answer 0 in the view and in the dialog half, which
+    // owns no lifecycle hook.
     for (const needle of ['useMarkdownEditor({', 'useBrowseTreeWiring({', 'useShortcuts({']) {
       expect(count(browseSource, needle), needle).toBe(0);
       expect(count(dialogViewsSource, needle), needle).toBe(0);
@@ -429,13 +421,10 @@ describe('the shape of the move, pinned from source (G37 / G39 / G50)', () => {
     expect(count(shortcutsBody, 'switch (key)')).toBe(1);
     expect(count(shortcutsBody, "case '")).toBe(7);
     expect(count(shortcutsBody, 'F2')).toBe(2); // the `event.key === 'F2'` test and its `// F2 for Renaming` line
-    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of 'Alt+' in the composable body (10) is OUT. Every
-       match is a comment -- the seven `// Alt+...` case labels, the macOS note and the doc comments over the switch --
-       so the number measured comment wording, not behavior. The keys themselves are pinned behaviorally in this file:
-       `composed.handleKeyDown(keyEvent({ key, altKey: true }).event)` at :318 answering
-       `['newNote', 'deleteNote', 'renameNote', 'saveNote']` at :320, and the alt-key drives at :177 and :240. The code
-       half of the switch shape stays pinned above this line: `switch (key)` at 1 and `case '` at 7. The source comments
-       stand untouched; 0 behavior changed. */
+    /* 2026-12-18 (review row 6, the prose-pin sweep): the count of 'Alt+' in the composable body (10) is OUT -- every
+       match is a comment (the seven `// Alt+...` case labels, the macOS note, the doc comments over the switch), so it
+       measured wording, not behavior. The keys are pinned behaviorally in this file (the deps-order test and the
+       alt-key drives); the switch shape stays pinned above: `switch (key)` at 1, `case '` at 7. */
   });
 
   it('the switch reaches its four handlers through deps, and the three stubs through local names', () => {
@@ -447,8 +436,8 @@ describe('the shape of the move, pinned from source (G37 / G39 / G50)', () => {
     expect(count(shortcutsBody, 'handlePaste();')).toBe(1);
     expect(count(shortcutsBody, 'handleCut();')).toBe(1);
     /* RE-POINTED 2026-12-19 (REMAINS row 3 item 3, console strip): 1 -> 0 each -- the three shipped strings left
-       `./useShortcuts.ts` with the strip (old truth kept in its dated block); the stub NAMES and their calls the
-       switch reaches stand pinned above and below. */
+       `./useShortcuts.ts` with the strip (old truth kept in its dated block); the stub NAMES and the calls the switch
+       reaches stay pinned above and below. */
     expect(count(shortcutsBody, "console.log('Copy action triggered!')")).toBe(0);
     expect(count(shortcutsBody, "console.log('Paste action triggered!')")).toBe(0);
     expect(count(shortcutsBody, "console.log('Cut action triggered!')")).toBe(0);
@@ -461,10 +450,9 @@ describe('the shape of the move, pinned from source (G37 / G39 / G50)', () => {
 
   it('the composable is imported once and called once - since `2h` in the composition, and nowhere else', () => {
     /* RE-POINTED by `P4.collapse-2h`: the import and the call left the view with the setup body. BOTH spellings are
-       counted: the OLD depth (`'../features/navigation/useShortcuts'`, which the view used from src/views/) answers 0
-       in all three files now, and the NEW depth the composition needs (`'../navigation/useShortcuts'`, one folder up
-       from src/features/browse/) answers exactly 1 there and 0 in the other two. The call and its four deps keep
-     * their exact spellings and their 1s, in the file that writes them. */
+       counted: the OLD depth `from '../features/navigation/useShortcuts'` answers 0 in all three files, the NEW depth
+       the composition needs `from '../navigation/useShortcuts'` (one folder up from src/features/browse/) answers 1
+       there and 0 in the other two. Every spelling and count here is exact. */
     for (const source of [browseSource, compositionSource, dialogViewsSource]) {
       expect(count(source, "from '../features/navigation/useShortcuts'")).toBe(0);
     }
@@ -489,8 +477,8 @@ describe('the shape of the move, pinned from source (G37 / G39 / G50)', () => {
   });
 
   it('the keyboard is gone from the view: no switch, no cases, no stub strings, no ClipboardEvent-shaped code', () => {
-    /* `P4.collapse-2h` extends the set to the two files the view's setup body moved into: a declaration that only
-       changed folders must not become a pin that only checks the old folder. */
+    /* `P4.collapse-2h` extends the set to the two files the setup body moved into: a pin must not check only the
+       folder a declaration used to sit in. */
     for (const needle of [
       'switch (key)',
       "case 'w':",
@@ -508,18 +496,16 @@ describe('the shape of the move, pinned from source (G37 / G39 / G50)', () => {
   });
 
   it('G39: the three stub names the menu thunks call are still bound once, and the block that listed them is gone (1 binding each)', () => {
-    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened. The needles are call-shaped exactly as before:
-       the view's P4.8 comments name these handlers, so a bare text count would read those comments (G50) - the
-       setup block used to be the sliced region. There is no block, so the region is the `<script setup>` body and
-       the claim "1 entry each" becomes "1 binding each": one destructuring of all three from the composable, plus
-       the three menu thunks that still call them. `handleKeyDown` was never in the block and is still not a
-       template binding: pinned as a DECLARATION the view does not have. */
+    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened. The needles stay call-shaped: the view's comments
+       name these handlers, so a bare text count would read the comments (G50). There is no return block, so the
+       sliced region is the `<script setup>` body and "1 entry each" becomes "1 binding each": one destructuring of
+       all three, plus the three menu thunks that call them. `handleKeyDown` is pinned as a DECLARATION the view does
+       not have. */
     expect(count(browseScript, 'return {'), 'return {').toBe(0);
-    /* RE-POINTED again by `P4.collapse-2h`: the ONE destructuring that makes the three stubs bindings is now the
-       composition's - and it is STILL exactly one for all three at once, which is the half of this pin that proves no
-       name was dropped on the way. The three menu thunks moved with it, still 1 each, still deferred. The view keeps
-       its 0s, and the dialog half keeps a 0 for every one of the four names: it hands back the note/node openers, it
-       never touches the clipboard stubs. */
+    /* RE-POINTED again by `P4.collapse-2h`: the ONE destructuring is the composition's now, still exactly one for
+       all three at once - that is the half of this pin proving no name was dropped. The three menu thunks moved with
+       it, still 1 each, still deferred. The view keeps its 0s and the dialog half a 0 for each of the four names:
+       it hands back the note/node openers, never the clipboard stubs. */
     expect(count(browseSource, 'const { handleCut, handleCopy, handlePaste } = useShortcuts({')).toBe(0);
     expect(count(compositionSource, 'const { handleCut, handleCopy, handlePaste } = useShortcuts({')).toBe(1);
     expect(count(dialogViewsSource, 'const { handleCut, handleCopy, handlePaste } = useShortcuts({')).toBe(0);

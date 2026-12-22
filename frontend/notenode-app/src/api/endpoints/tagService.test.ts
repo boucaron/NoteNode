@@ -6,40 +6,37 @@ import { MAX_PAGE_SIZE, TABLE_PAGE_SIZE } from '../paging';
 import { UNSORTED, type Page } from '../../models/Page';
 import type { Note } from '../../models/Note';
 import type { Tag, TagNoteLink } from '../../models/Tag';
-// Vite `?raw` (the `src/api/client.test.ts` pattern): half of what this file claims is about the SOURCE of the module under
-// test - that it holds no `try`, that only TWO of its reads unwrap a page, that it asks NINE addresses and not ten - and a
-// count over source text is the only way those claims are measured (G48: `split`, never a constructed RegExp; G50: the
-// needles below are call-shaped, and this file's own header quotes no line one of them looks for).
+// Vite `?raw` (the `src/api/client.test.ts` pattern): several claims below are about the SOURCE TEXT of the module under
+// test - that it holds no `try`, how many of its reads unwrap a page, how many methods it has - and a count over source
+// text is the only way to measure them (G48: `split`, never a constructed RegExp; G50: every needle is call-shaped, and the
+// header of the counted module spells none of them bare).
 import tagServiceSource from './tagService?raw';
 
 /*
- * P8 LINE 899 STAGE 2 (2026-11-09, the tags, the owner's word "start the job") - THE TAG ADDRESSES, pinned as REQUESTS.
+ * THE TAG ADDRESSES, pinned as REQUESTS (P8 line 899 STAGE 2, 9 Nov; two methods more since stage C, 10 Nov).
  *
- * WHY THIS FILE EXISTS. `src/api/endpoints/tagService.ts` is nine methods over nine addresses, and nothing else in this suite
- * reads it: `useBrowseTreeWiring.test.ts` and `useTagPanel.test.ts` stub it out, and `src/api/client.test.ts` counts the
- * `/api` prefix and the interceptor but not these paths. So the shape of every tag request - the URL, the params object, the
- * body, what a 204 answers - is pinned HERE, against a stubbed `apiClient`, with axios nowhere near the call.
+ * WHY THIS FILE EXISTS. `src/api/endpoints/tagService.ts` is eleven methods over eleven addresses and nothing else in this
+ * suite reads it: `useBrowseTreeWiring.test.ts` and `useTagPanel.test.ts` stub it out, and `src/api/client.test.ts` counts
+ * the `/api` prefix and the interceptor but not these paths. So the shape of every tag request - the URL, the params
+ * object, the body, what a 204 answers - is pinned HERE, against a stubbed `apiClient`, with axios nowhere near the call.
  *
  * WHAT IS PINNED, AND WHY EACH ONE IS A RISK AND NOT A FORMALITY.
  *  - THE CHIP READ IS NOT PAGED. `GET /tags/ofNotes` answers a plain ARRAY and `readListPage` is deliberately not applied to
  *    it: unwrapping an array as a page answers an EMPTY page (`models/Page.ts`'s `isPage` needs a `content` array and two
- *    counts, and an array has none), which would turn a real chip list into nothing and draw a tagless table. The pin below
- *    hands the module an array and asks what comes back.
- *  - THE EMPTY ASK ASKS NOTHING. A notes table holding no rows has no chips to draw, and `getChipsOfNotes([])` builds no URL -
- *    pinned as an ABSENCE of a call, not as a call answered empty, because a request per empty page is how a table quietly
- *    starts asking.
- *  - THE `notes` PARAMETER IS AN ARRAY, and what axios makes of one is MEASURED below on the axios this project installs
- *    (1.21.0), not recalled: `axios.getUri` writes one `notes[]=ID` per id. That is a bracketed spelling, and whether the
- *    backend reads it is answered from the shipped `spring-web` jar on this machine - also below, also measured.
+ *    counts, and an array has none), which would turn a real chip list into nothing and draw a tagless table.
+ *  - THE EMPTY ASK ASKS NOTHING. `getChipsOfNotes([])` builds no URL - pinned as an ABSENCE of a call, not as a call
+ *    answered empty, because a request per empty page is how a table quietly starts asking.
+ *  - THE `notes` PARAMETER IS AN ARRAY, and what axios makes of one is MEASURED below on the axios this project installs,
+ *    not recalled. Whether the backend reads that bracketed spelling is answered from the shipped `spring-web` jar too.
  *  - NO METHOD CATCHES ANYTHING. Tags refuse more often than notes do (400 a bad name, 403 a tag that is not the caller's,
  *    409 a cap or a clash), and every refusal has to reach `useTagPanel.ts`'s one `catch` with the answer intact. A `try` in
  *    this module would be a second owner of the refusal, and the source count below is what forbids it.
- *  - `removeTagFromNote` RETURNS NOTHING, because `DELETE /tags/notes/{noteId}` is 204 with no body - the only tag write of
- *    these nine that answers nothing, because the fact it reports is the ABSENCE of a link.
+ *  - `removeTagFromNote` RETURNS NOTHING, because `DELETE /tags/notes/{noteId}` is 204 with no body - the only write of the
+ *    eleven that answers nothing, because the fact it reports is the ABSENCE of a link.
  *
- * WHAT THIS FILE CANNOT PROVE, said in its own words: no request is issued here, no backend is reached, and the live reading
- * of these nine addresses belongs to a restarted backend and a browser - neither of which this hand is authorised to take
- * (docs/P8-PLAN.md section 5). A green run below means the CALL is shaped as ruled, not that the server answers it.
+ * WHAT THIS FILE CANNOT PROVE: no request is issued here and no backend is reached, so a green run means the CALL is shaped
+ * as ruled, not that the server answers it. The live reading belongs to a restarted backend and a browser (docs/P8-PLAN.md
+ * section 5).
  */
 
 const apiClientMock = vi.hoisted(() => ({
@@ -49,14 +46,13 @@ const apiClientMock = vi.hoisted(() => ({
   delete: vi.fn(),
 }));
 
-// The request module is replaced wholesale: this file pins WHICH call `TagService` makes, so axios must not be in the room
-// (gotcha G36's rule - no axios enters a test outside `src/api`), and `src/api/client.ts`'s interceptor is not what is under
-// test here.
+// Replaced wholesale: this file pins WHICH call `TagService` makes, so axios must not be in the room (G36 - no axios enters
+// a test outside `src/api`), and `src/api/client.ts`'s interceptor is not what is under test here.
 vi.mock('../client', () => ({ apiClient: apiClientMock }));
 
 /* ------------------------------------------------------------------ *
  * Fixtures. The page shape is the eleven keys `models/Page.ts` writes out from the live reading of 2026-10-29 - an array is
- * NOT a page, which is the whole point of `readListPage`, and `last: true` keeps every "asked once" count meaning one call.
+ * NOT a page, which is the whole point of `readListPage`. `last: true` keeps every "asked once" count meaning one call.
  * ------------------------------------------------------------------ */
 
 function pageOf<T>(rows: T[], pageNumber = 0, pageSize = TABLE_PAGE_SIZE): Page<T> {
@@ -89,9 +85,9 @@ const tagRow = (id = 'tag-1', name = 'URGENT'): Tag => ({
   colorNight: '#79AFFF',
   active: true,
   createDate: '2026-11-09T08:00:00.000Z',
-  /* ADDED 2026-11-10 (`P8` STAGE C, docs/P8-PLAN.md section 63): the seventh field `dto/TagDTO` answers and `models/Tag.ts`
-     now requires. A fixture that left it out would compile no more (`exactOptionalPropertyTypes` is on) and would hand the
-     guard-tested calls an `undefined` counter, which is a DIFFERENT fact from the 0 every row of this database starts at. */
+  /* `revision`: the seventh `dto/TagDTO` field, required by `models/Tag.ts` (stage C 10 Nov). Left out, this fixture would
+     not compile (`exactOptionalPropertyTypes` is on) and the guard-tested calls would get an `undefined` counter - a
+     DIFFERENT fact from the 0 every row of this database starts at. */
   revision: 0,
 });
 
@@ -101,8 +97,8 @@ const linkRow = (noteId: string, tagId = 'tag-1', name = 'URGENT'): TagNoteLink 
   name,
   colorDay: '#1F6FEB',
   colorNight: '#79AFFF',
-  // THE LINK'S OWN counter (2026-11-10, `P8` STAGE C): `dto/TagNoteLinkDTO`'s sixth field, out of `p8_33`'s column, and the
-  // number `removeTagFromNote` below now names. It is the LINK's and not the tag's -- removing one link moves no tag counter.
+  // The LINK's own counter (stage C 10 Nov): `dto/TagNoteLinkDTO`'s sixth field, `p8_33`'s column, the number
+  // `removeTagFromNote` names. It is the link's, not the tag's - removing one link moves no tag counter.
   revision: 0,
 });
 
@@ -124,19 +120,14 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
     apiClientMock.delete.mockReset();
   });
 
-  /* THE COUNT OF THE ADDRESSES, taken off the source text before anything else, because it is the number docs/P8-PLAN.md
-     section 47 got wrong in its own committed-at-the-time prose: that section's bullet says "ten methods" for this module and
-     the file answers NINE (`static async` and `apiClient.` each counted with `split`, G48 - and the file's own header quotes
-     neither needle, per G50). The plan's text stands as written and the correction lives in this run and in the newer plan
-     section, not in a rewrite of section 47. */
+  /* THE COUNT OF THE ADDRESSES, taken off the source text before anything else: `static async` and `apiClient.` each counted
+     with `split` (G48), and the module's own header quotes neither needle bare (G50). Both answer 11 - NINE until stage C
+     10 Nov, and docs/P8-PLAN.md section 47 said "ten methods" while the file answered nine. */
   it('eleven methods, eleven requests, and no second call hidden inside one method', async () => {
-    /* RE-POINTED 2026-11-10 (`P8` STAGE C, `P8` line 899 the tags, docs/P8-PLAN.md section 63; the owner's words, verbatim:
-       "1 Yes 2 one new word row 3 Restore yes, using the revision scheme too, uniform technique" and then "Follow
-       recommendation"): BOTH counts move 9 -> 11. The two methods that joined are the marked read (`listInactiveTags` over
-       `GET /tags/inactive`) and the tag twin of the two restores this app already has (`restoreTag` over `PATCH
-       /tags/{id}/restore`) -- stage B landed both addresses at the backend and no frontend method existed to ask them. THE
-       MEASURED HISTORY OF THIS NUMBER stands as written in this file's own header above: section 47's "ten methods" was wrong
-       at NINE, and this act is the first to move it since. */
+    /* 11 since stage C 10 Nov ("Restore yes, using the revision scheme too, uniform technique" 10 Nov, then "Follow
+       recommendation"). The two that joined are the marked read (`listInactiveTags` over `GET /tags/inactive`) and the tag
+       twin of the restores this app already has (`restoreTag` over `PATCH /tags/{id}/restore`): stage B landed both
+       addresses at the backend with no frontend method to ask them. */
     expect(tagServiceSource.split('static async ').length - 1).toBe(11);
     expect(tagServiceSource.split('apiClient.').length - 1).toBe(11);
 
@@ -149,8 +140,8 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
     await TagService.getNotesCarryingTag('URGENT');
     apiClientMock.get.mockResolvedValue({ data: [linkRow('note-1')] });
     await TagService.getChipsOfNotes(['note-1']);
-    // THE MARKED READ, asked from the SAME `get` stub before the `get` count below is read: it is a PAGE, and it is unwrapped
-    // the way the two other paged reads are (the row further below pins that the CHIP read is not).
+    // THE MARKED READ, asked from the SAME `get` stub before the `get` count below is read: it is a PAGE, unwrapped the way
+    // the two other paged reads are (the row further below pins that the CHIP read is not).
     apiClientMock.get.mockResolvedValue({ data: pageOf<Tag>([]) });
     await TagService.listInactiveTags();
     await TagService.createTag('urgent');
@@ -159,14 +150,13 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
     await TagService.markTagInactive('tag-1', 0);
     await TagService.restoreTag('tag-1', 0);
     await TagService.addTagToNote('note-1', 'URGENT');
-    // THE DETACH, asked last so the DELETE count below reads both deletes of this run: the tag mark above and the link removal
-    // here, which is the write this act guarded.
+    // THE DETACH, asked last so the DELETE count below reads both deletes of this run: the tag mark above and the link
+    // removal here.
     apiClientMock.delete.mockResolvedValue({ status: 204, data: undefined });
     await TagService.removeTagFromNote('note-1', 'URGENT', 0);
 
-    /* THE FOUR COUNTS, re-taken with the two new methods: GET gains the marked read (3 -> 4), PATCH gains the restore (2 -> 3)
-       and DELETE gains the counter-carrying mark (1 -> 2, the second delete of this run being `removeTagFromNote`'s). POST is
-       unchanged at 2, which is the shape of the two create-writes this act deliberately left uncountered. */
+    /* GET 3 -> 4 (the marked read), PATCH 2 -> 3 (the restore), DELETE 1 -> 2 (`removeTagFromNote`'s being the second),
+       POST unchanged at 2: the two create-writes are the ones ruled uncountered. */
     expect(apiClientMock.get).toHaveBeenCalledTimes(4);
     expect(apiClientMock.post).toHaveBeenCalledTimes(2);
     expect(apiClientMock.patch).toHaveBeenCalledTimes(3);
@@ -207,7 +197,7 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
   });
 
   /* THE CHIP READ, pinned three ways, because this is the address most likely to be "fixed" into a paged one by a later hand
-     that copies the two reads above it. (1) the params object carries the ARRAY, (2) an ARRAY body comes back as the array --
+     copying the two reads above it: (1) the params object carries the ARRAY, (2) an ARRAY body comes back as the array -
      `readListPage` is not applied and would answer an empty page, (3) an unreadable body answers `[]` and not a crash. */
   it('GET /tags/ofNotes asks once with the array, and readListPage is NOT applied to it', async () => {
     apiClientMock.get.mockResolvedValue({ data: [linkRow('note-1'), linkRow('note-2', 'tag-2', 'LATER')] });
@@ -237,15 +227,10 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
     expect(apiClientMock.get).not.toHaveBeenCalled();
   });
 
-  /* THE `notes` ARRAY, MEASURED ON THE AXIOS THIS PROJECT INSTALLS and not recalled: `params` holding an array is written as
-     one bracketed parameter per entry (`notes%5B%5D=`), which is PHP's spelling rather than the plain repeated
-     `notes=ID&notes=ID` the backend's own javadoc spells. Whether the shipped resolver reads the bracketed form is answered
-     from the jar this build resolves, in the next row - not from a memory of what Spring usually does. The measurement is
-     taken with axios's OWN `getUri`, which runs the default parameter serializer without sending anything.
-     Corrected 19 Dec 2026: the axios this project installs today is 1.22.0 -- frontend/notenode-app/package.json:23;
-     1.21.0 was the pin of the day this test was written. The test-name token "(axios 1.21.0, no request sent)"
-     below is left whole as its name, and so is the "(1.21.0)" in this file's header bullet; the same test re-ran
-     green against 1.22.0 at the 19 Dec 2026 gate run. */
+  /* THE `notes` ARRAY, MEASURED ON THE INSTALLED AXIOS and not recalled: `params` holding an array is written as one
+     bracketed parameter per entry (`notes%5B%5D=`) - PHP's spelling, not the plain repeated `notes=ID&notes=ID` the
+     backend's own javadoc spells. axios's OWN `getUri` runs the default parameter serializer without sending anything.
+     (1.21.0 at writing, 1.22.0 since 19 Dec, `package.json:23`; the test name below keeps the old token as its name.) */
   it('what axios makes of the `notes` array is measured, not assumed (axios 1.21.0, no request sent)', () => {
     const url = axios.getUri({ url: '/tags/ofNotes', params: { notes: ['note-1', 'note-2'] } });
 
@@ -256,20 +241,17 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
     );
   });
 
-  /* THE OTHER SIDE OF THAT MEASUREMENT, read out of the shipped jar rather than out of a framework rumour. The backend half of
-     this act is Java in the working tree, uncommitted and UNDEPLOYED, and this hand runs no `psql`, no restart and no request
-     -- so the question "does `@RequestParam(name = "notes")` see a bracketed parameter" has exactly one honest source left on
-     this machine: `javap -c` over `spring-web-7.0.10.jar` (the spring-framework version this build resolves, named in
-     `backend/pom.xml` line 15), whose `RequestParamMethodArgumentResolver.resolveName` answers `getParameterValues(name)` and
-     then, when that is null, `getParameterValues(name + "[]")` -- the concat recipe in that class's BootstrapMethods table is
-     the one-character-then-`[]` form. That is a bytecode reading, not a live request, and the live reading still belongs to
-     the restarted backend. It is written here because the alternative is inheriting a rumour. */
+  /* THE OTHER SIDE OF THAT MEASUREMENT, out of the shipped jar rather than a framework rumour: the backend half is
+     uncommitted and UNDEPLOYED and this hand runs no `psql`, restart or request, so "does `@RequestParam(name = "notes")`
+     see a bracketed parameter" has one honest source left here - `javap -c` over `spring-web-7.0.10.jar` (the version this
+     build resolves, `backend/pom.xml` line 15), whose `RequestParamMethodArgumentResolver.resolveName` answers
+     `getParameterValues(name)` and then, when that is null, `getParameterValues(name + "[]")`. A bytecode reading: the live
+     reading still belongs to the restarted backend. */
   it('and the shipped resolver is read from the jar this build resolves, in the same words the backend half spells (bytecode, not a request)', () => {
-    // The backend's own spelling of the same address, read as text out of the Java that stage 2 wrote.
+    // The module under test names the address itself - the same spelling the backend half's javadoc gives.
     expect(tagServiceSource).toContain('/tags/ofNotes');
-    // Two facts, both measured, both pinned as text so a later hand re-measures them instead of inheriting them:
-    //   axios  -> `notes[]=ID` per id (the row above),
-    //   spring-web 7.0.10 -> `getParameterValues("notes[]")` as the fallback of `resolveName` (this file's header).
+    // Both sides pinned as text so a later hand re-measures instead of inheriting: axios -> `notes[]=ID` per id (the row
+    // above), spring-web 7.0.10 -> `getParameterValues("notes[]")` as `resolveName`'s fallback (the block above).
     expect(axios.getUri({ url: '/x', params: { notes: ['a'] } })).toContain('notes%5B%5D=a');
   });
 
@@ -292,11 +274,10 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
     await TagService.renameTag('tag-1', 'NOW', 7);
     await TagService.recolourTag('tag-1', null, null, 0);
 
-    /* RE-POINTED 2026-11-10 (`P8` STAGE C): both bodies gained the `revision` key, because both writes are now GUARDED writes
-       (`TagService#renameTag` / `#recolourTag` name a claimed counter or the backend answers 400 before it looks at a row, and
-       answers 409 when the number lost). The `7` on the rename is the point of the row: the body carries THE NUMBER THE CALLER
-       READ, not a number this module invents -- `useTagPanel.ts` hands it over from the stored row, and no method here has a
-       default for it. The pair half of this row is unchanged: both faces, both keys, one request. */
+    /* The `revision` key in both bodies is the guard stage C 10 Nov put on both writes: name a counter or the backend answers
+       400 before it looks at a row, and 409 when the number lost. The `7` on the rename is the point of the row: the body
+       carries THE NUMBER THE CALLER READ, not one this module invents - `useTagPanel.ts` hands it over from the stored row,
+       and no method here has a default for it. */
     expect(apiClientMock.patch).toHaveBeenNthCalledWith(1, '/tags/tag-1/name', { name: 'NOW', revision: 7 });
     // Both faces, both keys, one request: half a pair is refused by `TagService#recolourTag` and by `p8_30`'s CHECK before
     // it can ever be written, so this module has no single-face spelling to send.
@@ -307,11 +288,11 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
     });
   });
 
-  /* THE MARKED READ AND THE RESTORE, pinned as requests because no other file of this suite reads them and no live reading of
-     either has ever been taken (docs/P8-PLAN.md section 63 names the restart and the login those readings need). WHY TWO
-     ANSWERS OF `restoreTag` ARE PINED AND NOT ONE: `RestoreOutcome` answers 200 WITH the row when the write happened and 204
-     with NO body when the tag was already active, and a caller that could not tell them apart would either invent a row out of
-     an empty answer or forget that a marked list still holds a row the backend says is not marked. */
+  /* THE MARKED READ AND THE RESTORE, pinned as requests because no other file of this suite reads them and no live reading
+     of either has been taken (they need a restart and a login - docs/P8-PLAN.md section 63). WHY TWO ANSWERS OF
+     `restoreTag`: `RestoreOutcome` answers 200 WITH the row when the write happened and 204 with NO body when the tag was
+     already active, and a caller that could not tell them apart would invent a row out of an empty answer or forget that a
+     marked list still holds a row the backend says is not marked. */
   it("GET /tags/inactive is the marked read: paged, unwrapped like the picker's list, and asked with nothing but page and size", async () => {
     apiClientMock.get.mockResolvedValue({ data: pageOf<Tag>([{ ...tagRow('tag-1', 'OLD'), active: false }], 0, 200) });
 
@@ -333,7 +314,7 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
     expect(written?.revision).toBe(4);
 
     // THE 204: no body, so `Tag | null` and not `Tag`. A `Tag` here would be this module inventing a row for an answer that
-    // carried none, which is the failure mode `src/models/Page.ts`'s unwrap refuses on the read side of the same API.
+    // carried none - the failure mode `src/models/Page.ts`'s unwrap refuses on the read side of the same API.
     apiClientMock.patch.mockResolvedValueOnce({ status: 204, data: undefined });
 
     const alreadyActive = await TagService.restoreTag('tag-2', 0);
@@ -347,11 +328,9 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
 
     const tag = await TagService.markTagInactive('tag-1', 0);
 
-    /* RE-POINTED 2026-11-10 (`P8` STAGE C): the delete now CARRIES A BODY, `{ data: { revision } }`, so the "one argument" half
-       of this row became a two-argument half and the contrast named in it is no longer the absence of a `data` half but the
-       ANSWER each delete gives back: this one answers the MARKED row (200), `removeTagFromNote` below answers NOTHING (204).
-       The answer half of the row is unmoved -- a marked tag is answered and not erased, and this module can make it nothing
-       else, because this application has no purge. */
+    /* The delete CARRIES A BODY (`{ data: { revision } }`, stage C 10 Nov), so this row pins TWO arguments, and the contrast
+       it names is the ANSWER each delete gives back: this one answers the MARKED row (200), `removeTagFromNote` below answers
+       NOTHING (204). A marked tag is answered and not erased - this application has no purge. */
     expect(apiClientMock.delete).toHaveBeenCalledWith('/tags/tag-1', { data: { revision: 0 } });
     expect(apiClientMock.delete.mock.calls[0]?.length).toBe(2);
     expect(tag.active).toBe(false);
@@ -370,29 +349,27 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
 
     const result = await TagService.removeTagFromNote('note-1', 'URGENT', 5);
 
-    /* RE-POINTED 2026-11-10 (`P8` STAGE C, on this hand's named shape and the owner's word "Follow recommendation" -- carry the
-       number on the chip read, guard the DETACH only): the body now carries `revision` beside `name`, out of
-       `TagNoteLink.revision` (the column `setup/sql/p8_33_revisionOnNoteTag.SQL` gave `public.note_tag`) and not out of the tag
-       row. The 204-with-no-body half of the row stands exactly as written: the fact this call reports is the ABSENCE of a link.
-       `5` and not `0` is deliberate -- the number a chip carries is the number its own read answered, and the counter a
-       re-attached pair starts at is a fact of `useTagPanel.ts` and `model/NoteTag`, named there and not dressed up here. */
+    /* `revision` beside `name` (stage C 10 Nov), out of `TagNoteLink.revision` - the column
+       `setup/sql/p8_33_revisionOnNoteTag.SQL` gave `public.note_tag`, not the tag row ("Follow recommendation" 10 Nov: carry
+       the number on the chip read, guard the DETACH only). The 204-with-no-body half stands: the fact this call reports is
+       the ABSENCE of a link. `5` and not `0` is deliberate - a chip carries the number its own read answered, and what a
+       re-attached pair starts at is a fact of `useTagPanel.ts` and `model/NoteTag`, named there. */
     expect(apiClientMock.delete).toHaveBeenCalledWith('/tags/notes/note-1', { data: { name: 'URGENT', revision: 5 } });
     expect(result).toBeUndefined();
   });
 
-  /* THE REFUSAL PATH, pinned as PASSAGE rather than as handling: the 400 / 403 / 409 refusals of these nine have to arrive at
-     `features/tags/useTagPanel.ts`'s one `catch` with the answer intact, because that file prints the backend's own `detail`.
-     A `try` here would be a second owner of a refusal, and the two pins below are the absence of one. */
+  /* THE REFUSAL PATH, pinned as PASSAGE rather than as handling: the 400 / 403 / 409 refusals of these addresses have to
+     arrive at `features/tags/useTagPanel.ts`'s one `catch` with the answer intact, because that file prints the backend's own
+     `detail`. A `try` here would be a second owner of a refusal, and the pins below are the absence of one. */
   it('no method catches: a refusal reaches the caller with the answer it carried', async () => {
-    /* THE THREE COUNTS OF THE SAME ABSENCE, because a bare `catch` over this file answers 2 and both occurrences are the
-       header's prose ("No method here catches any of it", "a `catch` at the call site in `useTagPanel.ts` shows the sentence").
-       G50 again: the shaped needles - what a real handler would leave - are the ones that answer 0. */
+    /* THE SHAPED NEEDLES OF THE SAME ABSENCE - what a real handler would leave. A needle only prose could satisfy would test
+       wording, not code (G50). */
     expect(tagServiceSource.split('try').length - 1).toBe(0);
     expect(tagServiceSource.split('catch (').length - 1).toBe(0);
     expect(tagServiceSource.split('.catch').length - 1).toBe(0);
-    /* RE-POINTED 2026-11-10 (`P8` STAGE C): 2 -> 3, and the third is prose and not a handler -- the header paragraph this act
-       wrote says out loud that no method here catches a 400 or a 409 and names where the sentence is printed. G50 again: the
-       THREE shaped needles above still answer 0, which is the half of this row that is a claim about code. */
+    /* The bare `catch` over the module answers 3 and ALL THREE are its header prose ("No method here catches any of it",
+       "a `catch` at the call site in `useTagPanel.ts` shows the sentence", "no method here catches either"). The shaped
+       needles above answering 0 is the half of this row that is a claim about code. */
     expect(tagServiceSource.split('catch').length - 1).toBe(3);
 
     const refusal = Object.assign(new Error('Request failed with status code 409'), {
@@ -404,9 +381,9 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
 
     await expect(TagService.addTagToNote('note-1', 'URGENT')).rejects.toThrow('Request failed with status code 409');
 
-    // The refusal object is handed over untouched - `readTagRefusalDetail` is what reads its `detail` in
-    // `features/tags/useTagPanel.ts`, and it can only do that if this module did not rebuild the error on the way out. The
-    // second call below is the same stub, asked directly, to pin the SHAPE the caller finds.
+    // The refusal object travels untouched: `readTagRefusalDetail` reads its `detail` in `features/tags/useTagPanel.ts` and
+    // can only do that if this module did not rebuild the error on the way out. The second call below asks the same stub
+    // directly, to pin the SHAPE the caller finds.
     const shapeFromTheCallSite = await TagService.addTagToNote('note-1', 'AGAIN').then(
       () => 'answered',
       (error: unknown) => (error as { response?: { data?: { detail?: string } } }).response?.data?.detail,
@@ -416,23 +393,19 @@ describe('src/api/endpoints/tagService.ts (P8 line 899 STAGE 2, 2026-11-09)', ()
   });
 
   it('the page unwrap belongs to the three PAGED reads only, and the source says so (the chip read holds no `readListPage<`)', () => {
-    /* THE COUNTS OF THIS ROW, re-taken 2026-11-10 (`P8` STAGE C): THREE call sites now (`readListPage<Tag>` twice -- the
-       picker's list and the MARKED list -- and `readListPage<Note>` once) and SIX mentions of the bare name: one import line,
-       the three calls, and the module's own header paragraph, which quotes the word twice while explaining why the chip read
-       holds none of it (G50 -- the shaped needle is the one a call leaves). THE CLAIM OF THIS ROW IS UNMOVED and it is the
-       reason the marked read joined the paged family and the chip read did not: an unwrapped array would answer an EMPTY page
-       and a chip list would vanish. */
+    /* THREE call sites (`readListPage<Tag>` twice - the picker's list and the MARKED list - and `readListPage<Note>` once)
+       and SIX mentions of the bare name: the import, the three calls, and the module's own header paragraph, which spells
+       the name twice while explaining why the chip read holds none of it (G50 - the shaped needle is what a call leaves). Why
+       the marked read joined the paged family and the chip read did not: an unwrapped array answers an EMPTY page and a chip
+       list vanishes. */
     expect(tagServiceSource.split('readListPage<').length - 1).toBe(3);
     expect(tagServiceSource.split('readListPage<').length - 1).toBe(3);
     expect(tagServiceSource.split('readListPage').length - 1).toBe(6);
-    // The chip read is the odd one out on purpose, and the reason is its own header paragraph.
-    /* THE BOUNDS OF THIS SLICE MOVED 2026-11-10 (`P8` STAGE C), and the reason is the trap this file names in its own header:
-       the needle was looking for a NAME and a name is not a call. The header paragraph the previous act wrote (2026-11-10,
-       `P8` STAGE B/C, naming which writes carry a counter) spells `createTag` in PROSE above the methods, so the old pair of
-       `indexOf` bounds cut an EMPTY slice and the assertion below answered the emptiness rather than the chip read. THE NEEDLES
-       ARE NOW THE DEFINITIONS - `static async getChipsOfNotes` to `static async createTag` - which is the shaped spelling a
-       method leaves and the same rule G50 gives every other count in this file. THE CLAIM IS UNMOVED: the chip read holds no
-       page unwrap and still names its own address. */
+    // The chip read is the odd one out on purpose, and the reason is the module's own header paragraph.
+    /* THE BOUNDS ARE THE DEFINITIONS - `static async getChipsOfNotes` to `static async createTag`, the shaped spelling a
+       method leaves (G50). A NAME is not a call: the module's header spells `createTag` in prose above the methods, so bounds
+       on the bare name cut an EMPTY slice and the assertion below answered the emptiness rather than the chip read. The chip
+       read holds no page unwrap and still names its own address. */
     const chipRead = tagServiceSource.slice(
       tagServiceSource.indexOf('static async getChipsOfNotes'),
       tagServiceSource.indexOf('static async createTag'),

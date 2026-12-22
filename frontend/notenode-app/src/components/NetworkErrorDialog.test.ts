@@ -3,23 +3,21 @@ import { describe, expect, it } from 'vitest';
 /*
  * 2026-10-31, item 26 (your word "Allowed to do variant B") - the two frames `NetworkErrorDialog.vue` now draws.
  *
- * WHY THIS FILE EXISTS AND WHY IT READS THE COMPONENT AS TEXT. This suite has no component renderer (no
- * `@vue/test-utils` in `package.json`, and `src/api/client.test.ts` names the reason: no `node:fs`, a DOM tsconfig),
- * so a dialog is pinned the way every other dialog in this folder is pinned - `RestoreRefusalDialog.test.ts` and
- * `PropertiesDialog.test.ts` read `?raw` and count markup. On top of that the DECISION is pinned where it is owned, in
- * `src/api/revisionAdoption.test.ts`, and where it is written, in `src/api/client.test.ts`: what is left for this file
- * to prove is the drawing, which is markup, which is what `?raw` measures.
+ * WHY THE COMPONENT IS READ AS TEXT: no component renderer (no `@vue/test-utils` in `package.json`, and
+ * `src/api/client.test.ts` names the reason: no `node:fs`, a DOM tsconfig), so this dialog is pinned as every other
+ * dialog in the folder is - `?raw` markup counts, as in `RestoreRefusalDialog.test.ts` and
+ * `PropertiesDialog.test.ts`. The DECISION is pinned in `src/api/revisionAdoption.test.ts` and written in
+ * `src/api/client.test.ts`; only the drawing is left here.
  *
- * WHAT WAS MEASURED BEFORE THIS FILE WAS WRITTEN (docs/P5-ITEM26-STOP-2026-10-31-1105.md, reading T1): a ROOT folder
- * move, `PATCH /notenodes/c0b38e2c…/move/563c8cf1…`, answered 409 with the root sentence in the body, and the screen
- * drew `Network Error` / "A network error occurred" / "Error Message: This folder is a root of the tree…". The frame
- * asserted a transport failure that did not happen. The rows below pin that both frames exist, that the shipped one is
- * unchanged word for word, and that the new one adds no sentence of its own.
+ * MEASURED FIRST (docs/P5-ITEM26-STOP-2026-10-31-1105.md, reading T1): a ROOT folder move,
+ * `PATCH /notenodes/c0b38e2c…/move/563c8cf1…`, answered 409 with the root sentence in the body and the screen drew
+ * `Network Error` / "A network error occurred" / "Error Message: This folder is a root of the tree…" - a transport
+ * claim about an answer that arrived. These rows pin that both frames exist, that the shipped one is unchanged word
+ * for word, and that the new one adds no sentence.
  *
- * WHAT NEEDLES ARE BUILT FROM PIECES (G36 / G50 / G54): the import-shaped ones. This file reads ONE source, so a plain
- * needle could only ever match that source - but the project's rule is that an import-shaped needle is spelled from
- * pieces everywhere, including in a file that cannot match itself, so the next reader gets the same count for the same
- * reason as in every other file of this suite.
+ * The import-shaped needles are built from PIECES (G36 / G50 / G54): this file reads ONE source, so a plain
+ * import-shaped needle could only ever match itself, and the suite spells them from pieces even where a file cannot
+ * match itself.
  */
 import dialogSource from './NetworkErrorDialog.vue?raw';
 
@@ -34,10 +32,9 @@ const templateBlock = (source: string) => source.slice(source.indexOf('<template
 
 const template = templateBlock(dialogSource);
 
-/* `R8.3` (2026-11-07, the owner's word "The dialogs are not done, do it"): the Close button's WORD moved into
- * `src/i18n/messages.ts`, which is what `common.button.close.label` was created for -- the same button of SIX
- * dialogs. The markup fragment is otherwise this dialog's own, so it is spelled here in two pieces (G36) and the
- * two files that borrow this shape count the same fragment. */
+/* `R8.3` (2026-11-07, the owner's word "The dialogs are not done, do it"): only the Close button's WORD moved,
+ * into the row SIX dialogs share (`common.button.close.label` in `src/i18n/messages.ts`). The fragment is this
+ * dialog's own, spelled in two pieces (G36), and the two files borrowing the shape count it the same way. */
 const CLOSE_BUTTON_MARKUP = [
   `<q-btn dense size="md" flat :label="msg('common.button.close.label')" `,
   'v-close-popup />',
@@ -46,32 +43,29 @@ const CLOSE_BUTTON_MARKUP = [
 describe('NetworkErrorDialog.vue - the frame a failure deserves (2026-10-31, item 26)', () => {
   it('draws TWO headlines, chosen from the kind the interceptor recorded, and one of them is the shipped word', () => {
     expect(count(template, '{{ headline }}')).toBe(1);
-    // RE-POINTED 2026-11-07 (`R8.3`, the dialogs tranche): the two headline WORDS are no longer spelled in this
-    // component -- they are asked, `msg('dialog.networkError.refused.label')` for a refusal and
-    // `msg('dialog.networkError.title.label')` for a failure with no answer. The claim is unchanged: the file still
-    // holds a choice between exactly two headlines, and the shipped one still exists. 1 became 1, on a new needle.
+    // RE-POINTED 2026-11-07 (`R8.3`): the headline WORDS moved to the dictionary -
+    // `msg('dialog.networkError.refused.label')` for a refusal, `msg('dialog.networkError.title.label')` for no answer.
+    // 1 -> 1 on new needles: still a choice between exactly two headlines, shipped one still present.
     expect(count(dialogSource, "msg('dialog.networkError.refused.label')")).toBe(1);
     expect(count(dialogSource, "msg('dialog.networkError.title.label')")).toBe(1);
-    // One headline in the markup: the dialog does not carry two cards or two headings, it carries one heading and a
-    // choice between two words for it.
+    // One heading, not two cards or two headings: one heading with a choice between two words for it.
     expect(count(template, 'text-h6')).toBe(1);
   });
 
   it("keeps the `noAnswer` frame's shipped wording word for word, because a real network failure must read as it always read", () => {
-    // RE-POINTED 2026-11-07 (`R8.3`): the shipped wording is the same wording, held in the dictionary rows
-    // `dialog.networkError.body.copy` ('A network error occurred' / 'Une erreur réseau est survenue') and
-    // `dialog.networkError.messageLabel.label` ('Error Message:' / "Message d'erreur :"). The English side is pinned
-    // AS TEXT in `src/i18n/messages.test.ts`, so "word for word" is still proved -- just not in this file.
+    // RE-POINTED 2026-11-07 (`R8.3`): the same wording, now dictionary rows `dialog.networkError.body.copy`
+    // ('A network error occurred') and `dialog.networkError.messageLabel.label` ('Error Message:'), whose English side
+    // is pinned as text in `src/i18n/messages.test.ts` - "word for word" is still proved, just not here.
     expect(count(template, "msg('dialog.networkError.body.copy')")).toBe(1);
     expect(count(template, "msg('dialog.networkError.messageLabel.label')")).toBe(1);
-    // Both lines are drawn only for the frame they were written for - which is why a refusal cannot reach them.
+    // Drawn only for the frame they were written for - which is why a refusal cannot reach them.
     expect(count(template, 'v-if="!refusal"')).toBe(2);
   });
 
   it("draws the `refusal` frame as ONE paragraph: the answer's own words, and nothing added under them", () => {
-    /* Your word of 2026-10-28 on `RestoreRefusalDialog.vue` ("what the fuck is this sentence in the dialog, remove this
-       crap"), pinned there as one `<p>` and not two. The refusal frame obeys the same ruling: no invented explanation
-       beside the sentence the service wrote. */
+    /* Your word of 2026-10-28 on `RestoreRefusalDialog.vue` ("what the fuck is this sentence in the dialog, remove
+       this crap"), pinned there as one `<p>` and not two; the refusal frame obeys the same ruling - no invented
+       explanation beside the sentence the service wrote. */
     expect(count(template, '<p v-if="refusal">{{ message }}</p>')).toBe(1);
     expect(count(template, '<p')).toBe(3); // two under the network frame, one under the refusal frame
   });
@@ -95,8 +89,8 @@ describe('NetworkErrorDialog.vue - the frame a failure deserves (2026-10-31, ite
     expect(count(dialogSource, 'computed(')).toBe(3); // refusal, headline and the v-model proxy - no fourth decision
     expect(count(dialogSource, 'ref(')).toBe(0);
     expect(count(dialogSource, 'watch(')).toBe(0);
-    // The component is told which kind it is; it is not the file that asks the question. Call-shaped needles (G50):
-    // this file's own header NAMES `refusalSentence` in prose, and prose is not a call.
+    // The component is told which kind it is; it does not ask the question. Call-shaped needles (G50): the component's
+    // own header prose names `refusalSentence`, so each needle is spelled name + '(' and counts calls, not prose.
     expect(count(dialogSource, ['refusalSentence', '('].join(''))).toBe(0);
     expect(count(dialogSource, ['failureFrameFor', '('].join(''))).toBe(0);
     for (const forbidden of [AXIOS_FROM, CLIENT_IMPORT, 'api/endpoints', 'defineStore', 'axios']) {

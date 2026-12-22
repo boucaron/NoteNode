@@ -73,6 +73,20 @@ export const EXPECTED_LINES: Record<string, number> = {
   'features/trash/useTrashPanel.ts': 253,
   'features/trash/trashLabels.ts': 37,
 
+  // The assistant dictionary, SPLIT 2026-12-21 at the 250-line aim: `app.ts` stood 945 lines and became the facade,
+  // ONE key list and nine per-locale row files. Pinned in `features/assistant/i18n/appRows.test.ts`.
+  'features/assistant/i18n/app.ts': 112,
+  'features/assistant/i18n/appKeys.ts': 109,
+  'features/assistant/i18n/rows/de_DE.ts': 98,
+  'features/assistant/i18n/rows/en_US.ts': 99,
+  'features/assistant/i18n/rows/es_ES.ts': 98,
+  'features/assistant/i18n/rows/fr_FR.ts': 99,
+  'features/assistant/i18n/rows/ja_JP.ts': 98,
+  'features/assistant/i18n/rows/ko_KR.ts': 98,
+  'features/assistant/i18n/rows/pt_BR.ts': 98,
+  'features/assistant/i18n/rows/ru_RU.ts': 98,
+  'features/assistant/i18n/rows/zh_CN.ts': 98,
+
   // The note and node dialog openers.
   'features/note/useNoteConfirmHandlers.ts': 254,
   'features/note/useNoteRenameAndMoveDialogs.ts': 291,

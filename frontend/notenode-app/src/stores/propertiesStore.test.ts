@@ -6,29 +6,24 @@ import { usePropertiesStore } from './propertiesStore';
 import type { Note } from '../models/Note';
 import type { NoteNode } from '../models/NoteNode';
 
-// Vite `?raw` (the `src/api/client.test.ts` pattern): two of this file's claims are about SOURCE TEXT - that the store
-// holds a subject and no sentences, and that it reaches no request library and no other store.
+// Vite `?raw` (the `src/api/client.test.ts` pattern): two claims here are SOURCE TEXT - the store holds a subject and
+// no sentences, and reaches no request library and no other store.
 import storeSource from './propertiesStore?raw';
 
 /*
- * ITEM 28 (2026-10-30, docs/P5-PLAN.md section 2, your word "1 both") — the ONE subject the `Properties` dialog shows.
- * Two menu groups open that dialog over two different selections in two different stores, so the subject needs one
- * owner (D26 rule 2); the store is that owner and the dialog mounted once by `src/components/BrowseOtherDialogs.vue`
- * reads it there.
+ * ITEM 28 (2026-10-30, docs/P5-PLAN.md section 2, your word "1 both") — the ONE subject the `Properties` dialog shows:
+ * two menu groups open it over two selections in two different stores, so the subject needs one owner (decision D26
+ * rule 2). This store is it, and the dialog that `src/components/BrowseOtherDialogs.vue` mounts ONCE reads it there.
  *
- * WHAT THIS HARNESS PROVES. The store is DRIVEN: a real Pinia, the real actions, the real state. Three claims are real
- * risks rather than formalities:
- *  - a row with no identifier writes NOTHING. `Note.id` is typed `string | null` precisely because such a row exists in
- *    this application (a note created by a dialog whose answer had no body), and a dialog with nothing to name would be
- *    a dialog printing an empty identifier as if it were a fact.
- *  - `close` writes `null`, and it is the ONLY way a person clears it: Quasar's own close popup calls it, so the subject
- *    and "is the dialog open" cannot be out of step. There is no second boolean to drift against, and the source pin
- *    below counts that absence.
- *  - THE SUBJECT IS A REFERENCE TO THE ROW, NOT A COPY OF IT. `Note` rows are the very objects `notesStore` renders and
- *    patches in place (`patchRow` / `Object.assign`, D-2), and a folder row is the same `NoteNode` the tree and its
- *    index share (`src/models/TreeNode.ts`, D-1 closed that way in P4.4). Copying the fields would make the dialog show
- *    the row as it was when the entry was clicked — through a rename or a save that happened while it was open. The
- *    reference is pinned by identity AND by a write made to the row after the subject was taken.
+ * DRIVEN harness: real Pinia, real actions, real state. Three claims here are real risks, not formalities:
+ *  - a row with no identifier writes NOTHING: `Note.id` is `string | null` because such a row exists (a dialog answer
+ *    with no body), and a dialog with nothing to name must not print an empty identifier as a fact;
+ *  - `close` writes `null` and is the ONLY clear a person has — Quasar's own close popup calls it — so subject and
+ *    open state cannot drift; no second boolean exists, which the source pin below counts as an absence;
+ *  - THE SUBJECT IS A REFERENCE TO THE ROW, NOT A COPY: `notesStore` patches these very `Note` objects in place
+ *    (`patchRow` / `Object.assign`, D-2) and a folder row is the same `NoteNode` the tree and its index share
+ *    (`TreeNode.ts`, D-1 closed that way in P4.4). A copy would show the row as of the click, through a rename or
+ *    save made while the dialog was open — hence identity AND a write after the subject was taken.
  *
  * What this file does NOT prove: what the dialog draws from the subject (its own test file pins the shape) and what a
  * person sees when a menu entry is clicked, which is your browser reading and none has been taken of this piece.
@@ -65,7 +60,7 @@ describe('propertiesStore — one subject, one owner, no copy', () => {
   it('nothing was asked for: the subject starts null, and null is ALSO the close', () => {
     expect(store.subject).toBeNull();
 
-    // Closing something that was never opened writes the same name. There is no "was it open" second state to unwind.
+    // Closing what was never opened writes the same name: no "was it open" second state to unwind.
     store.closeProperties();
 
     expect(store.subject).toBeNull();
@@ -108,13 +103,12 @@ describe('propertiesStore — one subject, one owner, no copy', () => {
 
     const subject = store.subject!;
 
-    // Identity, first: the very object, read through `toRaw` because a Pinia state read hands back a reactive proxy
-    // (G48's trap: a `toBe` on the proxy and the raw object answer differently).
+    // Identity first: the very object, through `toRaw` — a Pinia state read hands back a reactive proxy, and G48's trap
+    // is that `toBe` on the proxy and on the raw object answer differently.
     expect(toRaw(subject.row)).toBe(row);
 
-    // Then the claim the identity is FOR: a write that lands after the entry was clicked reaches the subject, because
-    // the subject is the row the table patches in place. A copy of the fields would have frozen `first-name` in the
-    // dialog while the table moved on to `second-name`.
+    // What the identity is FOR: a write landing after the click reaches the subject because the subject IS the row the
+    // table patches in place. A copy would have frozen `first-name` while the table moved to `second-name`.
     row.lastChangedBy = 'second-name';
     row.revision = 7;
 
@@ -155,8 +149,8 @@ describe('propertiesStore — one subject, one owner, no copy', () => {
   });
 });
 
-/* Needles built from pieces (G36 / G50): this store's own header names the words and the files it refuses to hold, so
-   an assertion that spelled them plainly would be counting prose. */
+/* Needles built from pieces (G36 / G50): the store's own header names the words and files it refuses to hold, so a
+   plainly spelled assertion would count prose. */
 const NO_BODY_STRING = "'nobody'";
 const NO_MOMENT_STRING = "'never'";
 const AXIOS_FROM = ['from', "'axios'"].join(' ');
@@ -169,8 +163,8 @@ describe('what this store is NOT (the boundaries its own header claims)', () => 
   it('it holds a subject and no sentences: no `nobody` / `never` literal, and no import of the file that owns them', () => {
     expect(storeSource).not.toContain(NO_BODY_STRING);
     expect(storeSource).not.toContain(NO_MOMENT_STRING);
-    // The words are printed by `../features/changeAttribution/changeLabels.ts` — by the DIALOG, not by the store. This
-    // file could import it and does not, which is the difference between holding a subject and holding an account.
+    // `nobody` / `never` are printed by `../features/changeAttribution/changeLabels.ts` — by the DIALOG, not the store.
+    // This file could import it and does not: the store holds a subject, not an account.
     expect(storeSource).not.toContain(LABELS_IMPORT);
   });
 
@@ -184,8 +178,8 @@ describe('what this store is NOT (the boundaries its own header claims)', () => 
   });
 
   it('there is no second open-flag: the subject IS the open state, pinned as the absence of a `visible` field', () => {
-    // `src/components/PropertiesDialog.vue` derives `visible` as a getter over this subject. A boolean here would be a
-    // second name for one fact — the pair that drifts.
+    // `PropertiesDialog.vue` derives `visible` as a getter over this subject; a boolean here would be a second name for
+    // one fact — the pair that drifts.
     expect(storeSource).not.toContain(VISIBLE_FIELD);
     expect(storeSource).toContain('subject: null');
   });
