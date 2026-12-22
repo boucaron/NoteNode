@@ -25,7 +25,7 @@ export const EXPECTED_LINES: Record<string, number> = {
   // The flag reader, the locale table, the dictionary composer.
   'flags.ts': 90,
   'i18n/locale.ts': 280,
-  'i18n/messages.ts': 308,
+  'i18n/messages.ts': 283,
 
   // The menu: the two group files and the component that renders them.
   'features/ui/menuGroups.ts': 329,
