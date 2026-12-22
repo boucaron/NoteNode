@@ -140,6 +140,25 @@
          `DesktopLayout.vue:95`, stands at :183 now (that file grew to 408 lines). WHAT THIS BLOCK DOES NOT DO: 0 test
          file moved, 0 count re-pointed, 0 needle of the block above touched -- it only puts today's numbers where a
          reader of this file can reach them. -->
+    <!-- THE POINTERS OF THE RE-TAKE BLOCK ABOVE, RE-TAKEN AGAIN 2026-12-22 IN NEW TEXT BESIDE IT -- same house rule:
+         both blocks above stand byte-intact as the records of the stops that wrote them, and this one only puts
+         today's numbers where a reader of this file can reach them. WHAT MOVED SINCE 2026-12-18, each line read
+         whole rather than remembered:
+         1. `useLayoutPanels.ts` grew 612 -> 854 lines: the flag the re-take block puts at :345 stands at :475
+            today, its only writer `toggleAssistant` at :709 (was :463; the write itself at :710),
+            `nextMobileMode` at :127 (was :114) and `modeLabelFor` at :141 (was :131). The claims stand: one flag,
+            one writer.
+         2. `useBrowseComposition.test.ts`: the row answering 2 stands at :375 (was :397) and the cap row at :288
+            (was :299); the headroom the block put at "exactly 1" was superseded by a committed re-point inside
+            that test on 2026-12-19 (1 -> 9, the view 199 -> 191; the census row carries 191). The two bindings it
+            pins still stand at `src/views/BrowseView.vue:23` and `:51`.
+         3. `useLayoutPanels.test.ts`: the row pinning the word stands at :136 (was :122), inside the test named
+            "names the active panel on a narrow screen" at :133 (was :119). The claim is unchanged: that half
+            still answers the word.
+         4. `DesktopLayout.vue` stood at 408 lines at the re-take and stands at 361 today: the gate the block
+            puts at :183 stands at :148. ONE POINTER DID NOT MOVE, re-read line for line: `BrowseChrome.vue:38-47`
+            carrying `gt-sm` at :39 reads exact today. WHAT THIS BLOCK DOES NOT DO: 0 test file moved, 0 count
+            re-pointed, 0 needle of either block above touched. -->
     <div v-show="mobileMode === 'assistant'" class="col-12">
       <!-- THE 2026-12-18 HEIGHT, on the owner's ordered word, verbatim: "there is no vertical scroller in the
            assistant panel, and the assistant panel is not taking the full width, there is a gap, fix that". NEITHER HALF
