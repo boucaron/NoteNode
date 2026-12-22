@@ -1,57 +1,36 @@
 import { defineStore } from 'pinia';
 
-/**
- * THE TWO "SHOW DELETED" TICKS AND THE TWO SENTENCES A REFUSED RESTORE ANSWERED (2026-10-26,
- * `docs/P5-PLAN.md` item 21, your word: "I want to add a checkbox for both the node panel and the note panel to show
- * deleted item"). Like `uiStore`, `treeStore` and `notesStore`, this file holds STATE and nothing else - no request,
- * no dialog, no `Notify`. `src/features/trash/useTrashPanel.ts` is the half that asks the backend for something and
- * writes what the backend answered into these four names.
+/** STATE ONLY (like `uiStore`, `treeStore`, `notesStore`): no request, no dialog, no `Notify`. The writer that asks
+ * the backend and fills these four names is `src/features/trash/useTrashPanel.ts`. Pinned 2026-10-26
+ * (`docs/P5-PLAN.md` item 21): the two "show deleted" ticks and the two sentences a refused restore answers with.
  *
- * WHY A STORE AND NOT A NAME THREADED THROUGH THE PANELS. The two ticks belong to two different panels
- * (`src/components/TreePanel.vue` and `src/components/NotesPanel.vue`) and the two restore paths belong to two
- * different wiring files (`src/features/browse/useBrowseTreeWiring.ts` and `src/features/browse/useBrowseRowWiring.ts`).
- * Threading the names through both layouts - each one prop, each one emit, twice - is what the composition cannot
- * pay for: `useBrowseComposition.ts` measures 249 lines with one line of headroom, and `DesktopLayout.vue` measures
- * 249 the same way. A store is the shape this repo already uses when a name is read in more than one place and
- * written in more than one place: one owner, read by whoever needs it. `src/features/history/FolderHistoryPane.vue`
- * reads `src/stores/treeStore.ts` from inside a component for exactly this reason, and `src/views/BrowseView.vue`
- * writes a store ref straight out of its markup (`selectedKey = $event`).
+ * A STORE because each name is read and written in more than one place: the two ticks belong to two panels
+ * (`TreePanel.vue`, `NotesPanel.vue`), the two restores to two wiring files (`useBrowseTreeWiring.ts`,
+ * `useBrowseRowWiring.ts`); threading them as props/emits through both layouts does not fit the 249-line budgets
+ * of `useBrowseComposition.ts` and `DesktopLayout.vue`.
  *
- * WHY THE TWO TICKS ARE TWO NAMES AND NOT ONE. You asked for a checkbox in each panel. A folder shown because its
- * tick is on and a note shown because its tick is on are two different requests (`GET /notenodes/inactive` and
- * `GET /notes/inactive`), and one flag would tie two panels that are not tied: today the notes table follows the
- * tree's selection and the tree does not follow the notes table.
+ * TWO TICKS, not one: a folder shown because its tick is on and a note shown because its tick is on are two different
+ * requests (`GET /notenodes/inactive`, `GET /notes/inactive`), and one flag would tie two panels that are not tied.
  *
- * WHY THE REFUSALS ARE STILL TWO NAMES AND NOT ONE (re-typed 2026-10-28 by ask 27, which moved WHERE they are read and
- * changed nothing about who writes them). Ruling (e)1 of 2026-10-26 allowed the 409 back and asked for its own sentence;
- * your word of 2026-10-28 decided HOW it is read out - "I want a dialog with the message, I don't want that under the
- * history" - and the two caption lines under the panels became one dialog shape, `src/components/RestoreRefusalDialog.vue`,
- * mounted twice in `src/components/BrowseOtherDialogs.vue`: one fed by `noteRestoreRefusal`, one by
- * `folderRestoreRefusal`. A note refusal re-arms the first and a folder refusal the second, so a folder's reason is
- * never printed under a note's heading and the two attempts keep their own account. The pair is NOT threaded through
- * the panels any more: since this ask neither panel reads either name (the panels read their own tick and nothing
- * else), and the one writer is unchanged - `useTrashPanel.ts`'s two restores, each clearing its own name before the
- * request goes out.
- *
- * ONE SENTENCE CAN SIT HERE AFTER ITS DIALOG CLOSES, and that is the ruling's shape, not a leak: closing the dialog is
- * Quasar's own `v-close-popup`, which changes nothing in this state, and a second way to wipe the same two names would
- * be a second owner of them (decision D26 rule 2, and the reason `clearRefusals` went with the trash dialog on
- * 2026-10-27). The value is "the last answer that attempt got", and the only thing that reads it as a sentence to show
- * is the arrival of the next one.
+ * TWO refusal names, not one: a folder's reason must never print under a note's heading. Ask 27 (2026-10-28: "I want
+ * a dialog with the message, I don't want that under the history") moved WHERE the sentences are read - one dialog
+ * shape, `RestoreRefusalDialog.vue`, mounted twice in `BrowseOtherDialogs.vue`, opening on the empty-to-sentence
+ * transition - and changed nothing about who writes them. A sentence can sit here after the dialog closes; that is
+ * the ruling's shape, not a leak: closing is Quasar's own `v-close-popup`, and a second way to wipe the names would
+ * be a second owner of them (decision D26 rule 2; `clearRefusals` went with the trash dialog on 2026-10-27). The
+ * value is "the last answer that attempt got"; the next one is the only thing that reads it as a sentence to show.
  */
 export interface TrashState {
-  /** The tree panel's tick. BOTH walks are asked on every load since 2026-10-27; this flag decides which of them the
-   *  tree is built out of. `true` = the active walk AND `GET /notenodes/inactive`; `false` = the active walk alone,
-   *  exactly as the tree was before this piece. */
+  /** The tree panel's tick. Both walks are asked on every load since 2026-10-27; the flag decides which one the tree
+   * is built out of: `true` = the active walk AND `GET /notenodes/inactive`; `false` = the active walk alone, exactly
+   * as the tree was before this piece. */
   showDeletedFolders: boolean;
-  /** The notes panel's tick, its twin: both note lists are asked on every load, and this flag decides what the table
-   *  shows. `true` = the node's own live rows AND that node's soft deleted rows; `false` = the node's own live rows,
-   *  as they have been since the tree/notes join existed. Which rows are soft deleted is the row's own flag. */
+  /** The notes panel's tick, its twin: `true` adds the node's soft deleted rows to its live rows. Which rows are
+   * soft deleted is the row's own flag. */
   showDeletedNotes: boolean;
   /** The sentence the last refused FOLDER restore answered with, read out of `detail`, verbatim. Empty when the last
-   *  attempt was accepted or when nothing has been refused yet. Since ask 27 (2026-10-28) it is read by ONE place:
-   *  `src/components/BrowseOtherDialogs.vue`, which hands it to a `RestoreRefusalDialog` that opens when it stops being
-   *  empty. No panel reads it and no panel prints it. */
+   * attempt was accepted or nothing has been refused yet. Read by ONE place since ask 27 (2026-10-28):
+   * `BrowseOtherDialogs.vue` hands it to a `RestoreRefusalDialog` that opens when it stops being empty. */
   folderRestoreRefusal: string;
   /** The same for a note, same reader, same dialog. */
   noteRestoreRefusal: string;
@@ -76,12 +55,9 @@ export const useTrashStore = defineStore('trash', {
     },
 
     /** A refusal cannot outlive the attempt that wrote it: every restore clears its own sentence BEFORE the request
-     *  goes out (`useTrashPanel.ts`'s two restores each do it in their own name), which is what the shipped trash dialog
-     *  did on a re-read and what the panels that replaced it keep doing through the attempt itself. A `clearRefusals`
-     *  action - the pair of writes the dialog's `loadTrash` made - left with the dialog on 2026-10-27: no host writes
-     *  it, and a second way to wipe the same two names would be a second owner of them (decision D26 rule 2). Ask 27's
-     *  dialog depends on exactly this clearing: an already refused row restored a second time answers the same sentence,
-     *  and only the empty-to-sentence transition re-arms the dialog that prints it. */
+     * goes out (`useTrashPanel.ts`'s two restores each do it in their own name), and the dialog re-arms only on the
+     * empty-to-sentence transition. There is no `clearRefusals` action: it left with the trash dialog on 2026-10-27 -
+     * a second way to wipe the same two names would be a second owner of them (decision D26 rule 2). */
     setFolderRestoreRefusal(sentence: string) {
       this.folderRestoreRefusal = sentence;
     },
