@@ -92,7 +92,8 @@ button:focus-visible {
    nothing in it. vditor owns no variable for this colour, so the fix is a rule of our own, in the global
    stylesheet main.ts imports AFTER `vditor/dist/index.css` (main.ts:30, then :32 -- RE-TAKEN 2026-12-22, the cites stood at :15/:17): `.vditor--dark .vditor-reset`
    is specificity 0,2,0 and outranks vditor 0,1,0. Every instance this app builds carries `vditor--dark` on
-   `vditor.element` (node_modules/vditor/dist/index.js:7057) -- the editor and the History preview alike -- and
+   `vditor.element` (node_modules/vditor/dist/index.js:7056 -- RE-TAKEN 2026-12-22, the cite stood at :7057, one
+   line past the `classList.add("vditor--dark")` the fact rests on) -- the editor and the History preview alike -- and
    `.vditor-reset` sits inside it, so ONE rule covers both. The value is vditor OWN dark text colour, its
    `--textarea-text-color` at line 98 (#d1d5da, 8.30:1 against this app panel #2f363d, 9.95:1 against vditor own
    #24292e), read through the variable with the hex as a fallback in case a future vditor renames it. Light mode
@@ -142,14 +143,19 @@ button:focus-visible {
    currentColor; }` -- and its border reads `currentColor`, so ONE property paints the word AND the box, and Quasar's own chip
    background is `!important` transparent and cannot be fought. SPECIFICITY, measured and not assumed: `body:not(.body--dark)
    .tag-chip` and `body.body--dark .tag-chip` are (0,2,1) against quasar's `.q-chip` at (0,1,0), and `main.ts` imports this file
-   AFTER `quasar/src/css/index.sass` (`main.ts:16`, then `:21`) -- the same two facts the two rules above rest on. WHAT THE
+   AFTER `quasar/src/css/index.sass` (`main.ts:27`, then `:32` -- RE-TAKEN 2026-12-22, the cites stood at :16/:21) -- the same two facts the two rules above rest on. WHAT THE
    FALLBACK IS, said because it is a ruling and not a default: NEITHER face is set when a tag carries no pair, and then
    `inherit` hands the chip back the colour the row already has -- an outlined chip with no colour of its own, which is exactly
    section 40's "a tag with no colour chosen is a plain outlined chip". THE HONEST HALF, named rather than left for a browser to
-   discover: THIS APP DOES NOT TURN QUASAR'S DARK MODE ON TODAY -- `main.ts:9` registers `Dialog` and `Notify` only, and
-   `App.vue` paints its own night panel at `#1d1d1d` -- so `body.body--dark` never lands and the NIGHT face of a stored pair has
-   nothing to paint against yet. The rule is written for the mode the pair was ruled for; the DAY face is all a screen answers
-   today. docs/P8-PLAN.md section 47's finding 1 carries the same fact. */
+   discover: QUASAR'S DARK MODE DOES TURN ON in this app -- the host View menu's Day Mode / Night Mode rows
+   (`src/features/ui/menuGroupsScreenAndSession.ts`) run `useLayoutPanels.ts`'s `dayMode` / `nightMode` handlers,
+   which call Quasar's `Dark` object directly (`Dark.set`, 0 plugin registration -- `main.ts` registers `Dialog`
+   and `Notify` only, and `Dark` needs none) and put `body--dark` on `<body>` (quasar `Dark.js`'s `set()` adds
+   the class), and NIGHT AT BOOT runs the same `nightMode` when the OS asks -- so the NIGHT face of a stored pair
+   does paint (RE-TAKEN 2026-12-22: this sentence stood the other way, "THIS APP DOES NOT TURN QUASAR'S DARK MODE
+   ON TODAY ... so `body.body--dark` never lands", while the View menu's two rows and the boot act already moved
+   the plugin). The `body.body--dark .tag-chip` rule below is the one that does it. docs/P8-PLAN.md section 47's
+   finding 1 carries the old sentence's fact: overtaken by this re-take, 0 act on the plan doc in this act. */
 body:not(.body--dark) .tag-chip {
   color: var(--tag-day, inherit);
 }

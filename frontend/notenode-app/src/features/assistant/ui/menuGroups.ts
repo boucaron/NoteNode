@@ -5,7 +5,9 @@ import type { MenuGroup, MenuItem } from './menuModel';
 // NoteNode's grouping habit (its builders: src/features/ui/menuGroups.ts and
 // menuGroupsScreenAndSession.ts): named groups, each a fixed-order list of rows, each row a
 // label + an icon + a command; the order is suite-pinned (there: useMenu.test.ts; here:
-// src/__tests__/menu-bar.test.ts).
+// src/__tests__/menu-bar.test.ts -- RE-TAKEN 2026-12-22: "here" named ScopedChat2's OWN suite path, the repo
+// this file landed from at 03a3ea2; that suite (21 files / 120 tests) was NOT ported and this repo holds 0 test
+// pinning this file's order -- the pin gates in ScopedChat2's repo).
 //
 // WHICH ROW SITS IN WHICH GROUP is this hand's ruling, 17 Dec 2026, open to the owner's
 // restack: Session holds what a session IS (New, Clear, Fork, Fork selection); Context holds
