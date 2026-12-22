@@ -209,3 +209,23 @@ count or its own `:NNN`. State: HEAD `088040d`, 50 frontend + 4 docs paths modif
 0 committed** -- committing is the owner's hand. Open rulings: row 2(p), `useMarkdownEditor.ts` at **608** still past
 the 500-line redesign ceiling, and census.ts needs an explicit `git add` if the changeset is committed. 0 commit, 0
 stage, 0 push, 0 SQL, 0 credential read and 0 browser act by this append. -- 2026-12-21
+
+## ADDENDUM 2026-12-22 (THE STALE-NUMBERS CONVENTION, MADE EXPLICIT. Append-only: 0 line of the text above was edited,
+## moved or removed; 0 code path, 0 gate, 0 stage and 0 commit by this append.)
+
+EVERY NUMBER IN A DATED SECTION IS AN AS-OF-THAT-DAY RECORD, NOT A LIVE POINTER. This is the ruling of
+`REPO_ANALYSIS.md` section 21 ("a count quoted in a plan or a ledger is the measurement of the day it was
+written"), and it covers `HANDOFF.md`, `docs/STATE.md` (its numbered sections are dated), `docs/P8-PLAN.md`,
+`docs/RULING-LEDGER-2026-11-06.md` and the dated blocks of `REPO_ANALYSIS.md` itself. A later shrink or split
+owes an earlier line 0 edit: dated sections are never rewritten and their numbers stay.
+
+TODAY'S COUNTS HAVE ONE OWNER: `frontend/notenode-app/test/census.ts` (the `EXPECTED_LINES` table its test files
+read) and the census of `scripts/gate.sh` (`bash scripts/gate.sh census` re-reads counts and dist, runs nothing).
+The 21-Dec 2026 re-take entries correct superseded claims and stand beside what they correct: the
+`FRONTEND LINE-COUNT AND :NNN RE-TAKE OF 21 DEC 2026` block of `docs/RULING-LEDGER-2026-11-06.md`,
+`docs/STATE.md` section 53, `docs/P8-PLAN.md` section 133 and the ADDENDUM 2026-12-21 of this file.
+
+A CONFLICT RESOLVES IN FAVOUR OF THE CENSUS PLUS THE LATEST DATED ENTRY: doc number against the tree reads
+census + `wc -l`; two dated entries against each other, the later one. Code comments cite a symbol or a census
+row, never a restated count or their own `:NNN` (section 21's convention, which the 22 Dec split commit
+`40df030` followed: its pins moved as re-pointed census rows, 0 restated count). -- 2026-12-22
