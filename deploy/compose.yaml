@@ -253,7 +253,10 @@ services:
     # Qualified on purpose: this box refuses unqualified short names in a pull AND in a build (measured
     # twice, `short-name ... did not resolve to an alias and no unqualified-search registries are defined
     # in /etc/containers/registries.conf`). The default below is the reference the pull actually used.
-    image: ${KC_IMAGE:-docker.io/keycloak/keycloak:26.8.2}
+    # NEW TEXT 2026-12-22: THE DEFAULT TAG BELOW MOVES 26.8.2 -> 26.8.4 (latest GA, released 2026-12-21), FOR THE
+    # SECURITY FIXES IT CARRIES -- CVE-2026-118425 (redirect-URI allowlist bypass) AND CVE-2026-28367 (undertow).
+    # THE KC_IMAGE KNOB IS UNTOUCHED: KC_IMAGE=...:26.8.2 PUTS THE OLD IMAGE BACK WITH 0 EDIT.
+    image: ${KC_IMAGE:-docker.io/keycloak/keycloak:26.8.4}
     # `start-dev` mirrors the native launch this repository already runs (scripts/stack.sh:103,
     # `kc.bat start-dev`), including its development-mode warning -- `logs/keycloak.log:13` carries the
     # vendor's own "DO NOT use this configuration in production" line for the service running today, and
