@@ -29,7 +29,7 @@ export const EXPECTED_LINES: Record<string, number> = {
 
   // The menu: the two group files and the component that renders them.
   'features/ui/menuGroups.ts': 329,
-  'features/ui/menuGroupsScreenAndSession.ts': 259,
+  'features/ui/menuGroupsScreenAndSession.ts': 251,
   'components/MenuList.vue': 221,
 
   // The Markdown editor quintet and pair. `useMarkdownEditor.ts` was the ONE pinned file that stood PAST the 500-line
