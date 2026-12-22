@@ -1,10 +1,8 @@
-/* THE SAVE PATH (the 2026-12-21 split of `./useMarkdownEditor.ts`, which stood 108 lines past the 500-line redesign
-   line): the three refusals that answer before any request, the baseline dirty check, the ONE
-   `PATCH /notes/{id}`, and the counter and stamp the ANSWER carries adopted into both rows this client holds. The
-   instance and the rebuild routes stay in the core. Every line moved as it stood; the three that reached the
-   composable's own locals now read them through the deps this file is handed -- `openNote()` for the note on screen,
-   `editorTarget()` for the live instance (as `SaveTarget`, so 0 `Vditor` import lands here) and the network-error
-   dialog dep. */
+/* THE SAVE PATH, split off `./useMarkdownEditor.ts` 2026-12-21 (the owner's ordered redesign at the 500-line
+   census line): the three refusals that answer before any request, the baseline dirty check, the ONE
+   `PATCH /notes/{id}`, and the counter and stamp the answer carries adopted into both rows this client holds.
+   The instance and the rebuild routes stay in the core; the live instance is reached as a `SaveTarget` (0
+   `Vditor` import lands here), the note on screen through `openNote()`. */
 
 import { Notify } from 'quasar';
 import { storeToRefs } from 'pinia';
@@ -18,8 +16,8 @@ import type { Note } from '../../models/Note';
 import { isMarkedByTheDelete, markedNoteSaveCopy } from './noteReadOnly';
 
 /** The seven fields `PATCH /notes/{id}` carries, in the order `Browse.vue` built them (the payload `patchRow`
- *  merges). `revision` (P5.7 row 5) is the seventh: the counter the row on screen was read at, which the backend
- *  compares before it lets the write through -- a payload without it is a save the app refuses with 400. */
+ *  merges). `revision` (P5.7 row 5) is the counter the row on screen was read at; the backend compares it before
+ *  it lets the write through -- a payload without it is refused. */
 export function savePayloadFor(note: Note, content: string): Note {
   return {
     id: note.id,
@@ -32,15 +30,15 @@ export function savePayloadFor(note: Note, content: string): Note {
   };
 }
 
-/** Dirty or not — one function for both spellings it was written in (`hasContentChanged()` compared
- *  `!==`, the save path compared `===`). An `undefined` `liveValue` (no instance) is "dirty", as before. */
+/** Dirty or not -- one function for both spellings the old code used (`hasContentChanged()` compared `!==`, the
+ *  save path `===`). An `undefined` `liveValue` (no instance) is "dirty", as before. */
 export function isEditorDirty(baseline: string, liveValue: string | undefined): boolean {
   return baseline !== liveValue;
 }
 
 /** The one method the save asks of the live instance, spelled structurally so this file imports neither `Vditor`
- *  nor its stylesheet: the import sites of `vditor` and of `vditor/dist/index.css` are pinned elsewhere (G32), the
- *  same reading `./noteReadOnly.ts` applies to `disabled()` / `enable()`. */
+ *  nor its stylesheet (the `vditor` import sites are pinned elsewhere, G32; the same reading `./noteReadOnly.ts`
+ *  applies to `disabled()` / `enable()`). */
 export interface SaveTarget {
   getValue(): string;
 }
@@ -50,15 +48,11 @@ export interface NoteSaveDeps {
   notesStore: ReturnType<typeof useNotesStore>;
   /** `Browse.vue`'s `showNetworkErrorDialog(message?)`: the network-error dialog and its message ref. */
   showNetworkError: (message?: string) => void;
-  /** The four-part editor check, spelled out once in the core (`noteEditorPort.ts` names it). */
+  /** The four-part editor check, named once in the core (`noteEditorPort.ts`). */
   openNote(): Note | null;
   /** The live instance, or `null` while 0 stands (the rebuild sliver). */
   editorTarget(): SaveTarget | null;
 }
-
-/* RULING (b) (docs/P5-PLAN.md item 24): the copy a save whose row carries no identifier answers with, asked at the
- *  refusal itself as the dictionary row `editor.noIdentifier.copy` -- a const read at import time is a word a
- *  language press cannot move (`R8.3` group D). The refusal happens in `handleSaveNote`, before payload and request. */
 
 /** The handler the toolbar `save` entry and `Alt+W` / `Cmd+W` (`../navigation/useShortcuts.ts`) both call. */
 export function createNoteSaveHandler(deps: NoteSaveDeps): () => void {
@@ -82,9 +76,10 @@ export function createNoteSaveHandler(deps: NoteSaveDeps): () => void {
       return;
     }
 
-    // RULING (b): a row with no identifier has nothing to edit, so this refuses HERE instead of asking
-    // `PATCH /notes/null` and taking its 400 -- `src/models/Note.ts` types an absent identifier as `null` and
-    // `NoteService.updateNote` is typed `string`. No baseline moved, no payload built, no request sent.
+    // RULING (b) (docs/P5-PLAN.md item 24): a row with no identifier refuses HERE, not at `PATCH /notes/null`'s
+    // 400 -- `src/models/Note.ts` types an absent identifier as `null`, `NoteService.updateNote` as `string`. The
+    // copy is the row `editor.noIdentifier.copy`, asked at the refusal itself: a const read at import time is a
+    // word a language press cannot move (`R8.3` group D).
     const noteId = note.id;
     if (noteId === null) {
       console.warn('handleSaveNote - the note on screen carries no identifier, nothing is sent');
@@ -115,13 +110,14 @@ export function createNoteSaveHandler(deps: NoteSaveDeps): () => void {
         });
 
         if (response !== null && response !== undefined) {
-          // the counter the ANSWER carries becomes the counter this client holds, in both places it holds a row - the
-          // `patchRow` table row and the `currentNote` the next save reads (P5.7 row 5).
+          // the counter the ANSWER carries becomes the counter this client holds, in both places it holds a row:
+          // the `patchRow` table row and the `currentNote` the next save reads (P5.7 row 5).
           const written: Note = {
             ...payload,
             revision: carriedRevision(response, payload.revision),
-            // the stamp is adopted the same way, from the ANSWER: the fallback is the row the TABLE is showing
-            // (`findRow`), not a body this client sent, which carries no name - the server reads the who (item 28).
+            // the stamp is adopted the same way, from the ANSWER; the fallback is the row the TABLE shows
+            // (`findRow`), not the sent body -- a body carries no name, the server reads the who from the
+            // credentials (docs/P5-PLAN.md item 28).
             ...carriedStamp(response, notesStore.findRow(payload.id) ?? payload),
           };
 
@@ -135,10 +131,9 @@ export function createNoteSaveHandler(deps: NoteSaveDeps): () => void {
       .catch(function (error) {
         console.error('Error ' + error);
 
-        // the copy the user sees is the SENTENCE the backend wrote - the 409 "This note has been changed by someone
-        // else since it was last seen: the save was refused." and its 400 twin - because the request library's
-        // "Request failed with status code 409" says nothing about the note on screen. `detail` is where this
-        // application puts what it means, the same reading `../trash/useTrashPanel.ts` applies to a restore refusal.
+        // the copy the user sees is the SENTENCE the backend wrote in `detail` -- the 409 refusal and its 400
+        // twin -- because the request library's "Request failed with status code 409" says nothing about the note
+        // on screen; the same reading `../trash/useTrashPanel.ts` applies to a restore refusal.
         const sentence = refusalSentence(error);
 
         Notify.create({
@@ -148,8 +143,8 @@ export function createNoteSaveHandler(deps: NoteSaveDeps): () => void {
         });
 
         // the same message text `Browse.vue` built (deviation 2: one call sets it and opens the dialog). KEYED
-        // (group D's leftover): the words around the address and the thrown value ask the dictionary; the address
-        // and the error themselves follow no language -- one is the request, the other is an answer.
+        // (`R8.3` group D): the words around the address and the thrown value ask the dictionary; the address and
+        // the error themselves follow no language.
         showNetworkError(
           msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error,
         );

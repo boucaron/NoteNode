@@ -40,7 +40,7 @@ export const EXPECTED_LINES: Record<string, number> = {
   // rebuild routes, the two insert hooks, the row loader -- stands at 332: 82 OVER the aim, 168 SHORT of the redesign
   // line. 0 file of this feature stands past 500 now, and the tests that name the overshoot say so.
   'features/editor/useMarkdownEditor.ts': 332,
-  'features/editor/noteSave.ts': 163,
+  'features/editor/noteSave.ts': 158,
   'features/editor/editorTransfer.ts': 199,
   'features/editor/vditorConfig.ts': 391,
   'features/editor/noteReadOnly.ts': 103,
