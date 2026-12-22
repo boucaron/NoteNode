@@ -47,7 +47,7 @@ export const EXPECTED_LINES: Record<string, number> = {
   'stores/editorStore.ts': 53,
 
   // Attachments: the feature file and its dialog.
-  'features/attachments/useAttachments.ts': 239,
+  'features/attachments/useAttachments.ts': 234,
   'features/attachments/AttachmentDialog.vue': 182,
 
   // The browse band: the two halves of the composer, the two files the seam moved into, the view.

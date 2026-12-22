@@ -8,21 +8,19 @@ import { useServerPage } from '../table/useServerPage';
 import type { NoteAttachment } from '../../models/NoteAttachment';
 
 /**
- * The Attachments feature and the dialog it renders (`./AttachmentDialog.vue`): P4.7 moved both out of
- * `Browse.vue` as one piece (docs/P4-PLAN.md §E.1 `P4.7` row) -- a move, not a rewrite: the same order of
- * writes (written once, at `showAttachmentDialog`), the same three columns, the same commented-out
- * `sha256Signature` column that has never been rendered.
+ * The Attachments feature and its dialog (`./AttachmentDialog.vue`), moved out of `Browse.vue` as one piece
+ * (P4.7, docs/P4-PLAN.md §E.1): a move, not a rewrite -- the same write order, the same three columns, the
+ * commented-out `sha256Signature` column unrendered as always.
  *
- * `AttachmentDialog.vue` is a pure renderer: no state, no request, only the `update:selectedAttachment` /
- * `row-click` / `insert` / `close` emits, each landing in the handler here that owns the list and the
- * selection. The list is `AttachmentService.listAttachments()` on the shared client (D16, G44); Insert
- * reaches the editor through `insertValue`, the port `P4.6`'s composable exposes (`noteEditorPort.ts`),
- * never by holding a Vditor instance.
+ * `AttachmentDialog.vue` is a pure renderer: no state, no request; its `update:selectedAttachment` /
+ * `row-click` / `insert` / `close` emits land in the handlers here, which own the list and the selection.
+ * Insert reaches the editor through `insertValue`, the port P4.6 exposes (`noteEditorPort.ts`), never a held
+ * Vditor instance.
  *
  * D9 (docs/P4-PLAN.md §A) cleared the app's last explicit `any` here: `showAttachmentDialog`'s
- * `catch (error: any)` -- the handler never reads a member off `error`, so the annotation was dropped,
- * `useUnknownInCatchVariables` (on through `strict: true`) types it `unknown`, and the count reaching
- * zero is what made the flip of `@typescript-eslint/no-explicit-any` to `error` safe in `eslint.config.mjs`.
+ * `catch (error: any)` -- the handler never reads a member off `error`, so the annotation was dropped and
+ * `useUnknownInCatchVariables` (on via `strict: true`) types it `unknown`. That zero count is what made
+ * flipping `@typescript-eslint/no-explicit-any` to `error` safe in `eslint.config.mjs`.
  */
 export interface AttachmentsDeps {
   /** `Browse.vue`'s `showNetworkErrorDialog(message?)`: the shared network-error dialog and its message ref. */
@@ -30,15 +28,15 @@ export interface AttachmentsDeps {
   /** `useMarkdownEditor`'s `insertValue(markdown, render)`: Vditor's own, with the flag the dialog's Insert
    *  button passes — `true` for an image link, `false` for a plain one. */
   insertValue: (markdown: string, render: boolean) => void;
-  /** P5.11 (docs/P5-PLAN.md section 6 row 7): the note the dialog is opened FOR, or `null` when no note is
-   *  open. A thunk, like every cross-owner dep of this half in `useBrowseComposition.ts`: the note changes
-   *  between two openings of one dialog, and a value captured at setup is the note of the last page load. */
+  /** The note the dialog is opened FOR, or `null` (P5.11, docs/P5-PLAN.md §6 row 7). A thunk, like every
+   *  cross-owner dep here: the note changes between two openings of one dialog, and a value captured at
+   *  setup is the note of the last page load. */
   attachmentNoteId: () => string | null;
 }
 
-/** P5.11: which attachments the table shows. `'note'` -- those the note on screen links (the filtered read).
- *  `'all'` -- every attachment of this application, the read this dialog always made: the unfiltered list, no
- *  filename search. `'none'` -- no note is open: the list is the whole one and there is nothing to switch to. */
+/** Which attachments the table shows (P5.11): `'note'` -- those the on-screen note links; `'all'` -- every
+ *  attachment of the application, the unfiltered read the dialog always made; `'none'` -- no note is open, the
+ *  list is the whole one and there is nothing to switch to. */
 export type AttachmentsScope = 'note' | 'all' | 'none';
 
 /** What `AttachmentController#listAttachments` answers — the `NoteAttachment` rows `docs/shapes.sh` counts for
@@ -49,21 +47,20 @@ export function useAttachments(deps: AttachmentsDeps) {
   const attachments = ref<NoteAttachment[]>([]);
   const selectedAttachment = ref<NoteAttachment[]>([]);
 
-  /* P5.11 (docs/P5-PLAN.md section 6 row 7): WHICH note the table lists, and the scope the user chose.
-   * Two refs, not one derived value: they are written at different moments. `scopeNoteId` is FIXED when
-   * the dialog opens -- a note clicked into behind an open dialog must not re-filter the table someone is
-   * reading -- while `attachmentsScope` is the user's own choice. */
+  /* P5.11: WHICH note the table lists, and the scope the user chose. Two refs, not one derived value: written
+   * at different moments. `scopeNoteId` is FIXED when the dialog opens -- a note clicked into behind an open
+   * dialog must not re-filter the table -- while `attachmentsScope` is the user's own choice. */
   const attachmentsScope = ref<AttachmentsScope>('none');
   const scopeNoteId = ref<string | null>(null);
 
-  /* P5.10 (server-driven pagination): the count of the whole list and the page of it on screen, held by
-   * `../table/useServerPage.ts`, the one helper the three paged tables of this app share. */
+  /* P5.10: the total count and the on-screen page, held by `../table/useServerPage.ts` -- the one helper the
+   * app's three paged tables share. */
   const tablePage = useServerPage();
 
-  /* Attachments table. P8 ROW `R8.3` GROUP D: the three headers below ASK the dictionary, and the list is a
-   * `computed`, not a `ref` -- `./useHistoryPanel.ts` and `./useFolderHistoryPanel.ts` measure why: a header
-   * built once at creation time is a header no language press can rebuild. The third header reuses
-   * `history.table.createdDate.label`, the row the two history tables already ask: one word, one row. */
+  /* Attachments table. P8 `R8.3` GROUP D (2026-11-07): the three headers below ASK the dictionary, and the
+   * list is a `computed`, not a `ref` -- `./useHistoryPanel.ts` and `./useFolderHistoryPanel.ts` measured why:
+   * a header built once at creation time is a header no language press can rebuild. The third header reuses
+   * `history.table.createdDate.label`: one word, one row. */
   const attachmentsColumns = computed<QTableColumn[]>(() => [
     /* {
           name: 'sha256Signature',
@@ -94,13 +91,12 @@ export function useAttachments(deps: AttachmentsDeps) {
 
   const attachmentDialogVisible = ref(false);
 
-  /** `Browse.vue`'s `showAttachmentDialog`, body unchanged except the dropped `any` (see the header). THE
-   *  ORDER OF WRITES, written once here and pointed at from below: scope from `attachmentNoteId()` (P5.11's
-   *  only addition), list loaded, previous pick cleared, dialog opened last. A failed list opens NO dialog:
-   *  the fixed copy goes to the network-error dialog and the old list stands -- the rule shared by the
-   *  failure half of every read below. */
+  /** `showAttachmentDialog` (from `Browse.vue`): THE ORDER OF WRITES, pointed at from below: scope from
+   *  `attachmentNoteId()` (P5.11's only addition), list loaded, previous pick cleared, dialog opened last. A
+   *  failed list opens NO dialog: the fixed copy goes to the network-error dialog and the old list stands --
+   *  the rule shared by the failure half of every read below. */
   const showAttachmentDialog = async () => {
-    // REMAINS row 3 item 3 (console strip): the debug console.log lines left; 0 behavior moved beyond them.
+    // Debug console.log lines left (REMAINS row 3 item 3, 2026-12-19); 0 behavior moved beyond them.
     scopeNoteId.value = attachmentNoteId();
     attachmentsScope.value = scopeNoteId.value ? 'note' : 'none';
 
@@ -111,17 +107,17 @@ export function useAttachments(deps: AttachmentsDeps) {
     } catch (error) {
       console.error('Error loading attachments:', error);
 
-      // The shipped two statements (set the dialog's message, then open it) collapse to the `P4.5` idiom: one
-      // call that sets the copy and opens the dialog, in that order. `R8.3` GROUP D moved the copy to the row
-      // `attachment.load.failed.copy`, asked at each failure path; its two languages sit in `messages.ts`.
+      // The shipped two statements collapse to the P4.5 idiom: one call that sets the copy and opens the
+      // dialog, in that order. `R8.3` GROUP D (2026-11-07) moved the copy to row `attachment.load.failed.copy`,
+      // asked at each failure path; its two languages sit in `messages.ts`.
       showNetworkError(msg('attachment.load.failed.copy'));
     }
   };
 
-  /** P5.11: the dialog's own switch between "this note's attachments" and "all attachments". It re-reads PAGE
+  /** P5.11: the dialog's switch between "this note's attachments" and "all attachments". It re-reads PAGE
    *  nought: whoever switches what the table lists must not be left on page three of the list they stopped
    *  looking at. A switch that cannot be answered follows the failure rule at `showAttachmentDialog`. `'none'`
-   *  (no note open) answers this handler NOTHING, request included. */
+   *  answers this handler NOTHING, request included. */
   const onAttachmentScopeToggle = async () => {
     if (attachmentsScope.value === 'none') {
       return;
@@ -139,11 +135,10 @@ export function useAttachments(deps: AttachmentsDeps) {
   };
 
   /** P5.10: ONE page of the list, the write order `showAttachmentDialog` names, the count the pager is drawn
-   *  from taken from the same answer. The failure half is left to the caller that owns the dialog copy, which
-   *  is why each `catch` still reads as it always did.
+   *  from taken from the same answer; the failure half is left to the caller that owns the dialog copy.
    *
    *  P5.11: the third argument is the note the current scope names, or null for the whole list -- the only
-   *  change to this feature's one read, and a `'none'` scope names the whole list whatever `scopeNoteId` held. */
+   *  change to this feature's one read; a `'none'` scope names the whole list whatever `scopeNoteId` held. */
   const loadAttachmentPage = async (pageNumber: number) => {
     const noteId = attachmentsScope.value === 'note' ? scopeNoteId.value : null;
 
@@ -157,10 +152,10 @@ export function useAttachments(deps: AttachmentsDeps) {
   /** P5.10: the table's own pager. A page of a list the user is already looking at does not re-open the
    *  dialog, so this path loads and leaves `attachmentDialogVisible` alone.
    *
-   *  THE RULE (item 26 ask 5): obey the pager only when it asks for a page this table does not already hold.
-   *  Measured live, then traced through both call stacks: ONE press of the editor's `List Attachments` entry
-   *  asked `GET /api/attachments/list?page=0&size=50&noteId=…` TWICE, byte-identical -- `showAttachmentDialog`'s
-   *  own `loadAttachmentPage(0)` first, THIS handler second, because showing the answer's `totalElements` as
+   *  THE RULE (item 26 ask 5, 2026-10-31): obey the pager only when it asks for a page this table does not
+   *  already hold. Measured live: ONE press of the editor's `List Attachments` entry asked
+   *  `GET /api/attachments/list?page=0&size=50&noteId=…` TWICE, byte-identical -- `showAttachmentDialog`'s own
+   *  `loadAttachmentPage(0)` first, THIS handler second, because showing the answer's `totalElements` as
    *  `:rows-number` makes Quasar emit `update:pagination`, which the dialog re-emits as `pagination`: the page
    *  that had just loaded is asked again. `tablePage.page` is the page the last successful load named, so it
    *  answers "do we already have it?". THE GUARD REFUSES A PAGE, IT DOES NOT MUTE THE PAGER: a press for a
@@ -186,19 +181,19 @@ export function useAttachments(deps: AttachmentsDeps) {
     attachmentDialogVisible.value = false;
   };
 
-  /** `Browse.vue`'s `onRowAttachmentClick`, body unchanged: a row click marks the row (QTable writes
-   *  `update:selected`, which the dialog re-emits as `update:selectedAttachment`); it selects nothing and
-   *  inserts nothing -- Insert's use of the selection is `insertDialogAttachment` below. */
+  /** `onRowAttachmentClick` (from `Browse.vue`): a row click marks the row (QTable writes `update:selected`,
+   *  which the dialog re-emits as `update:selectedAttachment`); it selects nothing and inserts nothing --
+   *  Insert's use of the selection is `insertDialogAttachment` below. */
   const onRowAttachmentClick = (_evt: Event, _row: NoteAttachment, _index: number) => {
-    // Old truth (REMAINS row 3 item 3, console strip): the shipped body was one debug row dump. The no-select
-    // / no-insert behavior stands; the row and index ride the underscore names QTable's shape needs.
+    // Old truth (REMAINS row 3 item 3, 2026-12-19): the shipped body was one debug row dump, left by the
+    // console strip. The no-select / no-insert behavior stands; the underscore names ride QTable's shape.
   };
 
-  /** `Browse.vue`'s `insertDialogAttachment`, body unchanged -- two quirks pinned as shipped rather than
-   *  fixed: the loop iterates the **selection ref**, not the payload the dialog passed (so the payload is
-   *  never what gets inserted); and the two Markdown literals carry the proxy prefix because they are
-   *  **text a browser will later request**, not a request this module makes (G44, as `vditorConfig.ts`'s
-   *  `markdownLinkFor` states for an uploaded file). Image versus link is decided on `mimeType` alone. */
+  /** `insertDialogAttachment` (from `Browse.vue`): two quirks pinned as shipped rather than fixed -- the loop
+   *  iterates the **selection ref**, not the payload the dialog passed (so the payload is never what gets
+   *  inserted); and the two Markdown literals carry the proxy prefix because they are **text a browser will
+   *  later request**, not a request this module makes (G44, as `vditorConfig.ts`'s `markdownLinkFor` states).
+   *  Image versus link is decided on `mimeType` alone. */
   const insertDialogAttachment = (_attachments: NoteAttachment[]) => {
     if (selectedAttachment.value !== null && selectedAttachment.value !== undefined) {
       for (let i = 0; i < selectedAttachment.value.length; i++) {
@@ -225,7 +220,7 @@ export function useAttachments(deps: AttachmentsDeps) {
     attachmentsTotal: tablePage.total,
     attachmentsPagination: tablePage.pagination,
     onAttachmentPagination,
-    /* P5.11: the two names the dialog's switch is drawn from — the scope, and the one handler that changes it. */
+    /* P5.11: the scope and the one handler that changes it. */
     attachmentsScope,
     onAttachmentScopeToggle,
     selectedAttachment,
