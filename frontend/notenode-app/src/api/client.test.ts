@@ -58,6 +58,12 @@ import markdownEditorSource from '../features/editor/useMarkdownEditor?raw';
    join this sweep unnamed. */
 import noteSaveSource from '../features/editor/noteSave?raw';
 import editorTransferSource from '../features/editor/editorTransfer?raw';
+/* RE-POINTED 2026-12-22 (the second split of the composable, the 250-line aim pass): the build and the three
+   rebuild routes left `useMarkdownEditor.ts` for `editorBuild.ts`, and the two insert hooks and the refusal both
+   call for `editorInsertHooks.ts`; both join this sweep's named reads -- 0 axios, 0 client, 0 URL literal, and
+   neither issues a request of any kind. */
+import editorBuildSource from '../features/editor/editorBuild?raw';
+import editorInsertHooksSource from '../features/editor/editorInsertHooks?raw';
 import vditorConfigSource from '../features/editor/vditorConfig?raw';
 import editorStoreSource from '../stores/editorStore?raw';
 
@@ -629,12 +635,16 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
 
     // RE-POINTED 2026-12-21 (the editor split): the two new files are read like the three older editor ones -
     // 0 axios, 0 `../api/client`; `editorTransfer.ts` issues 0 request of any kind.
+    // RE-POINTED 2026-12-22 (the second split, the 250-line aim pass): the two new files are read like the five
+    // older editor ones - 0 axios, 0 `../api/client`; neither file issues a request of any kind.
     for (const source of [
       markdownEditorSource,
       noteSaveSource,
       editorTransferSource,
       vditorConfigSource,
       editorStoreSource,
+      editorBuildSource,
+      editorInsertHooksSource,
     ]) {
       expect(source).not.toContain(axiosFrom);
       expect(source).not.toContain('../api/client');
@@ -652,6 +662,9 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(urlLiterals(editorTransferSource)).toEqual([]);
     expect(urlLiterals(vditorConfigSource)).toEqual([]);
     expect(urlLiterals(editorStoreSource)).toEqual([]);
+    // RE-POINTED 2026-12-22 (the second split): the two new files answer 0 like the five above.
+    expect(urlLiterals(editorBuildSource)).toEqual([]);
+    expect(urlLiterals(editorInsertHooksSource)).toEqual([]);
   });
 
   /* RE-POINTED by P4.7: this pin used to read "HistoryDialog.vue still HAS its 1 raw-axios call site, prefix
@@ -856,7 +869,13 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     // ONE file, now the facade. All three gates UNMOVED; the act's new `appRows.test.ts` joins nothing. The
     // ten new files stand 98 to 109 lines, and the eleven-file census (facade, key list, nine tables) is in
     // `test/census.ts` and re-asked in `features/assistant/i18n/appRows.test.ts`.
-    expect(paths).toHaveLength(211);
+    /* RE-POINTED 2026-12-22 (the second split of the composable, the 250-line aim pass): 211 -> 213, TWO files,
+       both under `src/features/editor/` -- `editorBuild.ts` (the build and the three rebuild routes) and
+       `editorInsertHooks.ts` (the two insert hooks and the refusal both call) -- 0 file left the tree. All three
+       gates UNMOVED (8 files still hold 10 literals; the two new files hold 0); the folder was already named
+       above, so a NEW FILE inside it joins the sweep by the glob's own making, which is what the sweep exists
+       to make impossible to miss. */
+    expect(paths).toHaveLength(213);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // Both spellings the gate must reach are reached, and every folder the phase wrote into is present - a
     // folder that MOVES cannot hide from the glob either.

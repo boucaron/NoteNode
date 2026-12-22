@@ -14,6 +14,11 @@ import markdownEditorSource from '../features/editor/useMarkdownEditor?raw';
    transfer's guards ask about. */
 import editorTransferSource from '../features/editor/editorTransfer?raw';
 import noteSaveSource from '../features/editor/noteSave?raw';
+/* RE-POINTED 2026-12-22 (the second split of the composable, the 250-line aim pass): the width-crossing rebuild --
+   and with it the ONE `instance.getValue()` read the composable held -- travelled to `../features/editor/editorBuild.ts`
+   with the rebuild routes that pay them. The composable is still read here: it registers the chord and owns the
+   instance the transfer's guards ask about. */
+import editorBuildSource from '../features/editor/editorBuild?raw';
 // the `.vue` suffix is load-bearing on a `?raw` import -- `BrowseView.vue?raw` in `editorStore.test.ts` spells it so
 import composerSource from '../features/assistant/components/Composer.vue?raw';
 // NEW 2026-12-19 (the visible-half gate): the two files that mount the two footers the one slot has to choose between
@@ -239,7 +244,10 @@ describe('the two seams, pinned as source text (2026-12-18, option A MVP)', () =
        the composable's width-crossing rebuild reads the live text out before it destroys (as the two rebuild watches
        do), the save's `liveValue` read moved to `./noteSave.ts` with the save body, and the transfer reads 0 value off
        the editor. */
-    expect(count(codeOnly(markdownEditorSource), 'instance.getValue()')).toBe(1);
+    /* RE-POINTED 2026-12-22 (the second split): 1 + 1 + 0 became 0 + 1 + 1 + 0 -- the width-crossing rebuild stands
+       in `./editorBuild.ts` now; THE CLAIM IS UNMOVED: ONE such read in the editor feature's rebuild routes. */
+    expect(count(codeOnly(markdownEditorSource), 'instance.getValue()')).toBe(0);
+    expect(count(codeOnly(editorBuildSource), 'instance.getValue()')).toBe(1);
     expect(count(codeOnly(noteSaveSource), 'instance.getValue()')).toBe(1);
     expect(count(codeOnly(editorTransferSource), 'instance.getValue()')).toBe(0);
     /* RE-POINTED 2026-12-19 (the copy trick, SECOND ACT): 1 -- the containment helper's own `window.getSelection()`, the

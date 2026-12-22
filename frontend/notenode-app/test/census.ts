@@ -32,14 +32,22 @@ export const EXPECTED_LINES: Record<string, number> = {
   'features/ui/menuGroupsScreenAndSession.ts': 251,
   'components/MenuList.vue': 221,
 
-  // The Markdown editor quintet and pair. `useMarkdownEditor.ts` was the ONE pinned file that stood PAST the 500-line
+  // The Markdown editor septet and pair. `useMarkdownEditor.ts` was the ONE pinned file that stood PAST the 500-line
   // redesign line (608 = 108 beyond it, after the comment-only shrink 796 -> 608: 340 code lines and 68 blank
   // lines, so the file cannot cross the line until its code moves). RE-TAKEN 2026-12-21 (the owner's ordered split):
   // the CODE moved. The save path went to `noteSave.ts` (163) and the panel transfer both ways to
   // `editorTransfer.ts` (217), both INSIDE the 250 aim, and the composable -- the instance, the mount, the three
   // rebuild routes, the two insert hooks, the row loader -- stands at 332: 82 OVER the aim, 168 SHORT of the redesign
   // line. 0 file of this feature stands past 500 now, and the tests that name the overshoot say so.
-  'features/editor/useMarkdownEditor.ts': 332,
+  // RE-TAKEN 2026-12-22 (the second split, the 250-line aim pass): the `new Vditor(...)` build, the box-width
+  // observer and the three rebuild routes went to `editorBuild.ts` (217) and the two insert hooks and the refusal
+  // both call to `editorInsertHooks.ts` (55), both INSIDE the 250 aim, and the composable -- the instance ref, the
+  // mount, the panel bridge, the row loader, the port surface -- stands at 162: INSIDE the aim (it was 332, 82 OVER,
+  // at the 2026-12-21 re-take). `vditorConfig.ts` (391) is the ONE file of this feature still OVER the aim, written
+  // down rather than shaved.
+  'features/editor/useMarkdownEditor.ts': 162,
+  'features/editor/editorBuild.ts': 217,
+  'features/editor/editorInsertHooks.ts': 55,
   'features/editor/noteSave.ts': 158,
   'features/editor/editorTransfer.ts': 199,
   'features/editor/vditorConfig.ts': 391,

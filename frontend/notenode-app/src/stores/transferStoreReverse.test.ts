@@ -13,6 +13,12 @@ import markdownEditorSource from '../features/editor/useMarkdownEditor?raw';
    withdrawals stay with the owner of the instance; the save's asks are read from `noteSave.ts` below. */
 import editorTransferSource from '../features/editor/editorTransfer?raw';
 import noteSaveSource from '../features/editor/noteSave?raw';
+/* RE-POINTED 2026-12-22 (the second split of the composable, the 250-line aim pass): the ANNOUNCEMENT and the three
+   rebuild withdrawals travelled to `../features/editor/editorBuild.ts` with the code that builds and re-builds the
+   instance, and the insert refusal with the hooks that spell them to `../features/editor/editorInsertHooks.ts`. The
+   composable is still read here: it owns the instance, registers the chord, and holds the ONE unmount withdrawal. */
+import editorBuildSource from '../features/editor/editorBuild?raw';
+import editorInsertHooksSource from '../features/editor/editorInsertHooks?raw';
 // the `.vue` suffix is load-bearing on a `?raw` import -- `BrowseView.vue?raw` in `editorStore.test.ts` spells it so
 import sendToEditorSource from '../features/assistant/composables/useSendToEditor?raw';
 import chatListSource from '../features/assistant/components/ChatList.vue?raw';
@@ -419,19 +425,29 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
     );
 
     // THE ANNOUNCEMENT rides the vendor's own ready hook, with the container the instance was built into
-    expect(markdownEditorSource).toContain('transferStore.publishEditorPanel(editorContainerId(isMobile));');
-    expect(count(codeOnly(markdownEditorSource), 'publishEditorPanel(')).toBe(1);
+    /* RE-POINTED 2026-12-22 (the second split): the announcement stands in `./editorBuild.ts`'s `after()` with the
+       build that publishes it; the claim is unmoved -- 1 publish, in the vendor's own ready hook. */
+    expect(editorBuildSource).toContain('transferStore.publishEditorPanel(editorContainerId(isMobile));');
+    expect(count(codeOnly(editorBuildSource), 'publishEditorPanel(')).toBe(1);
     /* FOUR withdrawals (2026-12-20 iPad narrow-column toolbar, option 2 took it from 3): the layout rebuild, the language
        rebuild, the width-crossing rebuild, the unmount. THE RULE: every route that destroys the instance withdraws the
        panel first, because 0 instance stands between the destroy and the next `after()`. `publishEditorPanel(` above
        still answers 1 -- the new route re-publishes through the same hook, 0 second announcement. */
-    expect(count(codeOnly(markdownEditorSource), 'withdrawEditorPanel();')).toBe(4);
+    /* RE-POINTED 2026-12-22 (the second split): 4 became 1 + 3 -- the three rebuild withdrawals stand in
+       `./editorBuild.ts` with the routes that pay them, the unmount withdrawal in the composable that owns the
+       instance. THE TOTAL IS THE SAME FOUR. */
+    expect(count(codeOnly(markdownEditorSource), 'withdrawEditorPanel();')).toBe(1);
+    expect(count(codeOnly(editorBuildSource), 'withdrawEditorPanel();')).toBe(3);
 
     /* 0 toast and 0 dictionary ask belong to the reverse transfer itself. The counts below sum the whole editor feature
        after the 2026-12-21 split: 1 `Notify` + 1 `msg('` in the composable (the insert refusal, the mount word), 4 + 5
        in `./noteSave.ts` (the save half moved whole), 2 + 2 in `./editorTransfer.ts` -- and both words the transfer file
        asks belong to the FORWARD body, pinned dated in `../features/editor/useMarkdownEditor.test.ts`. */
-    expect(count(markdownEditorSource, 'Notify.create(')).toBe(1);
+    /* RE-POINTED 2026-12-22 (the second split): 1 + 1 became 0 + 1 in the composable and 1 + 0 in
+       `./editorInsertHooks.ts` (the insert refusal travelled with the hooks that spell it), 0 + 0 in
+       `./editorBuild.ts`; the other six are UNMOVED. THE TOTAL IS THE SAME SEVEN. */
+    expect(count(markdownEditorSource, 'Notify.create(')).toBe(0);
+    expect(count(editorInsertHooksSource, 'Notify.create(')).toBe(1);
     expect(count(noteSaveSource, 'Notify.create(')).toBe(4);
     expect(count(editorTransferSource, 'Notify.create(')).toBe(2);
     expect(count(markdownEditorSource, "msg('")).toBe(1);
@@ -441,7 +457,12 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
        `SaveTarget` interface declaring the ONE method the save may ask of an editor (`getValue(): string;`) -- spelling
        the method is how the split imports 0 `Vditor` there, as `./noteReadOnly.ts` spells `disabled()` / `enable()`. The
        one READ site is the `instance.getValue()` pinned 1 in `./transferStore.test.ts`. */
-    expect(count(codeOnly(markdownEditorSource), 'getValue()')).toBe(7);
+    /* RE-POINTED 2026-12-22 (the second split): 7 + 2 + 0 became 3 + 5 + 2 + 0 -- the seven reads stand in
+       `./useMarkdownEditor.ts` (3) and `./editorBuild.ts` (4 reads + its own `RebuildTarget` declaration, the
+       `SaveTarget` reading above) now; `./noteSave.ts` 2 and `./editorTransfer.ts` 0 are UNMOVED. THE TOTAL IS THE
+       SAME SEVEN READS. */
+    expect(count(codeOnly(markdownEditorSource), 'getValue()')).toBe(3);
+    expect(count(codeOnly(editorBuildSource), 'getValue()')).toBe(5);
     expect(count(codeOnly(noteSaveSource), 'getValue()')).toBe(2);
     expect(count(codeOnly(noteSaveSource), 'instance.getValue()')).toBe(1);
     expect(count(codeOnly(editorTransferSource), 'getValue()')).toBe(0);
@@ -580,6 +601,9 @@ describe('the four seams of the reverse transfer, pinned as source text (2026-12
       ['Composer', composerSource],
       ['useMarkdownEditor', markdownEditorSource],
       ['editorTransfer', editorTransferSource],
+      /* RE-POINTED 2026-12-22 (the second split): the build file joins -- it reaches the middle (the publish /
+         withdraw pair rides the panel bridge) and imports 0 of the assistant feature, the rule the loop states. */
+      ['editorBuild', editorBuildSource],
     ] as const) {
       expect(source, name).toContain('stores/transferStore');
     }

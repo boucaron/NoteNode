@@ -1,46 +1,33 @@
-import { onMounted, onUnmounted, ref, watch, type ComputedRef } from 'vue';
+import { onMounted, onUnmounted, ref, type ComputedRef } from 'vue';
 import { storeToRefs } from 'pinia';
-import { Notify } from 'quasar';
-import Vditor from 'vditor';
-import 'vditor/dist/index.css';
+import type Vditor from 'vditor';
 
-import { currentAppLocale, vditorLang } from '../../i18n/locale';
 import { msg } from '../../i18n/messages';
 import { useEditorStore } from '../../stores/editorStore';
 import type { useNotesStore } from '../../stores/notesStore';
 import { useTransferStore } from '../../stores/transferStore';
 import type { Note } from '../../models/Note';
 import type { NoteEditorPort } from '../note/noteEditorPort';
+import { createEditorBuild } from './editorBuild';
+import { createEditorInsertHooks } from './editorInsertHooks';
 import { createEditorTransfer } from './editorTransfer';
-import { createMarkedNoteReadOnly, markedNoteInsertCopy } from './noteReadOnly';
+import { createMarkedNoteReadOnly } from './noteReadOnly';
 import { createNoteSaveHandler, isEditorDirty } from './noteSave';
-import {
-  desktopToolbarForWidth,
-  editorContainerId,
-  editorTheme,
-  mobileToolbar,
-  toolbarIsWide,
-  uploadFailure,
-  uploadSuccess,
-  UPLOAD_ACCEPT,
-  UPLOAD_FIELD_NAME,
-  UPLOAD_MAX_BYTES,
-  UPLOAD_MULTIPLE,
-  UPLOAD_URL,
-  type VditorToolbarHandlers,
-} from './vditorConfig';
+import type { VditorToolbarHandlers } from './vditorConfig';
 
 /**
  * The editor composable, moved out of `Browse.vue` whole at P4.6 (docs/P4-PLAN.md section E.1): a move, not a
- * redesign. It owns the `new Vditor(...)` build, the mount, the three rebuild routes (768 px crossing, language
- * press, toolbar-width crossing), `hasContentChanged`, `loadRowContent`, the two insert hooks and `setEditorTheme`.
- * Siblings: `./vditorConfig.ts` the toolbars and upload hooks, `./noteSave.ts` the save path (its three refusals,
- * the PATCH, the counter and stamp adoption), `./editorTransfer.ts` the panel transfer both ways,
- * `src/stores/editorStore.ts` the two plain values, `noteEditorPort.ts` the accessors. Deviations still visible in
- * the body: the save goes onto `NoteService.updateNote` (D16/G44: the path is prefix-free) while the network-error
- * dialog keeps the `/api` prefix because it is dialog text, not a request (G27/G44); the negative `Notify` still
- * fires before the dialog opens; Vditor is built in this composable's own `onMounted`; `handleSaveNote` asks
- * `openNote()` instead of spelling the four-part check.
+ * redesign. It owns the instance ref, the mount, the panel-bridge registration, `hasContentChanged`,
+ * `loadRowContent`, `setEditorTheme` and the port surface. Siblings: `./vditorConfig.ts` the toolbars and upload
+ * hooks, `./noteSave.ts` the save path (its three refusals, the PATCH, the counter and stamp adoption),
+ * `./editorTransfer.ts` the panel transfer both ways, `src/stores/editorStore.ts` the two plain values,
+ * `noteEditorPort.ts` the accessors. Deviations still visible in the body: the save goes onto
+ * `NoteService.updateNote` (D16/G44: the path is prefix-free) while the network-error dialog keeps the `/api`
+ * prefix because it is dialog text, not a request (G27/G44); the negative `Notify` still fires before the dialog
+ * opens; Vditor is built from this composable's own `onMounted`; `handleSaveNote` asks `openNote()` instead of
+ * spelling the four-part check. RE-POINTED 2026-12-22 (the 250-line aim pass, the second split of this file): the
+ * `new Vditor(...)` build, the three rebuild routes and the box-width observer moved to `./editorBuild.ts`, and the
+ * two insert hooks and the refusal both call moved to `./editorInsertHooks.ts` -- 0 behavior moved with them.
  */
 
 export interface MarkdownEditorDeps {
@@ -54,13 +41,6 @@ export interface MarkdownEditorDeps {
   showNetworkError: (message?: string) => void;
   /** `Browse.vue`'s `showAttachmentDialog()` — the "List Attachments" button (`P4.7` owns that dialog). */
   showAttachments: () => void;
-}
-
-/** `Browse.vue`'s builder shape: `resetContentBaseline` is `true` only for the MOUNT — step 12's guard needs that. */
-export interface BuildEditorInit {
-  isMobile: boolean;
-  initialValue: string;
-  resetContentBaseline: boolean;
 }
 
 export function useMarkdownEditor(deps: MarkdownEditorDeps) {
@@ -81,29 +61,11 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     onShowAttachments: () => deps.showAttachments(),
     onTransferToAssistant: () => handleTransferToAssistant(),
   };
-  /** ONE refusal, called by BOTH insert hooks, so the hooks are not two accounts of one refusal
-   *  (P5.2 pin 5, 2026-11-02: before the pin the two hooks refused SILENTLY -- the row lost the text). */
-  const refuseInsert = () => {
-    console.warn('insert refused - the note on screen is read-only, and nothing was inserted');
-    Notify.create({ type: 'negative', message: markedNoteInsertCopy(), timeout: 5000 });
-  };
+  /* THE TWO INSERT HOOKS AND THE ONE REFUSAL BOTH CALL (2026-12-22 split): they live in `./editorInsertHooks.ts`,
+     handed the instance ref and the read-only switch; `setEditorTheme` below stays because it is the layout's hook,
+     not an insert. */
+  const { insertValue, insertMarkdown } = createEditorInsertHooks({ vditorInstance, readOnlyNote });
 
-  /** `insertDialogAttachment`'s path: Vditor's `insertValue(value, render)` with the flag the dialog passed. */
-  const insertValue = (markdown: string, render: boolean) => {
-    if (readOnlyNote.isOn()) {
-      refuseInsert(); // ask 6 (b): Vditor's insert writes through a DOM Range
-      return;
-    }
-    vditorInstance.value?.insertValue(markdown, render);
-  };
-  /** The upload `success` insert: one argument, because `render` defaults to `true`, as the original did. */
-  const insertMarkdown = (markdown: string) => {
-    if (readOnlyNote.isOn()) {
-      refuseInsert(); // ask 6 (b)
-      return;
-    }
-    vditorInstance.value?.insertValue(markdown);
-  };
   /** `useLayoutPanels`'s `setEditorTheme` hook: day and night re-theme whichever instance is live. */
   const setEditorTheme = (theme: 'dark' | 'classic') => {
     vditorInstance.value?.setTheme(theme);
@@ -120,23 +82,17 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     insertValue,
   });
 
-  /* THE BAR IS BUILT FOR THE BOX IT STANDS IN (the owner's ordered iPad fix, option 2, 2026-12-20). The rule, the
-     threshold and the measured fit cases live in `./vditorConfig.ts` (an item list is a BUILD option and a
-     `.vditor-toolbar__item` floats, so a bar out of width drops to a new line). WHAT THIS FILE ADDS: the
-     `clientWidth` of the element the instance is built into, read ONCE per build, and ONE `ResizeObserver` on the
-     desktop container, which re-runs the rebuild rule below when the box CROSSES
-     `TOOLBAR_FULL_MIN_CONTAINER_WIDTH` and 0 time otherwise. THE OBSERVER IS NOT A THIRD VUE WATCHER (the watcher
-     count is a pin in `./useMarkdownEditor.test.ts`): the browser's own size signal answers the assistant toggle, a
-     panel drag and a window resize with one mechanism. THE MOBILE HALF IS LEFT ALONE -- `mobileToolbar` is a fixed
-     list no width decides -- and where no `ResizeObserver` exists (this `node` harness) 0 observer is built. */
-  const editorToolbarBoxWidth = (isMobile: boolean) => {
-    const box = document.getElementById(editorContainerId(isMobile));
-    return box === null ? 0 : box.clientWidth;
-  };
-
-  /** The shape the LIVE instance was built under: `null` while 0 instance stands, and for the mobile
-   *  bar, whose list no width decides. Only the crossing of this value is worth a rebuild. */
-  let toolbarWasWide: boolean | null = null;
+  /* THE BUILD AND THE THREE REBUILD ROUTES (2026-12-22 split): the `new Vditor(...)` build, the box-width observer
+     and the two rebuild watchers live in `./editorBuild.ts`, handed the instance ref, the mode switch, the toolbar
+     thunks and the upload insert hook; the mount below still triggers the first build. */
+  const { buildEditor, watchToolbarBoxWidth, stopWatchingToolbarBoxWidth } = createEditorBuild({
+    vditorInstance,
+    isMobileLayout,
+    isDark,
+    toolbarHandlers,
+    readOnlyNote,
+    insertMarkdown,
+  });
 
   // The one registration and the one removal, on the `useShortcuts.ts` idiom: the SAME function object both ways.
   onMounted(() => {
@@ -149,97 +105,6 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     stopWatchingToolbarBoxWidth(); // the observer goes with the instance it watched
   });
 
-  /* D-3 fix (P4.fix-2): a builder, so the watcher can re-run the identical setup for the other container -- same
-     options, same upload handler; only the container id and toolbar differ. */
-  const buildEditor = ({ isMobile, initialValue, resetContentBaseline }: BuildEditorInit) => {
-    // the width this build is decided from: the box the instance is about to be built into, read ONCE.
-    const editorBoxWidth = editorToolbarBoxWidth(isMobile);
-    toolbarWasWide = isMobile ? null : toolbarIsWide(editorBoxWidth);
-
-    vditorInstance.value = new Vditor(editorContainerId(isMobile), {
-      value: initialValue, // '# Loading' at mount, the live editor text on a re-init
-      /* Vditor builds every runtime asset URL as `cdn + '/dist/...'`; its own default cdn is
-         `https://unpkg.com/vditor@<version>` (measured in docs/P7-PLAN.md section 9). Pointing it here serves those
-         assets from public/vditor/dist, which scripts/sync-vditor-assets.sh copies out of node_modules
-         (git-ignored). Without the copy the editor asks a public CDN for its parser, language file and icons on
-         every mount. */
-      cdn: '/vditor',
-      height: 'auto',
-      // The language is the locale's, read in `../../i18n/locale.ts` and not spelled here; no env key means English.
-      lang: vditorLang(),
-      /* The day/night flag is no longer guaranteed false at mount: the composable that owns it runs the night
-         handler ONCE at boot on a dark-reporting machine (`prefersDarkAtBoot`,
-         `../navigation/useLayoutPanels.ts`, built BEFORE this call), so such a machine answers `'dark'` HERE AT
-         MOUNT -- the face the P7 contrast fix in `src/style.css` was written for. NOT PROVEN HERE (G50: this suite
-         mounts nothing): the dark-at-mount editor is a live reading for the owner's eye. */
-      theme: editorTheme(isDark.value), // 'classic' at mount on light-reporting machines; see above
-      toolbarConfig: { hide: false, pin: true },
-      toolbar: isMobile ? mobileToolbar(toolbarHandlers) : desktopToolbarForWidth(toolbarHandlers, editorBoxWidth), // full or narrow, by the box
-      upload: {
-        url: UPLOAD_URL,
-        fieldName: UPLOAD_FIELD_NAME,
-        multiple: UPLOAD_MULTIPLE,
-        max: UPLOAD_MAX_BYTES, // 1 GB limit for testing
-        accept: UPLOAD_ACCEPT, // Optional: restrict to file types
-        success: uploadSuccess(insertMarkdown),
-        error: uploadFailure,
-      },
-      after() {
-        // ONLY on the first build: a re-init must NOT re-baseline, or an unsaved edit would look saved and
-        // switch off the 'Unsaved Changes / Discard' guard (step 12) after a resize.
-        if (resetContentBaseline) {
-          contentBaseline.value = vditorInstance.value?.getValue() ?? '';
-        }
-        readOnlyNote.rebuilt(currentNote.value); // every build is an EDITABLE instance: re-apply the mode (D-3)
-        // the instance announces itself USABLE here, in the vendor's own ready hook, publishing the container.
-        transferStore.publishEditorPanel(editorContainerId(isMobile));
-      },
-    });
-  };
-
-  /* THE REBUILD RULE, spelled ONCE because three routes pay it (768 px, a language press, a toolbar-width crossing):
-     carry the live text out of the instance, withdraw the panel the assistant is reading, destroy, build again with
-     `resetContentBaseline` left false, so the 'Unsaved Changes / Discard' guard (step 12) stays alive; the price is
-     the caret, the selection and Vditor's own undo stack. THE CROSSING BODY below is the third route, and it acts
-     only when the measured box answers the OTHER side of `TOOLBAR_FULL_MIN_CONTAINER_WIDTH`: a toggle or resize that
-     stays on one side re-shapes 0 bar and moves 0 caret, and the build itself re-measures that box, so a rebuild
-     cannot wake the observer into a second one. */
-  let toolbarBoxObserver: ResizeObserver | null = null;
-
-  const rebuildForToolbarWidth = () => {
-    const instance = vditorInstance.value;
-    if (instance === null) return;
-
-    const carried = instance.getValue() ?? contentBaseline.value ?? '';
-    transferStore.withdrawEditorPanel(); // the same sliver the two rebuild watches name: 0 instance stands, 0 panel offered
-    instance.destroy();
-    vditorInstance.value = null;
-    buildEditor({ isMobile: isMobileLayout.value, initialValue: carried, resetContentBaseline: false });
-  };
-
-  const watchToolbarBoxWidth = () => {
-    // The browser's own size signal, asked once for the desktop container, which is always mounted (only CSS hides
-    // one of the two). Where no `ResizeObserver` exists -- this `node` harness, an SSR pass -- 0 observer is built.
-    if (typeof ResizeObserver === 'undefined') return;
-    const box = document.getElementById(editorContainerId(false));
-    if (box === null) return; // 0 container drawn: 0 box to watch
-
-    toolbarBoxObserver = new ResizeObserver(() => {
-      if (isMobileLayout.value) return; // the mobile bar is a fixed three-group list: 0 width decision, 0 rebuild below 1024
-      const wide = toolbarIsWide(editorToolbarBoxWidth(false));
-      if (wide === toolbarWasWide) return; // 0 rebuild while the bar keeps the shape it was built for
-      rebuildForToolbarWidth();
-    });
-
-    toolbarBoxObserver.observe(box);
-  };
-
-  const stopWatchingToolbarBoxWidth = () => {
-    if (toolbarBoxObserver === null) return;
-    toolbarBoxObserver.disconnect();
-    toolbarBoxObserver = null; // 0 observer outlives the instance whose box it watched
-  };
-
   onMounted(() => {
     buildEditor({
       isMobile: isMobileLayout.value,
@@ -248,41 +113,6 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     });
     watchToolbarBoxWidth(); // the bar re-shapes when its box crosses the threshold
   });
-
-  /* D-3 fix (P4.fix-2): the `watch(isMobileLayout, ...)` `useLayoutPanels.test.ts` pins. Both layouts are always
-     mounted (only CSS hides one), so crossing 768 px rebuilds into the visible container. */
-  watch(isMobileLayout, (nowMobile, _wasMobile) => {
-    // console strip (REMAINS row 3 item 3, 2026-12-19): the debug logs this watcher used to print are gone; 0 behavior moved.
-
-    const carried = vditorInstance.value?.getValue() ?? contentBaseline.value ?? '';
-
-    transferStore.withdrawEditorPanel(); // 2026-12-19 SECOND HALF: 0 instance stands between the destroy and the next `after()`
-    vditorInstance.value?.destroy();
-    vditorInstance.value = null;
-
-    buildEditor({ isMobile: nowMobile, initialValue: carried, resetContentBaseline: false });
-  });
-
-  /* THE LANGUAGE REBUILD (`R8.3` STAGE D, 2026-11-07): Vditor fixes the language of an instance when that instance
-     is BUILT (hover words come from `/vditor/dist/js/i18n/<lang>.js`, read once at build), so a language press
-     rebuilds through the rule above -- `buildEditor` re-reads the language and the toolbar array on every build.
-     No line of `src/i18n/locale.ts` is needed: the getter reads that module's own `ref` through
-     `currentAppLocale()`. WHAT THIS IS NOT: the words a user SEES -- `vitest.config.ts` runs `environment: 'node'`,
-     so the rebuild is pinned as SOURCE TEXT in this file's test. */
-  watch(
-    () => currentAppLocale(),
-    (nextLocale, wasLocale) => {
-      if (nextLocale === wasLocale || vditorInstance.value === null) return;
-
-      const carried = vditorInstance.value.getValue() ?? contentBaseline.value ?? '';
-
-      transferStore.withdrawEditorPanel(); // 2026-12-19 SECOND HALF: the same sliver, on the language route
-      vditorInstance.value.destroy();
-      vditorInstance.value = null;
-
-      buildEditor({ isMobile: isMobileLayout.value, initialValue: carried, resetContentBaseline: false });
-    },
-  );
 
   /** `Browse.vue`'s `loadRowContent`, body unchanged — including the warning it logs when handed nothing. */
   const loadRowContent = (rowData: Note | null | undefined) => {

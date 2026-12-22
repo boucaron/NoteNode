@@ -64,6 +64,12 @@ import editorTransferMoveSource from '../features/editor/editorTransfer?raw';
 import noteSaveMoveSource from '../features/editor/noteSave?raw';
 import noteReadOnlyMoveSource from '../features/editor/noteReadOnly?raw';
 import vditorConfigMoveSource from '../features/editor/vditorConfig?raw';
+/* RE-POINTED 2026-12-22 (the second split of the composable, the 250-line aim pass): the build and the three
+   rebuild routes left `useMarkdownEditor.ts` for `editorBuild.ts`, and the two insert hooks and the refusal both
+   call for `editorInsertHooks.ts`; NEITHER asks this dictionary -- the mount's one ask stays with the composable
+   and the table below counts the two new files at 0, the editor feature's 8 asks unmoved. */
+import editorBuildMoveSource from '../features/editor/editorBuild?raw';
+import editorInsertHooksMoveSource from '../features/editor/editorInsertHooks?raw';
 
 // `R8.3` GROUP B (2026-11-07, the owner's report "The buttons/checkboxes in the Tree node and list of notes are
 // not done" and his word "Do the whole thing"): the six files this tranche moved screen copy out of; same way.
@@ -2268,9 +2274,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       // RE-POINTED 2026-12-21 (the editor split): 8 became 1 + 5 + 2 -- the mount's `history.preview.loading.copy`
       // is all the composable asks now; the five save asks stand in `noteSave.ts` and the two transfer answers in
       // `editorTransfer.ts`. THE ROW'S TOTAL IS UNMOVED: 8 asks of the dictionary, 0 new row keyed.
+      // RE-POINTED 2026-12-22 (the second split): the two files the build and the insert hooks moved into join the
+      // table at 0 -- 0 ask moved out of the feature, and the editor's 8 are the same 8, read across five files.
       ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 1],
       ['features/editor/noteSave.ts', noteSaveMoveSource, 5],
       ['features/editor/editorTransfer.ts', editorTransferMoveSource, 2],
+      ['features/editor/editorBuild.ts', editorBuildMoveSource, 0],
+      ['features/editor/editorInsertHooks.ts', editorInsertHooksMoveSource, 0],
       ['features/editor/noteReadOnly.ts', noteReadOnlyMoveSource, 2],
     ];
     for (const [name, source, asks] of files) {
@@ -2937,8 +2947,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        SPECIAL CASE BELOW IS GONE WITH THE FACT IT EXCUSED: 0 row of this table -- and 0 file of the editor feature
        -- now stands PAST the 500-line redesign line, so every row is measured against the ceiling. THE TWO NEW
        FILES join NO row of this table: both stand INSIDE the 250 aim. */
+    /* RE-POINTED 2026-12-22 (the second split of the composable, the 250-line aim pass): the FIRST ROW LEFT THIS
+       TABLE -- `useMarkdownEditor.ts` 332 became 162 (the build and the three rebuild routes to `editorBuild.ts`,
+       217 lines, and the two insert hooks and the refusal both call to `editorInsertHooks.ts`, 55), so the file
+       this table named as OVER the 250 aim stands INSIDE it now, and a row that is no longer over the aim is not a
+       `grew` row: the census still carries the count (162), and `./useMarkdownEditor.test.ts`'s budget row re-asks
+       it with the `< 250` reading the fact flipped. 0 `msg('` count moved (1 + 0 + 0, re-taken at this stop) and 0
+       row of this dictionary keyed or re-asked by the act. THE OTHER FOUR ROWS STAND. */
     const grew: [string, string][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource],
       ['features/history/useHistoryPanel.ts', historyPanelSource],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource],
@@ -3303,7 +3319,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        new files ask `msg` 0 times and name 0 module under `./messages/` (what the nine row tables import is
        `../appKeys`), while `app.ts`, which does import them, spells them `./rows/<locale>` -- a path this sweep's
        pattern does not read. */
-    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(222);
+    /* RE-POINTED 2026-12-22 (the second split of the composable, the 250-line aim pass): 222 -> 224, TWO files,
+       both under `src/features/editor/` -- `editorBuild.ts` and `editorInsertHooks.ts`, the build and the three
+       rebuild routes on one side and the two insert hooks and the refusal both call on the other. 0 row of THIS
+       dictionary joined and 0 word added; the caller count below is UNMOVED at 58: neither new file asks the entry
+       point (the build asks `./locale`, not `./messages`; the hooks ask `./noteReadOnly`, which carries the two
+       refusal rows the entry point composes). */
+    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(224);
     expect(sweepPaths.includes('./messages.ts'), 'the composer itself sits in the sweep, spelled `./messages.ts`').toBe(
       true,
     );

@@ -21,6 +21,9 @@ import {
 import localeFileSource from './locale?raw';
 import mainFileSource from '../main?raw';
 import markdownEditorFileSource from '../features/editor/useMarkdownEditor?raw';
+// RE-POINTED 2026-12-22 (the second split of the composable, the 250-line aim pass): the `new Vditor(...)` build --
+// and with it the ONE `lang: vditorLang(),` call -- travelled to `./editorBuild.ts`; the composable keeps its 0.
+import editorBuildFileSource from '../features/editor/editorBuild?raw';
 import historyPreviewFileSource from '../features/history/useHistoryPreview?raw';
 import envExampleFileSource from '../../.env.example?raw';
 import packageJsonFileSource from '../../package.json?raw';
@@ -529,8 +532,13 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     expect(count(mainFileSource, QUASAR_CALL)).toBe(1);
     expect(count(mainFileSource, 'import.meta.env')).toBe(0);
     // The two Vditor call sites: one call each, and the literal each used to hold is gone from that file.
-    expect(count(markdownEditorFileSource, VDITOR_CALL)).toBe(1);
+    /* RE-POINTED 2026-12-22 (the second split): the editor's call site stands in `./editorBuild.ts` now (the build
+       carries the option); the composable answers 0 for the call and 0 for the literal, and the history preview's
+       call is UNMOVED. */
+    expect(count(editorBuildFileSource, VDITOR_CALL)).toBe(1);
+    expect(count(markdownEditorFileSource, VDITOR_CALL)).toBe(0);
     expect(count(markdownEditorFileSource, "'en_US'")).toBe(0);
+    expect(count(editorBuildFileSource, "'en_US'")).toBe(0);
     expect(count(historyPreviewFileSource, VDITOR_CALL)).toBe(1);
     expect(count(historyPreviewFileSource, "'en_US'")).toBe(0);
     // The mechanism is the only place in this area of the tree that spells a language at all. What is pinned is

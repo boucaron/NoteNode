@@ -60,7 +60,10 @@ import layoutPanelsSource from './useLayoutPanels?raw';
 // no `matchMedia`, no boot call and one Quasar import line; its stale sentence is corrected in NEW text beside it.
 import mainSource from '../../main?raw';
 // Re-pointed by P4.6: the file that now owns the `watch(isMobileLayout, …)` pinned below.
+// Re-pointed 2026-12-22 (the second split of the composable, the 250-line aim pass): the D-3 watcher travelled
+// to `../editor/editorBuild.ts` with the rebuild routes that pay them; both files are read below.
 import markdownEditorSource from '../editor/useMarkdownEditor?raw';
+import editorBuildSource from '../editor/editorBuild?raw';
 // Re-pointed by P4.collapse-2c (decision D25 shape B): the chrome markup (mode chip, the two toggle buttons, the
 // drawer toggle, the drawer) moved here; the five bindings below are read from it in the `model.x` spelling that
 // decision D26 option 1 gave them.
@@ -290,8 +293,12 @@ describe('the shape of the move (what a gate cannot see)', () => {
 
     /* The D-3 layout watcher still keys on the flag useLayoutPanels owns -- re-pointed by P4.6 and asserted from both
        sides now: Browse.vue is empty of it, useMarkdownEditor.ts holds it. */
+    /* RE-POINTED 2026-12-22 (the second split of the composable, the 250-line aim pass): the watcher stands in
+       `./editorBuild.ts` now, so the pair is read there -- Browse.vue still answers 0, and the composable answers
+       0 beside it: the flag is watched in exactly ONE file, as before. */
     expect(browseSource).not.toContain('watch(isMobileLayout,');
-    expect(markdownEditorSource).toContain('watch(isMobileLayout,');
+    expect(markdownEditorSource).not.toContain('watch(isMobileLayout,');
+    expect(editorBuildSource).toContain('watch(isMobileLayout,');
   });
 
   /* The script block only, on purpose: Browse.vue's <style scoped> block still carries the two day/night class rules
