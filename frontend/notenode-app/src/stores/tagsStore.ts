@@ -11,10 +11,10 @@ import type { Tag, TagNoteLink } from '../models/Tag';
  * answers here, as `useBrowseTreeWiring.ts` does for `notesStore`.
  *
  * THE CHIPS ARE A MAP KEYED BY NOTE ID, not a field on the note row: `models/Note.ts` carries no tags, and widening it
- * for one feature would change the shape of every note read. `GET /tags/ofNotes` answers a flat row per link, this store
- * groups it, and the map caches only the chips of the rows a page holds. A chip is a COPY of the tag's name and colours
- * as its own read answered them - that is why `applyTagWrite` repaints held chips: `src/components/NotesPanel.vue`
- * paints from the copy (`chipColourVars`) and only a notes page load re-reads them.
+ * for one feature would change every note read. `GET /tags/ofNotes` answers a flat row per link, this store groups it,
+ * and the map caches only the chips of the rows a page holds. A chip is a COPY of the tag's name and colours as its own
+ * read answered them - that is why `applyTagWrite` repaints held chips: `src/components/NotesPanel.vue` paints from the
+ * copy (`chipColourVars`) and only a notes page load re-reads them.
  *
  * `filterTag` lives here because it changes what the NOTES TABLE asks for, and the file that owns that ask
  * (`useBrowseTreeWiring.ts`) reads it from this owner rather than a component's private ref: one name, one owner, two
@@ -23,13 +23,13 @@ import type { Tag, TagNoteLink } from '../models/Tag';
  * No inactive half of the tag list is kept: `TagRepository#findActiveTagsOfCaller` answers ACTIVE rows only, `dropTag`
  * is the screen's half of "a marked tag hides from the picker and from filtering", `applyTagWrite` the bring-back half.
  *
- * THE MARKED LIST IS A SECOND LIST, NOT A PREDICATE ON THE FIRST (`P8` STAGE C, docs/P8-PLAN.md section 63): the two
- * lists come from `GET /tags` and `GET /tags/inactive`, each read filtering its own half, so no page can be filtered
- * locally into the other without pretending a page is the whole account. The tick is therefore a control state, and the
- * list exists for the Restore button, whose guarded write names a counter only the marked read answers.
+ * THE MARKED LIST IS A SECOND LIST, NOT A PREDICATE ON THE FIRST (`P8` STAGE C, 2026-11-10, docs/P8-PLAN.md sec 63):
+ * the lists come from `GET /tags` and `GET /tags/inactive`, each read filtering its own half, so no page can be filtered
+ * locally into the other without pretending a page is the whole account. The tick is a control state, and the list
+ * exists for the Restore button, whose guarded write names a counter only the marked read answers.
  *
  * `tagRestoreRefusal` is the third name of its kind, after `trashStore`'s `noteRestoreRefusal` and
- * `folderRestoreRefusal`: a restore refusal is a dialog, not a caption line (docs/P5-PLAN.md item 27), holding the
+ * `folderRestoreRefusal` (docs/P5-PLAN.md item 27): a restore refusal is a dialog, not a caption line, holding the
  * backend's sentence verbatim, written by `useTagPanel.ts` and read by `RestoreRefusalDialog` alone.
  */
 export interface TagsState {
@@ -85,8 +85,8 @@ export const useTagsStore = defineStore('tags', {
   },
 
   actions: {
-    /** One writer for the picker's list. The `total` travels with it because the picker's own honesty about a cap needs
-     *  the number the page carried, not the length of the page. */
+    /** One writer for the picker's list. The `total` travels with it: a cap judgement needs the number the page
+     *  carried, not the length of the page. */
     applyTags(tags: Tag[], total = tags.length) {
       this.tags = tags;
       this.tagTotal = total;
@@ -136,17 +136,15 @@ export const useTagsStore = defineStore('tags', {
       this.chipsByNoteId[noteId] = bucket.filter((held) => held.tagId !== tagId);
     },
 
-    /** A write that answered a tag row replaces that row, wherever it came from: a rename answers the renamed row, a
-     *  recolour answers the recoloured pair, and the revival of a marked name answers the revived row - which is how a
-     *  tag the picker had dropped comes back into it (docs/P8-PLAN.md section 69).
+    /** A write that answered a tag row REPLACES that row, wherever it came from: a rename answers the renamed row, a
+     *  recolour the recoloured pair, the revival of a marked name the revived row - how a tag the picker had dropped
+     *  comes back into it (docs/P8-PLAN.md section 69).
      *
-     *  THE CHIP HALF, because the chips have one owner: the write that changes what a tag IS is the write that changes
-     *  what its chips LOOK like. THREE FIELDS MOVE, ONE DOES NOT - `revision` stays the number the chip read out of
-     *  `GET /tags/ofNotes`, since a tag row's counter and a link's counter are different numbers, the guarded detach
-     *  names the second one, and stamping the tag's counter onto a chip would make the next detach refuse a link that
-     *  had not moved. A new row cannot already hold chips, and the loop runs the same way for both branches so the rule
-     *  cannot drift on one of them. Writes from another window or tab wait for the next chip read, as a link that moved
-     *  under a chip is answered by the 409 and not here. */
+     *  THE CHIP HALF: the write that changes what a tag IS is the write that changes what its chips LOOK like. THREE
+     *  FIELDS MOVE, ONE DOES NOT - `revision` stays the number the chip read out of `GET /tags/ofNotes`, since a tag
+     *  row's counter and a link's counter are different numbers, the guarded detach names the second one, and stamping
+     *  the tag's counter onto a chip would make the next detach refuse a link that had not moved. Writes from another
+     *  window or tab wait for the next chip read; a link that moved under a chip is answered by the 409 and not here. */
     applyTagWrite(tag: Tag) {
       for (const noteId of Object.keys(this.chipsByNoteId)) {
         const bucket = this.chipsByNoteId[noteId];
@@ -155,8 +153,7 @@ export const useTagsStore = defineStore('tags', {
         }
 
         // A NEW array of NEW chip objects, the shape `dropTag`'s `filter` hands back: the map keeps its key, the chips
-        // this write is not about keep their own objects, and Pinia sees one assignment rather than a field-by-field
-        // edit of an object a row may still hold a reference to.
+        // this write is not about keep their own objects, and Pinia sees one assignment, not a field-by-field edit.
         this.chipsByNoteId[noteId] = bucket.map((held) =>
           held.tagId === tag.id
             ? { ...held, name: tag.name, colorDay: tag.colorDay, colorNight: tag.colorNight }
@@ -225,8 +222,8 @@ export const useTagsStore = defineStore('tags', {
       this.inactiveTags = tags;
     },
 
-    /** A tag this screen just MARKED joins the marked list it can now be seen in, only while the tick is on: `dropTag`
-     *  takes it out of the picker's list, so without this half it would appear in neither. A refusal never reaches here. */
+    /** A tag this screen just MARKED joins the marked list only while the tick is on: `dropTag` takes it out of the
+     *  picker's list, so without this half it would appear in neither. A refusal never reaches here. */
     addInactiveTag(tag: Tag) {
       if (!this.showDeletedTags) {
         return;
