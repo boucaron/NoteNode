@@ -43,7 +43,7 @@ export const EXPECTED_LINES: Record<string, number> = {
   'features/editor/noteSave.ts': 163,
   'features/editor/editorTransfer.ts': 199,
   'features/editor/vditorConfig.ts': 391,
-  'features/editor/noteReadOnly.ts': 112,
+  'features/editor/noteReadOnly.ts': 103,
   'stores/editorStore.ts': 53,
 
   // Attachments: the feature file and its dialog.
