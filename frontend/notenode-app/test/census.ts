@@ -66,7 +66,7 @@ export const EXPECTED_LINES: Record<string, number> = {
   'features/history/HistoryDialog.vue': 452,
 
   // The folder move: opener and dialog.
-  'features/move/useMoveFolderDialog.ts': 201,
+  'features/move/useMoveFolderDialog.ts': 172,
   'features/move/MoveFolderDialog.vue': 131,
 
   // Trash: the panel and its labels.
