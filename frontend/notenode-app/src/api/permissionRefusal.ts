@@ -1,38 +1,27 @@
 import { ref } from 'vue';
 
 /**
- * The frontend half of the permission gate: how the SPA recognises the refusal the backend answers when a
- * signed-in caller does not hold the role the gate asks for, and the one place the dialog's open flag lives.
+ * The frontend half of the permission gate: how the SPA recognises the 403 the backend answers when a signed-in
+ * caller lacks the gate's role, and the one place the dialog's open flag lives. `NotAuthorizedDialog.vue` is the
+ * showing half; `client.ts` is the one place that feeds them (the SPA's one axios instance).
  *
- * WHY THIS FILE EXISTS. The backend gate answers 403 with the one error shape this app writes for every failure,
- * and `detail` carries the sentence "Not authorized" (docs/P5-PLAN.md item 19). Before it, a failed request was
- * answered only with the network sentence of whichever call site caught it - which tells a refused caller the
- * wrong story. This module is the recognition half; `src/components/NotAuthorizedDialog.vue` is the showing half;
- * `src/api/client.ts` is the one place that feeds them, because it is the one axios instance the SPA has.
+ * Pinned (2026-10-25, fcebdad): the check is the PAIR - status 403 AND the sentence the gate was ruled to write,
+ * "Not authorized" (docs/P5-PLAN.md item 19). A status number is not a reason: the next 403 this app learns must
+ * not be shown as this story, so a 403 with any other body is left to the call site that caught it.
  *
- * WHY THE CHECK IS 403 AND THE SENTENCE, and not 403 alone. A status number is not a reason: the next 403 this
- * app learns must not be shown as this story. The pair - the number AND the sentence the gate was ruled to
- * write - is what makes this refusal identifiable. A 403 whose body says anything else is left exactly as it is
- * today: to the call site that caught it.
+ * Pinned: the detector reads `status`/`data` as plain `unknown`, not against axios - the Stage-6 gate counts which
+ * files reach axios (docs/P4-PLAN.md sec E.2; allowed in `src/api/client.ts` and `src/api/endpoints/` only), and
+ * this stays out of that count. Same reason keeps the detector testable with a plain object.
  *
- * WHY THE DETECTOR IS WRITTEN AGAINST `unknown` AND NOT AGAINST AXIOS. The SPA's Stage-6 gate counts which
- * files reach axios (docs/P4-PLAN.md sec E.2), and axios is allowed to live in `src/api/client.ts` and in
- * `src/api/endpoints/` only. Reading `status` and `data` as plain unknown values keeps this file out of that
- * count and keeps the detector testable with a plain object.
+ * Pinned: the flag is the Vue `ref` pair below, not a Pinia store - one flag, one sentence, one writer (the
+ * interceptor in `client.ts`), one reader (`App.vue`). A store would be a second owner of the same two values -
+ * the mistake P4.2's `uiStore` header names for the day/night flag.
  *
- * WHY THE FLAG LIVES HERE AND NOT IN A PINIA STORE. It is one flag and one sentence, read by exactly one
- * component, written by exactly one interceptor. A store would be a second owner of the same two values - the
- * mistake P4.2's `uiStore` header names for the day/night flag. The Vue `ref` pair below IS the shared state;
- * `src/App.vue` reads it and nothing else renders it.
- *
- * WHY `PERMISSION_REFUSAL_DETAIL` STAYS ENGLISH (`R8.3` STAGE E, closed rather than keyed): the constant is
- * the value `isPermissionRefusal` COMPARES the answer's own `detail` against, and the backend answers that
- * `detail` in its own words. Put a locale into it and the 403 gate answers `false` in French and in German - a
- * refused caller would get the generic network sentence instead of the refusal dialog, the exact wrong story
- * this file exists to prevent. What the user READS is already translated: `src/components/NotAuthorizedDialog.vue`
- * draws its heading from the dictionary row `common.refusal.notAuthorized.copy`, and `permissionRefusalDetail`
- * shows the answer's own text as written. This file keeps the RULE and the COMPARISON and asks the dictionary
- * nothing.
+ * Pinned (2026-11-07, 945844d, R8.3 Stage E): `PERMISSION_REFUSAL_DETAIL` stays English, closed rather than keyed.
+ * It is the value `isPermissionRefusal` COMPARES the answer's own `detail` against, and the backend writes that
+ * detail in its own words: put a locale into it and the gate answers false in French and German. What the user
+ * READS is translated in `NotAuthorizedDialog.vue` (dictionary row `common.refusal.notAuthorized.copy`); this
+ * file keeps the RULE and the COMPARISON and asks the dictionary nothing.
  */
 /** The sentence the gate was ruled to write. Kept here so the check and the naming of it are one value. */
 export const PERMISSION_REFUSAL_DETAIL = 'Not authorized';
@@ -60,9 +49,8 @@ export function isPermissionRefusal(status: unknown, data: unknown): boolean {
 }
 
 /**
- * Open the dialog when an answer is the refusal, and say whether it was. A call site whose request failed for any
- * other reason is left untouched: this returns false and writes nothing, so the network sentence that call site
- * already shows stays exactly as it was.
+ * Open the dialog when an answer is the refusal, and say whether it was. Any other failure is left untouched:
+ * false and nothing written, so the call site's own network sentence stays exactly as it was.
  */
 export function openPermissionRefusalFor(status: unknown, data: unknown): boolean {
   if (!isPermissionRefusal(status, data)) {
@@ -74,9 +62,8 @@ export function openPermissionRefusalFor(status: unknown, data: unknown): boolea
 }
 
 /**
- * Close it, and clear the sentence with it. Called when a refused caller chooses one of the dialog's two buttons, and
- * by the tests between cases. The sentence belongs to the refusal that is open: a closed dialog holding a stale
- * sentence is a second owner of a value this module already owns once.
+ * Close it, and clear the sentence with it (called by the dialog's two buttons and by the tests between cases).
+ * A closed dialog holding a stale sentence is a second owner of a value this module already owns once.
  */
 export function closePermissionRefusal(): void {
   permissionRefusalVisible.value = false;
@@ -84,15 +71,13 @@ export function closePermissionRefusal(): void {
 }
 
 /**
- * The same question, asked of a CAUGHT error instead of of an answer, for the one caller that must decide before it
- * shows anything: the router guard (`src/router/index.ts`), which has to know whether this failure is the refusal
- * (stay in the app and let the dialog speak) or an ordinary auth failure (keep bouncing to the login path).
+ * The same question, asked of a CAUGHT error, for the one caller that must decide before it shows anything: the
+ * router guard (`src/router/index.ts`) - refusal means stay and let the dialog speak, an ordinary auth failure
+ * means keep bouncing to the login path (4543d6b, 2026-10-25).
  *
- * WHY IT READS THE SHAPE INSTEAD OF THE FLAG: the interceptor already raised the flag by the time any `catch`
- * runs, and reading `permissionRefusalVisible` would let an unrelated refusal from a different, in-flight
- * request answer this question for the guard. The guard is handed the error its own call failed on, so this
- * reads the answer out of THAT error - written against plain structure, not the request library's error class,
- * because the axios gate counts which files under `src` reach axios and the router is not one of them.
+ * Pinned: it reads the error's SHAPE, not the flag - by the time any `catch` runs the interceptor may already
+ * have raised the flag for an unrelated, in-flight request. Plain structure, not the request library's error
+ * class, because the axios gate counts files under `src` that reach axios and the router is not one of them.
  */
 export function isPermissionRefusalError(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) {
