@@ -7,31 +7,26 @@ import { changedLine } from '../changeAttribution/changeLabels';
 import type { NoteRestoreEvent } from '../../models/NodeHistory';
 
 /**
- * THE ONE LINE THE HISTORY WINDOW OWES YOUR RULING 4 (2026-10-30, "the two facts stay visibly different", answered
- * "4b"): the note's saved-version list says WHAT states exist and when each was saved, and nothing in it says WHO
- * brought one back - those rows are written by six postgres triggers, which never see an HTTP caller. This file asks
- * the one address that can answer the who: `GET /notesVersionRestores/{noteId}`
- * (`backend/.../controller/NoteRestoreHistoryController`).
+ * The saved-version list says WHAT states exist and when each was saved, and nothing in it says WHO brought one
+ * back: its rows are written by postgres triggers, which never see an HTTP caller. Ruling 4 (2026-10-30, answer
+ * "4b"): the two facts stay visibly different. This file asks the one address that can answer the who:
+ * `GET /notesVersionRestores/{noteId}` (`backend/.../controller/NoteRestoreHistoryController`).
  *
- * WHY A FILE OF ITS OWN. `./useHistoryPanel.ts` owns the saved-version page and its pager, and this is a second read
- * with a different subject - the events, not the states. Keeping them in one file would make one composable answer two
- * paged addresses and mix two totals, and it is the split this phase already used for the write half of this same
- * feature (`./useVersionRestore.ts`, opened one day earlier for the same reason). No URL is spelled here either: the
- * address lives in `../../api/endpoints/noteRestoreHistoryService.ts`, which is the only place this feature names it
- * (decision D16 / G44, and the sweep `src/api/client.test.ts` runs over the files outside `src/api` that spell the
- * proxy prefix).
+ * A file of its own, not grown inside `./useHistoryPanel.ts`: that file owns the saved-version page and its pager,
+ * and this is a second read with a different subject (events, not states) - one composable answering two paged
+ * addresses would mix two totals. The split `./useVersionRestore.ts` already made for the write half of this
+ * feature is the precedent. The URL is spelled nowhere here: it lives in
+ * `../../api/endpoints/noteRestoreHistoryService.ts`, the only place this feature names it (D16 / G44; the
+ * `src/api/client.test.ts` sweep rejects a proxy prefix outside `src/api`).
  *
- * ONE PAGE, ASKED ONCE PER HISTORY LOAD: page 0, the shipped size 50. The dialog prints the NEWEST event and how many
- * events exist, and the count is the answer's own `totalElements` rather than a length a client could mis-read. A note
- * with more than 50 restore events is not shown page by page today - what the ruling asked for is the line naming the
- * last one, and asking for more than that would be this file inventing a UI nobody asked for. `totalEvents` is exposed
- * so the number is on the record and a later ruling can page it.
+ * Pinned: ONE page, asked once per history load - page 0, the shipped size 50. The count the dialog prints is the
+ * answer's own `totalElements`, never a client-side length. More than 50 restore events is not paged today (ruling
+ * 4 asked only for the line naming the last one); `restoreTotal` is exposed so a later ruling can page it.
  *
- * WHAT A FAILURE DOES, and it is the shipped idiom, not a new one: the backend's own sentence first
- * (`refusalSentence` reads `detail` from this application's one error shape), the file's copy only when the answer
- * carried no body at all, and the line KEEPS whatever it last read. A read that failed is not a read that answered
- * "nobody has ever brought a version back", and printing that from a failure would be this file making a claim about
- * the data out of a network problem.
+ * Pinned: a failure KEEPS whatever was last read - a failed read is not an answer of "nobody has ever brought a
+ * version back", and printing that out of a network problem would be a claim about the data. The backend's
+ * sentence wins first (`refusalSentence` reads `detail` from this application's one error shape); the file's copy
+ * answers only when the answer carried no body at all.
  */
 export interface RestoreRecordDeps {
   /** `useHistoryPanel`'s network-error pair, handed over rather than duplicated (D26 rule 2: the dialog's owner owns it). */
@@ -51,16 +46,13 @@ export function useRestoreRecord(deps: RestoreRecordDeps) {
   const latestRestoreEvent = computed(() => restoreEvents.value[0] ?? null);
 
   /**
-   * What the History window prints beside its heading: the name and the moment, in the words the whole application uses
-   * for them (`../changeAttribution/changeLabels.ts` - `nobody` for no name, `never` for no moment), so the note list,
-   * the folder row's hover text, the `Properties` dialog and this line cannot drift into three spellings.
+   * What the History window prints beside its heading: the name and the moment, in the words the whole application
+   * uses for them (`../changeAttribution/changeLabels.ts`: `nobody` for no name, `never` for no moment), so the note
+   * list, the folder row's hover text, the `Properties` dialog and this line cannot drift into three spellings.
    *
-   * IT IS PRINTED IN THE OPEN AND NOT IN A TOOLTIP, and that is a measurement rather than a preference: the History
-   * dialog's tooltip family was rejected twice by the browser pass of 2026-10-22 - "the dialog is shrinking and growing
-   * very quickly when the tooltip is selected", then "there is a scroll that is shown on the right of the dialog nearly
-   * on the outside", then "This is worse actually, so we will have to revert back" - and the plain hover attribute was
-   * rejected by the same pass ("It does not work"). What that pass left committed is the value printed in the cell, to
-   * the second, with no hover at all.
+   * Pinned (2026-10-22 browser pass): printed in the open, no hover. That pass rejected the tooltip family twice
+   * ("the dialog is shrinking and growing very quickly", "This is worse actually") and the plain hover attribute
+   * ("It does not work"); what it left committed is the value printed in the cell, to the second.
    */
   const restoreRecordLine = computed(() =>
     latestRestoreEvent.value === null
@@ -72,9 +64,8 @@ export function useRestoreRecord(deps: RestoreRecordDeps) {
   );
 
   /**
-   * Ask for the events of the note the dialog was opened for. `null` (a row with no identifier) asks nothing: there is
-   * no address to ask about a row that has no id, and the shipped guard upstream (`./useHistory.ts`'s `showHistory`)
-   * already refuses to open this dialog for such a row.
+   * Ask for the events of the note the dialog was opened for. `null` (a row with no identifier) asks nothing: the
+   * shipped guard upstream (`./useHistory.ts`'s `showHistory`) already refuses to open this dialog for such a row.
    */
   const loadRestoreRecord = async (noteId: string | null): Promise<void> => {
     if (noteId === null || noteId === '') {
@@ -93,10 +84,10 @@ export function useRestoreRecord(deps: RestoreRecordDeps) {
       console.error('Could not read the version-restore record of this note:', error);
 
       const spoken = refusalSentence(error);
-      // KEYED 2026-11-07 (the owner's "Finish all the sentences remaining", census #4's group G): the fallback this catch
-      // supplies is the row `dialog.networkError.restoreRecordReadFailedPrefix.copy`, cut at the identifier -- the row ends
-      // at `(note id=` and this file supplies the note identifier and the closing bracket. The server's own sentence still
-      // wins first, exactly as before, and that sentence is the BACKEND's English (STAGE E), not this file's.
+      // KEYED 2026-11-07 (census #4 group G, the owner's "Finish all the sentences remaining"): the fallback is the
+      // row `dialog.networkError.restoreRecordReadFailedPrefix.copy`, cut at the identifier - the row ends at
+      // `(note id=` and this file supplies the note id and the closing bracket. The server's own sentence still
+      // wins first, and it is the BACKEND's English (STAGE E), not this file's.
       showNetworkError(spoken || msg('dialog.networkError.restoreRecordReadFailedPrefix.copy') + noteId + ')');
     } finally {
       loadingRestoreRecord.value = false;
@@ -104,9 +95,9 @@ export function useRestoreRecord(deps: RestoreRecordDeps) {
   };
 
   /**
-   * A write just happened, so the record this line reads is out of date. The caller re-asks rather than inserting the
-   * event it just caused by hand: the event has an identifier and a moment the SERVER chose, and a client that wrote one
-   * locally would be keeping a second account of a fact the record already owns.
+   * A write just happened, so the record this line reads is out of date: the caller re-asks rather than inserting the
+   * event by hand - its identifier and moment are the SERVER's, and a client-written copy would keep a second account
+   * of a fact the record already owns.
    */
   const refreshRestoreRecord = (noteId: string | null): Promise<void> => loadRestoreRecord(noteId);
 

@@ -62,7 +62,7 @@ export const EXPECTED_LINES: Record<string, number> = {
   'features/history/useVersionRestore.ts': 158,
   'features/history/useHistoryPanel.ts': 251,
   'features/history/useFolderHistoryPanel.ts': 264,
-  'features/history/useRestoreRecord.ts': 123,
+  'features/history/useRestoreRecord.ts': 114,
   'features/history/HistoryDialog.vue': 452,
 
   // The folder move: opener and dialog.
