@@ -1,34 +1,20 @@
 /**
- *   7 Keys of the application's own dictionary, moved out of `src/i18n/messages.ts` on 2026-11-10 under the
- * owner's split posture -- his word, verbatim: "split question: we split when we can and when it makes sense," --
- * and his answer "A" to `docs/P8-PLAN.md` ASK 124, which named THIS seam: the keys are already namespaced, so the
- * file divides along namespaces instead of being cut at an invented line.
- *
- * EVERY ROW BELOW IS MOVED TEXT, BYTE FOR BYTE. Not re-worded, not re-indented, not re-ordered inside itself.
- * The words are the owner's to re-word and this file is not the place that decides them.
- *
- * `MessageRow` is the nine-field shape one row must carry. The `satisfies` at the foot of this file is the same
- * refusal the single table held before the split: a row that forgets a language does not compile, and `msg` can
- * therefore trust a row. `src/i18n/messages.ts` remains the ONLY entry point -- `msg`, `MessageKey` and
- * `MESSAGE_KEYS` keep their addresses, so no caller of this dictionary moved.
+ * The seven keys of the application's own dictionary, moved out of `src/i18n/messages.ts` on 2026-11-10 under
+ * `docs/P8-PLAN.md` ASK 124 answer "A": the keys are already namespaced, so the file divides along namespace
+ * seams, not at an invented line. `messages.ts` remains the ONLY entry point -- `msg`, `MessageKey` and
+ * `MESSAGE_KEYS` keep their addresses, so no caller moved. `MessageRow` (`./row`) is the nine-field shape every
+ * row carries; the `satisfies` at the foot refuses a row that forgets a language. Rows are moved text, byte
+ * for byte; the non-English words are this hand's choice, the owner's to re-word.
  */
 
 import type { MessageRow } from './row';
 
 export const treeHomeBrowseSearch = {
-  /* THE TWELVE SENTENCES CENSUS #3 COULD NOT READ (2026-11-07, the owner's word "Finish all the sentences remaining").
-     Every one of them is a failure this application shows in THIS dialog -- the same `NetworkErrorDialog` whose heading
-     and body rows sit above -- and every one was written as a template literal (or, the one exception below, as a
-     `Notify` message), which is why the scratch census of `docs/P8-PLAN.md` section 21 never counted a single one: it
-     read single-quoted strings only. MEASURED with `C:/msys64/tmp/p8_r810_census4.py`: 21 units / 11 files, 7 of them
-     `HelpPage` ruled out, 1 the closed backend comparison constant `api/permissionRefusal.ts`, 1 the false
-     `[attr:text]` hit in `features/editor/vditorConfig.ts` -- 12 real units in 8 files, needing 13 rows because the
-     `URL = ..., error = ...` sentence interpolates TWO values and is cut in two. THE SHAPE: a row whose value ends at
-     the interpolation point ('Failed to rename node (id=') and the code supplying the value and the closing bracket,
-     the idiom `history.folder.noneIsRootStart.copy` and `history.diff.countNewer.copy` already use. ONE row is spelled
-     the SAME in all three languages ('URL = ') because an address label is an address label -- it joins the
-     same-word list `./messages.test.ts` pins, named rather than let pass. Every French and German word below is this
-     hand's choice, the owner's to change, exactly as the 268 above were. */
+  /* 2026-11-07 (`R8.3`, census #3, the owner's word "Finish all the sentences remaining"): these two rows are the
+     `NetworkErrorDialog` failures that census (`docs/P8-PLAN.md` section 21) never counted -- it read single-quoted
+     strings only, and these were written as template literals. Shape: the row's value ends at the interpolation
+     point (the prefix row stops at 'Failed to load notes for node '), the code supplies the value and the closing
+     bracket -- the idiom `history.folder.noneIsRootStart.copy` and `history.diff.countNewer.copy` already use. */
   'browse.tree.loadFailed.copy': {
     en: 'Error loading tree',
     fr: "Erreur lors du chargement de l'arborescence",
@@ -52,17 +38,11 @@ export const treeHomeBrowseSearch = {
     ko: '노드의 노트를 불러오지 못했습니다 ',
   },
 
-  // ---------------------------------------------------------------------------------------------
-  // GROUP B: THE TWO PANELS AND THE SCREEN COPY THEY DRAW (2026-11-07, the owner's report "The buttons/checkboxes in the
-  // Tree node and list of notes are not done", then his word "Do the whole thing"). 14 NEW rows across 6 files. The two
-  // panel headings and the tick's own label are `.label`; the hover words under the ticks and the Notes panel's History
-  // tooltip are `.tip`; the four sentences these panels print in their caption line are `.copy`; the four words the mobile
-  // mode chip prints are `.label` because a chip is a label of the mode the screen is in.
-  // FOUR asks REUSE rows already above: `common.history.label` (the two panels' History buttons say what the six dialogs
-  // already say), `menu.node.history.tip` (the tree panel's hover word is the `Node` group's own menu tooltip, word for
-  // word), `common.title.label` (the notes table's column and the Properties dialog's first line are one word), and
-  // `common.state.deleted.label` (the history tranche wrote the word a marked row prints; `trashLabels.ts` takes it
-  // instead of spelling 'Deleted' a third time).
+  // 2026-11-07 (`R8.3` GROUP B, the owner's report "The buttons/checkboxes in the Tree node and list of notes are
+  // not done", then "Do the whole thing"): 14 new rows across 6 files; these two are the tree panel's heading
+  // (`.label`) and the deleted-folders tick's hover word (`.tip`). FOUR of the group's asks REUSE rows already in
+  // the dictionary: `common.history.label`, `menu.node.history.tip`, `common.title.label`,
+  // `common.state.deleted.label`.
   'tree.panel.title.label': {
     en: 'Tree Nodes',
     fr: "Nœuds de l'arborescence",
@@ -86,14 +66,11 @@ export const treeHomeBrowseSearch = {
     ko: '삭제한 폴더 표시',
   },
 
-  // ---------------------------------------------------------------------------------------------
-  // GROUP A: THE CHROME A USER SEES FIRST (2026-11-07, the owner's report "There is still a 'Search notes...' place
-  // holder that is not translated for french" and his letter "B", naming the whole group and not the one placeholder).
-  // 11 NEW rows, 15 asks across 6 files: `views/Home.vue` 4, `views/NotFoundPage.vue` 3 (one of them the `alt` the census
-  // never counted), `components/BrowseChrome.vue` 3, `components/SearchBar.vue` 1, `components/DesktopLayout.vue` 2 and
-  // `components/MobileLayout.vue` 2. The last TWO words are asked TWICE -- both layouts print the same pair in the same
-  // panel, which is why they are two rows and not four. TWO asks REUSE rows already above (`help.button.login.label`,
-  // `menu.group.help.label`): `R3`'s rule again, one word one row wherever this application prints it.
+  // 2026-11-07 (`R8.3` GROUP A, the owner's report "There is still a 'Search notes...' place holder that is not
+  // translated for french", and his letter "B" naming the whole group): 11 new rows, 15 asks across 6 files; these
+  // three are the home welcome title and body and the search box hint. Two of the group's words are asked TWICE
+  // (both layouts print the same pair), which is why they are two rows and not four. TWO asks REUSE rows already
+  // above (`help.button.login.label`, `menu.group.help.label`): `R3` -- one word, one row.
   'home.welcome.title.label': {
     en: 'Welcome to NoteNode',
     fr: 'Bienvenue dans NoteNode',
@@ -116,7 +93,7 @@ export const treeHomeBrowseSearch = {
     ja: 'これは markdown の内容を編集し、プレビューし、書き出せるシンプルなアプリです。',
     ko: '이것은 markdown 내용을 편집하고, 미리 보고, 내보낼 수 있는 간단한 앱입니다.',
   },
-  // The search box's own hint -- `R2`'s `.copy` suffix, the suffix this whole row of work exists to allow.
+  // The search box hint; `R2`'s `.copy` suffix (a placeholder is neither label nor tooltip).
   'search.bar.placeholder.copy': {
     en: 'Search notes...',
     fr: 'Rechercher des notes...',
