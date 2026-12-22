@@ -10,37 +10,28 @@ import type { MenuGroup } from '../../models/MenuModel';
 import type { SuggestionItem } from '../../models/SuggestionItem';
 
 /**
- * The Browse MODEL - the boundary named by decision D26 option 1 (ONE `reactive` model object as a single prop,
- * not 40 explicit props) and by component decision D25 shape B (chrome + dialogs split by feature). Named on
- * purpose: D26 rule 1 is "a named type, not an inferred blob", and `Record<string, unknown>` was not an option
- * either (`no-explicit-any` is `error`, D9).
+ * The Browse MODEL facade: D26 option 1 (2026-10-21) - ONE `reactive` model prop, not 40 explicit props - and
+ * D25 shape B (chrome + dialogs split by feature). D26 rule 1: a named type, not an inferred blob (`no-explicit-any`
+ * is `error`, D9).
  *
- * FACADE, NOT A STATE LAYER - D26 rule 2. No state is added and no store is mirrored: the five refs and the two
- * handlers below are `BrowseView.vue`'s own declarations moved verbatim (its ref count 5 -> 0). Names other
- * composables own arrive as deps and are never re-declared here, which keeps P5's data-correctness job separate
- * from P4's size job.
+ * FACADE, NOT A STATE LAYER (D26 rule 2): no state added, no store mirrored. The five refs and two handlers below
+ * are `BrowseView.vue`'s own declarations moved verbatim; the chrome's ten names arrive through
+ * `BrowseModelDeps` and are passed on by reference, never re-declared (`model.searchQuery` and `searchQuery` are
+ * the same ref). The facade call sits below the dep calls in `setup()`.
  *
- * Three groups land here:
- *  - the About pair (`user`, `aboutDialogVisible`, `showAboutDialog`), moved as-is, empty user included. The copy
- *    comes from the user store, whose only writer is the router guard (`src/router/index.ts` reading
- *    `src/api/endpoints/userIdentityService.ts`), not this facade: the facade owns no request, which its own test
- *    pins. Candidate D-16 - a failed identity read, or a backend answer of four empty strings (what an account
- *    with no profile gets), renders as two spaces and a pair of parentheses.
- *  - the network-error trio, which `src/features/browse/useBrowseTreeWiring.ts` writes directly in its
- *    `loadNodeNodes` catch and opens with NO argument in its `onNodeSelect` catch - the shipped shape of `if (msg)`:
- *    write the copy first, open without overwriting it. The editor, attachments and dialog features are handed the
+ * Three groups:
+ *  - the About pair (`user`, `aboutDialogVisible`, `showAboutDialog`). The copy comes from the user store (only
+ *    writer: the router guard); the facade owns no request, pinned by its own test. Known gap D-16: a failed
+ *    identity read, or four empty strings from a profile-less account, renders as two spaces and parentheses.
+ *  - the network-error trio, written directly by `src/features/browse/useBrowseTreeWiring.ts`'s catches. The
+ *    opener's argument is optional on purpose: the `onNodeSelect` catch writes the copy first, then opens with no
+ *    argument (`if (msg)`), so the copy is not overwritten. The editor, attachments and dialog features get the
  *    same opener.
- *  - `noteColumns`, the ONE notes-table column array both layouts render (`:note-columns`). Its commented-out
- *    `createDate` column travels unrendered: dead code moved, not cleaned (D18 + G41).
+ *  - `noteColumns`, the ONE notes-table column array both layouts render. The commented-out `createDate` column
+ *    travels unrendered: dead code moved, not cleaned (D18 + G41).
  *
- * The `reactive` wrapper is NOT built here: `reactive()` unwraps refs on property access (`model.x = $event`
- * writes through) and is built where the model is first consumed, so this step ships no unused object.
- *
- * The ten chrome names grew the boundary by DEPS, not declarations (D26 rule 2): `src/components/BrowseChrome.vue`
- * binds four names `useLayoutPanels` owns, one `useMenu` owns and five `useSearch` owns, none declared here. They
- * arrive through `BrowseModelDeps` and are passed on by reference, so `model.searchQuery` and `searchQuery` are
- * the same ref and the ref count declared here stays five. A facade cannot hand out what its caller has not built
- * yet, so the facade call sits below those calls in `setup()`.
+ * The `reactive` wrapper is built where the model is first consumed, not here: `reactive()` unwraps refs on
+ * property access (`model.x = $event` writes through), so this step ships no unused object.
  */
 export interface BrowseModel {
   /** `AboutDialog`'s `:user` prop - the one string that pair renders. */
@@ -93,10 +84,10 @@ export interface BrowseModel {
 }
 
 /**
- * What the view hands this facade (D26 rule 2, in its measurable form): the chrome's ten names come from the three
- * composables that already own them - `useLayoutPanels`, `useMenu`, `useSearch` - and this file passes them on by
- * reference without declaring a ref or a handler of its own. `useBrowseModel.test.ts` pins that identity, because
- * "no second source of truth" is a claim about object identity and identity is measurable.
+ * The chrome's ten names, from the three composables that already own them (`useLayoutPanels`, `useMenu`,
+ * `useSearch`), passed on by reference with no ref or handler declared here (D26 rule 2, 2026-10-21).
+ * `useBrowseModel.test.ts` pins the object identity: "no second source of truth" is a claim about identity, and
+ * identity is measurable.
  */
 export interface BrowseModelDeps {
   mobileMenuOpen: Ref<boolean>;
@@ -112,11 +103,10 @@ export interface BrowseModelDeps {
 }
 
 /**
- * What a D25 component receives (D26 option 1: ONE `reactive` model prop, not forty explicit props).
- * `reactive(browseModel)` - built where the model is first consumed - produces exactly this type: the same members
- * with the refs unwrapped, so `model.modeLabel` reads the value and `model.searchQuery = $event` writes onto the
- * ref `useSearch` owns. A view of the same state, never a copy: `toRaw` of it is the object this composable
- * returned.
+ * What a D25 component receives (D26 option 1: one `reactive` model prop). `reactive(browseModel)` produces this
+ * type exactly: same members, refs unwrapped, so `model.modeLabel` reads the value and `model.searchQuery = $event`
+ * writes the ref `useSearch` owns. A view of the same state, never a copy: `toRaw` of it is the object this
+ * composable returned.
  */
 export type ReactiveBrowseModel = UnwrapNestedRefs<BrowseModel>;
 
@@ -128,22 +118,21 @@ export function useBrowseModel(deps: BrowseModelDeps): BrowseModel {
   const networkErrorDialogMessage = ref('');
 
   // Define Quasar table columns
-  /* The one live header of the notes table is asked from `src/i18n/messages.ts`, REUSING `common.title.label` -- a
-   *  table column and the Properties dialog's first line are one word. The array is a `computed` for the reason
-   *  named on its type. The commented-out `createDate` column below stands exactly as it was written: commented
-   *  markup, not screen copy. */
+  /* The one live header is asked from `src/i18n/messages.ts`, REUSING `common.title.label`: the column and the
+   *  Properties dialog's first line are one word. `computed` because the header comes from the dictionary (the
+   *  reason on its type). The commented-out `createDate` column stands as written: commented markup, not screen
+   *  copy. */
   const noteColumns = computed<QTableColumn[]>(() => [
     {
       name: 'title',
       label: msg('common.title.label'),
       field: (row: Note) => row.title,
       align: 'left',
-      /* No `sortable` key, and not as a style choice: the notes table is paginated by the server.
-         `src/components/NotesPanel.vue` hands QTable a `rows-number`, which tells Quasar the rows it is given are
-         ONE page and that it must neither slice nor sort them, and the backend's paging rule drops a caller's sort
-         outright (`backend/src/main/java/com/notenode/backend/web/Paging.java`). An arrow that changes nothing on
-         the way to the database is a lie about what the user is looking at; which column a note list may be ordered
-         by is still an open ruling there, so the order stays the one each address's query writes. */
+      /* No `sortable` key, and not a style choice: the table is paginated server-side. `rows-number` in
+         `src/components/NotesPanel.vue` tells Quasar the rows are ONE page it must not slice or sort, and
+         `backend/src/main/java/com/notenode/backend/web/Paging.java` drops a caller's sort outright. An arrow that
+         changes nothing on the way to the database is a lie; which column a list may order by is still an open
+         ruling there. */
     },
     /*  {
           name: 'createDate',
@@ -156,8 +145,8 @@ export function useBrowseModel(deps: BrowseModelDeps): BrowseModel {
 
   // ABOUT
   const showAboutDialog = () => {
-    // No debug log here: the console strip (review row 3 item 3) removed it. The copy read and the open are the
-    // whole behavior.
+    // 2026-12-19 (review row 3 item 3, console strip): the log is gone; the copy read and the open are the whole
+    // behavior.
 
     const userStore = useUserStore();
     user.value = `${userStore.firstname} ${userStore.lastname} (${userStore.login})`;
@@ -179,10 +168,9 @@ export function useBrowseModel(deps: BrowseModelDeps): BrowseModel {
     networkErrorDialogMessage,
     showNetworkErrorDialog,
     noteColumns,
-    // The chrome's ten names are passed on BY REFERENCE: each is the very object this function was called with,
-    // never a fresh declaration - decision D26's "no new refs, no second source of truth", so the five refs
-    // declared above stay five whichever component asks for more. G50: the needles `useBrowseModel.test.ts` counts
-    // in this body are deliberately not spelled here (spelling them made the counted body answer 11 and 5).
+    // The ten chrome names are passed on BY REFERENCE: the very objects the caller passed in, never fresh
+    // declarations (D26: no new refs, no second source of truth). G50: the needles `useBrowseModel.test.ts` counts
+    // in this body are deliberately not spelled here.
     mobileMenuOpen: deps.mobileMenuOpen,
     toggleSidebar: deps.toggleSidebar,
     modeLabel: deps.modeLabel,
