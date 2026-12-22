@@ -13,39 +13,28 @@ import {
 import type { Session, SessionItem } from '../features/assistant/types';
 
 /*
- * 2026-12-19 (ROUTE A -- the owner's ordered word VERBATIM "Delegate A to a worker and fix that already, I guess this
- * is the source", after his report VERBATIM "this is not the same assistant ai instance in the mobile mode") --
- * THE ASSISTANT BRAIN, ONE PER APP.
+ * THE ASSISTANT BRAIN, ONE PER APP: the session state with its four persistence watches and the in-flight reply
+ * guard. The twin is `assistantRequestStore.ts` (endpoint, key, model, request settings, /models list); the two
+ * stores stand inside the 250-line aim (D20).
  *
- * THE SOURCE, re-taken at this stop: `useSession()` created ALL of the assistant state per CALL (its `sysInput`,
- * `msgInput`, `busy`, `activeId`, `selected`, `sessionsSig` refs, plus `useStoredEndpoint()`'s endpoint and
- * `useStoredKeyModel()`'s `keyInput` / `modelInput`), `AssistantChat.vue` calls it per MOUNT, and `BrowseView.vue`
- * mounts BOTH layouts (`<AssistantChat />` at `DesktopLayout.vue` :229 and at `MobileLayout.vue` :164) -- so the two
- * halves ran TWO brains sharing only `localStorage` (`fcp_sessions` / `fcp_active`, `features/assistant/store.ts`)
- * and the backend: two drafts, two active tabs, two deep `session` save-watchers writing the one `fcp_sessions` key
- * (last write wins), two endpoint watchers, two key/model sets.
+ * Why it exists (2026-12-19, ROUTE A): `useSession()` built ALL assistant state per call and `BrowseView.vue`
+ * mounts `<AssistantChat />` TWICE (DesktopLayout + MobileLayout), so the two halves ran two brains sharing only
+ * `localStorage` and the backend: two drafts, two active tabs, two deep save-watchers on the one key. The decision
+ * it dates: a Pinia store, NOT module-level refs -- Pinia is already this app's shape for shared state
+ * (`editorStore.ts`, `transferStore.ts`), the singleton is the harness's property, and the per-test isolation
+ * (`setActivePinia(createPinia())` in `beforeEach`) comes free. Module-level refs would be shorter but owe a
+ * hand-written reset and a hand-solved live-watcher problem. The setup runs ONCE per Pinia instance, so a watch
+ * that ran once per mount -- twice here -- is single-run by construction.
  *
- * THE CHOICE, dated because it decides what a later hand may do: a Pinia store, NOT module-level refs. Pinia is
- * already this app's shape for state two features share (`editorStore.ts`, `transferStore.ts`), the singleton is then
- * a property of the harness and not of this file, and the suite keeps its isolation for free --
- * `setActivePinia(createPinia())` in `beforeEach` is what 22 test files here already do (re-taken at this stop), so 0
- * named reset is owed and 0 ref leaks from one test into the next. Module-level refs would be some 20 lines shorter
- * and would owe a hand-written reset and a hand-solved live-watcher problem: the bigger debt, so not taken. The
- * store's setup runs ONCE per Pinia instance, so a watch that ran once per mount -- twice here, because there are
- * two mounts -- is single-run by construction. The request-settings half stands beside this file in
- * `assistantRequestStore.ts` on the same terms: two stores inside the 250-line aim (D20) where one file stood 410.
+ * WHAT JOINS: the session state, the four persistence watches and the reply guard (`beginReply` / `endReply` /
+ * `nextRid`) -- the reply-slot counter was per mount, and two counters could mint the SAME `__rid` for two slots of
+ * one shared session, which is what `useSend.ts`'s superseded-orphan filter keys on.
  *
- * WHAT JOINS THIS STORE: the session state with its four persistence watches and the in-flight reply guard
- * (`beginReply` / `endReply` / `nextRid`) -- the reply-slot counter was per mount, and two counters could mint the
- * SAME `__rid` for two slots of one shared session, which is what `useSend.ts`'s superseded-orphan filter keys on.
- * The endpoint, the key, the model, the request settings and the /models list stand in `assistantRequestStore.ts`.
- *
- * WHAT STAYS PER MOUNT (the ruling named, not left to be discovered): `Composer.vue`'s transfer watch, visibility
- * gate and wake (unchanged by order), the settings / About / Close-tab flags, the inline edit state (`useEditing`),
- * the clipboard, reasoning-panel and shift-anchor state (`useChatClipboard`, `useReasoningPanel`, `useCheckRange`)
- * and the menu surface (`useMenuSurface`). Each reads only its own mount's props and writes only its own mount's
- * refs: 0 localStorage write, 0 fetch and 0 shared ref come out of them. The one listener pair that IS app-wide --
- * the window drop guard -- is reference-counted in `useWindowDropGuard.ts`.
+ * WHAT STAYS PER MOUNT: `Composer.vue`'s transfer watch, visibility gate and wake, the settings / About / Close-tab
+ * flags, the inline edit state (`useEditing`), the clipboard, reasoning-panel and shift-anchor state
+ * (`useChatClipboard`, `useReasoningPanel`, `useCheckRange`) and the menu surface (`useMenuSurface`): each reads
+ * only its own mount's props and writes only its own mount's refs -- 0 localStorage write, 0 fetch, 0 shared ref.
+ * The one app-wide listener pair, the window drop guard, is reference-counted in `useWindowDropGuard.ts`.
  */
 
 export const useAssistantSessionStore = defineStore('assistantSession', () => {
@@ -167,19 +156,12 @@ export const useAssistantSessionStore = defineStore('assistantSession', () => {
   // slots of the SAME shared session, and `useSend.ts` drops a superseded orphan by `__rid`.
   let activeController: AbortController | null = null;
   let ridN = 0;
-  /* BUSY REFCOUNT (2026-12-20, bug 2 of the owner's ordered 1-4 Stop fixes). WHAT WAS BROKEN: `busy` was written
-   * `false` by the end-of-reply `finally` of WHATEVER reply landed last, and by the Stop press too. An OLDER reply
-   * that was superseded is aborted but its reader rejection is still on the way -- so its `finally` could arrive
-   * AFTER a newer send had begun, and it cleared the busy flag of the reply that was actually streaming: the footer
-   * swapped back to Send mid-stream, and a Stop press then found 0 target. THE FIX, one Set beside the pointer: it
-   * holds every controller handed out and not yet released. `beginReply` adds its own and raises busy; `endReply`
-   * releases only the controller it is handed -- the identity rule of the pointer stands byte-unchanged -- and drops
-   * busy ONLY when 0 controller is left; `stopReply` releases only ITS controller, so a stop of an older reply
-   * cannot clear the busy of a newer in-flight send. A superseded controller stays in the set until its own
-   * `endReply` arrives, which is what keeps busy honest while its rejection is still in flight. DOUBLE RELEASE IS
-   * SAFE: `Set.delete` on an absent controller is a no-op, so a controller released twice answers 0 second
-   * decrement and 0 second busy write. 0 exported name moved: `beginReply`, `endReply`, `nextRid`, `busy` -- and
-   * `busy` stays the writable ref every reader has always read. */
+  /* BUSY REFCOUNT (2026-12-20, Stop fix 2 of the owner's ordered 1-4). `busy` used to be cleared by whatever
+   * reply's `finally` landed last: an aborted-but-still-rejecting OLDER reply could clear the busy of the NEWER
+   * send still streaming (footer swapped to Send mid-stream, a Stop press then found 0 target). The fix: the Set
+   * holds every controller handed out and not yet released; `endReply` releases only the controller it is handed
+   * and drops busy ONLY at 0 left; a superseded controller stays until its own `endReply` arrives, so busy stands
+   * while its rejection is in flight. Double release is a no-op: `Set.delete` on an absent controller. */
   const liveControllers = new Set<AbortController>();
 
   /** Abandon any in-flight reply (the abort the old closure did inline) and hand out the controller of the new one:
@@ -202,18 +184,13 @@ export const useAssistantSessionStore = defineStore('assistantSession', () => {
     return 'rid' + ++ridN;
   }
 
-  /* STOP THE CURRENT REPLY (2026-12-20, the owner's ordered Stop act, closing the row 11 finding "beginReply
-   * aborts only the PREVIOUS stream fetch; there is no user-facing Stop"). The user-facing abort of the LIVE
-   * reply: same controller, same pointer discipline as `endReply`. The abort closes the fetch -- for a streaming
-   * OpenAI-compatible endpoint the closed connection IS the server-side stop (measured live 2026-12-20: the
-   * generation stops when the client hangs up). `stoppedControllers` records WHICH controller the user stopped so
-   * `useSend.ts` keeps that slot's partial text; a controller abandoned by a newer reply stands absent from the
-   * set and its orphan drops exactly as before. `busy` clears with the same semantics the end-of-reply `finally`
-   * carries, and the pointer releases under the `endReply` identity rule -- so 0 newer reply is aborted by a stop
-   * that raced past it, and a press over an idle app is a 0-op. */
-  /* 2026-12-20, bug 2 of the owner's ordered 1-4 Stop fixes: the `busy.value = false` line this body used to write
-   * is GONE -- the press now releases only ITS controller through `endReply`, and the refcount block above drops
-   * busy when 0 controller is left. Same press, same abort, 0 newer busy write. */
+  /* STOP THE CURRENT REPLY (2026-12-20 Stop act, closing the row-11 finding that `beginReply` aborted only the
+   * PREVIOUS fetch; fix 2 of the same ordered list moved the busy write out of this body): the user-facing abort of
+   * the LIVE reply -- same controller, same pointer discipline as `endReply`, 0 busy write of its own. The abort
+   * closes the fetch: for a streaming OpenAI-compatible endpoint the closed connection IS the server-side stop
+   * (measured live 2026-12-20). `stoppedControllers` records WHICH controller the user stopped so `useSend.ts`
+   * keeps that slot's partial text; a controller abandoned by a newer reply stands absent and its orphan drops as
+   * before. */
   const stoppedControllers = new WeakSet<AbortController>();
   function stopReply(): boolean {
     if (!activeController) return false; // 0 reply in flight -- 0 abort, 0 write, 0 toast word spent
@@ -227,8 +204,8 @@ export const useAssistantSessionStore = defineStore('assistantSession', () => {
     return stoppedControllers.has(controller);
   }
 
-  // THE BOOT ACT, once per Pinia: `useSession()` reached `ensure()` from an `onMounted` hook -- once per mount, so
-  // twice on this tree. The state is the store's now, so the store makes the first session itself. Same writes, ONE.
+  // THE BOOT ACT, once per Pinia: `useSession()` ran it from `onMounted` -- once per mount, twice on this tree.
+  // The state is the store's now, so the store makes the first session itself. Same writes, ONE.
   ensure();
 
   return {
