@@ -70,6 +70,14 @@ import vditorConfigMoveSource from '../features/editor/vditorConfig?raw';
    and the table below counts the two new files at 0, the editor feature's 8 asks unmoved. */
 import editorBuildMoveSource from '../features/editor/editorBuild?raw';
 import editorInsertHooksMoveSource from '../features/editor/editorInsertHooks?raw';
+/* RE-POINTED 2026-12-22 (the third split of the feature, the 250-line aim pass): `vditorConfig.ts` split into the
+   bars (`editorToolbar.ts`), the pieces every bar is built from (`editorToolbarEntries.ts`) and the upload hooks
+   (`editorUpload.ts`); the three tips moved to the entries file and the two Notify copies to the upload file, and
+   the table below counts them there and the file that keeps the container / theme mappings at 0 -- the editor
+   feature's asks unmoved, read across the files that hold them now. */
+import editorToolbarMoveSource from '../features/editor/editorToolbar?raw';
+import editorToolbarEntriesMoveSource from '../features/editor/editorToolbarEntries?raw';
+import editorUploadMoveSource from '../features/editor/editorUpload?raw';
 
 // `R8.3` GROUP B (2026-11-07, the owner's report "The buttons/checkboxes in the Tree node and list of notes are
 // not done" and his word "Do the whole thing"): the six files this tranche moved screen copy out of; same way.
@@ -2266,7 +2274,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       ['features/attachments/useAttachments.ts', attachmentsUseSource, 6],
       // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 4 became 5 -- the new button's `tip` asks
       // `editor.toolbar.transfer.tip`; the four asks above it stand.
-      ['features/editor/vditorConfig.ts', vditorConfigMoveSource, 5],
+      // RE-POINTED 2026-12-22 (the third split of the feature, the 250-line aim pass): 5 became 0 + 3 + 2 -- the
+      // three tips left `vditorConfig.ts` for `editorToolbarEntries.ts` and the two Notify copies for
+      // `editorUpload.ts`, and the file that keeps the container / theme mappings asks 0. THE TOTAL IS UNMOVED:
+      // the same five asks, read across the three files that hold them now.
+      ['features/editor/vditorConfig.ts', vditorConfigMoveSource, 0],
+      ['features/editor/editorToolbar.ts', editorToolbarMoveSource, 0],
+      ['features/editor/editorToolbarEntries.ts', editorToolbarEntriesMoveSource, 3],
+      ['features/editor/editorUpload.ts', editorUploadMoveSource, 2],
       // RE-POINTED 2026-11-07 (`R8.3`, GROUP D's LEFTOVER SENTENCE): 4 became 6 -- the save's failure half asks
       // the new pair once; the four asks this file already carried are unchanged.
       // RE-POINTED 2026-12-19 (the transfer toolbar-button act): 6 became 8 -- the transfer button's `Notify`
@@ -2295,8 +2310,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // and the split keyed 0 row and moved 0 ask out of this feature.
     expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(21);
     // The two new hover words, counted as asks and not as words; and the two REUSED rows, counted where they are asked.
-    expect(count(vditorConfigMoveSource, "tip: msg('editor.toolbar.save.tip')")).toBe(1);
-    expect(count(vditorConfigMoveSource, "tip: msg('editor.toolbar.attachments.tip')")).toBe(1);
+    // RE-POINTED 2026-12-22 (the third split of the feature): the two tips read off `editorToolbarEntries.ts` now --
+    // the entry builders left `vditorConfig.ts` for the sibling that holds them; the counts are UNMOVED at 1 each.
+    expect(count(editorToolbarEntriesMoveSource, "tip: msg('editor.toolbar.save.tip')")).toBe(1);
+    expect(count(editorToolbarEntriesMoveSource, "tip: msg('editor.toolbar.attachments.tip')")).toBe(1);
     expect(count(attachmentsUseSource, "msg('history.table.createdDate.label')")).toBe(1);
     expect(count(markdownEditorMoveSource, "msg('history.preview.loading.copy')")).toBe(1);
     // The three consts this act ended, counted GONE in both files that carried them.
@@ -3006,6 +3023,8 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        literal as developer copy only when EVERY line carrying it is developer. THE WHOLE JOB, re-taken: 21 units in
        11 files, of which 7 are `views/HelpPage.vue` (ruled out by him), 1 is the closed backend comparison constant
        in `api/permissionRefusal.ts` (STAGE E), 1 is the false `[attr:text]` hit in `features/editor/vditorConfig.ts`
+       (RE-POINTED 2026-12-22 BY THE THIRD SPLIT: the hit sits in `features/editor/editorToolbarEntries.ts` now --
+       the transfer glyph moved with the pieces every bar is built from)
        -- TWELVE real units, needing THIRTEEN rows, because one sentence interpolates TWO values and is cut in two. */
     expect(en('browse.tree.loadFailed.copy')).toBe('Error loading tree');
     expect(fr('browse.tree.loadFailed.copy')).toBe("Erreur lors du chargement de l'arborescence");
@@ -3325,7 +3344,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        dictionary joined and 0 word added; the caller count below is UNMOVED at 58: neither new file asks the entry
        point (the build asks `./locale`, not `./messages`; the hooks ask `./noteReadOnly`, which carries the two
        refusal rows the entry point composes). */
-    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(224);
+    /* RE-POINTED 2026-12-22 (the third split of the feature, the 250-line aim pass): 224 -> 227, THREE files,
+       all under `src/features/editor/` -- `editorToolbar.ts` (the four bars), `editorToolbarEntries.ts` (the pieces
+       every bar is built from) and `editorUpload.ts` (the upload hooks), the split `vditorConfig.ts` wrote. 0 row
+       of THIS dictionary joined and 0 word added; the caller count below moved 58 -> 59 for the honest reason:
+       the two new files that ask the entry point the way the file they came from did, and `vditorConfig.ts` stopped
+       asking it. */
+    expect(sweepPaths.length, 'the sweep reads every non-test source file this tree holds').toBe(227);
     expect(sweepPaths.includes('./messages.ts'), 'the composer itself sits in the sweep, spelled `./messages.ts`').toBe(
       true,
     );
@@ -3345,6 +3370,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // RE-POINTED 2026-12-21 (the editor split): 56 -> 58 -- `noteSave.ts` and `editorTransfer.ts` ask the entry
     // point the same way `useMarkdownEditor.ts` does (2 new callers, 0 caller lost), and the split added 0 new
     // WORD: the eight asks of this feature are the same eight, counted across three files in the group D table above.
-    expect(askingTheEntry.length, `callers still asking the entry point: ${askingTheEntry.join(', ')}`).toBe(58);
+    // RE-POINTED 2026-12-22 (the third split of the feature): 58 -> 59 -- `vditorConfig.ts` stopped asking the entry
+    // point (the file keeps the container / theme mappings), and `editorToolbarEntries.ts` + `editorUpload.ts` ask
+    // it the same way the file they came from did (2 callers joined, 1 left): the five asks are the same five.
+    expect(askingTheEntry.length, `callers still asking the entry point: ${askingTheEntry.join(', ')}`).toBe(59);
   });
 });

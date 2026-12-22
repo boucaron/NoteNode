@@ -12,7 +12,8 @@ import { folderHistoryActiveWords, noteHistoryActiveLine, noteHistoryActiveWords
 import { useFolderHistoryPanel } from './useFolderHistoryPanel';
 import { TABLE_PAGE_SIZE } from '../../api/paging';
 import { UNSORTED, type Page } from '../../models/Page';
-import { desktopToolbar } from '../editor/vditorConfig';
+// RE-POINTED 2026-12-22 (the third split of the feature): the bars left `vditorConfig.ts` for `editorToolbar.ts`.
+import { desktopToolbar } from '../editor/editorToolbar';
 import type { Note } from '../../models/Note';
 import type { NoteHistory, NoteNodeHistory, NoteRestoreEvent } from '../../models/NodeHistory';
 import type { AppTreeNode } from '../../models/TreeNode';

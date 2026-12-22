@@ -17,7 +17,9 @@ import type { Note } from '../../models/Note';
  * (`index.js:16179-16183`) is its exact inverse.
  *
  * WHAT IT DOES **NOT** SWITCH OFF - why this file owns two refusals of its own instead of trusting the grey
- * toolbar: the `save` and `sponsor` "List Attachments" entries are this project's own buttons (`./vditorConfig.ts`),
+ * toolbar: the `save` and `sponsor` "List Attachments" entries are this project's own buttons
+ * (`./editorToolbarEntries.ts`, RE-POINTED 2026-12-22 BY THE THIRD SPLIT: the entries left `./vditorConfig.ts`
+ * for the sibling that holds them),
  * not `EDIT_TOOLBARS` members, so their `click()` still fires; and `insertValue` (`index.js:16257-16266`) writes
  * through a DOM `Range.insertNode`, which `contenteditable="false"` does not stop. Hence the save refusal at the
  * call site (`./useMarkdownEditor.ts`'s `handleSaveNote`, reached from the `save` button and from `useShortcuts.ts`'s

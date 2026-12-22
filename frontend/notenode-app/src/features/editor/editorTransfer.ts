@@ -58,7 +58,8 @@ export interface EditorTransferDeps {
 export interface EditorTransfer {
   /** The `Ctrl+Shift+K` chord: `./useMarkdownEditor.ts` registers it on the window and removes it with the instance. */
   sendSelectionToAssistant(event: KeyboardEvent): void;
-  /** The toolbar button's answer, called by `./vditorConfig.ts` through `toolbarHandlers`. */
+  /** The toolbar button's answer, called by `./editorToolbarEntries.ts` through `toolbarHandlers` (RE-POINTED
+   *  2026-12-22 BY THE THIRD SPLIT: the entry builders left `./vditorConfig.ts` for the sibling that holds them). */
   handleTransferToAssistant(): void;
 }
 
@@ -132,8 +133,9 @@ export function createEditorTransfer(deps: EditorTransferDeps): EditorTransfer {
 
   /* THE BUTTON'S ANSWER (2026-12-19, the owner's ask: the transfer must be CHECKABLE VISIBLY): the `Notify` fires
      HERE, on the idiom the insert- and save-refusal toasts stand on, both words dictionary rows
-     (`editor.transfer.sent.copy` / `editor.transfer.empty.copy`), the toolbar entry in `./vditorConfig.ts`
-     staying as thin as `saveEntry`. Success -> a POSITIVE toast ending in the count read back from the slot the
+     (`editor.transfer.sent.copy` / `editor.transfer.empty.copy`), the toolbar entry in `./editorToolbarEntries.ts`
+     (RE-POINTED 2026-12-22 BY THE THIRD SPLIT) staying as thin as `saveEntry`. Success -> a POSITIVE toast ending
+     in the count read back from the slot the
      transfer just filled; nothing readable, or 0 live instance -> the `tags.attach.noSelection.copy` warning
      idiom, which leaves the chord's silence where it was. */
   const handleTransferToAssistant = () => {

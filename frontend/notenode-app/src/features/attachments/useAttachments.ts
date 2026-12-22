@@ -192,7 +192,9 @@ export function useAttachments(deps: AttachmentsDeps) {
   /** `insertDialogAttachment` (from `Browse.vue`): two quirks pinned as shipped rather than fixed -- the loop
    *  iterates the **selection ref**, not the payload the dialog passed (so the payload is never what gets
    *  inserted); and the two Markdown literals carry the proxy prefix because they are **text a browser will
-   *  later request**, not a request this module makes (G44, as `vditorConfig.ts`'s `markdownLinkFor` states).
+   *  later request**, not a request this module makes (G44, as `editorUpload.ts`'s `markdownLinkFor` states --
+   *  RE-POINTED 2026-12-22 BY THE THIRD SPLIT: the upload hooks left `vditorConfig.ts` for the sibling that
+   *  holds them).
    *  Image versus link is decided on `mimeType` alone. */
   const insertDialogAttachment = (_attachments: NoteAttachment[]) => {
     if (selectedAttachment.value !== null && selectedAttachment.value !== undefined) {

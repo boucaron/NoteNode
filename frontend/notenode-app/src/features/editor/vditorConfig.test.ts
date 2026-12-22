@@ -1,18 +1,19 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
+import { EDITOR_CONTAINER_IDS, editorContainerId, editorTheme } from './vditorConfig';
 import {
   desktopToolbar,
   desktopToolbarForWidth,
-  EDITOR_CONTAINER_IDS,
-  editorContainerId,
-  editorTheme,
-  isImageUpload,
-  markdownLinkFor,
   mobileToolbar,
   narrowDesktopToolbar,
-  parseUploadResponse,
   TOOLBAR_FULL_MIN_CONTAINER_WIDTH,
   toolbarIsWide,
+} from './editorToolbar';
+import type { VditorToolbarHandlers } from './editorToolbarEntries';
+import {
+  isImageUpload,
+  markdownLinkFor,
+  parseUploadResponse,
   uploadFailure,
   uploadSuccess,
   UPLOAD_ACCEPT,
@@ -21,11 +22,14 @@ import {
   UPLOAD_MULTIPLE,
   UPLOAD_URL,
   type UploadResult,
-  type VditorToolbarHandlers,
-} from './vditorConfig';
+} from './editorUpload';
 // Vite `?raw` imports (the `src/api/client.test.ts` pattern; no `node:fs` — no @types/node): "the two
 // duplicated toolbar arrays became ONE file" is a claim about source text, so the text IS the evidence.
-import vditorConfigSource from './vditorConfig?raw';
+/* RE-POINTED 2026-12-22 (the third split of the feature, the 250-line aim pass): `vditorConfig.ts` split into the
+   bars (`./editorToolbar.ts`), the pieces every bar is built from (`./editorToolbarEntries.ts`) and the upload
+   hooks (`./editorUpload.ts`); the glyph needles below read the file that owns the glyphs now. 0 claim moved and
+   0 count softened. */
+import editorToolbarEntriesSource from './editorToolbarEntries?raw';
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 
 /*
@@ -209,7 +213,8 @@ describe('the desktop toolbar (Browse.vue built it inside onMounted, P4.6 moved 
     expect(calls).toEqual(['attachments']);
   });
 
-  /* ASK 56 "(a)" (2026-11-05): `info` is dropped from BOTH note-editor bars in `vditorConfig.ts`; ASK 57 "(a)",
+  /* ASK 56 "(a)" (2026-11-05): `info` is dropped from BOTH note-editor bars in `vditorConfig.ts` (RE-POINTED
+     2026-12-22 BY THE THIRD SPLIT: both bars live in `./editorToolbar.ts` now); ASK 57 "(a)",
      ruled the same day, dropped it from the third bar — the history panel's (`useHistoryPreview.ts`, named in
      docs/P7-PLAN.md section 28) — so today no bar carries it. The reason is measured, not assumed: Vditor's own
      Info dialog bakes `<img src="https://unpkg.com/vditor/dist/images/logo.png">`
@@ -448,9 +453,9 @@ describe('the inline SVG glyphs (§8.1: the two arrays each carried their own co
       'MOBILE_BLOCK_ICON_SVG',
       'TRANSFER_ICON_SVG',
     ]) {
-      expect(count(vditorConfigSource, `const ${name} =`), name).toBe(1);
+      expect(count(editorToolbarEntriesSource, `const ${name} =`), name).toBe(1);
     }
-    expect(count(vditorConfigSource, '<svg')).toBe(5);
+    expect(count(editorToolbarEntriesSource, '<svg')).toBe(5);
     expect(count(browseSource, '<svg')).toBe(0);
   });
 });

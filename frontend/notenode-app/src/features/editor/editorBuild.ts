@@ -2,7 +2,10 @@
    second split of the file): the `new Vditor(...)` build, the box width the bar is built for, the `ResizeObserver`
    crossing route, the rebuild rule the three routes pay (768 px, a language press, a toolbar-width crossing) and the
    two watchers that re-run it. The composable keeps the instance ref, the mount and the port surface, and hands
-   this file the ref, the mode switch, the toolbar handlers and the upload insert hook. The stylesheet import travels
+   this file the ref, the mode switch, the toolbar handlers and the upload insert hook. RE-POINTED 2026-12-22 (the
+   third split, the 250-line aim pass): the bars, the pieces every bar is built from and the upload hooks left
+   `./vditorConfig.ts` for `./editorToolbar.ts`, `./editorToolbarEntries.ts` and `./editorUpload.ts`; the file keeps
+   the container / theme mappings. The stylesheet import travels
    with the code that builds the instance -- the P4.7 rule the `vditor/dist/index.css` pin in
    `./useMarkdownEditor.test.ts` records. */
 
@@ -14,13 +17,9 @@ import 'vditor/dist/index.css';
 import { currentAppLocale, vditorLang } from '../../i18n/locale';
 import { useEditorStore } from '../../stores/editorStore';
 import { useTransferStore } from '../../stores/transferStore';
-import type { MarkedNoteReadOnly } from './noteReadOnly';
+import { desktopToolbarForWidth, mobileToolbar, toolbarIsWide } from './editorToolbar';
+import type { VditorToolbarHandlers } from './editorToolbarEntries';
 import {
-  desktopToolbarForWidth,
-  editorContainerId,
-  editorTheme,
-  mobileToolbar,
-  toolbarIsWide,
   uploadFailure,
   uploadSuccess,
   UPLOAD_ACCEPT,
@@ -28,8 +27,9 @@ import {
   UPLOAD_MAX_BYTES,
   UPLOAD_MULTIPLE,
   UPLOAD_URL,
-  type VditorToolbarHandlers,
-} from './vditorConfig';
+} from './editorUpload';
+import type { MarkedNoteReadOnly } from './noteReadOnly';
+import { editorContainerId, editorTheme } from './vditorConfig';
 
 /** `Browse.vue`'s builder shape: `resetContentBaseline` is `true` only for the MOUNT — step 12's guard needs that. */
 export interface BuildEditorInit {
@@ -70,7 +70,8 @@ export function createEditorBuild(deps: EditorBuildDeps) {
   const { currentNote, contentBaseline } = storeToRefs(editorStore);
 
   /* THE BAR IS BUILT FOR THE BOX IT STANDS IN (the owner's ordered iPad fix, option 2, 2026-12-20). The rule, the
-     threshold and the measured fit cases live in `./vditorConfig.ts` (an item list is a BUILD option and a
+     threshold and the measured fit cases live in `./editorToolbar.ts` (RE-POINTED 2026-12-22 BY THE THIRD SPLIT: the
+     rule, the threshold and the essay moved with the bars; an item list is a BUILD option and a
      `.vditor-toolbar__item` floats, so a bar out of width drops to a new line). WHAT THIS FILE ADDS: the
      `clientWidth` of the element the instance is built into, read ONCE per build, and ONE `ResizeObserver` on the
      desktop container, which re-runs the rebuild rule below when the box CROSSES

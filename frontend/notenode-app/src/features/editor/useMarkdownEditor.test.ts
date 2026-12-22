@@ -25,6 +25,13 @@ import vditorConfigSource from './vditorConfig?raw';
 // way; 0 claim was weakened and 0 count softened to pass.
 import editorBuildSource from './editorBuild?raw';
 import editorInsertHooksSource from './editorInsertHooks?raw';
+/* RE-POINTED 2026-12-22 (the third split of the feature, the 250-line aim pass): `vditorConfig.ts` split into the
+   four bars (`./editorToolbar.ts`), the pieces every bar is built from (`./editorToolbarEntries.ts`) and the upload
+   hooks (`./editorUpload.ts`); the needles that moved are re-pointed below, read the same `?raw` way, and the three
+   new files join the budget row. 0 claim was weakened and 0 count softened to pass. */
+import editorToolbarSource from './editorToolbar?raw';
+import editorToolbarEntriesSource from './editorToolbarEntries?raw';
+import editorUploadSource from './editorUpload?raw';
 import editorStoreSource from '../../stores/editorStore?raw';
 import mainSource from '../../main?raw';
 // Re-pointed by P4.7: `HistoryDialog.vue` is `features/history/HistoryDialog.vue` now (git mv), and the vditor
@@ -417,7 +424,8 @@ describe('what the composable now owns (the same lines, read where they live)', 
     // unsaved edit survives a rebuild) stands on both routes.
     /* RE-POINTED 2026-12-20 (the owner's ordered iPad narrow-column toolbar, option 2): 3 became FOUR build calls --
        the fourth is `rebuildForToolbarWidth`, the route the `ResizeObserver` runs when the editor box crosses
-       `TOOLBAR_FULL_MIN_CONTAINER_WIDTH` in `./vditorConfig.ts`. THE CLAIM STANDS THROUGH THE EXTRA NUMBER: the
+       `TOOLBAR_FULL_MIN_CONTAINER_WIDTH` in `./vditorConfig.ts` (RE-POINTED 2026-12-22 BY THE THIRD SPLIT: the
+       constant lives in `./editorToolbar.ts` now). THE CLAIM STANDS THROUGH THE EXTRA NUMBER: the
        baseline is still written in `after()` only (`resetContentBaseline: true` still 1) and the new route carries
        the live text with `resetContentBaseline: false` like the two rebuild routes beside it. `getValue()` has its
        own row below (7 -> 8: this route's carry read); the two `destroy();` spellings below are UNMOVED because the
@@ -619,7 +627,7 @@ describe('what the composable now owns (the same lines, read where they live)', 
     expect(count(noteSaveSource, 'NoteService.updateNote(')).toBe(1);
   });
 
-  it('the toolbars and the upload hooks come from vditorConfig, and the insert keeps the render flag', () => {
+  it('the toolbars and the upload hooks come from vditorConfig, and the insert keeps the render flag (RE-POINTED 2026-12-22 BY THE THIRD SPLIT: the bars and the upload hooks come from `./editorToolbarEntries.ts` + `./editorToolbar.ts` + `./editorUpload.ts` now, and `./editorBuild.ts` still hands them over)', () => {
     // RE-POINTED 2026-12-20 (the owner's ordered iPad narrow-column toolbar, option 2): the desktop half of this binding
     // hands the build a MEASURED width now -- `desktopToolbarForWidth` answers the full list or the narrow one (the rule
     // and its threshold are pinned in `./vditorConfig.test.ts`). THE MOBILE HALF OF THE BINDING STANDS UNMOVED, which is
@@ -628,6 +636,10 @@ describe('what the composable now owns (the same lines, read where they live)', 
        answers stand in `./editorBuild.ts` with the build that hands them over, and the two insert needles in
        `./editorInsertHooks.ts` with the hooks that spell them. The `setTheme` hook stays in the composable -- it is
        the layout's hook, not an insert -- and 0 list is spelled in any of the three. */
+    /* RE-POINTED 2026-12-22 (the third split of the feature, the 250-line aim pass): the bars and the upload hooks
+       left `./vditorConfig.ts` for `./editorToolbarEntries.ts`, `./editorToolbar.ts` and `./editorUpload.ts`, and
+       `./editorBuild.ts` imports them from the three; 0 list is spelled in the composable or in `./vditorConfig.ts`
+       (the file keeps the container / theme mappings). */
     expect(editorBuildSource).toContain(
       'toolbar: isMobile ? mobileToolbar(toolbarHandlers) : desktopToolbarForWidth(toolbarHandlers, editorBoxWidth),',
     );
@@ -861,13 +873,15 @@ describe('the transfer runs ONE body -- the chord and the toolbar button share i
   it('the button reaches that body through the toolbar handler, on the saveEntry idiom', () => {
     // composable side: the third thunk of `toolbarHandlers`, answering the entry
     expect(count(markdownEditorSource, 'onTransferToAssistant: () => handleTransferToAssistant(),')).toBe(1);
-    // config side: the entry calls ONLY the handler it was handed, and joins BOTH bars
+    // the entries side: the entry calls ONLY the handler it was handed, and joins ALL THREE desktop-and-mobile bars
     // RE-POINTED 2026-12-20 (option 2): 2 became 3 -- the narrow desktop bar is the third list this entry joins, and
     // `handlers.onTransferToAssistant();` above still answers 1 for all three (the entry body is built once).
-    expect(count(vditorConfigSource, "name: 'transfer-to-assistant',")).toBe(1);
-    expect(count(vditorConfigSource, 'handlers.onTransferToAssistant();')).toBe(1);
-    expect(count(vditorConfigSource, 'transferEntry(handlers),')).toBe(3); // desktop, NARROW desktop, and mobile
-    expect(count(vditorConfigSource, "tip: msg('editor.toolbar.transfer.tip')")).toBe(1);
+    // RE-POINTED 2026-12-22 (the third split of the feature): the entry builders live in `./editorToolbarEntries.ts`
+    // and the three call sites in `./editorToolbar.ts`; the same four counts, read off the files that hold them now.
+    expect(count(editorToolbarEntriesSource, "name: 'transfer-to-assistant',")).toBe(1);
+    expect(count(editorToolbarEntriesSource, 'handlers.onTransferToAssistant();')).toBe(1);
+    expect(count(editorToolbarSource, 'transferEntry(handlers),')).toBe(3); // desktop, NARROW desktop, and mobile
+    expect(count(editorToolbarEntriesSource, "tip: msg('editor.toolbar.transfer.tip')")).toBe(1);
   });
 
   it('the two answers are dictionary rows fired from the transfer file, the `refuseInsert` idiom', () => {
@@ -1024,7 +1038,7 @@ describe('the transfer asks the vendor for a copy and pushes the clipboard data 
 });
 
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 349 (99 OVER the aim - measured, not softened), vditorConfig.ts 260 (10 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 112 (inside the aim, 138 lines of room) (RE-POINTED 2026-11-07 BY THE R8.3 GROUP D LEFTOVER ACT: 349 became 354, 104 OVER the aim - the 349 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-08 BY THE R8.3 STAGE D REBUILD ACT: 354 became 383, 133 OVER the aim - the 354 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-10 BY `P8` WORKING SESSION 45, NIGHT AT BOOT, ON THE WORD "Do the recommendation" FOR OPTION (B) OF docs/P8-PLAN.md SECTION 74: 383 became 394, 144 OVER the aim - the 383 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-12-21 BY THE EDITOR SPLIT, the ordered redesign at the line the census names: useMarkdownEditor.ts 608 became 338 - 88 OVER the aim and PAST the 500-line redesign line no more - while noteSave.ts 163 and editorTransfer.ts 217, the two files the split wrote, both stand INSIDE the aim) (RE-POINTED 2026-12-22 BY THE SECOND SPLIT, the 250-line aim pass: useMarkdownEditor.ts 332 became 162 - INSIDE the aim - while editorBuild.ts 217 and editorInsertHooks.ts 55, the two files the split wrote, both stand INSIDE the aim too)', () => {
+  it('useMarkdownEditor.ts 349 (99 OVER the aim - measured, not softened), vditorConfig.ts 260 (10 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 112 (inside the aim, 138 lines of room) (RE-POINTED 2026-11-07 BY THE R8.3 GROUP D LEFTOVER ACT: 349 became 354, 104 OVER the aim - the 349 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-08 BY THE R8.3 STAGE D REBUILD ACT: 354 became 383, 133 OVER the aim - the 354 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-10 BY `P8` WORKING SESSION 45, NIGHT AT BOOT, ON THE WORD "Do the recommendation" FOR OPTION (B) OF docs/P8-PLAN.md SECTION 74: 383 became 394, 144 OVER the aim - the 383 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-12-21 BY THE EDITOR SPLIT, the ordered redesign at the line the census names: useMarkdownEditor.ts 608 became 338 - 88 OVER the aim and PAST the 500-line redesign line no more - while noteSave.ts 163 and editorTransfer.ts 217, the two files the split wrote, both stand INSIDE the aim) (RE-POINTED 2026-12-22 BY THE SECOND SPLIT, the 250-line aim pass: useMarkdownEditor.ts 332 became 162 - INSIDE the aim - while editorBuild.ts 217 and editorInsertHooks.ts 55, the two files the split wrote, both stand INSIDE the aim too) (RE-POINTED 2026-12-22 BY THE THIRD SPLIT, the 250-line aim pass, the owner-ordered design change on vditorConfig.ts: 391 became 21 - INSIDE the aim - while editorToolbar.ts 219, editorToolbarEntries.ts 92 and editorUpload.ts 90, the three files the split wrote, all stand INSIDE the aim too, so 0 file of the feature stands over it)', () => {
     /* THE BUDGET MEASUREMENTS, one dated entry per stop. Every number was measured on the tree of its own day, so an
        older number stands as the measurement of the tree it was written on; a row is re-pointed, never deleted, and 0
        file was shaved to make a row pass. Aim 250 lines ("250 lines is not an absolute limit", 2026-10-27, recorded in
@@ -1200,7 +1214,21 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        `Notify.create(` 0 + 1 + 4 + 2, `getValue()` 3 + 5 + 2 + 0 (the 5 is 4 reads + the `RebuildTarget`
        declaration, the `noteSave.ts` reading), `withdrawEditorPanel();` 1 + 3 -- the same claims,
        read across the files that now hold them. THE SIBLING PIN in `src/i18n/messages.test.ts` left its `grew` table
-       in the same act: a file INSIDE the aim is not a `grew` row, and the census still carries its count. */
+       in the same act: a file INSIDE the aim is not a `grew` row, and the census still carries its count.
+       2026-12-22, THE THIRD SPLIT (the 250-line aim pass, the owner-ordered design change on `vditorConfig.ts`):
+       391 -> 21, 0 behavior with it. The four bars and the one measured number that chooses the desktop one moved
+       to `./editorToolbar.ts` (219), the pieces every bar is built from -- the handler contract, the glyphs each
+       declared ONCE, the three custom entries -- to `./editorToolbarEntries.ts` (92), and the upload hooks to
+       `./editorUpload.ts` (90): ALL INSIDE the 250 aim, so 0 file of this feature stands over the aim now. THE
+       CENSUSES RE-TAKEN, STANDING AS TOTALS: `msg('` 5 = 3 + 2 + 0 -- the three tips in the entries file, the two
+       Notify copies in the upload file, 0 in the file that keeps the container / theme mappings -- and the five
+       glyph declarations and five `<svg` strings read off `./editorToolbarEntries.ts` in `vditorConfig.test.ts`,
+       the transfer needles read off the two files that hold them in this file: the same claims, read across the
+       files that now hold them. FIVE OLDER CENSUS ROWS RE-TAKEN for the wiring the split wrote into them
+       (`useMarkdownEditor.ts` 162 -> 168, `editorBuild.ts` 217 -> 218, `editorTransfer.ts` 199 -> 201,
+       `noteReadOnly.ts` 103 -> 105, `useAttachments.ts` 234 -> 236), 0 code line moved in any of them.
+       THE SIBLING PINS moved in the same act: the census rows, the `?raw` needles and the
+       file-count sweeps re-pointed with dated notes. */
     expect(lines(markdownEditorSource)).toBe(EXPECTED_LINES['features/editor/useMarkdownEditor.ts']);
     expect(lines(vditorConfigSource)).toBe(EXPECTED_LINES['features/editor/vditorConfig.ts']);
     expect(lines(editorStoreSource)).toBe(EXPECTED_LINES['stores/editorStore.ts']);
@@ -1215,6 +1243,13 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
     expect(lines(editorInsertHooksSource)).toBe(EXPECTED_LINES['features/editor/editorInsertHooks.ts']);
     expect(EXPECTED_LINES['features/editor/editorBuild.ts']).toBeLessThan(250);
     expect(EXPECTED_LINES['features/editor/editorInsertHooks.ts']).toBeLessThan(250);
+    // 2026-12-22 (the third split): the three files THIS act wrote, pinned and measured like the ones above
+    expect(lines(editorToolbarSource)).toBe(EXPECTED_LINES['features/editor/editorToolbar.ts']);
+    expect(lines(editorToolbarEntriesSource)).toBe(EXPECTED_LINES['features/editor/editorToolbarEntries.ts']);
+    expect(lines(editorUploadSource)).toBe(EXPECTED_LINES['features/editor/editorUpload.ts']);
+    expect(EXPECTED_LINES['features/editor/editorToolbar.ts']).toBeLessThan(250);
+    expect(EXPECTED_LINES['features/editor/editorToolbarEntries.ts']).toBeLessThan(250);
+    expect(EXPECTED_LINES['features/editor/editorUpload.ts']).toBeLessThan(250);
     /* THE LINE THIS ACT EXISTS FOR, pinned rather than promised: the redesign line 2026-10-30 rules at, read off the
        census for every file of this feature -- 0 of them past 500 now, `useMarkdownEditor.ts` included (608 -> 338).
        The composable is STILL over the 250 aim (88 lines over), which is written down rather than shaved. */
@@ -1222,6 +1257,9 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        stated flips with the fact it stated: the file named OVER the aim gets `> 250`, the file named inside it gets
        `< 250` -- the census owns the number either way, and the two new files join the loop below at the 500 line
        like the five before them. */
+    /* RE-POINTED 2026-12-22 (the third split): `vditorConfig.ts` is INSIDE the aim now (21), the last file of the
+       feature that stood over it, and the three files THIS act wrote join the loop below at the 500 line like the
+       eight before them: 0 file of the feature stands over the aim. */
     for (const name of [
       'features/editor/useMarkdownEditor.ts',
       'features/editor/vditorConfig.ts',
@@ -1230,6 +1268,9 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
       'features/editor/editorTransfer.ts',
       'features/editor/editorBuild.ts',
       'features/editor/editorInsertHooks.ts',
+      'features/editor/editorToolbar.ts',
+      'features/editor/editorToolbarEntries.ts',
+      'features/editor/editorUpload.ts',
     ]) {
       expect(EXPECTED_LINES[name], name).toBeLessThan(500);
     }

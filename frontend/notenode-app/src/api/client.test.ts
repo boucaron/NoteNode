@@ -65,6 +65,13 @@ import editorTransferSource from '../features/editor/editorTransfer?raw';
 import editorBuildSource from '../features/editor/editorBuild?raw';
 import editorInsertHooksSource from '../features/editor/editorInsertHooks?raw';
 import vditorConfigSource from '../features/editor/vditorConfig?raw';
+/* RE-POINTED 2026-12-22 (the third split of the feature, the 250-line aim pass): `vditorConfig.ts` split into the
+   bars (`editorToolbar.ts`), the pieces every bar is built from (`editorToolbarEntries.ts`) and the upload hooks
+   (`editorUpload.ts`); the three join this sweep's named reads -- 0 axios, 0 client, 0 URL literal, and none of
+   them issues a request of any kind (Vditor posts the upload ITSELF, G44). */
+import editorToolbarSource from '../features/editor/editorToolbar?raw';
+import editorToolbarEntriesSource from '../features/editor/editorToolbarEntries?raw';
+import editorUploadSource from '../features/editor/editorUpload?raw';
 import editorStoreSource from '../stores/editorStore?raw';
 
 /*
@@ -637,6 +644,8 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     // 0 axios, 0 `../api/client`; `editorTransfer.ts` issues 0 request of any kind.
     // RE-POINTED 2026-12-22 (the second split, the 250-line aim pass): the two new files are read like the five
     // older editor ones - 0 axios, 0 `../api/client`; neither file issues a request of any kind.
+    // RE-POINTED 2026-12-22 (the third split of the feature): the three files the `vditorConfig.ts` split wrote are
+    // read like the seven before them - 0 axios, 0 `../api/client`; none of them issues a request of any kind.
     for (const source of [
       markdownEditorSource,
       noteSaveSource,
@@ -645,6 +654,9 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
       editorStoreSource,
       editorBuildSource,
       editorInsertHooksSource,
+      editorToolbarSource,
+      editorToolbarEntriesSource,
+      editorUploadSource,
     ]) {
       expect(source).not.toContain(axiosFrom);
       expect(source).not.toContain('../api/client');
@@ -665,6 +677,12 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     // RE-POINTED 2026-12-22 (the second split): the two new files answer 0 like the five above.
     expect(urlLiterals(editorBuildSource)).toEqual([]);
     expect(urlLiterals(editorInsertHooksSource)).toEqual([]);
+    // RE-POINTED 2026-12-22 (the third split of the feature): the three files the split wrote answer 0 like the
+    // eight above -- the upload options carry `/api` literals, but 0 `const url =` line joins them (G44: Vditor
+    // posts the upload ITSELF, the literal is text the browser will later request through Vite).
+    expect(urlLiterals(editorToolbarSource)).toEqual([]);
+    expect(urlLiterals(editorToolbarEntriesSource)).toEqual([]);
+    expect(urlLiterals(editorUploadSource)).toEqual([]);
   });
 
   /* RE-POINTED by P4.7: this pin used to read "HistoryDialog.vue still HAS its 1 raw-axios call site, prefix
@@ -875,7 +893,11 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        gates UNMOVED (8 files still hold 10 literals; the two new files hold 0); the folder was already named
        above, so a NEW FILE inside it joins the sweep by the glob's own making, which is what the sweep exists
        to make impossible to miss. */
-    expect(paths).toHaveLength(213);
+    /* RE-POINTED 2026-12-22 (the third split of the feature, the 250-line aim pass): 213 -> 216, THREE files,
+       all under `src/features/editor/` -- `editorToolbar.ts` (the four bars), `editorToolbarEntries.ts` (the pieces
+       every bar is built from) and `editorUpload.ts` (the upload hooks), the split `vditorConfig.ts` wrote; 0 file
+       left the tree. All three gates UNMOVED (8 files still hold 10 literals; the three new files hold 0). */
+    expect(paths).toHaveLength(216);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // Both spellings the gate must reach are reached, and every folder the phase wrote into is present - a
     // folder that MOVES cannot hide from the glob either.

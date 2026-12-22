@@ -45,17 +45,30 @@ export const EXPECTED_LINES: Record<string, number> = {
   // mount, the panel bridge, the row loader, the port surface -- stands at 162: INSIDE the aim (it was 332, 82 OVER,
   // at the 2026-12-21 re-take). `vditorConfig.ts` (391) is the ONE file of this feature still OVER the aim, written
   // down rather than shaved.
-  'features/editor/useMarkdownEditor.ts': 162,
-  'features/editor/editorBuild.ts': 217,
+  // RE-TAKEN 2026-12-22 (the third split, the 250-line aim pass, the owner-ordered design change on `vditorConfig.ts`):
+  // the four bars and the one measured number that chooses the desktop one went to `editorToolbar.ts` (219), the
+  // pieces every bar is built from -- the handler contract, the glyphs each declared ONCE, the three custom entries --
+  // to `editorToolbarEntries.ts` (92) and the upload hooks to `editorUpload.ts` (90), all INSIDE the 250 aim, and
+  // the file that keeps the container / theme mappings -- which container the instance mounts into, which theme it
+  // draws under -- stands at 21: INSIDE the aim. 0 file of this feature stands over the aim now. FIVE OLDER ROWS
+  // RE-TAKEN IN THE SAME ACT for the wiring the split wrote into them -- `useMarkdownEditor.ts` 162 -> 168 (the
+  // siblings sentence and the dated note), `editorBuild.ts` 217 -> 218 (the re-pointed imports and the dated note),
+  // `editorTransfer.ts` 199 -> 201, `noteReadOnly.ts` 103 -> 105, `useAttachments.ts` 234 -> 236 (the two prose
+  // cites that name the new homes): 0 code line moved in any of them, the moves are counted at the files above.
+  'features/editor/useMarkdownEditor.ts': 168,
+  'features/editor/editorBuild.ts': 218,
   'features/editor/editorInsertHooks.ts': 55,
   'features/editor/noteSave.ts': 158,
-  'features/editor/editorTransfer.ts': 199,
-  'features/editor/vditorConfig.ts': 391,
-  'features/editor/noteReadOnly.ts': 103,
+  'features/editor/editorTransfer.ts': 201,
+  'features/editor/vditorConfig.ts': 21,
+  'features/editor/editorToolbar.ts': 219,
+  'features/editor/editorToolbarEntries.ts': 92,
+  'features/editor/editorUpload.ts': 90,
+  'features/editor/noteReadOnly.ts': 105,
   'stores/editorStore.ts': 53,
 
   // Attachments: the feature file and its dialog.
-  'features/attachments/useAttachments.ts': 234,
+  'features/attachments/useAttachments.ts': 236,
   'features/attachments/AttachmentDialog.vue': 182,
 
   // The browse band: the two halves of the composer, the two files the seam moved into, the view.

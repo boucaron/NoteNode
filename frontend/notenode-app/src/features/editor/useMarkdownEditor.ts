@@ -11,15 +11,17 @@ import type { NoteEditorPort } from '../note/noteEditorPort';
 import { createEditorBuild } from './editorBuild';
 import { createEditorInsertHooks } from './editorInsertHooks';
 import { createEditorTransfer } from './editorTransfer';
+import type { VditorToolbarHandlers } from './editorToolbarEntries';
 import { createMarkedNoteReadOnly } from './noteReadOnly';
 import { createNoteSaveHandler, isEditorDirty } from './noteSave';
-import type { VditorToolbarHandlers } from './vditorConfig';
 
 /**
  * The editor composable, moved out of `Browse.vue` whole at P4.6 (docs/P4-PLAN.md section E.1): a move, not a
  * redesign. It owns the instance ref, the mount, the panel-bridge registration, `hasContentChanged`,
- * `loadRowContent`, `setEditorTheme` and the port surface. Siblings: `./vditorConfig.ts` the toolbars and upload
- * hooks, `./noteSave.ts` the save path (its three refusals, the PATCH, the counter and stamp adoption),
+ * `loadRowContent`, `setEditorTheme` and the port surface. Siblings: `./editorToolbarEntries.ts` +
+ * `./editorToolbar.ts` the bars and the pieces every bar is built from, `./editorUpload.ts` the upload hooks,
+ * `./vditorConfig.ts` the container / theme mappings, `./noteSave.ts` the save path (its three refusals, the
+ * PATCH, the counter and stamp adoption),
  * `./editorTransfer.ts` the panel transfer both ways, `src/stores/editorStore.ts` the two plain values,
  * `noteEditorPort.ts` the accessors. Deviations still visible in the body: the save goes onto
  * `NoteService.updateNote` (D16/G44: the path is prefix-free) while the network-error dialog keeps the `/api`
@@ -28,6 +30,10 @@ import type { VditorToolbarHandlers } from './vditorConfig';
  * spelling the four-part check. RE-POINTED 2026-12-22 (the 250-line aim pass, the second split of this file): the
  * `new Vditor(...)` build, the three rebuild routes and the box-width observer moved to `./editorBuild.ts`, and the
  * two insert hooks and the refusal both call moved to `./editorInsertHooks.ts` -- 0 behavior moved with them.
+ * RE-POINTED 2026-12-22 (the third split, the 250-line aim pass, the owner-ordered design change on
+ * `vditorConfig.ts`): the toolbars and upload hooks left `./vditorConfig.ts` for `./editorToolbarEntries.ts`,
+ * `./editorToolbar.ts` and `./editorUpload.ts`, and that file keeps the container / theme mappings -- 0 behavior
+ * moved with them.
  */
 
 export interface MarkdownEditorDeps {
