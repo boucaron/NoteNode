@@ -9,13 +9,13 @@
 
 ## 0. Résumé (short summary)
 
-**NoteNode** is a self-hosted, personal knowledge-base / hierarchical note-taking app: a Vue 3 + Quasar SPA with a Vditor Markdown editor (KaTeX, Mermaid, Graphviz) on the front, a Spring Boot 3.5 REST API with PostgreSQL (hierarchy + full-text search + trigger-based version history) and MinIO object storage (SHA-256 deduplicated attachments) on the back, and Keycloak for SSO/OAuth2 login.
+**NoteNode** is a self-hosted, personal knowledge-base / hierarchical note-taking app: a Vue 3 + Quasar 2.37 SPA with a Vditor 4.0.1 Markdown editor (KaTeX, Mermaid, Graphviz; assets vendored, no CDN) on the front, a Spring Boot 4.2.1 (Java 21) REST API with PostgreSQL (hierarchy + `websearch_to_tsquery` full-text search + trigger-based version history with restore and side-by-side diff) and the Silo object store (MinIO Java client 9.0.4, SHA-256 deduplicated attachments) on the back, and Keycloak SSO behind a realm-role gate.
 
-**What it is good at today:** the core note CRUD, the tree of folders ("notenodes"), Markdown editing with rich blocks, deduplicated file attachments, automatic full version history at DB level, and a real SSO-backed login.
+**What it is good at today:** note CRUD over an ownership-scoped tree (`owner_id` + guards — no longer a global workspace), soft delete with trash/restore everywhere, tags, export (single note as Markdown, whole folder as ZIP), a 9-locale UI, and real engineering hygiene: 1,634 commits, ~16k backend + ~70k frontend LOC, 78 backend + 79 frontend test files plus 9 Playwright specs, 6-service `deploy/compose.yaml`, springdoc OpenAPI with a generated frontend client.
 
-**What it is not yet:** a multi-user product. Data is **global** (no `user_id` on notes/nodes — every authenticated user sees and can edit/delete everything), history is **read-only** (you can view versions, never restore them), and node deletion is a **hard cascade delete** that silently wipes whole subtrees. On the engineering side it is a **single-developer prototype**: ~7k LOC, 333 commits, **zero tests, zero CI, no containers for the app, no API docs, no migrations tool**, secrets committed in plain text, and several half-migrated PrimeVue→Quasar leftovers that currently do not compile/run.
+**What it is not yet:** no CI, no Flyway (a 22-file SQL chain applied by hand), no per-endpoint role differentiation (every endpoint sits behind the same realm-role gate), the AI assistant has a frontend but no backend, and Markdown import is missing. Some gaps are rulings, not oversights: CSRF disabled (personal/intranet scope), attachment purge ruled out. Version strings still read 0.0.x despite git tags.
 
-Verdict: **a solid, coherent v0.1 personal tool; not production-ready and not yet multi-tenant.**
+Verdict: **well past the v0.1 prototype — a feature-complete personal PKM with real engineering hygiene; still single-realm and self-hosted, not an internet-facing multi-tenant product.**
 
 ---
 
