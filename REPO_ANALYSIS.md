@@ -226,15 +226,54 @@ Re-taken 2026-12-24 against `frontend/notenode-app/src` (70 698 lines total, tes
 
 ## 7. Ops / environment assets
 
+### 7.1 `scripts/` — the toolbelt (11 scripts, all tracked)
+
+| Script | Purpose |
+|---|---|
+| `api-contract.sh` | API contract workbench: re-checks `docs/api/openapi.json` against the generated `api-types.ts` |
+| `cdn-audit.py` | Lists every absolute http(s) URL inside the built frontend |
+| `deploy.sh` | Deploy runner for `deploy/compose.yaml` (podman via WSL), the pure-script half of DEPLOY-PLAN B1 |
+| `gate.sh` | Runs the seven gate runs a commit owes (backend/frontend) in one place |
+| `osv-scan.py` | Keyless dependency vulnerability probe (stopgap for OWASP dependency-check) |
+| `preflight.sh` | Reads the machine and `deploy/.env`, refuses with a named reason for anything it cannot answer |
+| `schema-freshness.py` | Checks the DB schema against the SQL files (Flyway parked by the owner) |
+| `shapes.sh` | Authenticated shape probe: payload-level checks per authenticated GET (smoke.sh covers status codes) |
+| `smoke.sh` | Read-only backend smoke probe, safe against a real database |
+| `stack.sh` | Local dev helper: starts/stops the non-Windows-service parts (Silo 9000, Keycloak 8081, backend 8085, …) |
+| `sync-vditor-assets.sh` | Copies Vditor's runtime assets from `node_modules` into the app's public dir |
+
+(`scripts/__pycache__/` is build residue, not a script.)
+
+### 7.2 `setup/` — manual database bootstrap (Windows/.bat based)
+
 | Asset | Path | Purpose | Status |
 |---|---|---|---|
-| Postgres Dockerfile | `setup/docker/postgresql.dockerfile` | Postgres 16 image, `COPY ./sql/*.sql /docker-entrypoint-initdb.d/` | ⚠️ build-context path mismatch (`./sql/...` relative to `setup/`, but the Dockerfile sits in `setup/docker/`); `POSTGRES_USER=notenodeadm` ≠ `notenode` used by the app; init scripts run as superuser so `user.SQL`/grants are partially redundant |
-| Schema scripts | `setup/sql/createSchema.SQL`, `attachmentsSchema.SQL`, `user.SQL`, `keycloakSchema.SQL` | Manual bootstrap | No versioning, no migration path |
-| Windows helpers | `setup/sql/script.bat`, `scriptKeycloak.bat`, `setup/dumps/backup.bat` | DB create + `pg_dump` backups | `.bat`-only; `scriptKeycloak.bat` is uncommitted |
-| DB backups | `setup/dumps/*.tar` (+ `keycloak_backup`, `nodenode_backup` folders) | Binary DB dumps **committed to Git** | ❌ should not be in VCS (contains user data + credentials) |
-| App containers | — | — | ❌ none (no Dockerfile for backend/frontend, no `docker-compose.yml`) |
-| CI/CD | — | — | ❌ none |
-| Environment config | `backend/src/main/resources/application.yaml`, `frontend/notenode-app/.env.local` | DB/Keycloak/MinIO endpoints and credentials | ❌ hardcoded LAN IPs and secrets |
+| Postgres Dockerfile | `setup/docker/postgresql.dockerfile` | Postgres 16 image, `COPY ./sql/*.sql /docker-entrypoint-initdb.d/` | ✅ old build-context mismatch fixed: header documents building with `setup/` as context; `POSTGRES_USER` now `postgres` (matches `createSchema.SQL`'s `OWNER TO postgres`), no `notenodeadm` |
+| Schema scripts | `setup/sql/createSchema.SQL`, `attachmentsSchema.SQL`, `attachmentActiveFlag.SQL`, `appRole.SQL`, `user.SQL`, `userKeycloak.SQL`, `keycloakSchema.SQL` | Manual bootstrap: full schema, attachments table + active flag, two runtime roles (`notenode`, `notenode_app`), Keycloak role | No migration tooling; applied by hand, owner only |
+| Applied chain | `setup/sql/p5_13…p5_29.SQL`, `p8_30…p8_35.SQL` | Ordered change chain (order per each file's header, not numeric; `p5_14`/`p5_16` are row repairs kept out of the bootstrap; `p8_35` applied by hand outside the runner) | ⚠️ chain is hand-maintained, no versioning |
+| Windows helpers | `setup/sql/script.bat`, `scriptKeycloak.bat` | Bootstrap runners for the app DB and Keycloak DB | ✅ both committed; refuse to run without `NOTENODE_DB_PASSWORD` / `KEYCLOAK_DB_PASSWORD` (old "uncommitted" claim stale) |
+| DB backups | `setup/dumps/backup.bat` + dumps on disk (`nodenode_backup/`, `notenode_backup_14052026.tar`, `notenode_live_20261112.dump`, `kc-export/`) | `pg_dump` of `keycloak` and `notenode` | ✅ old "committed to Git" claim fixed: `setup/dumps/*` is git-ignored except `backup.bat` and its README (which inventories each dump); ⚠️ `backup.bat` still hardcodes `-U postgres` |
+
+### 7.3 `deploy/` — the container half
+
+| Asset | Path | Purpose | Status |
+|---|---|---|---|
+| Compose stack | `deploy/compose.yaml` (794 lines) | 6 services — `postgres`, `silo` (pgsty/silo), `keycloak_db`, `keycloak`, `frontend_host`, `backend` — plus 4 named volumes; podman/WSL on this box | ✅ replaces the old "no app containers, no compose" finding |
+| Containerfiles | `deploy/Containerfile.backend`, `deploy/Containerfile.frontend` | Backend: jar-first build, layers split (ASK 176). Frontend: build outside, copy artifact in; nginx host | ✅ both present (old "no Dockerfile" finding stale) |
+| nginx config | `deploy/nginx.conf` | One `server` block: serves the SPA `dist` and proxies `/api` to the backend; copied into `Containerfile.frontend` | ✅ |
+| Environment config | `deploy/.env.example` (26 keys: DB, Silo, MinIO, Keycloak, ports, images); `deploy/.env` | Credential/endpoint contract for the stack; refuses empty passwords | ✅ `.env` is git-ignored (`.gitignore:22`), not in the repo |
+
+### 7.4 `.bat` files and the `docs/` shelf
+
+- `.bat` files live only under `setup/`: `setup/sql/script.bat`, `setup/sql/scriptKeycloak.bat`, `setup/dumps/backup.bat`. None at the repository root.
+- `docs/` shelf: `MASTER_PLAN.md`, `DEPLOY-PLAN.md` (the container-half rulings), `RUNBOOK.md`, `RUN-EVERYTHING.md`, `SECRETS.md` (credentials moved out of tracked files), `STATE.md`, `ARCHITECTURE.md`, `VDITOR-FEATURES.md`, `VDITOR-TABLES.md`, `RULING-LEDGER-2026-11-06.md`, plus `api/` (openapi), `baseline/`, `assets/`.
+
+### 7.5 Remaining gaps
+
+| Asset | Status |
+|---|---|
+| CI/CD | ❌ none (no `.github/`, no CI config of any kind) |
+| Environment config | ✅ old "hardcoded LAN IPs and secrets" finding stale: `application.yaml` reads env placeholders (`NOTENODE_DB_URL`, `NOTENODE_DB_USER:notenode_app`, `NOTENODE_DB_PASSWORD`, `NOTENODE_KEYCLOAK_ISSUER_URI`), no secrets; `frontend/notenode-app/.env.local` is git-ignored, `VITE_BACKEND_URL` points at localhost |
 
 ---
 
