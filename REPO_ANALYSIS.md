@@ -333,29 +333,31 @@ Re-taken in place 2026-12-24, row by row, against the tree as it stands; section
 
 ## 10. Dead / broken / risky code inventory
 
+Re-verified row by row against the current tree. Verdicts: FIXED (what happened, with evidence), GONE (the file/code no longer exists), STILL PRESENT (severity may have moved).
+
 | Location | Issue | Severity |
 |---|---|---|
-| `views/Home.vue` → `router.push('/login')`, `'/help'` | Routes never declared → lands on `NotFoundPage` | High (broken UX) |
-| `views/Login.vue` → `sessionStore.resetSession()` | Method absent from the `session` store | High (runtime error) |
-| `components/SessionTimeoutDialog.vue` | Imports `primevue/dialog` + `primevue/button` (PrimeVue is **not** in `package.json`) and uses `isSessionExpiringSoon`, `isSessionExpired`, `countdown`, `refreshToken`, `resetSession` — none exist; component is not registered anywhere | High (dead WIP) |
-| `SearchBar.vue`, `Browse.vue getIcon()`, `AppMenuBar` icons | `pi pi-folder`, `pi pi-file`, `pi pi-question` are PrimeVue icon classes rendered through `q-icon` | Medium (invisible icons) |
-| `Browse.vue handleCut/handleCopy/handlePaste` | `console.log()` stubs bound to Alt+X/C/V | Medium |
-| `MenuRenderer.vue` vs `AppMenuBar.vue` | Two components implement the same menu rendering; `MenuRenderer`'s `mode="desktop"` branch is never used (desktop uses `AppMenuBar`), its `mode="mobile"` branch feeds the drawer. `item.tooltip` (all the shortcut hints) is defined in the menu model but rendered by **neither** component | Medium (duplication + lost UX) |
-| `Footer.vue` | Imported in `App.vue`, usage commented out | Low |
-| `services/cookieTools.ts` | Every caller commented out in `router/index.ts` | Low (dead) |
-| `controller/LogController.java` | `/log` demo endpoint, untracked | Low |
-| `controller/MinioController.java` | Raw `/minio/*` endpoints, filename-keyed uploads (overwrite), returns `null` on error, untracked | Medium |
-| `exception/UnauthorizedException.java` | Declared, never thrown, no global handler | Low |
-| `SecurityConfig` | `permitAll` on `/unauthenticated`, endpoint doesn't exist | Low |
-| `AuthController` | ~40 lines of commented-out token-cookie code | Low |
-| `NoteController.saveNote` used as both create and update | JPA merge semantics; ambiguous | Medium |
-| `NoteAttachmentController.uploadAttachment` | `sha256(file.getInputStream())` opens a second stream and closes it inside the helper | Medium (fragile) |
-| `MinioService.uploadFile` | `stream(inputStream, -1, 10485760)` — unknown size, 10 MiB part → 1 GiB ceiling per upload | Low |
-| `note_history` chain triggers | `UPDATE ... WHERE version_id IS NULL` links *all* unchained rows, not just the latest | Medium (chain integrity) |
-| Frontend rename flow | Local row gets `content: vditorContent.value` on rename "we can rename before saving" → UI shows content never persisted | Medium |
-| Markdown attachment links `/api/attachments/download/...` | Relative path only works through the Vite dev proxy; no proxy in a production build | High |
-| Vditor rich blocks | KaTeX/Mermaid/Graphviz/hljs assets come from the default CDN (no `cdn:` override, nothing vendored) | High for offline/intranet |
-| `pom.xml` | Parent 3.5.16 vs `<spring.boot.version>3.5.15</spring.boot.version>`; `log4j2.version` unused; NVD API key committed | Low |
+| `views/Home.vue` → `router.push('/login')`, `'/help'` | FIXED. `/help` is now a declared route (`HelpPage.vue`, registered at `router/index.ts:31`) and `Home.vue` pushes only there (`Home.vue:26`). The `/login` route never existed; `Login.vue` was deleted in P3.1 (decision D14, comment at `Home.vue:10-12`) and the only real login entry is the backend `/check-auth` redirect | Fixed |
+| `views/Login.vue` → `sessionStore.resetSession()` | GONE. `Login.vue` deleted in P3.1 as orphaned dead code (decision D14; `router/index.ts:24-25`, `Home.vue:10-12`) | Gone |
+| `components/SessionTimeoutDialog.vue` | GONE. No such file; no `SessionTimeoutDialog`, `isSessionExpiringSoon` or `countdown` reference anywhere in `src/`; PrimeVue was never in `package.json` and the app runs on Quasar instead | Gone |
+| `SearchBar.vue`, `Browse.vue getIcon()`, `AppMenuBar` icons | FIXED. PrimeVue is gone (not in `package.json`); icons are Quasar material icons via `q-icon` — `SearchBar.vue:20` (`name="search"`), `TagPickerBar.vue:75`, `MenuList.vue` renders `item.icon` (`quasar` 2.37.0 + `@quasar/extras` 2.1.0 in `package.json`) | Fixed |
+| `Browse.vue handleCut/handleCopy/handlePaste` | FIXED (downgraded to intentional). The `console.log()` stubs live in `features/navigation/useShortcuts.ts` (not `useMenu.ts`); their console lines were removed 2026-12-19 and the handlers are shipped silent no-ops, pinned by `useShortcuts.test.ts`, until P5/P8 owns a real clipboard (`useShortcuts.ts:38-50`) | Fixed (deliberate no-op) |
+| `MenuRenderer.vue` vs `AppMenuBar.vue` | GONE. Neither file exists; `MenuList.vue` is the single menu component and it renders `item.tooltip` in a `q-tooltip` (`MenuList.vue:41,75,94`), closing the lost-UX half | Gone |
+| `Footer.vue` | GONE. Deleted in P3.1 (decision D7); `App.vue:21-22` records it as unreferenced dead code, recoverable from git | Gone |
+| `services/cookieTools.ts` | GONE. No such file; 0 references to `cookieTools` in `src/` | Gone |
+| `controller/LogController.java` | GONE. No such file; no `/log` mapping in any controller | Gone |
+| `controller/MinioController.java` | GONE. No such file; no `"/minio` mapping anywhere in `src/main/java` (controller mappings: `/attachments`, `/notenodes`, `/tags`, notes/history/auth addresses) | Gone |
+| `exception/UnauthorizedException.java` | FIXED. Now thrown (`AuthController.java:78,101,302`, `CallerLogin.java:124`, and ownership paths) and mapped by `ApiProblemAdvice.handleUnauthorizedRequest` to a 401 `ProblemDetail` (advice header, `ApiProblemAdvice.java:89-95,229`) | Fixed |
+| `SecurityConfig` | FIXED. The `permitAll` on `/unauthenticated` was removed in P1 (comment at `SecurityConfig.java:76-78`); only `/login/**` stays public and every other request requires the realm-role authority | Fixed |
+| `AuthController` | FIXED. The commented-out token-cookie block was removed in P1 and preserved in git history (`AuthController.java:26-28`) | Fixed |
+| `NoteController.saveNote` used as both create and update | FIXED. Split into `createNote` (`@PostMapping("/notes")`, `NoteController.java:192`) and `updateNote` (`@PatchMapping("/notes/{noteId}")`, `:252`); `NoteService` carries both (`NoteService.java:236` records the old single-method shape) | Fixed |
+| `NoteAttachmentController.uploadAttachment` | FIXED. P5.12 commit A: the upload is read once into a temp file with the SHA-256 computed in the same loop, and storage gets a fresh stream over that file; plus a declared-type gate (415), an early size gate and a mid-stream count (413) before the storage call (`NoteAttachmentController.java:215-290`) | Fixed |
+| `MinioService.uploadFile` | STILL PRESENT. `stream(inputStream, -1L, 10485760L)` — the values never moved (the change to boxed `Long` is the minio 9.0.4 signature, `MinioService.java:50-62`); unknown size + 10 MiB part still applies, though uploads are now size-capped by the controller's 413 gate (`notenode.upload.max-file-size`, 1000 MB default) | Low |
+| `note_history` chain triggers | FIXED. Reworked 2026-10-25/27 and folded into `setup/sql/createSchema.SQL`: each trigger links exactly ONE latest unchained row — `ORDER BY candidate.create_date DESC, candidate.id DESC LIMIT 1` inside the `WHERE version_id IS NULL` subselect (e.g. `createSchema.SQL:110-117`; same shape at `:150,186,220,254,288`; history in `setup/sql/p5_13_historyChainOneTarget.SQL`) | Fixed |
+| Frontend rename flow | STILL PRESENT (pinned quirk). `useNoteRenameAndMoveDialogs.ts:111` still patches the local row with `content: editor.contentBaseline.value` ("we can rename before saving"), so the table can show content the backend never received. Documented as a P4 behaviour-preserving quirk the tests assert, not fixed (`useNoteRenameAndMoveDialogs.ts:26-27`) | Medium |
+| Markdown attachment links `/api/attachments/download/...` | FIXED. `deploy/nginx.conf` proxies `/api/` to the backend and strips the prefix (`proxy_pass http://notenode_backend:8085/;`, `nginx.conf:59-61`) — its header comment names this exact bug as fixed; `src/api/client.ts:9-13` records `/api` as the same-origin production path | Fixed |
+| Vditor rich blocks | FIXED. `cdn: '/vditor'` set at both mount sites (`features/editor/editorBuild.ts:105`, `features/assistant/components/VEditor.vue:73`) and Vditor is vendored under `public/vditor/`; `scripts/cdn-audit.py` counts the one remaining unpkg image (`editorToolbar.ts:60-61`) | Fixed |
+| `pom.xml` | FIXED. Parent is spring-boot-starter-parent 4.2.1 (`pom.xml:36`, milestone ruled out by decision D2); `log4j2.version` is gone; the NVD API key is no longer committed — it comes from the `nvd-api-key` profile reading the `NVD_API_KEY` environment variable (`pom.xml:477-494`) | Fixed |
 
 ---
 
