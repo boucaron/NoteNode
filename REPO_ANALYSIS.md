@@ -83,31 +83,47 @@ Verdict: **a solid, coherent v0.1 personal tool; not production-ready and not ye
 
 | Method | Path | Purpose | Auth | Return contract issues |
 |---|---|---|---|---|
-| `GET` | `/check-auth` | Session probe + OAuth2 login trigger + optional `redirect` | Public-ish (`/login/**` permitAll, else authenticated) | Large commented-out block (token cookies) left in code |
-| `GET` | `/notenodes/active` | Full active node tree (recursive CTE) | Authenticated | No pagination/depth limit |
-| `POST` | `/notenodes` | Create node | Authenticated | No validation of name/parent existence |
-| `PATCH` | `/notenodes/{id}/rename` | Rename node | Authenticated | Returns plain `String` in error branches |
-| `DELETE` | `/notenodes/{id}` | Delete node | Authenticated | **Hard delete, cascades to children + notes** |
-| `GET` | `/notes/sorted` | All notes ordered by parent | Authenticated | Unused by the SPA today; unbounded |
-| `GET` | `/notes/parent/{parentNoteNodeId}` | Notes of one node (active only) | Authenticated | No pagination |
-| `POST` | `/notes` | Create **or** update note (merge) | Authenticated | Ambiguous verb; no `@Valid`; no optimistic lock |
-| `PATCH` | `/notes/{noteId}/rename` | Rename note | Authenticated | — |
-| `PATCH` | `/notes/{noteId}/move/{newParentUUID}` | Reparent note | Authenticated | No cycle/ownership checks needed, but none either |
-| `DELETE` | `/notes/{noteId}` | Delete note | Authenticated | Physical delete |
-| `GET` | `/notes/search?query=` | Postgres full-text search | Authenticated | Raw `to_tsquery` → 500 on odd input |
-| `GET` | `/notesHistory/{noteId}` | Version list for one note | Authenticated | No node history equivalent |
-| `POST` | `/attachments/upload` | Upload file → SHA-256 → MinIO + metadata | Authenticated | Opens the multipart stream twice (`sha256()` closes a stream) |
-| `GET` | `/attachments/download/{sha256}` | Stream file with `Content-Disposition` | Authenticated | Used directly as `<img src>` → only works via the dev proxy |
-| `GET` | `/attachments/list` | Active attachments | Authenticated | Global list, not per note/user |
-| `DELETE` | `/attachments/softdelete/{sha256}` | Mark deleted | Authenticated | Object stays in MinIO forever |
-| `POST` | `/attachments/restore/{sha256}` | Restore | Authenticated | — |
-| `POST` | `/minio/upload` | Raw MinIO upload (filename-keyed) | Authenticated | ⚠️ dead/experimental, overwrites by filename |
-| `GET` | `/minio/download/{fileName}` | Raw MinIO download | Authenticated | Returns `InputStream`/`null` → 200 empty on error |
-| `GET` | `/minio/exists/{fileName}` | Existence probe (`strict` flag) | Authenticated | ⚠️ dev helper |
-| `GET` | `/log` | Emits one log line per level | Authenticated | ⚠️ demo endpoint |
-| — | `/unauthenticated` | Referenced in `SecurityConfig` permitAll | Public | Endpoint does not exist |
+| `GET` | `/check-auth` | Session probe + OAuth2 login trigger + optional `redirect` | Role-gated | Commented-out token-cookie block removed (`AuthController.java:26-28` header comment); `?redirect=` gated to site-relative or allowed-origin absolute URIs (open-redirect fix, 18 Dec 2026); 401 via `UnauthorizedException` → ProblemDetail |
+| `GET` | `/auth/user` | Current caller identity from OIDC claims | Role-gated | — (`AuthController.java:298`) |
+| `GET` | `/notenodes/active` | Full active node tree (recursive CTE) | Role-gated | Now a `Page`, default size 50 (P5.10); still no depth limit |
+| `POST` | `/notenodes` | Create node | Role-gated | `@Valid` `@NotBlank` `@Size(max=255)` on name (P5.8); marked/missing parent 409, foreign parent 403 via `OwnershipGuard` |
+| `PATCH` | `/notenodes/{nodeId}/rename` | Rename node | Role-gated | Errors folded into RFC-9457 ProblemDetail by `web/ApiProblemAdvice` (P5.9 C2), no plain `String`; takes a `RevisionRequest` body |
+| `DELETE` | `/notenodes/{nodeId}` | Delete node | Role-gated | **Not a hard cascade.** "Delete means MARK, not REMOVE" since 2026-10-25 (`NoteNodeService.deleteNodeById` ~:281-321): marks `active=false`, `ON DELETE CASCADE` never fires, subtree hidden; restore via `PATCH /notenodes/{nodeId}/restore`; last active root protected 409 `RootNodeUndeletableException` |
+| `PATCH` | `/notenodes/{nodeId}/restore` | Un-mark a folder, subtree returns | Role-gated | — (`NoteNodeController.java:264`) |
+| `PATCH` | `/notenodes/{nodeId}/move/{newParentId}` | Move folder | Role-gated | Loop guard + root/marked guards (`NoteNodeMoveController.java:93`, `NoteNodeMoveService`) |
+| `GET` | `/notenodes/inactive` | Folder trash list | Role-gated | Paged (`NoteNodeController.java:134`) |
+| `GET` | `/notenodes/{nodeId}/export` | Export folder subtree as streamed ZIP | Role-gated | Ordered notes; attachment entries + manifest built by `NoteExportAttachments` (`NoteExportController.java:102`) |
+| `GET` | `/notenodesHistory/{nodeId}` | Folder version history | Role-gated | — (`NoteNodeHistoryController.java:77`) |
+| `GET` | `/notes/parent/{parentNoteNodeId}` | Notes of one node (active only) | Role-gated | Paginated (`Page`, default 50, P5.10) |
+| `GET` | `/notes/inactive` | Note trash list | Role-gated | Paged (`NoteController.java:155`) |
+| `POST` | `/notes` | Create note | Role-gated | Create only; body naming an existing id refused 409 `NoteAlreadyExistsException`, unknown id 400 (`NoteService.createNote` ~:254-290); `@Valid` present; duplicate title in folder refused; missing/marked parent 409. Update moved to `PATCH /notes/{noteId}` |
+| `PATCH` | `/notes/{noteId}` | Update a note | Role-gated | Split out of `POST` (`NoteController.java:252`) |
+| `PATCH` | `/notes/{noteId}/rename` | Rename note | Role-gated | Revision body, ProblemDetail errors |
+| `PATCH` | `/notes/{noteId}/move/{newParentUUID}` | Reparent note | Role-gated | `OwnershipGuard.requiredNote` + `requiredFolder(destination)` 403, marked-row/destination 409, revision guard, 204 no-op (`NoteService.moveNote` ~:940-1000). No loop guard here (a note sits under one folder); the folder-move controller has the loop guard (`NoteNodeMoveService`) |
+| `DELETE` | `/notes/{noteId}` | Delete note | Role-gated | Soft delete: `noteRepository.markNoteInactive` (`NoteService.java:757`); restore via `PATCH /notes/{noteId}/restore` |
+| `PATCH` | `/notes/{noteId}/restore` | Un-mark a deleted note | Role-gated | — (`NoteController.java:405`) |
+| `GET` | `/notes/search?query=` | Postgres full-text search | Role-gated | `websearch_to_tsquery` ("never raises", `NoteRepository.java:476-483`) + `ts_headline` + paging; no 500s |
+| `POST` | `/attachments/upload` | Upload file → SHA-256 → MinIO + metadata | Role-gated | Double-stream fixed P5.12 commit A (bytes read once into temp file, SHA-256 in the same loop, fresh stream to storage, comment ~:218-228); size cap 413, MIME allow-list 415, claimed-vs-counted mismatch 400 |
+| `GET` | `/attachments/download/{sha256}` | Stream file with `Content-Disposition` | Role-gated | Ownership enforced 403 foreign / 404 absent (P5.1 ASK 10); storage failure no longer swallowed as 404. Used directly as `<img src>` → only works via the dev proxy |
+| `GET` | `/attachments/list` | Active attachments | Role-gated | Caller-scoped by `owner_id` (fail-closed), optional `noteId` filter, paginated (P5.1 A6/A7) — not global |
+| `DELETE` | `/attachments/softdelete/{sha256}` | Mark deleted | Role-gated | Object stays in MinIO forever; ownership enforced |
+| `PATCH` | `/attachments/restore/{sha256}` | Restore | Role-gated | `NoteAttachmentController.java:629`, P5.6; POST on that path refused |
+| `GET` | `/tags` | The caller's tags | Role-gated | Paged, default 50 (`TagController.java:120`) |
+| `GET` | `/tags/inactive` | The caller's marked tags | Role-gated | Paged (`TagController.java:143`) |
+| `GET` | `/tags/notes?tag=` | Notes carrying a tag | Role-gated | Paged (`TagController.java:165`) |
+| `GET` | `/tags/ofNotes?notes=` | Tag chips for a list of notes | Role-gated | — (`TagController.java:238`) |
+| `POST` | `/tags` | Create tag | Role-gated | — (`TagController.java:269`) |
+| `PATCH` | `/tags/{tagId}/name` | Rename tag | Role-gated | — (`TagController.java:284`) |
+| `PATCH` | `/tags/{tagId}/colour` | Recolour tag | Role-gated | — (`TagController.java:299`) |
+| `DELETE` | `/tags/{tagId}` | Mark tag deleted | Role-gated | — (`TagController.java:320`) |
+| `PATCH` | `/tags/{tagId}/restore` | Un-mark a tag | Role-gated | — (`TagController.java:363`) |
+| `POST` | `/tags/notes/{noteId}` | Attach a tag to a note | Role-gated | — (`TagController.java:385`) |
+| `DELETE` | `/tags/notes/{noteId}` | Detach a tag from a note | Role-gated | — (`TagController.java:410`) |
+| `GET` | `/notesHistory/{noteId}` | Version list for one note | Role-gated | Node-history equivalent exists: `GET /notenodesHistory/{nodeId}` |
+| `GET` | `/notesVersionRestores/{noteId}` | Version-restore history | Role-gated | — (`NoteRestoreHistoryController.java:71`) |
+| `PATCH` | `/notes/{noteId}/restoreVersion/{savedVersionId}` | Restore a saved version | Role-gated | — (`NoteVersionRestoreController.java:86`) |
 
-Roles from Keycloak (`realm_access` / `resource_access`) **are parsed** into `ROLE_*` authorities, but **no endpoint uses them** (`@PreAuthorize` appears nowhere) → effectively "all authenticated users are admins".
+Every endpoint outside `/login/**` is role-gated: `SecurityConfig` refuses any caller without `hasAuthority("ROLE_DEFAULT-ROLES-NOTENODE")` on every address but the OIDC flow's `/login/**` (`SecurityConfig.java:78-79`; the constant lives at `NotAuthorizedAccessDeniedHandler.java:83`), with a dedicated 403 handler — that is what "Role-gated" in the table means, and callers without that realm role are refused everywhere. Roles from Keycloak (`realm_access` / `resource_access`) **are parsed** into `ROLE_*` authorities (`KeycloakGrantedAuthoritiesConverter.java:19-41`) and **are** used as that gate; what remains true of the old claim is narrower: among role holders there is no per-endpoint role differentiation (`@PreAuthorize` appears nowhere). Separately: attachment links have a service (`NoteAttachmentLinkService`) but no HTTP endpoint maps it.
 
 ---
 
