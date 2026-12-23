@@ -1,3 +1,7 @@
+<p align="center">
+  <img alt="NoteNode logo" src="frontend/notenode-app/public/logo.png" width="128">
+</p>
+
 # NoteNode: Your Minimalist Note-Taking Companion
 
 **NoteNode** is designed for those who cherish simplicity without sacrificing functionality. It's a sleek, user-friendly tool that lets you create, edit, and organize your notes in a hierarchical tree structure. With **NoteNode**, your thoughts are just a few clicks away from being neatly categorized and easily accessible.
