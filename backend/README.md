@@ -73,10 +73,10 @@ BASE_URL=http://localhost:8090 ..\scripts\smoke.sh   REM explicit override
   (`failBuildOnCVSS 7`, `format ALL`, the .NET / nuspec / nexus analyzers off). A `nvd-api-key` profile
   activates automatically when `NVD_API_KEY` (or `-Denv.NVD_API_KEY=...`) is present; the key is never
   stored in the repository, and without it the NVD downloads are rate limited.
-- **JaCoCo 0.8.12 measures and enforces nothing.** `prepare-agent` runs before the tests and `report`
+- **JaCoCo 0.8.16 measures and enforces nothing.** `prepare-agent` runs before the tests and `report`
   writes `backend/target/site/jacoco` at `verify`. There is no `check` goal and no threshold: a coverage
   rule that can fail a build was ruled out, not inherited.
-- **springdoc 3.2.0 describes the API**: `/v3/api-docs` and `/swagger-ui/**`. They are not anonymous --
+- **springdoc 3.3.0 describes the API**: `/v3/api-docs` and `/swagger-ui/**`. They are not anonymous --
   `SecurityConfig` permits only `/login/**` and answers `anyRequest().hasAuthority(...)`, so both land
   behind the same gate as every other address. The written shape this project keeps is
   `docs/api/openapi.json`, and `scripts/api-contract.sh` / `npm run gen:api` regenerate the typed client
@@ -92,7 +92,7 @@ BASE_URL=http://localhost:8090 ..\scripts\smoke.sh   REM explicit override
 |---|---|---|
 | PostgreSQL 16 | `localhost:5432` | native: see [`../setup/README.md`](../setup/README.md). Container: `bash scripts/deploy.sh up` |
 | Object store -- **Silo** (a S3-compatible MinIO fork) | `localhost:9000` | native: `bash scripts/stack.sh start silo` (it runs this machine's `silo.exe`; `minio` is still accepted as an alias). Container: the `silo` service of `deploy/compose.yaml`, brought up by the same `deploy.sh up` |
-| Keycloak **26.0.7** | `localhost:8081` | container: brought up by `deploy.sh up`. Native: `kc.bat start-dev --http-port=8081` with `KEYCLOAK_ADMIN` / `KEYCLOAK_ADMIN_PASSWORD` **set from your own secrets, not from a file** -- on this box the container owns 8081 and the native start is the owner's hand |
+| Keycloak **26.8.4** | `localhost:8081` | container: brought up by `deploy.sh up`. Native: `kc.bat start-dev --http-port=8081` with `KEYCLOAK_ADMIN` / `KEYCLOAK_ADMIN_PASSWORD` **set from your own secrets, not from a file** -- on this box the container owns 8081 and the native start is the owner's hand |
 | NoteNode backend | `localhost:8085` native | `mvnw spring-boot:run` -- **not 8080**, that port belongs to an unrelated local server. Container: `bash scripts/deploy.sh up-backend`, published at **8087**, and reached through the static host at **8086** |
 
 Two names worth knowing before you change this half: the application's own configuration is still spelled

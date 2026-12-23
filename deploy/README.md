@@ -100,7 +100,7 @@ refuses while a native holder stands on a port.
   halves of this stack. Who holds any of them right now is not written here -- `scripts/preflight.sh` and
   `scripts/deploy.sh status` name the holder, and preflight refuses while a native process stands on a port the container
   half wants.
-- **The build context.** `.dockerignore` at the repository root (5,293 B, tracked) filters what the images see. It names
+- **The build context.** `.dockerignore` at the repository root (6,798 B, tracked) filters what the images see. It names
   `frontend/notenode-app/dist/` as ignored and re-includes it for the front image -- that re-include is the reason the
   front image can COPY the built `dist/` at all (measured today: 538 files, 25,312 KiB).
 

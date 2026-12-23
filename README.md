@@ -252,7 +252,7 @@ Reference: [https://graphviz.org/doc/info/lang.html](https://graphviz.org/doc/in
 
 Code blocks are highlighted like any markdown fence: any language Vditor and highlight.js know.
 
-**No network is needed to render any of this.** Vditor's assets are vendored into the app (`frontend/notenode-app/public/vditor`, kept in sync by `scripts/sync-vditor-assets.sh`) and the editor is pointed at them (`cdn: '/vditor'` in `src/features/editor/useMarkdownEditor.ts`), so the editor renders offline and on an intranet.
+**No network is needed to render any of this.** Vditor's assets are vendored into the app (`frontend/notenode-app/public/vditor`, kept in sync by `scripts/sync-vditor-assets.sh`) and the editor is pointed at them (`cdn: '/vditor'` in `src/features/editor/editorBuild.ts`), so the editor renders offline and on an intranet.
 
 # Docs
 
