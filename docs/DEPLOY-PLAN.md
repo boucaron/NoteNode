@@ -88,7 +88,7 @@ Every login and browser act. Both live databases, all `setup/sql`, any `psql`, a
 
 ## 10. DRIFTED POINTERS
 
-Some lines of `docs/STATE.md` and `frontend/notenode-app/README.md` still quote a line number of this file or of `docs/DB-SECURITY-PLAN.md` that no longer exists; both files were cut. They stand as written (dated text is not rewritten in this house unless he names that file), each answered beside itself. The count and the map are recorded at `docs/STATE.md` section 6, and 0 copy is kept here.
+Some lines of `docs/STATE.md` and `frontend/notenode-app/README.md` still quote a line number of this file or of `docs/DB-SECURITY-PLAN.md` that no longer exists; both files were cut. (`docs/DB-SECURITY-PLAN.md` left the tree 22 Dec 2026 at `eef38fb`; its whole version reads with `git show 6e0618e:docs/DB-SECURITY-PLAN.md`.) They stand as written (dated text is not rewritten in this house unless he names that file), each answered beside itself. The count and the map are recorded at `docs/STATE.md` section 6, and 0 copy is kept here.
 
 ## 11. FINDINGS NAMED AFTER SECTION 8 -- THE THREE DOORS THAT BIND EVERY INTERFACE, AND THE DEV DOOR THAT CANNOT FINISH A LOGIN, 24 Nov 2026. A new block; sections 1 to 10 stand exactly as written, and this file's section 8 keeps 0 new bullet.
 

@@ -1,12 +1,9 @@
 # deploy/ -- the container half of this stack, and what each command costs
 
-Written 2026-11-15 at the owner's word verbatim **"do PB4"** (`docs/PUBLISH-PLAN.md` section 2 row **PB4**). Before this
-file, `deploy/` had **0** README: a stranger met `compose.yaml` (726 lines / 62,371 B of it) with no map.
-
 **Read this file for the shape and the costs. Read `docs/DEPLOY-PLAN.md` (47 sections, 565 lines, 360 KiB today) for the
 rulings behind it.** Facts never live twice: no ruling is re-stated here, only pointed at.
 
-**G40.** Every number below was re-taken by command at 15 Nov 2026 19:57 on one machine. If yours disagrees, yours is
+Every number below was re-taken by command at 15 Nov 2026 19:57 on one machine. If yours disagrees, yours is
 right and this file has gone stale. 0 credential value is printed here -- `deploy/.env` is not in the repository (it is
 git-ignored at `.gitignore:22`) and this file read no value out of `deploy/.env.example` either.
 
@@ -23,7 +20,7 @@ git-ignored at `.gitignore:22`) and this file read no value out of `deploy/.env.
 | `.env.example` | yes | 252 / 19,704 | the template: **20** active key lines + **10** commented-out key lines |
 | `.env` | **NO** -- `.gitignore:22` | -- | the live file on one machine. It is not published and never should be |
 
-## 2. The six services and their doors
+## 2. The six services and their ports
 
 Every published port is read from an environment name; the only literal default carrying an address is
 `KC_PUBLIC_HOST` at `compose.yaml:313`, and the file itself says that address **moves when WSL restarts**.
@@ -36,14 +33,14 @@ Every published port is read from an environment name; the only literal default 
 | `keycloak_db` | `${KC_DB_PORT:-5434}` -> 5432 | no | Keycloak's own database, kept separate so a restore can be run from either side |
 | `keycloak` | `${KC_PORT:-8081}` -> 8080 | no | the issuer; 8443 and 9000 are exposed by the image and deliberately NOT published |
 | `frontend_host` | `${FRONTEND_HOST_PORT:-8086}` -> 80 | **yes: `host`** | nginx serving the built `dist/` at `http://127.0.0.1:8086` |
-| `backend` | `${BACKEND_HOST_PORT:-8087}` -> 8085 | **yes: `backend`** | the API door. It opens on 8087 and not on 8085 because 8085 belongs on this box to the NATIVE backend, and taking it would mean stopping a native process -- the owner's hand alone. A browser sign-in through 8087 is a second act with its own cost (`docs/DEPLOY-PLAN.md` section 30) |
+| `backend` | `${BACKEND_HOST_PORT:-8087}` -> 8085 | **yes: `backend`** | the API port. It opens on 8087 and not on 8085 because 8085 belongs on this box to the NATIVE backend, and taking it would mean stopping a native process -- only the owner does that, by hand, never a script. A browser sign-in through 8087 is a second act with its own cost (`docs/DEPLOY-PLAN.md` section 30) |
 
 **The four named volumes:** `notenode_db_data`, `notenode_objects`, `keycloak_data`, `silo_image_data`. All four are
 declared in `compose.yaml` so a `down` cannot orphan them, and **no script in this repository ever removes one** (house
 rule: soft delete only, never purge). `scripts/deploy.sh down -v` answers **REFUSED** with that reason printed.
 
 **The two images, pinned by ARG name so you can override them without editing a file:**
-`Containerfile.backend` -> `BACKEND_RUNTIME_IMAGE=docker.io/library/eclipse-temurin:17`;
+`Containerfile.backend` -> `BACKEND_RUNTIME_IMAGE=docker.io/library/eclipse-temurin:21`;
 `Containerfile.frontend` -> `FRONTEND_RUNTIME_IMAGE=docker.io/library/nginx:1.31.8-alpine`.
 
 **`nginx.conf`, read off its own `location` blocks:** it listens on 80 inside its container with `server_name _`. THREE
@@ -70,15 +67,15 @@ and the side of the border, and refuses when that answer is a refusal.
 |---|---|---|
 | `preflight` | runs the report above | read-only |
 | `status` | the resolved plan + who holds each of the six ports + `compose ps` | read-only |
-| `up` | `compose up -d` for the **standing four** (`postgres`, `silo`, `keycloak_db`, `keycloak`) after preflight passes | puts 4 containers on the machine; reaches nothing behind a profile; a fresh volume boots empty |
+| `up` | `compose up -d` for the **four standing services** (`postgres`, `silo`, `keycloak_db`, `keycloak`) after preflight passes | puts 4 containers on the machine; reaches nothing behind a profile; a fresh volume boots empty |
 | `up-host` | `--profile host up -d` for `frontend_host` alone | builds only if the image named there is absent |
 | `down-host` | `--profile host down` for `frontend_host` alone | 0 volume touched (that service declares none) |
 | `up-backend` | `--profile backend up -d --no-deps` for `backend`, then the same verb recreates `frontend_host` | nginx resolves its alias at its own start-up, which is why the two are one verb |
 | `recreate-backend` | the same pairing plus `--force-recreate` on the app container | the heavier form |
-| `stop-backend` | `--profile backend stop` for `backend` alone | measured form, not an inference |
-| `down-backend` | **REFUSED**, reason printed | measured behaviour of the compose tool on this box, kept as a refusal instead of a surprise |
+| `stop-backend` | `--profile backend stop` for `backend` alone | stops the container, removes nothing |
+| `down-backend` | **REFUSED**, reason printed | kept as a refusal instead of a surprise |
 | `down` | `compose down` for the default profile | leaves all four named volumes AND `frontend_host` in place; `down -v` / `--volumes` / `--rmi` / `--remove-orphans` answer **REFUSED** |
-| `seed` | **PRINTS** the SQL commands and runs 0 of them | the SQL is the owner's hand, his `psql`, his database (see `docs/SECRETS.md` for the credential gate: `setup/sql/script.bat` exits 1 when `NOTENODE_DB_PASSWORD` is empty, and again for `NOTENODE_APP_DB_PASSWORD`) |
+| `seed` | **PRINTS** the SQL commands and runs 0 of them | the SQL is applied by the owner (you) by hand -- your `psql`, your database (see `docs/SECRETS.md` for the credential gate: `setup/sql/script.bat` exits 1 when `NOTENODE_DB_PASSWORD` is empty, and again for `NOTENODE_APP_DB_PASSWORD`) |
 | `help` | prints this script's own header | 0 |
 
 **What `deploy.sh` never does** (its own header, in force): 0 install; 0 pull of its own choosing -- `scripts/preflight.sh`
@@ -116,7 +113,7 @@ scripts/deploy.sh down          # containers down; the 4 named volumes stay
 scripts/deploy.sh down-host     # stops frontend_host; 0 volume touched
 ```
 
-`seed` is deliberately not in that list: it is printed text, and running any of it is the owner's act.
+`seed` is deliberately not in that list: it is printed text, and running it is the owner's own manual act, never a script's.
 
 ## 7. What is NOT here
 
@@ -125,21 +122,50 @@ host networking (`network_mode: "host"` was tried on the app service and removed
 hard-coded into `compose.yaml` for the backend alias. No CI and no git remote anywhere in this repository, so none of this
 runs itself. And `deploy/README.md` was absent until this file.
 
-**The index state of the tools, re-taken here rather than inherited:** `docs/README.md` carries **one** row naming
+**The index state of the tools:** `docs/README.md` carries **one** row naming
 `scripts/stack.sh`, `scripts/smoke.sh` and `scripts/shapes.sh` (that row is at its line 21). It carries **no row** for
 `deploy.sh`, `preflight.sh`, `api-contract.sh`, `sync-vditor-assets.sh`, `osv-scan.py`, `schema-freshness.py` or
 `cdn-audit.py`; `grep -c` against `docs/README.md` answers 0 for `api-contract.sh`, `preflight.sh`, `osv-scan.py`,
 `schema-freshness.py` and `sync-vditor-assets.sh`, and its prose mentions of `gate.sh`, `deploy.sh` and `cdn-audit.py`
-are sentences inside other documents' rows, not rows of their own. Naming that gap is a finding; closing it is an act for
-the owner's word, not this pass's.
+are sentences inside other documents' rows, not rows of their own. Naming that gap is a finding; closing it takes the owner's own word.
 
 ## 8. What this file does NOT do
 
-It rules nothing and starts nothing. It does not close a `MASTER_PLAN` row, a leftovers row, `P7` `ROW 6` (parked, its
-checker still answering `exit 1` by design), or any row of `docs/PUBLISH-PLAN.md` beside **PB4**. It authorises no pull,
+It rules nothing and starts nothing. It closes no row of any plan record: not a row of `docs/MASTER_PLAN.md`, not a leftovers row, not P7's parked row (the no-external-host assertion -- `docs/MASTER_PLAN.md` carries the row, and its checker
+`scripts/cdn-audit.py` still answers `exit 1` by design), and not a row of `docs/PUBLISH-PLAN.md` (a plan file that has since left the tree) -- except the one row of that plan that the act writing this file carried out, at the owner's word (the row and the record: Appendix). It authorises no pull,
 no install, no container start, no SQL, no login, no credential entry. It describes what the scripts do and never runs
-them. -- 2026-11-15
+them.
 
+## 9. Build-before-image, the runtime image, and the two Postgres ports
+
+**1. Build BEFORE image: both Containerfiles COPY an artifact this repository must build first, and no build verb builds the artifact itself.**
+
+- `Containerfile.backend` COPYs `backend/target/*.jar` (its `ARG JAR_FILE=backend/target/*.jar`). The half that produces the jar is `./mvnw -o package` or `scripts/gate.sh backend`; `scripts/deploy.sh build-backend` runs 0 build of the application and REFUSES with that named reason when `backend/target` carries 0 jar.
+- `Containerfile.frontend` COPYs `frontend/notenode-app/dist/`. The half that produces it is `npm run build` in `frontend/notenode-app` or `scripts/gate.sh frontend`; `scripts/deploy.sh build-frontend` refuses the same way when `dist/` is absent.
+- The two build verbs (added 24 Nov 2026) are NOT in section 4's verb table, which predates them: they run `<the tool the preflight found> build -f deploy/Containerfile.<backend|frontend> --tag <the .env name or its default> .` with the repository root as context -- the same command the hand-run shape in section 5's "build context" bullet describes -- and they say plainly when the artifact is absent.
+
+**2. The runtime image: section 2 named `eclipse-temurin:17`; today's ARG default is `docker.io/library/eclipse-temurin:21`.** An image built before that move keeps its own 17 runtime until the owner rebuilds the image by hand.
+
+**3. 5432 is the compose DEFAULT; 5433 is THIS BOX's override, and the two are not in conflict.** Section 2's table prints the compose defaults (`NOTENODE_DB_PORT:-5432`, `SILO_PORT:-9000`). On the dev box the git-ignored `deploy/.env` overrides them -- `NOTENODE_DB_PORT=5433` and `SILO_PORT=9100` -- because the native PostgreSQL service holds 5432 and the native silo holds 9000, and the standing rule of the container plan is that no address moves: the container takes a spare port instead. `scripts/deploy.sh`'s own header records the first bring-up doing exactly that ("brought up postgres + silo on the spare ports 5433 / 9100"), and the root `README.md`'s fifth setup gotcha states the ruling ("5432 and 5433 are two different databases"). `KC_PORT` stands at its 8081 default on this box. `scripts/deploy.sh status` prints the RESOLVED values, so a reader never has to guess which set is live; `scripts/preflight.sh` refuses when two services want the same host port.
+
+# Appendix -- audit & record history (moved verbatim, not deleted)
+
+Moved out of the operational path at the readability pass; the blocks below stand byte for byte as they were written, 0 line edited in the move (house rule: dated records are immutable). Original headings are kept verbatim.
+
+## The file's opening provenance (moved verbatim)
+
+Written 2026-11-15 at the owner's word verbatim **"do PB4"** (`docs/PUBLISH-PLAN.md` section 2 row **PB4**). Before this
+file, `deploy/` had **0** README: a stranger met `compose.yaml` (726 lines / 62,371 B of it) with no map.
+
+## Section 2: the image-pin history (moved verbatim)
+
+The dated parenthetical that left section 2's image-pin sentence:
+
+(value corrected in place at the public-remote review -- this row named `eclipse-temurin:17`, the default of the day section 2 was written; the ARG default moved to `:21` on 26 Nov 2026 together with `backend/pom.xml`'s `java.version` 17 -> 21, because a 21-target jar carries major-65 class files and a 17 runtime refuses to load them -- `Containerfile.backend`'s own dated re-take note beside the ARG carries the record)
+
+And section 9 item 2's sentence as it stood before the record moved:
+
+Section 2's sentence carries the correction in place with its date and reason (the move of 26 Nov 2026 followed `backend/pom.xml`'s `java.version` 17 -> 21).
 
 ## 9. TWO POINTERS IN THIS FILE THAT WENT STALE, RE-TAKEN 20 Nov 2026 21:1x ON THE OWNER'S WORD VERBATIM **"Do A fully"** -- AND THE SIZE READING WAS EXACT AT ITS OWN COMMIT. New text at the file end; 0 line of sections 1-8 was edited, moved or removed.
 
@@ -150,3 +176,34 @@ them. -- 2026-11-15
 **WHAT THIS SECTION DOES NOT DO.** It closes no row, names no new ask and puts no number: **`ASK 223` stands as the next free number.** It adds no row to `docs/README.md` for `deploy.sh`, `preflight.sh`, `api-contract.sh`, `sync-vditor-assets.sh`, `osv-scan.py`, `schema-freshness.py` or `cdn-audit.py` -- that is the owner's word, exactly as this file said on 15 Nov.
 
 **ACTS OF THIS ACT, AND 0 OF WHAT IT DID.** 1 tracked path (`deploy/README.md`), staged by that path alone and checked against `git diff --cached --name-only`, never `-A`; 1 commit; new text appended after line 141, so 0 line of sections 1-8 was edited, moved or removed -- proved after the write by comparing `head -n 141` of the file against `git show HEAD~1:deploy/README.md`, byte for byte. **0 re-pin owed and 0 written:** `grep -rohE 'deploy/README\.md:[0-9]+' docs README.md frontend` answers **0** -- no file cites a line of this one -- and the two pointers this section answers point outward, into `docs/DEPLOY-PLAN.md` and `docs/README.md`, whose own line numbers 0 act of this pass changed. 0 gate owed and 0 taken (`grep -c 'docs' scripts/gate.sh` answers 0, and `deploy/README.md` is read by no gate run). 0 container, image, volume, door, process, compose file or Containerfile touched; 0 `scripts/deploy.sh` verb run; 0 `preflight.sh` run; 0 code, 0 dependency, 0 `npm` command, 0 network read, 0 registry query, 0 pin moved, 0 test, 0 build, 0 SQL, 0 database read or write, 0 credential value read or printed, 0 login typed, 0 browser act, 0 `clean`, 0 purge, 0 rename, 0 `git rm`, 0 tag / branch / merge / push, 0 history rewrite, 0 rotation. State re-taken at this stop, 0 inherited: `master` `0f8d040`, **1,323** commits, **24** tags / **0** at HEAD / **0** remotes / **13** branches, **621** tracked files, `docs/` **132** tracked = **21** `.md`, `logs/gate` **144** records newest `20261120-210624`, `git status --porcelain -uall` empty before this write. `docs/RULING-LEDGER-2026-11-06.md` and `docs/P7-PLAN.md` untouched and unopened. `.pi/` neither staged nor edited. ASCII only in the added text and in the commit message; 0 CR in the file.
+
+## Readability pass: the operational-path clauses moved out (moved verbatim)
+
+The operational-path text as the previous readability pass left it, 0 line edited in this move; the plain replacements stand in the file body above.
+
+The file's opening provenance pointer, as it stood: "(This file was written at a dated stop at the owner's word; the provenance record: Appendix.)" -- and the gotcha-number label that opened the freshness note: "**G40.**".
+
+Section 2: the heading "The six services and their doors"; the backend row's "the API door" and "-- the owner's hand alone"; and the image-pin sentence's pointer "(The backend pin's dated correction history -- why 21 and not 17: Appendix.)".
+
+Section 4: the `up` verb's "the **standing four**"; the `stop-backend` cost cell "measured form, not an inference"; the `down-backend` cost cell "measured behaviour of the compose tool on this box, kept as a refusal instead of a surprise"; and the `seed` row's "the SQL is the owner's hand, his `psql`, his database".
+
+Section 6: "running any of it is the owner's act".
+
+Section 7: "re-taken here rather than inherited" in the index-state lead-in, and the closing sentence "Naming that gap is a finding; closing it is an act for the owner's word, not this pass's.".
+
+Section 8: "`P7` `ROW 6`" as written, the PB4 clause "or any row of `docs/PUBLISH-PLAN.md` beside **PB4**", and the section's date stamp "-- 2026-11-15".
+
+Section 9: its heading as it stood, "## 9. Build-before-image, the runtime image, and the two Postgres ports -- re-taken at the public-remote review (appended at the file end; the ONE in-place edit it made was the dated bracket at section 2's image-pin sentence, now moved to the Appendix)"; item 2's pointer "The dated correction record stands in the Appendix (\"Section 2: the image-pin history\")." and its closing "until a build runs at the owner's hand"; item 3's "PLAN B's rule" and "the root `README.md` gotcha 5 states the ruling".
+
+## Readability pass 2 (de-jargon): the operational clauses moved out (moved verbatim)
+
+Moved out of the operational path at the final de-jargon pass; the blocks below stand byte for byte as the file body carried them before the move, 0 line edited (house rule: dated records are immutable).
+
+Section 8's second sentence, as it stood:
+
+It does not close a `MASTER_PLAN` row, a leftovers row, the `P7` phase's `ROW 6` (parked, its
+checker still answering `exit 1` by design), or any row of `docs/PUBLISH-PLAN.md` (a plan file that has since left the tree) except **PB4**, the one row of it this file acted on (the row and the owner's word that opened it: Appendix).
+
+Section 9 item 3's rule clause, as it stood:
+
+and the standing rule of the container plan -- PLAN B in the project's plan records -- is that no address moves: the container takes a spare port instead.

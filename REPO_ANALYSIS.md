@@ -385,7 +385,7 @@ Runtime topology (as described in `backend/README.md`): Postgres 5432 + MinIO 90
 | Auto-save / drafts | 27 `autosave` / `draft` mentions and no autosave feature | Never ruled in; the 2 h session timeout (`ASK 216`) is what protects a long-open editor today |
 | AI assistant | Still a placeholder: `App.vue:117` names it **D-4**, `.assistant-panel` is CSS only | Product decision, parked |
 | Realm export in repo | `setup/dumps/kc-export` holds **0 entries** | `ASK 214` row 5 |
-| Live Postgres version | 0 measurement taken | A server version is a database read, the owner's hand (`docs/DB-SECURITY-PLAN.md` names 16.8; the container half answers `postgres:16`) |
+| Live Postgres version | 0 measurement taken | A server version is a database read, the owner's hand (`docs/DB-SECURITY-PLAN.md` -- left the tree 22 Dec 2026 at `eef38fb`, reads whole with `git show 6e0618e:docs/DB-SECURITY-PLAN.md` -- names 16.8; the container half answers `postgres:16`) |
 
 ### 14.5 Section 10 "Dead / broken / risky code inventory", re-taken line by line
 

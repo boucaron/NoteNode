@@ -137,7 +137,8 @@ psql -U postgres -h localhost -p 5432 -d notenode -f p8_34_activeFlagOnTagLinks.
 
 REM ---------------------------------------------------------------------------
 REM APPENDED 2026-11-11, ON THE OWNER'S WORD ("yes" to the script.bat ask of this stop, at the stop
-REM after 9907834). WP-DB-1 of docs/DB-SECURITY-PLAN.md: appRole.SQL creates the SECOND runtime role,
+REM after 9907834). WP-DB-1 of docs/DB-SECURITY-PLAN.md (left the tree 22 Dec 2026 at eef38fb; reads with REM git
+REM show 6e0618e:docs/DB-SECURITY-PLAN.md; the landed role shape stands in setup/README.md and appRole.SQL): appRole.SQL creates the SECOND runtime role,
 REM notenode_app - CONNECT plus schema USAGE, SELECT INSERT UPDATE on the nine tables of this
 REM application, DELETE held on public.note_attachment ONLY as the one exception that WP-DB-2 removes,
 REM USAGE plus SELECT on sequences, and ALTER DEFAULT PRIVILEGES FOR ROLE postgres WITHOUT DELETE so a
@@ -168,7 +169,8 @@ psql -U postgres -h localhost -p 5432 -d notenode -v notenode_app_password="%NOT
 
 REM ---------------------------------------------------------------------------
 REM APPENDED 2026-11-11, ON THE OWNER'S WORD ("1. yes" of the batch asked at the stop after a235bbe). WP-DB-2 SCHEMA HALF
-REM of docs/DB-SECURITY-PLAN.md: attachmentActiveFlag.SQL gives public.note_attachment its fourth column,
+REM of docs/DB-SECURITY-PLAN.md (left the tree 22 Dec 2026 at eef38fb; reads with REM git
+REM show 6e0618e:docs/DB-SECURITY-PLAN.md): attachmentActiveFlag.SQL gives public.note_attachment its fourth column,
 REM `active boolean NOT NULL DEFAULT true`, and writes in the table's own comment that inactive pairs are the DESIGN
 REM (his word "T1" - accepted forever, no purge opened, no reverse read written). Read its header before running it.
 REM

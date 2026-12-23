@@ -1,5 +1,12 @@
 -- appRole.SQL  (WP-DB-1 OF docs/DB-SECURITY-PLAN.md -- WRITTEN BY THIS HAND, NOT APPLIED, NOT COMMITTED, NOT RUN.)
 --
+-- NOTE 22 Dec 2026+: docs/DB-SECURITY-PLAN.md, named in this header and inside the two COMMENT ON literals
+-- below, left the tree at eef38fb; it reads whole with git show 6e0618e:docs/DB-SECURITY-PLAN.md, and the
+-- landed role shape lives in setup/README.md. The two COMMENT ON literals keep the plan's name UNCHANGED on
+-- purpose: they are the text this file applied to both live databases (docs/STATE.md records both passes),
+-- and re-pointing them here would make this file disagree with the role comments the databases actually
+-- hold. 0 privilege, 0 grant and 0 row of this file moved with the note.
+--
 -- NAME AND PLACEMENT ARE THE OWNER'S RULING, NOT THIS HAND'S. His word of 2026-11-11, at the stop after `2c54582`, is the
 -- single letter "B": this file lands UNNUMBERED as `setup/sql/appRole.SQL`, in the family of `user.SQL`,
 -- `userKeycloak.SQL` and `createSchema.SQL`, and NOT as `p8_35_...` -- a `p8` number would read as P8 reopening, which his
@@ -14,7 +21,8 @@
 -- IS GONE. The code half it was waiting for landed first: `deleteAllForNote` left `NoteAttachmentLinkRepository` at
 -- `6f34304`, `NoteAttachmentLinkService.syncNote` became the three-statement marking path at `cb507b3`, and
 -- `attachmentActiveFlag.SQL` added the `active` flag and was applied. This file now grants SELECT, INSERT and UPDATE on all
--- nine tables and NO DELETE on any of them, which is LONG-TERM 2 of `docs/DB-SECURITY-PLAN.md` -- census 5 (c) below
+-- nine tables and NO DELETE on any of them, which is LONG-TERM 2 of `docs/DB-SECURITY-PLAN.md` (see the NOTE at
+-- the head of this file -- the plan left the tree 22 Dec 2026) -- census 5 (c) below
 -- answers 0, and the shape is guarded by a test row rather than by a comment. The statement that takes the stale grant
 -- away from databases the OLDER chain already built lives in `setup/sql/attachmentActiveFlag.SQL` section 5, which runs
 -- AFTER this file in `script.bat` (this file 21st, that one 22nd), so one run of the chain settles both shapes. Still 0
@@ -22,7 +30,7 @@
 --
 -- HIS WORDS IT ANSWERS, VERBATIM, IN ORDER (2026-11-11, at the stop after `2c54582`): "The long term is to do Shape 2?"
 -- then "Ok let's do the LONG-TERM 2", then "Generate me a plan for that.", then "T1", then "A". The plan it is step one
--- of is `docs/DB-SECURITY-PLAN.md` (LONG-TERM 2 = the runtime role holds 0 DELETE on any table, enforced by the
+-- of is `docs/DB-SECURITY-PLAN.md` (see the NOTE at the head of this file; LONG-TERM 2 = the runtime role holds 0 DELETE on any table, enforced by the
 -- database; `T1` = inactive rows of `note_attachment` are accepted forever, no purge opened).
 --
 -- THIS IS THE STEP, NOT THE TARGET, AND IT SAYS SO. The target is reached when the DELETE census at the bottom of this

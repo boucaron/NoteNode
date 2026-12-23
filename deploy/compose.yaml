@@ -637,7 +637,8 @@ services:
       NOTENODE_DB_URL: jdbc:postgresql://postgres:5432/${NOTENODE_DB_NAME:-notenode}
       # NEW TEXT 24 Nov 2026 -- the default on the line below moved `notenode` -> `notenode_app`, on the owner's word
       # verbatim ("B, first do it in the container db, then on the native one"), closing `docs/DB-SECURITY-PLAN.md`
-      # section 4 item 2. This container now connects as the role that holds **0 DELETE** (`setup/sql/appRole.SQL`:
+      # section 4 item 2 (the plan left the tree 22 Dec 2026 at eef38fb; reads with
+      # git show 6e0618e:docs/DB-SECURITY-PLAN.md). This container now connects as the role that holds **0 DELETE** (`setup/sql/appRole.SQL`:
       # SELECT / INSERT / UPDATE table by table on the nine tables, and its `ALTER DEFAULT PRIVILEGES` line carries no
       # DELETE forward) instead of the role that HOLDS it. The wide name is 0 deleted: this line still answers to
       # whatever `deploy/.env` puts on `NOTENODE_DB_USER`, and `backend/src/main/resources/application.yaml:84` keeps
@@ -658,7 +659,8 @@ services:
       # own words.
       NOTENODE_DB_USER: ${NOTENODE_DB_USER:-notenode_app}
       # NEW TEXT AT THE NEXT STOP, SAME DAY (24 Nov 2026), ON THE OWNER'S WORD VERBATIM "Yes do it" -- the ruling of
-      # `docs/DB-SECURITY-PLAN.md` section 10. The committed block above stands exactly as written: it named the two
+      # `docs/DB-SECURITY-PLAN.md` section 10 (the plan left the tree 22 Dec 2026 at eef38fb; reads with
+      # git show 6e0618e:docs/DB-SECURITY-PLAN.md). The committed block above stands exactly as written: it named the two
       # ways to close the password half, and this is the second of them -- the NAME moved, 0 value moved, and 0
       # credential named by this act or read by either hand. WHY THE RULING WAS NEEDED NOW, measured before the edit
       # with name greps and length checks only (0 value printed): `deploy/.env` carries 1 line for each password

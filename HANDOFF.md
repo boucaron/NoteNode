@@ -91,7 +91,7 @@ REMAINS, in order:
    AttachmentManagerService.java:163 removeObject skips the lazy bucket hook; README:135 "Spring Boot 4.1.2" vs
    pom.xml:4.2.0 half-missed correction; the example username line stands at :18; SetupSqlChain test header cites
    stale pom lines; gate.sh census prints to stdout only, 0 record file; 4 '!important' mentions in style.css are
-   comment prose only; docs/RULING-LEDGER and DB-SECURITY-PLAN still describe the pre-fix sql.init state;
+   comment prose only; docs/RULING-LEDGER and DB-SECURITY-PLAN (left the tree 22 Dec 2026 at eef38fb; reads whole with git show 6e0618e:docs/DB-SECURITY-PLAN.md) still describe the pre-fix sql.init state;
    ScopedChat2's own REMAINS row 1 (Send hover reading) open there; view-layer state stays PER MOUNT BY RULING
    (editing draft, menu surfaces, clipboard flags -- each writes 0 shared state); 4-mode matrix gaps: real devices,
    cross-tab localStorage races, the beginReply abort filter, widths >= 1024 on tablet desktop-mode UAs, and a

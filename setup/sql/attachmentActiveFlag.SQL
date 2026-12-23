@@ -12,7 +12,8 @@
 --
 -- HIS WORDS IT ANSWERS, VERBATIM, IN ORDER (2026-11-11, at the stop after `9907834`): "Ok let's do the LONG-TERM 2",
 -- "Generate me a plan for that.", "T1", "A", "B", "yes, write it I run it", "yes", "yes", "Let's go faster give me the sql
--- scripts to run the migration". The plan it is the schema half of is `docs/DB-SECURITY-PLAN.md` section 5 (WP-DB-2), and
+-- scripts to run the migration". The plan it is the schema half of is `docs/DB-SECURITY-PLAN.md` section 5 (WP-DB-2;
+-- the plan left the tree 22 Dec 2026 at eef38fb and reads with git show 6e0618e:docs/DB-SECURITY-PLAN.md), and
 -- `T1` is its ruled fork: inactive rows on `note_attachment` are ACCEPTED FOREVER, no purge is opened, no reverse read is
 -- written, and `T2` is not asked -- its re-open trigger stands in that plan's section 5.
 --
@@ -55,7 +56,7 @@
 -- three-statement sync needs, and `idx_note_attachment_signature` (`p5_18:120`) already answers the reverse question. An
 -- index carrying `active` would serve only a tombstone read, and `T1` rules that nobody performs one
 -- (`NoteAttachmentLinkRepository.java:30-33` leaves the reverse read unwritten). If the `T2` measurement in section 5 of
--- `docs/DB-SECURITY-PLAN.md` is ever taken and the inactive share dominates, an index becomes a ruling to make THEN -- with
+-- `docs/DB-SECURITY-PLAN.md` (left the tree 22 Dec 2026; git show 6e0618e:docs/DB-SECURITY-PLAN.md) is ever taken and the inactive share dominates, an index becomes a ruling to make THEN -- with
 -- the numbers, on his word. It is also honest to say who would not notice either way: `scripts/schema-freshness.py` compares
 -- tables, named constraints, indexes and triggers, and says in its own header (lines 46-48) that COLUMNS, nullability,
 -- defaults and grants are NOT drift it can see. So this file adds nothing that check folds, and a new `setup/sql` text
@@ -128,7 +129,8 @@ SELECT 'links in note_attachment' AS what, COUNT(*) FROM public.note_attachment;
 SELECT 'inactive links (must be 0 after this file alone)' AS what, COUNT(*) FROM public.note_attachment WHERE NOT active;
 
 -- 3d. THE GROWTH LINE `T1` ACCEPTS, and the measurement that re-opens `T2` if it ever gets big enough to matter
---     (`docs/DB-SECURITY-PLAN.md` section 5). Expected today: 0 inactive, and no note carrying more inactive pairs than active.
+--     (`docs/DB-SECURITY-PLAN.md` section 5; the plan left the tree 22 Dec 2026 at eef38fb, reads with
+--     git show 6e0618e:docs/DB-SECURITY-PLAN.md). Expected today: 0 inactive, and no note carrying more inactive pairs than active.
 --
 -- CORRECTED 2026-11-11, ON THE OWNER'S WORD "1. ok fix it", and the correction is written here rather than carried quietly.
 --     The third count below read `count(*) FILTER (active)`, which Postgres rejects -- `ERROR: syntax error at or near
