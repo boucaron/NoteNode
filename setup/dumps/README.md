@@ -27,8 +27,8 @@ they went away -- `docs/SECRETS.md` and `docs/STATE.md` note the same disappeara
 machine**: `pg_restore --list` reports `error: unsupported version (1.16) in file header` for both
 (`nodenode_backup` and `notenode_backup_14052026.tar`; 1.16 = PostgreSQL 17), and `psql` 16.8 does
 not understand `\restrict`, which the bundle's own `restore.sql` uses. Restoring them means
-installing PostgreSQL 17 first -- see gotcha **G22** in [`docs/HANDOFF.md`](../../docs/HANDOFF.md)
-and the correct command line in the Restore section of [`../README.md`](../README.md). Restoring
+installing PostgreSQL 17 first -- gotcha **G22** (its list left the tree with `docs/HANDOFF.md` at
+`69d8cc7`) and the correct command line both read in the Restore section of [`../README.md`](../README.md). Restoring
 would also replace the fixture data every capture in `docs/baseline/` is computed from -> re-run
 the baselines afterwards. `notenode_live_20261112.dump` is the exception: archive 1.15 from a 16.8
 server, which this machine's 16.8 `pg_restore` reads without complaint.

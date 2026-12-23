@@ -83,7 +83,7 @@ The image deliberately **bundles no SQL**: initdb cannot supply the psql variabl
 and you bootstrap it from the host, exactly like the manual flow.
 
 ```bat
-docker build -f docker/postgresql.dockerfile -t notenode-postgres setup\docker
+docker build -f setup\docker\postgresql.dockerfile -t notenode-postgres setup
 docker run -d --name notenode-postgres -p 5432:5432 -e POSTGRES_PASSWORD=<strong-password> notenode-postgres
 
 REM bootstrap (run from setup\sql, against the published port 5432).

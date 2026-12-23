@@ -150,7 +150,7 @@ The browser harness is separate and it drives the live stack, so it writes to th
 
 - Real credentials live in git-ignored files only: `backend/src/main/resources/application-dev.yaml`, `frontend/notenode-app/.env.local`, `deploy/.env`. The tracked files carry `${VAR:default}` placeholders and `.example` templates.
 - Hosts and ports reach the code as `${VAR:default}` placeholders (`application.yaml`, `deploy/compose.yaml`, `vite.config.ts`) or as command-line values, so the same build runs on another machine or behind TLS without an edit. No script here prints a credential.
-- Database dumps in `setup/dumps/` are git-ignored, but older dumps ARE in git history and they hold real notes and Keycloak users: read `docs/SECRETS.md` before this repository ever gets a public remote.
+- Database dumps in `setup/dumps/` are git-ignored and sit on disk only -- they are NOT recoverable from this repository's history (no commit on any ref ever tracked a dump under `setup/dumps/`): read `docs/SECRETS.md` before this repository ever gets a public remote.
 
 # Dependencies
 
@@ -267,7 +267,7 @@ Code blocks are highlighted like any markdown fence: any language Vditor and hig
 | [docs/DEPLOY-PLAN.md](docs/DEPLOY-PLAN.md) | the container half as it stands: compose, nginx, the `deploy.sh` verbs, the `/api` mapping, the session lifetime, and what waits on the owner |
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | running the repository without changing it: what is listening, status first, the gate and what a green answer does not mean, who alone may write SQL |
 | [docs/RUN-EVERYTHING.md](docs/RUN-EVERYTHING.md) | you cloned the repository: what runs offline, what needs this box's stack, what needs the owner's own hand |
-| [docs/SECRETS.md](docs/SECRETS.md) | credential inventory, the rotation checklist (**5 of its 6 rows still open**), and what is still in git history |
+| [docs/SECRETS.md](docs/SECRETS.md) | credential inventory, the rotation checklist (**6 of its 7 rows still open**), and what is still in git history |
 | ~~`docs/DB-SECURITY-PLAN.md`~~ -- left the tree 22 Dec 2026 (`eef38fb`) | the database-role question as drafted: what the runtime role may and may not do. Reads whole with `git show 6e0618e:docs/DB-SECURITY-PLAN.md`; the landed shape lives in `setup/README.md` and `setup/sql/appRole.SQL` |
 | [docs/VDITOR-FEATURES.md](docs/VDITOR-FEATURES.md) / [docs/VDITOR-TABLES.md](docs/VDITOR-TABLES.md) | the editor's behaviour read off the installed `vditor` 4.0.1 source -- what this app turns on, the shortcut behind it, the findings, a `file:line` beside each claim |
 | ~~`docs/SPRINGBOOT-42-MIGRATION-PLAN.md`~~ -- left the tree 23 Dec 2026 at the owner's word | the Spring Boot 4.1.2 -> 4.2.0 migration worked: what Boot's own BOM moves and what it leaves alone, the hole in the offline gate (no `@SpringBootTest`, no persistence unit outside the two container classes), and the one `ApiProblemAdvice` override that made the 400 / 401 / 403 / 405 bodies match again. The migration is landed and gated green; the tree has since moved past it (Boot 4.2.1). Reads whole with `git show 08502a7:docs/SPRINGBOOT-42-MIGRATION-PLAN.md` |
