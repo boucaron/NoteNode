@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="NoteNode logo" src="frontend/notenode-app/public/logo.png" width="128">
+  <img alt="NoteNode mascot" src="frontend/notenode-app/src/assets/images/biloubilou.jpg" width="128">
 </p>
 
 # NoteNode: Your Minimalist Note-Taking Companion
