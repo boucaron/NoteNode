@@ -462,7 +462,7 @@ services:
   # lands where the application itself refuses it -- measured below, at `SPRING_PROFILES_ACTIVE=container` against
   # the stack's own database: `The server requested SCRAM-based authentication, but no password was provided`
   # (`p8_r1522`, 205 lines, exit 1). 0 credential value is defaulted by this file: an empty pass-through is the
-  # application's own shape at `application.yaml:65` (`password: ${NOTENODE_DB_PASSWORD:}`) and `:88`.
+  # application's own shape at `application.yaml:101` (`password: ${NOTENODE_DB_PASSWORD:}`) and `:131`.
   #
   # THE FOUR WALLS UNDER THIS SERVICE, ALL RE-TAKEN AT THIS HAND ON 13 Nov 2026, NONE INHERITED, ALL THE OWNER'S TO
   # RULE AND NONE TO WORK AROUND IN A YAML FILE.
