@@ -15,16 +15,23 @@ out-of-band, and never commit them.
 | File on disk (these are the **actual** names) | What it really is |
 |---|---|
 | `nodenode_backup` (42 MB, **name is a typo of `notenode_…`**) | tar bundle of a **directory-format** `pg_dump -Fd` of `notenode` (`toc.dat`, `4978…4982.dat`, `restore.sql`) — **made by pg_dump 17.5 from a PostgreSQL 17.5 server**, so archive version **1.16**. Contents: ~79 notes, ~1734 `note_history` rows, ~41 nodes, ~13 attachments — **much richer than the current live DB**, which is the `createSchema.SQL` bootstrap + demo data |
-| `keycloak_backup` (557 KB) | same shape: tar bundle of a directory dump of `keycloak`, also 17.5-era |
 | `notenode_backup_14052026.tar` (318 KB) | `pg_dump` **custom** format (`PGDMP`, version 1.16), 14 May 2026 snapshot — **not** a copy of `nodenode_backup` (different md5, 100× smaller) |
-| `keycloak_backup_14052026.tar` (557 KB) | 14 May 2026 snapshot of `keycloak` — also a distinct md5, not a duplicate |
+| `notenode_live_20261112.dump` (92 KB) | `pg_dump` **custom** format (`PGDMP`, archive version 1.15) snapshot of the **live** `notenode` database, taken 12 Nov 2026 from a PostgreSQL 16.8 server; unlike the two 1.16 bundles, this machine's 16.8 `pg_restore` reads it (measured, recorded in [`../../docs/STATE.md`](../../docs/STATE.md)) |
+| `kc-export/` (directory, empty) | the Keycloak realm-export destination; nothing has ever been exported into it |
 
-⚠️ **Nothing here can be restored with the PostgreSQL 16.8 tools on this machine**: `pg_restore --list`
-reports `error: unsupported version (1.16) in file header` for all four (1.16 = PostgreSQL 17), and
-`psql` 16.8 does not understand `\restrict`, which the dump's own `restore.sql` uses. Restoring them
-means installing PostgreSQL 17 first — see gotcha **G22** in [`docs/HANDOFF.md`](../../docs/HANDOFF.md)
-and the correct command line in [`../README.md`](../README.md) §Restore. Restoring would also replace
-the fixture data every capture in `docs/baseline/` is computed from → re-run the baselines afterwards.
+Two Keycloak dumps (`keycloak_backup` and `keycloak_backup_14052026.tar`, both 557 KB) are no longer
+on disk; this table listed them until this re-take. Nothing in this repository records when or why
+they went away -- `docs/SECRETS.md` and `docs/STATE.md` note the same disappearance.
+
+⚠️ **The two PostgreSQL 17-era bundles cannot be restored with the PostgreSQL 16.8 tools on this
+machine**: `pg_restore --list` reports `error: unsupported version (1.16) in file header` for both
+(`nodenode_backup` and `notenode_backup_14052026.tar`; 1.16 = PostgreSQL 17), and `psql` 16.8 does
+not understand `\restrict`, which the bundle's own `restore.sql` uses. Restoring them means
+installing PostgreSQL 17 first -- see gotcha **G22** in [`docs/HANDOFF.md`](../../docs/HANDOFF.md)
+and the correct command line in the Restore section of [`../README.md`](../README.md). Restoring
+would also replace the fixture data every capture in `docs/baseline/` is computed from -> re-run
+the baselines afterwards. `notenode_live_20261112.dump` is the exception: archive 1.15 from a 16.8
+server, which this machine's 16.8 `pg_restore` reads without complaint.
 
 Create a new dump: `backup.bat` (note: it produces **tar** archives named `*_backup.tar` with `-F t`,
 which is *not* how the files above were made).
