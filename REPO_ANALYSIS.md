@@ -179,22 +179,48 @@ Runtime topology (as measured at this HEAD): the compose defaults are Postgres 5
 
 ## 6. Frontend component inventory
 
+Re-taken 2026-12-24 against `frontend/notenode-app/src` (70 698 lines total, tests co-located as `*.test.ts`). The god-component is gone: `Browse.vue` (2 295) became a 191-line `views/BrowseView.vue` composed of `components/` panels and `features/` composables. `src/config/` does not exist; app config lives in `flags.ts` and `vite` env.
+
 | File | Lines | Role | State |
 |---|---|---|---|
-| `views/Browse.vue` | 2 295 | The whole app: tree, notes table, editor, menus, dialogs, search, theme, resize, shortcuts | ⚠️ god-component, prime refactor target |
-| `components/DesktopLayout.vue` | 188 | 3-pane layout (tree+notes / editor / assistant) | Assistant pane = placeholder text |
-| `components/MobileLayout.vue` | 175 | Single-pane mobile switcher | Assistant pane = placeholder text |
-| `components/HistoryDialog.vue` | 310 | Version list + second Vditor to view a version | View-only, no restore/diff |
-| `components/AttachmentDialog.vue` | 122 | Browse/select existing attachments → insert Markdown link | Insert logic duplicated with upload callback |
-| `components/MoveNoteDialog.vue` | 129 | Second tree to pick a new parent | OK |
-| `RenameNote / NewNote / DeleteNote / RenameNode / NewNode / DeleteNode` dialogs | 86–108 each | CRUD prompts | OK |
-| `AppMenuBar.vue` + `MenuRenderer.vue` | 70 / 100 | Menu model → Quasar dropdowns | `pi pi-*` icons from PrimeVue era → icons don't render |
-| `SearchBar.vue` | 86 | Debounced autocomplete suggestions | Same PrimeVue-icon leftovers |
-| `AboutDialog.vue`, `NetworkErrorDialog.vue`, `Footer.vue` | 40–64 | Misc | `Footer` imported but commented out in `App.vue` |
-| `SessionTimeoutDialog.vue` | 67 | Session countdown | ❌ broken (PrimeVue import, missing store members), untracked file |
-| `views/Home.vue` / `views/Login.vue` / `views/NotFoundPage.vue` | 34–60 | Landing + fake login | ❌ `/login` and `/help` routes are not declared; `Login.vue` calls `sessionStore.resetSession()` which does not exist |
-| `services/*.ts` (note, node, nodeTree, tree, attachment, cookieTools) | 10–76 | Thin axios wrappers + tree building + client tree removal | `cookieTools` is dead code (commented out in the router) |
-| `models/*.ts`, `mappers/nodeMapper.ts` | 6–11 each | TS mirrors of the Java DTOs | Manually duplicated (no OpenAPI-generated types) |
+| **Shell** | | | |
+| `App.vue` | 152 | Root: router-view, dialogs, theme | OK |
+| `main.ts` / `flags.ts` | 55 / 75 | Bootstrap / feature flags | OK |
+| `router/index.ts` | 104 | Routes `/`, `/home`, `/help`, `/browse`, catch-all | OK (no `/login`; `Login.vue` is gone) |
+| **Views** | | | |
+| `views/BrowseView.vue` | 191 | Browse page: chrome + layouts + dialogs, all state via `features/browse` + `features/navigation` composables | ex-god-component, split |
+| `views/HelpPage.vue` / `Home.vue` / `NotFoundPage.vue` | 198 / 71 / 47 | Static pages | OK |
+| **`components/` (shared)** | | | |
+| `NotesPanel.vue` | 392 | Notes table + pagination | OK |
+| `DesktopLayout.vue` / `MobileLayout.vue` | 361 / 335 | 3-pane / single-pane layouts, resizable panels | Assistant pane wired (`features/assistant`) |
+| `TagManageDialog.vue` / `TagPickerBar.vue` | 340 / 276 | Tag CRUD / inline tag picker | OK |
+| `SearchBar.vue` | 227 | Debounced search suggestions | OK (no PrimeVue-icon leftovers) |
+| `MenuList.vue` | 221 | Menu model → menu UI | OK (model in `features/ui`) |
+| `BrowseOtherDialogs.vue` / `BrowseChrome.vue` | 195 / 163 | Misc browse dialogs / top bar, one reactive model prop each | OK |
+| `PropertiesDialog.vue` | 158 | Node/note properties | OK |
+| `BrowseNodeDialogs.vue` / `BrowseNoteDialogs.vue` | 100 / 95 | Node/note CRUD dialog hosts (prompts in `features/node`, `features/note`) | OK |
+| `NetworkErrorDialog.vue` / `RestoreRefusalDialog.vue` / `NotAuthorizedDialog.vue` / `AboutDialog.vue` | 89 / 83 / 72 / 60 | Misc dialogs | OK (old `SessionTimeoutDialog`, `Footer.vue`, `HistoryDialog` no longer in `components/`) |
+| **`features/` (per-feature logic, non-test lines)** | | | |
+| `assistant/` | 7 347 (58 files) | Assistant chat: tabs, composer, Vditor, menus, 10 locales, `assistant.css` 1 687 | Largest feature; own i18n tree |
+| `history/` | 2 479 (15 files) | Version list, diff, restore (`HistoryDialog.vue` 427, restore composable) | Restore/diff exist (old "view-only" claim superseded) |
+| `note/` | 1 495 (11 files) | Note CRUD dialogs, row selection, unsaved guard | OK |
+| `browse/` | 1 484 (8 files) | Browse model, tree/dialog/row wiring | OK |
+| `ui/` | 1 342 (4 files) | Menu model, greyouts, screen/session menu groups | OK |
+| `editor/` | 1 327 (10 files) | Vditor build/toolbar/upload/save, read-only | OK |
+| `navigation/` | 972 (2 files) | Panel resize (`useLayoutPanels` 854), shortcuts | OK |
+| `node/`, `trash/`, `tags/`, `attachments/`, `tree/`, `search/`, `move/`, `export/`, `table/`, `changeAttribution/` | 60–797 each | Per-feature composables and dialogs | OK |
+| **`stores/` (Pinia)** | | | |
+| `assistantRequestStore.ts` / `tagsStore.ts` / `treeStore.ts` / `assistantSessionStore.ts` | 282 / 250 / 238 / 234 | Assistant req/session, tags, tree | OK |
+| `notesStore.ts` / `transferStore.ts` / `legacyStorageMigration.ts` | 180 / 172 / 99 | Notes, cross-pane transfers, localStorage migration | OK |
+| `propertiesStore.ts` / `trashStore.ts` / `session.ts` / `uiStore.ts` / `editorStore.ts` / `userStore.ts` | 45–79 | Misc state | OK |
+| **`api/`** | | | |
+| `api/generated/api-types.ts` | 1 880 | Generated API types | Generated, not hand-mirrored (old claim superseded) |
+| `endpoints/`: `noteService` 261, `tagService` 150, `nodeService` 149, `userIdentityService` 61, `noteRestoreHistoryService` 46, `attachmentService` 36 | 36–261 | Thin service wrappers (old `services/*.ts` replaced) | OK |
+| `client.ts` / `revisionAdoption.ts` / `permissionRefusal.ts` / `paging.ts` | 50 / 173 / 94 / 65 | Axios client, revision/permission handling, paging | OK |
+| **i18n / models** | | | |
+| `i18n/locale.ts` / `i18n/messages.ts` + `messages/*.ts` (28 files) | 280 / 283 + 4 178 | Locale state (9 Quasar packs) / message rows | OK |
+| `models/*.ts` (10 files), `mappers/nodeMapper.ts` | 8–95 | TS mirrors of Java DTOs | Small hand-written models remain alongside generated types |
+| `utils/dateUtils.ts` | 29 | Date formatting | OK |
 
 ---
 
