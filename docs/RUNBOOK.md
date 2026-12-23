@@ -82,9 +82,9 @@ Identity without a browser act: read the cookie **names** out of the driver, the
 |---|---|
 | `.github`, any CI | directory absent, 0 tracked workflow files, 0 remotes |
 | `docker`, `podman`, `pg_dump`, `pg_restore`, `psql` on this PATH | each `command -v` answers nothing |
-| Flyway, `db/migration`, any `V*__*` file | the word appears in `backend/pom.xml` only as a comment (`:174`); 0 migration files; `ddl-auto: validate` at `application.yaml:90` |
-| actuator | 0 hits in `backend/pom.xml` |
-| `CHANGELOG.md`, the phase plans (`P4`-`P8`), `PUBLISH-PLAN.md`, `HANDOFF.md`, `PHASE_RECORDS.md`, `LEFTOVERS-PLAN.md` | out of the tree, each soft-deleted on his word; every one reads back with `git show <commit>:<path>` |
+| Flyway, `db/migration`, any `V*__*` file | the word appears in `backend/pom.xml` only as a comment (`:235`); 0 migration files; `ddl-auto: validate` at `application.yaml:106` |
+| actuator | the word appears in `backend/pom.xml` only inside comments (4 lines, each naming 0 actuator in the build); 0 actuator dependency |
+| `CHANGELOG.md`, the phase plans (`P4`-`P8`), `PUBLISH-PLAN.md`, `PHASE_RECORDS.md`, `LEFTOVERS-PLAN.md` | out of the tree, each soft-deleted on his word; every one reads back with `git show <commit>:<path>` (`HANDOFF.md` is NOT one of these: it stands tracked at the root, added at `9b7dd8e`) |
 | a realm export | 0 files; `setup/dumps/kc-export/` is empty |
 | a purge path | see section 5 |
 
