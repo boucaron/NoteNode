@@ -405,18 +405,20 @@ Re-taken in place against the tree as it stands; sections 8–11 are the evidenc
 
 ## 13. Evidence map (where to look)
 
+*Re-taken 2026-12-24 against the tree as it stands today; every proof below was re-grepped at this stop. Two claims of the 2026-08-08 audit are now false and are rewritten rather than kept.*
+
 | Claim | Proof |
 |---|---|
-| Tree built in SQL | `NoteNodeRepository.findAllActiveNodesSortedByCreateDate()` — `WITH RECURSIVE tree ...` |
-| Version history at DB level | `setup/sql/createSchema.SQL` — `insert_note_history_on_{insert,update,delete}()` + triggers |
-| Cascade delete danger | `note_parent_notenode_id_fkey ... ON DELETE CASCADE`, `notenode_parent_id_fkey ... ON DELETE CASCADE` |
-| Full-text search | `NoteRepository.searchNote()` + `search_idx` GIN + `update_search_vector()` trigger |
-| SHA-256 dedup | `NoteAttachmentController.sha256()`, `AttachmentManagerService.uploadAndRegisterAttachment()` |
-| MinIO rollback on DB failure | `AttachmentManagerService` catch → `minioClient.removeObject(...)` |
-| Keycloak wiring | `SecurityConfig`, `KeycloakGrantedAuthoritiesConverter`, `application.yaml` oauth2 block |
-| PrimeVue→Quasar leftovers | `src/main.ts~`, `pi pi-*` strings, `SessionTimeoutDialog.vue` imports |
-| Missing ownership | `setup/sql/createSchema.SQL` (`note`, `notenode` columns), no `users` entity in Java |
-| Zero tests / CI | `find` for `src/test`, `*Test*.java`, `*.spec.ts`, CI files → all empty |
+| Tree built in SQL | `NoteNodeRepository.findAllActiveNodesSortedByCreateDate(Pageable, caller)` — `WITH RECURSIVE tree ...`, now paginated (P5.10) and owner-filtered: `owner_id = :caller` sits in both the anchor and the recursive leg |
+| Version history at DB level | `setup/sql/createSchema.SQL` — `insert_note_history_on_{insert,update,delete}()` + 7 `CREATE TRIGGER` lines; this file is the folded-in baseline after the 2026-10-25/27 rework |
+| Delete is mark-not-remove (was: cascade delete danger — FALSE) | `setup/sql/p5_28_perOwnerRoot.SQL:249,257` rebuilds both folder keys as `(parent, owner_id) ... ON DELETE RESTRICT`; `NoteNodeService.deleteNodeById()` (`:321`) and `NoteRepository.markNoteInactive()` (`:376`, via `NoteService`) set `active = false` instead of removing |
+| Full-text search | `NoteRepository.searchNote()` (`:486`) — `websearch_to_tsquery` + `ts_headline` + `ts_rank`, paged and owner-filtered; `search_idx` GIN + `update_search_vector()` trigger still in `setup/sql/createSchema.SQL` |
+| SHA-256 dedup | `NoteAttachmentController.uploadAttachment()` — reads into a temp file (`Files.createTempFile`, `:267`, P5.12) and digests it there; `AttachmentManagerService.uploadAndRegisterAttachment()` dedups per owner via `findOwnedBySignature()` |
+| MinIO rollback on DB failure | still true: `AttachmentManagerService.uploadAndRegisterAttachment()` catch (`:161`) → `minioService.getMinioClient().removeObject(...)` (`:163`) |
+| Keycloak wiring | still true: `SecurityConfig` (`:78-92`, `hasAuthority` gate + `RoleCarryingOidcUserService`), `KeycloakGrantedAuthoritiesConverter`, `application.yaml` oauth2 block |
+| Quasar migration complete (was: PrimeVue→Quasar leftovers — GONE) | no `src/main.ts~`, no `primevue` in `package.json`, no `SessionTimeoutDialog.vue`; `quasar 2.37.0` at `frontend/notenode-app/package.json:25`, icon names are Material-Icons ligatures (see `src/features/search/useSearch.test.ts:384`) |
+| Ownership enforced (was: missing ownership — FALSE) | `owner_id` on `note`/`notenode` via `setup/sql/p5_23_ownerIsTheLogin.SQL:100-101`, `SET NOT NULL` in `p5_24_ownerIdBecomesNotNull.SQL:101-102`; `OwnershipGuard` (`backend/.../service/OwnershipGuard.java:101`) answers 403-before-404; tree/search queries filter `owner_id = :caller` |
+| Tests exist, CI still absent (was: zero tests / CI — tests FALSE) | backend: 78 `.java` files under `backend/src/test`; frontend: 79 `*.test.ts` under `frontend/notenode-app/src`; 9 Playwright specs in `frontend/notenode-app/e2e`; CI half still true: no `.github/`, no `.gitlab-ci.yml`, no `Jenkinsfile` |
 
 ---
 
