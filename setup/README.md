@@ -27,7 +27,7 @@ one of them is empty -- and the SQL in this folder is still applied **by hand, b
 | `docker/postgresql.dockerfile` | yes | Postgres 16 image -- build it with **`setup/` as the build context** (see below) |
 | `dumps/backup.bat` | yes | `pg_dump` helper |
 | `dumps/README.md` | yes | The honest inventory of the dump files that are on disk today, and which of them the local tools can read |
-| `dumps/*.tar`, `dumps/*.dump`, the loose dump bundles, `dumps/kc-export/` | **NO** (git-ignored) | Your real database backups and the Keycloak realm export folder. They stay on disk; they are not versioned (`kc-export` is an empty directory today -- 0 realm file has ever been exported into it by this repository) |
+| `dumps/*.tar`, `dumps/*.dump`, the loose dump bundles, `dumps/kc-export/` | **NO** (git-ignored) | Your real database backups and the Keycloak realm export folder. They stay on disk; they are not versioned (`kc-export` is an empty directory today -- no realm file has ever been exported into it by this repository) |
 
 ## Bootstrap order (fresh machine)
 
@@ -116,8 +116,11 @@ Notes:
 
 | Dump on disk | `pg_dump` archive version | Restorable with this machine's PostgreSQL 16 tools? |
 |---|---|---|
-| `notenode_live_20261112.dump`, `keycloak_live_20261112.dump` (2026-11-12) | **1.15** | **yes** -- these two came from the 16 line |
-| `nodenode_backup`, `keycloak_backup` (tar bundles of `pg_dump -Fd`), `notenode_backup_14052026.tar`, `keycloak_backup_14052026.tar` | **1.16** (PostgreSQL 17 era) | **no** -- the 16.x `pg_restore` refuses them with `error: unsupported version (1.16) in file header`, and the 16.x `psql` does not know `\restrict`, which the bundle's own `restore.sql` uses. |
+| `notenode_live_20261112.dump` (2026-11-12) | **1.15** | **yes** -- it came from the 16 line |
+| `nodenode_backup` (tar bundle of `pg_dump -Fd`), `notenode_backup_14052026.tar` | **1.16** (PostgreSQL 17 era) | **no** -- the 16.x `pg_restore` refuses them with `error: unsupported version (1.16) in file header`, and the 16.x `psql` does not know `\restrict`, which the bundle's own `restore.sql` uses. |
+
+The keycloak dumps -- `keycloak_live_20261112.dump`, `keycloak_backup`, `keycloak_backup_14052026.tar` -- are not on
+disk as of 23 Dec 2026 (`dumps/README.md` still lists the two backups); this table is re-taken against `ls setup/dumps`.
 
 1.16 is the **PostgreSQL 17** archive format. Loading a 17 dump into a 16 server is an unsupported downgrade --
 the `CREATE DATABASE ... LOCALE_PROVIDER = libc LOCALE = ...` line alone is PG17-only syntax. Install PostgreSQL
@@ -140,11 +143,10 @@ REM 3. restore into an existing database. NO -C : the dump contains DROP DATABAS
 REM    and -C would execute it against whatever you point at
 "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -p 5432 -U postgres -d notenode -j 4 -v --no-owner C:\temp\nbdir
 
-REM 4. the custom-format dumps (PGDMP header) restore directly -- the 2026-11-12 pair with the 16 tools,
-REM    the 2026-05-14 pair with the 17 tools:
+REM 4. the custom-format dumps (PGDMP header) restore directly -- the 2026-11-12 dump with the 16 tools,
+REM    the 2026-05-14 tar with the 17 tools:
 "C:\Program Files\PostgreSQL\16\bin\pg_restore.exe" -h localhost -p 5432 -U postgres -d notenode -v --no-owner setup\dumps\notenode_live_20261112.dump
 "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -p 5432 -U postgres -d notenode -v --no-owner setup\dumps\notenode_backup_14052026.tar
-"C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -p 5432 -U postgres -d keycloak  -v --no-owner setup\dumps\keycloak_backup
 
 REM 5. verify
 "C:\Program Files\PostgreSQL\17\bin\psql.exe" -h localhost -p 5432 -U postgres -d notenode -c "\dt+" -c "select count(*) from note;" -c "select count(*) from notenode_attachments;"
@@ -187,7 +189,7 @@ every query. That is the design an earlier phase of the project plan landed, and
 What to do with it:
 
 - Do **not** run it while setting up or restoring this application.
-- Do not assume `public.users` exists. It does not: measured 2026-11-03, 0 rows in
+- Do not assume `public.users` exists. It does not: measured 2026-11-03, no rows in
   `information_schema.tables` for that name.
 - Do not treat it as work owed. Building that table later is a decision of its own, and it costs
   more than the file: a superuser hand to apply it (the `notenode` role holds no CREATE in

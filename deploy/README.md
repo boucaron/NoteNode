@@ -1,10 +1,11 @@
 # deploy/ -- the container half of this stack, and what each command costs
 
-**Read this file for the shape and the costs. Read `docs/DEPLOY-PLAN.md` (47 sections, 565 lines, 360 KiB today) for the
+**Read this file for the shape and the costs. Read `docs/DEPLOY-PLAN.md` for the
 rulings behind it.** Facts never live twice: no ruling is re-stated here, only pointed at.
 
-Every number below was re-taken by command at 15 Nov 2026 19:57 on one machine. If yours disagrees, yours is
-right and this file has gone stale. 0 credential value is printed here -- `deploy/.env` is not in the repository (it is
+Every number below was re-taken by command at 15 Nov 2026 19:57 on one machine (the lines/bytes of `compose.yaml`,
+`.env.example` and `Containerfile.backend` re-taken 23 Dec 2026). If yours disagrees, yours is
+right and this file has gone stale. No credential value is printed here -- `deploy/.env` is not in the repository (it is
 git-ignored at `.gitignore:22`) and this file read no value out of `deploy/.env.example` either.
 
 ---
@@ -13,17 +14,19 @@ git-ignored at `.gitignore:22`) and this file read no value out of `deploy/.env.
 
 | File | Tracked? | Lines / bytes | What it is |
 |---|---|---|---|
-| `compose.yaml` | yes | 726 / 62,371 | the stack: 6 services, 4 named volumes, 1 project name (`notenode`) |
-| `Containerfile.backend` | yes | 167 / 14,775 | builds the app image from the jar this repository builds |
+| `compose.yaml` | yes | 794 / 69,855 | the stack: 6 services, 4 named volumes, 1 project name (`notenode`) |
+| `Containerfile.backend` | yes | 176 / 16,200 | builds the app image from the jar this repository builds |
 | `Containerfile.frontend` | yes | 58 / 4,527 | builds the static front host from the **already-built** `dist/` |
 | `nginx.conf` | yes | 141 / 10,605 | the config that front host runs |
-| `.env.example` | yes | 252 / 19,704 | the template: **20** active key lines + **10** commented-out key lines |
+| `.env.example` | yes | 301 / 24,059 | the template: **20** active key lines + **10** commented-out key lines |
 | `.env` | **NO** -- `.gitignore:22` | -- | the live file on one machine. It is not published and never should be |
 
 ## 2. The six services and their ports
 
-Every published port is read from an environment name; the only literal default carrying an address is
-`KC_PUBLIC_HOST` at `compose.yaml:313`, and the file itself says that address **moves when WSL restarts**.
+Every published port is read from an environment name. The one name that is not a port carries no default at all:
+`KC_PUBLIC_HOST`, read at `compose.yaml:338`, refuses a bring-up whose `deploy/.env` leaves it out (the line's
+`${KC_PUBLIC_HOST:?...}` prints the reason in the name's own spelling), and the comment above it says the address it
+names -- WSL's `eth0` -- **moves when WSL restarts**, so it is a value of `deploy/.env` and no hand inherits it.
 `scripts/deploy.sh status` prints all six ports with who holds each one.
 
 | Service | Published (default -> container) | Stands behind a profile? | Note |
@@ -49,16 +52,16 @@ and `location ~ ^/oauth2/`. TWO serve the static front end out of `/usr/share/ng
 (`try_files $uri =404`, cached immutable) and `location /` (`try_files $uri $uri/ /index.html`, `no-cache`). The trailing
 slash on the `/api` `proxy_pass` is what strips `/api`, the nginx form of what the dev server's rewrite does. The proxy
 target is the host name `notenode_backend`, and that name now comes from the stack network instead of from a machine
-address: 0 IP is written in `compose.yaml` for it.
+address: no IP is written in `compose.yaml` for it.
 
 ## 3. `scripts/preflight.sh` -- the cheap first command
 
 `scripts/preflight.sh` prints what it found and then every named refusal. `scripts/preflight.sh --resolve` prints four
 machine-readable lines and only when nothing was refused. It reads the machine: which container tool exists and on which
 side of the WSL border it lives, the WSL distros, whether the images named in `deploy/.env` are present, and who holds
-each port. **It starts nothing and writes nothing**, so a refusal costs 0 retry and 0 cleanup.
+each port. **It starts nothing and writes nothing**, so a refusal costs no retry and no cleanup.
 
-## 4. `scripts/deploy.sh` -- twelve verbs, and what each one costs
+## 4. `scripts/deploy.sh` -- fourteen verbs, and what each one costs
 
 It never types `docker run` or `podman run`: it asks `scripts/preflight.sh --resolve` for the tool, the compose command
 and the side of the border, and refuses when that answer is a refusal.
@@ -69,13 +72,13 @@ and the side of the border, and refuses when that answer is a refusal.
 | `status` | the resolved plan + who holds each of the six ports + `compose ps` | read-only |
 | `up` | `compose up -d` for the **four standing services** (`postgres`, `silo`, `keycloak_db`, `keycloak`) after preflight passes | puts 4 containers on the machine; reaches nothing behind a profile; a fresh volume boots empty |
 | `up-host` | `--profile host up -d` for `frontend_host` alone | builds only if the image named there is absent |
-| `down-host` | `--profile host down` for `frontend_host` alone | 0 volume touched (that service declares none) |
+| `down-host` | `--profile host down` for `frontend_host` alone | no volume touched (that service declares none) |
 | `up-backend` | `--profile backend up -d --no-deps` for `backend`, then the same verb recreates `frontend_host` | nginx resolves its alias at its own start-up, which is why the two are one verb |
 | `recreate-backend` | the same pairing plus `--force-recreate` on the app container | the heavier form |
 | `stop-backend` | `--profile backend stop` for `backend` alone | stops the container, removes nothing |
 | `down-backend` | **REFUSED**, reason printed | kept as a refusal instead of a surprise |
 | `down` | `compose down` for the default profile | leaves all four named volumes AND `frontend_host` in place; `down -v` / `--volumes` / `--rmi` / `--remove-orphans` answer **REFUSED** |
-| `seed` | **PRINTS** the SQL commands and runs 0 of them | the SQL is applied by the owner (you) by hand -- your `psql`, your database (see `docs/SECRETS.md` for the credential gate: `setup/sql/script.bat` exits 1 when `NOTENODE_DB_PASSWORD` is empty, and again for `NOTENODE_APP_DB_PASSWORD`) |
+| `seed` | **PRINTS** the SQL commands and runs none of them | the SQL is applied by the owner (you) by hand -- your `psql`, your database (see `docs/SECRETS.md` for the credential gate: `setup/sql/script.bat` exits 1 when `NOTENODE_DB_PASSWORD` is empty, and again for `NOTENODE_APP_DB_PASSWORD`) |
 | `help` | prints this script's own header | 0 |
 
 **What `deploy.sh` never does** (its own header, in force): 0 install; 0 pull of its own choosing -- `scripts/preflight.sh`
@@ -104,13 +107,13 @@ refuses while a native holder stands on a port.
 ## 6. The order that costs least
 
 ```bash
-scripts/preflight.sh            # read-only; a refusal here costs 0 cleanup
+scripts/preflight.sh            # read-only; a refusal here costs no cleanup
 scripts/deploy.sh status        # read-only; names the tool, the plan and every port holder
-scripts/deploy.sh up            # 4 containers up; 0 volume created is ever removed here
+scripts/deploy.sh up            # 4 containers up; no volume created is ever removed here
 scripts/deploy.sh status        # read it again
 scripts/deploy.sh up-host       # the static front host at http://127.0.0.1:8086
 scripts/deploy.sh down          # containers down; the 4 named volumes stay
-scripts/deploy.sh down-host     # stops frontend_host; 0 volume touched
+scripts/deploy.sh down-host     # stops frontend_host; no volume touched
 ```
 
 `seed` is deliberately not in that list: it is printed text, and running it is the owner's own manual act, never a script's.
@@ -122,12 +125,10 @@ host networking (`network_mode: "host"` was tried on the app service and removed
 hard-coded into `compose.yaml` for the backend alias. No CI and no git remote anywhere in this repository, so none of this
 runs itself. And `deploy/README.md` was absent until this file.
 
-**The index state of the tools:** `docs/README.md` carries **one** row naming
-`scripts/stack.sh`, `scripts/smoke.sh` and `scripts/shapes.sh` (that row is at its line 21). It carries **no row** for
-`deploy.sh`, `preflight.sh`, `api-contract.sh`, `sync-vditor-assets.sh`, `osv-scan.py`, `schema-freshness.py` or
-`cdn-audit.py`; `grep -c` against `docs/README.md` answers 0 for `api-contract.sh`, `preflight.sh`, `osv-scan.py`,
-`schema-freshness.py` and `sync-vditor-assets.sh`, and its prose mentions of `gate.sh`, `deploy.sh` and `cdn-audit.py`
-are sentences inside other documents' rows, not rows of their own. Naming that gap is a finding; closing it takes the owner's own word.
+**The index state of the tools:** `docs/README.md` names every one of them now: its section 2 `scripts/` bullet lists
+`gate.sh`, `stack.sh`, `deploy.sh`, `preflight.sh`, `smoke.sh`, `shapes.sh`, `osv-scan.py`, `schema-freshness.py`,
+`cdn-audit.py`, `sync-vditor-assets.sh` and `api-contract.sh` -- all eleven in one line. They carry no rows of their own
+in the shelf table; the naming is that bullet.
 
 ## 8. What this file does NOT do
 
@@ -140,7 +141,7 @@ them.
 
 **1. Build BEFORE image: both Containerfiles COPY an artifact this repository must build first, and no build verb builds the artifact itself.**
 
-- `Containerfile.backend` COPYs `backend/target/*.jar` (its `ARG JAR_FILE=backend/target/*.jar`). The half that produces the jar is `./mvnw -o package` or `scripts/gate.sh backend`; `scripts/deploy.sh build-backend` runs 0 build of the application and REFUSES with that named reason when `backend/target` carries 0 jar.
+- `Containerfile.backend` COPYs `backend/target/*.jar` (its `ARG JAR_FILE=backend/target/*.jar`). The half that produces the jar is `./mvnw -o package` or `scripts/gate.sh backend`; `scripts/deploy.sh build-backend` runs no build of the application and REFUSES with that named reason when `backend/target` carries no jar.
 - `Containerfile.frontend` COPYs `frontend/notenode-app/dist/`. The half that produces it is `npm run build` in `frontend/notenode-app` or `scripts/gate.sh frontend`; `scripts/deploy.sh build-frontend` refuses the same way when `dist/` is absent.
 - The two build verbs (added 24 Nov 2026) are NOT in section 4's verb table, which predates them: they run `<the tool the preflight found> build -f deploy/Containerfile.<backend|frontend> --tag <the .env name or its default> .` with the repository root as context -- the same command the hand-run shape in section 5's "build context" bullet describes -- and they say plainly when the artifact is absent.
 
