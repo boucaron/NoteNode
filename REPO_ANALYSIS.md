@@ -24,16 +24,16 @@ Verdict: **a solid, coherent v0.1 personal tool; not production-ready and not ye
 | Item | Value |
 |---|---|
 | Type | Full-stack web app, self-hosted, personal/PKM note-taking |
-| Layout | `backend/` (Spring Boot), `frontend/notenode-app/` (Vue 3 SPA), `setup/` (SQL + dumps + docker file), `NoteNode/` (empty stray dir) |
-| Licence | MIT (`LICENSE.md`) — note: `LICENSE.md~` backup file is also committed |
-| Age / activity | 2024-12-15 → 2026-08-08, **333 commits**, single author (Julien BOUCARON) |
-| Backend size | 29 Java files, ~2 013 LOC, 22 mapped HTTP endpoints |
-| Frontend size | 41 `.vue`/`.ts` files, ~4 906 LOC (`views/Browse.vue` alone = 2 295 LOC) |
-| DB size | 5 `.SQL` files, ~700 LOC (dump of schema + grants + users) |
-| Tests | **0** backend tests, **0** frontend tests (no `src/test`, no `*.spec.ts`) |
-| CI/CD | **none** (no GitHub Actions/GitLab/Jenkins, no pipeline files) |
-| Packaging | Spring Boot Maven plugin only; no Dockerfile for app, no `docker-compose` |
-| Repo hygiene | No root `.gitignore`; `backend/target/`, `backend/output*`, `*.~` editor backups, `.vscode/` appear as untracked noise |
+| Layout | `backend/` (Spring Boot), `frontend/notenode-app/` (Vue 3 SPA), `setup/` (SQL + dumps + docker file), `deploy/` (compose.yaml, 2 Containerfiles, nginx.conf), `docs/`, `scripts/`, `logs/`; the stray empty `NoteNode/` dir is gone |
+| Licence | MIT (`LICENSE.md`) — no committed `~` backup files |
+| Age / activity | 2024-12-15 → 2026-12-24, **1,634 commits**, single author (Julien BOUCARON) |
+| Backend size | 93 main `.java` files, ~16,052 LOC, 11 controllers, 36 paths in `docs/api/openapi.json` |
+| Frontend size | 306 `.ts`/`.vue` files under `src`, ~70,698 LOC (`views/BrowseView.vue` = 191 lines) |
+| DB size | 29 `.SQL` files in `setup/sql`, ~5,155 lines |
+| Tests | **78** backend test `.java` files / **980** `@Test` sites; **79** frontend `*.test.ts` files / **1,485** `it()`/`test()` sites; **9** Playwright specs in `e2e/` |
+| CI/CD | **none** (no `.github/`, `.gitlab-ci.yml`, `Jenkinsfile`, `.circleci`); a remote origin now exists (`github.com/boucaron/NoteNode`) |
+| Packaging | `deploy/Containerfile.backend`, `deploy/Containerfile.frontend`, `deploy/compose.yaml` (6 services: postgres, silo, keycloak_db, keycloak, frontend_host, backend), `deploy/nginx.conf`, `scripts/deploy.sh`, `setup/docker/postgresql.dockerfile` |
+| Repo hygiene | Root `.gitignore` present; **0** tracked `backend/target` paths; **0** tracked `~` files; **707** tracked files; `git status -uall` clean |
 
 ---
 
@@ -320,6 +320,8 @@ Runtime topology (as described in `backend/README.md`): Postgres 5432 + MinIO 90
 ---
 
 ## 14. FULL RE-TAKE 2026-11-15 -- every section of this audit re-measured against the tree as it stands today. 0 line above this section was edited, moved or removed.
+
+**Note added 2026-12-24.** This re-take's baseline commit `0f493e4` no longer exists in the tree -- history was rewritten/re-based (section 24 records it among the cites that do not resolve) -- so every number below is a historical snapshot of 2026-11-15, not a pointer to the tree. Section 1 carries the current values as of 2026-12-24.
 
 **How to read this.** The text at sections 0-13 is the audit of **2026-08-08** (`> Auto-generated audit ... last commit 89560d5`), and its last commit is `63a3c14` (P0 era). Nine phases and the deploy stretch have run since it was written, so a large part of what it lists as missing now exists and a large part of what it lists as broken no longer does. Per this repository's rule, the old text is kept as the record of that date and the correction lives here, forward. Every number below was taken by command at this stop, none inherited. Commands are written beside the numbers so a later hand can re-take them.
 
