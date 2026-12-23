@@ -306,7 +306,7 @@ internet.
    sentence this code used to carry -- "disable CSRF for stateless REST APIs" -- described the wrong flow and was
    corrected on the owner's word of 2026-11-03: "it is not stateless at all".
 3. **No rate limiting.** Ruled not needed in the same ruling and written where a reader would look for it
-   (`config/WebConfig.java:40-46`); no rate limiter is a dependency of this build. What caps an upload today is size and
+   (`config/WebConfig.java:45-51`); no rate limiter is a dependency of this build. What caps an upload today is size and
    nothing else: `NOTENODE_MAX_FILE_SIZE` default 1100MB at the servlet layer, `NOTENODE_UPLOAD_MAX_FILE_SIZE` default
    1000MB at the application layer, and the container refusing first.
 4. **Ownership is judged per row, not per network.** `service/OwnershipGuard.java` compares the row a service has already
