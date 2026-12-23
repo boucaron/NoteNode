@@ -1,8 +1,8 @@
 # Use the official PostgreSQL image from Docker Hub
 FROM postgres:16
 
-# Build with the setup/ folder as the build context:
-#   docker build -f docker/postgresql.dockerfile -t notenode-postgres setup\
+# Build with the setup/ folder as the build context (run from the repository root):
+#   docker build -f setup\docker\postgresql.dockerfile -t notenode-postgres setup
 #   docker run -d --name notenode-postgres -p 5432:5432 -e POSTGRES_PASSWORD=<strong> notenode-postgres
 #
 # No password is baked into the image: POSTGRES_PASSWORD must be given at run time
