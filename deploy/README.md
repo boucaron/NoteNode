@@ -4,7 +4,7 @@
 rulings behind it.** Facts never live twice: no ruling is re-stated here, only pointed at.
 
 Every number below was re-taken by command at 15 Nov 2026 19:57 on one machine (the lines/bytes of `compose.yaml`,
-`.env.example` and `Containerfile.backend` re-taken 23 Dec 2026). If yours disagrees, yours is
+`.env.example` and `Containerfile.backend`, plus the template's key-line counts, re-taken 23 Dec 2026). If yours disagrees, yours is
 right and this file has gone stale. No credential value is printed here -- `deploy/.env` is not in the repository (it is
 git-ignored at `.gitignore:22`) and this file read no value out of `deploy/.env.example` either.
 
@@ -18,7 +18,7 @@ git-ignored at `.gitignore:22`) and this file read no value out of `deploy/.env.
 | `Containerfile.backend` | yes | 176 / 16,200 | builds the app image from the jar this repository builds |
 | `Containerfile.frontend` | yes | 58 / 4,527 | builds the static front host from the **already-built** `dist/` |
 | `nginx.conf` | yes | 141 / 10,605 | the config that front host runs |
-| `.env.example` | yes | 301 / 24,059 | the template: **20** active key lines + **10** commented-out key lines |
+| `.env.example` | yes | 301 / 24,059 | the template: **20** active key lines + **13** commented-out key lines |
 | `.env` | **NO** -- `.gitignore:22` | -- | the live file on one machine. It is not published and never should be |
 
 ## 2. The six services and their ports

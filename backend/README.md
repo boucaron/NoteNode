@@ -1,6 +1,6 @@
 # NoteNode backend
 
-Spring Boot 4.2.0 / Java 21 REST API (PostgreSQL + Silo object store + Keycloak). (labels corrected 19 Dec 2026 -- `backend/pom.xml:32` reads 4.2.0, `:43` reads 21)
+Spring Boot 4.2.1 / Java 21 REST API (PostgreSQL + Silo object store + Keycloak). (labels corrected 19 Dec 2026 and re-taken 23 Dec 2026 -- `backend/pom.xml:36` reads 4.2.1, `:47` reads 21)
 
 ## One-time setup
 
@@ -42,7 +42,7 @@ mvnw spring-boot:run
 ```
 
 `mvnw` (Maven Wrapper) is committed, so a local Maven install is not required. Verified with
-Maven 3.9.9 + Temurin JDK 17.
+Maven 3.9.9 + Temurin JDK 21.
 
 `bash scripts/gate.sh backend` (from the repository root) runs both of those commands, reads every exit
 directly, and writes the run under `logs/gate/` (git-ignored). The old recipe this file used to print,

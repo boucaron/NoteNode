@@ -36,5 +36,10 @@ server, which this machine's 16.8 `pg_restore` reads without complaint.
 Create a new dump: `backup.bat` (note: it produces **tar** archives named `*_backup.tar` with `-F t`,
 which is *not* how the files above were made).
 
-⚠️ Small dumps from 2025 (`65–88 KB` notenode, `556 KB` keycloak) already exist in git history.
+⚠️ Small dumps from 2025 (`65–88 KB` notenode, `556 KB` keycloak) are NOT in this repository's git history,
+and they are not on disk today either (the table above lists what is). This line used to say they already exist
+in git history; re-measured, that claim does not hold: no commit on any ref ever tracked a dump under
+`setup/dumps/` (`git log --all --name-only -- setup/dumps` touches only `README.md` and `backup.bat`), and the
+three commits cited elsewhere for the claim (`b6335d6`, `3156282`, `dc605eb`) do not resolve in this repository's
+object database (`git cat-file -e`).
 Rotation/handling guidance: [`../../docs/SECRETS.md`](../../docs/SECRETS.md).

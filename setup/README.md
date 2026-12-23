@@ -120,7 +120,8 @@ Notes:
 | `nodenode_backup` (tar bundle of `pg_dump -Fd`), `notenode_backup_14052026.tar` | **1.16** (PostgreSQL 17 era) | **no** -- the 16.x `pg_restore` refuses them with `error: unsupported version (1.16) in file header`, and the 16.x `psql` does not know `\restrict`, which the bundle's own `restore.sql` uses. |
 
 The keycloak dumps -- `keycloak_live_20261112.dump`, `keycloak_backup`, `keycloak_backup_14052026.tar` -- are not on
-disk as of 23 Dec 2026 (`dumps/README.md` still lists the two backups); this table is re-taken against `ls setup/dumps`.
+disk as of 23 Dec 2026 (`dumps/README.md` listed the two backups until the `78baac7` re-take corrected it); this
+table is re-taken against `ls setup/dumps`.
 
 1.16 is the **PostgreSQL 17** archive format. Loading a 17 dump into a 16 server is an unsupported downgrade --
 the `CREATE DATABASE ... LOCALE_PROVIDER = libc LOCALE = ...` line alone is PG17-only syntax. Install PostgreSQL
@@ -170,8 +171,13 @@ notes + Keycloak users). Note what it writes: `-F t` tar files named `*_backup.t
 of the directory-format bundles and custom-format dumps that already sit in that folder -- `setup/dumps/README.md`
 names each file and what it really is.
 
-Old dumps **are** present in git history (`setup/dumps/*.tar`, commits `3156282`, `dc605eb`, `b6335d6`). They
-are small (65-88 KB notenode, 556 KB keycloak) but they are real data: see
+Old dumps are **not** present in this repository's git history, and they are not on disk today either: this
+line used to say they exist in git history (`setup/dumps/*.tar`, commits `3156282`, `dc605eb`, `b6335d6`), and
+re-measured, that claim does not hold -- none of the three commits resolves in this repository's object
+database (`git cat-file -e`), and no commit on any ref ever tracked a dump under `setup/dumps/` (`git log
+--all --name-only -- setup/dumps/` touches only `README.md` and `backup.bat`). The small 2025 dumps the old
+claim described (65-88 KB notenode, 556 KB keycloak) were real data; what is on disk today is listed in
+[`dumps/README.md`](dumps/README.md), git-ignored like all of it -- still real data: see
 [`docs/SECRETS.md`](../docs/SECRETS.md) for what to do before this repo ever gets a public remote.
 
 ## `sql/keycloakSchema.SQL` is PARKED: it is not for this schema
